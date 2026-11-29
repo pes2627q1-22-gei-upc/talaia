@@ -12,6 +12,8 @@ import { createBreakdownService } from './index/breakdownService';
 import { createMobilicatRoutesClient, MOBILICAT_ROUTES_TIMEOUT_MS } from './mobilicat/routesClient';
 import { createRutesService } from './mobilicat/rutesService';
 import type { RutesService } from './mobilicat/rutesService';
+import { createPropostesRepository } from './punts/propostesRepository';
+import { createPropostesService } from './punts/propostesService';
 import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
 import { createPuntsAdminService } from './punts/puntsAdminService';
 import { createPlansRepository } from './plans/plansRepository';
@@ -38,6 +40,7 @@ let esdeveniments;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
+let propostes;
 let sqm;
 if (env.DATABASE_URL) {
   // Un sol pool per a tota l'API.
@@ -71,10 +74,12 @@ if (env.DATABASE_URL) {
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
+  // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
+  propostes = createPropostesService(createPropostesRepository(db));
   sqm = createSqmRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts, /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
   );
 }
 
@@ -99,6 +104,7 @@ createApp({
   favorits,
   rutes,
   plans,
+  propostes,
 }).listen(env.API_PORT, (error) => {
   if (error) throw error;
   console.log(`Talaia API a http://localhost:${env.API_PORT}/api/v1 (docs: /api/v1/docs)`);

@@ -10,6 +10,7 @@ import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { PlansService } from '../plans/plansService';
+import type { PropostesService } from '../punts/propostesService';
 import type { PuntsService } from '../punts/puntsService';
 import type { RecomanacionsService } from '../recomanacions/recomanacionsService';
 import type { RutesService } from '../mobilicat/rutesService';
@@ -26,6 +27,7 @@ import { createFavoritsRouter } from './favorits';
 import { healthRouter } from './health';
 import { createPlansRouter } from './plans';
 import { createPuntIndexRouter } from './puntIndex';
+import { createPropostesRouter } from './propostes';
 import { createPuntsRouter } from './punts';
 import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
@@ -59,6 +61,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** `POST /punts`: proposar un punt (TG-214). */
+  propostes?: PropostesService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -78,6 +82,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  propostes,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -89,6 +94,8 @@ export function createApiRouter({
 
   router.use('/health', healthRouter);
   router.use('/punts', createPuntsRouter(punts));
+  // Només `POST /`, amb `requireUser` a la ruta: els `GET` de `/punts` continuen sent públics.
+  router.use('/punts', createPropostesRouter({ requireUser, service: propostes }));
   router.use('/punts', createPuntIndexRouter(breakdown));
   router.use('/punts', createRutesRouter(rutes, requireUser));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
