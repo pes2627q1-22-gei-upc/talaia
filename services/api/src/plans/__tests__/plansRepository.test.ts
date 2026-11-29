@@ -49,8 +49,9 @@ const PLA_AMB_TEXTOS = {
 /** Els plans del perfil amb el punt, sense filtrar per l'estat del punt. */
 const SELECT_PLANS =
   'select "pl"."id", "p"."id" as "punt_id", "p"."nom" as "punt_nom", "p"."municipi" as "punt_municipi", "p"."textos" as "punt_textos", "p"."estat" as "punt_estat", ' +
-  '"pl"."esdeveniment_id", "pl"."data_hora_inici", "pl"."data_hora_fi", "pl"."calendari_event_id", "pl"."notes", "pl"."data_creacio", "pl"."data_actualitzacio" ' +
+  '"pl"."esdeveniment_id", "f"."textos" as "esdeveniment_textos", "e"."publicat" as "esdeveniment_publicat", "e"."rellevant_catalunya" as "esdeveniment_rellevant", "f"."publicable_calendari" as "fenomen_publicable", "f"."tipus_codi" as "fenomen_tipus", "pl"."data_hora_inici", "pl"."data_hora_fi", "pl"."calendari_event_id", "pl"."notes", "pl"."data_creacio", "pl"."data_actualitzacio" ' +
   'from "plans" as "pl" inner join "punts_observacio" as "p" on "p"."id" = "pl"."punt_id" ' +
+  'left join "esdeveniments_astronomics" as "e" on "e"."codi" = "pl"."esdeveniment_id" left join "fenomens_astronomics" as "f" on "f"."codi" = "e"."fenomen_codi" ' +
   'where "pl"."perfil_id" = $1';
 
 /** Quan s'acaba un pla: `data_hora_fi` o, sense, el migdia de després de la nit de l'inici. */
@@ -233,7 +234,11 @@ describe('plansRepository.create', () => {
       ARA,
     );
 
-    expect(sqls(queries).some((sql) => sql.includes('esdeveniments_astronomics'))).toBe(false);
+    expect(
+      sqls(queries).some((sql) =>
+        sql.startsWith('select "e"."codi" from "esdeveniments_astronomics"'),
+      ),
+    ).toBe(false);
     const insert = queries.find((q) => q.sql.startsWith('insert'));
     expect(insert?.parameters).toEqual([
       PERFIL,
@@ -335,8 +340,9 @@ describe('plansRepository.update', () => {
       'select "id" from "punts_observacio" where "id" = $1 and "estat" = $2 for share',
     );
     expect(punt?.parameters).toEqual([PRADES, 'PUBLICAT']);
-    // El fenomen no canvia, però el del pla resultant s'ha de poder veure.
+    // El vincle existent es conserva encara que l'ocurrència s'hagi retirat.
     expect(esdeveniment?.parameters?.at(-1)).toBe('leonides-2026');
+    expect(esdeveniment?.sql).not.toContain('"publicat"');
     expect(duplicat?.sql).toBe(
       'select "id" from "plans" where "perfil_id" = $1 and "punt_id" = $2 and "data_hora_inici" = $3 and "id" <> $4',
     );
@@ -370,7 +376,11 @@ describe('plansRepository.update', () => {
 
     await createPlansRepository(db).update(PERFIL, PLA, { notes: 'Termo' });
 
-    expect(sqls(queries).some((sql) => sql.includes('esdeveniments_astronomics'))).toBe(false);
+    expect(
+      sqls(queries).some((sql) =>
+        sql.startsWith('select "e"."codi" from "esdeveniments_astronomics"'),
+      ),
+    ).toBe(false);
     expect(queries[1]?.parameters).toEqual([MONTSEC, 'PUBLICAT']);
     expect(queries[2]?.parameters).toEqual([PERFIL, MONTSEC, ACTUAL.data_hora_inici, PLA]);
     expect(queries[3]?.sql).toBe(
@@ -381,7 +391,11 @@ describe('plansRepository.update', () => {
   it('esdevenimentId: null treu el fenomen sense buscar-lo', async () => {
     const { db, queries } = fakeDb([[ACTUAL], [{ id: MONTSEC }], [], [{ id: PLA }], [FILA]]);
     await createPlansRepository(db).update(PERFIL, PLA, { esdevenimentId: null });
-    expect(sqls(queries).some((sql) => sql.includes('esdeveniments_astronomics'))).toBe(false);
+    expect(
+      sqls(queries).some((sql) =>
+        sql.startsWith('select "e"."codi" from "esdeveniments_astronomics"'),
+      ),
+    ).toBe(false);
     expect(queries[3]?.sql).toContain('set "esdeveniment_id" = $1');
     expect(queries[3]?.parameters?.[0]).toBeNull();
   });
@@ -389,7 +403,7 @@ describe('plansRepository.update', () => {
   it.each([
     ['el pla no és del perfil', [[]], 'not_found', 1],
     ['el punt no és publicat', [[ACTUAL], []], 'punt_not_found', 2],
-    ['el fenomen no és públic', [[ACTUAL], [{ id: MONTSEC }], []], 'event_not_found', 3],
+    ['el fenomen no existeix', [[ACTUAL], [{ id: MONTSEC }], []], 'event_not_found', 3],
     [
       'ja té un altre pla al mateix punt i hora',
       [[ACTUAL], [{ id: MONTSEC }], [{ codi: 'leonides-2026' }], [{ id: 'altre' }]],

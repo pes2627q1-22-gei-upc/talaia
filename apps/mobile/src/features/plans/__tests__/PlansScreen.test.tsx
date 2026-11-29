@@ -86,6 +86,20 @@ it('ensenya els propers amb esquelets mentre carreguen i obre el pla en tocar-ne
   expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p1' } });
 });
 
+it('mostra el nom i l’estat de l’ocurrència retirada', async () => {
+  serve({
+    futurs: [
+      plan({
+        esdevenimentId: 'orionides-2026',
+        esdeveniment: { nom: 'Oriònides', publicat: false },
+      }),
+    ],
+    passats: [],
+  });
+  await renderScreen();
+  expect(await screen.findByText('Oriònides (retirat) a Àger')).toBeOnTheScreen();
+});
+
 it("les pastilles canvien a «Passats»; un pla d'un punt retirat s'obre per triar-ne un altre", async () => {
   const retired = plan({
     id: 'p0',

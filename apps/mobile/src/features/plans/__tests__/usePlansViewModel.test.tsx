@@ -183,7 +183,22 @@ it('si els fenòmens no arriben, la llista surt igualment sense els noms', async
   }) as typeof apiGet);
   const { result } = await renderVm();
   await waitFor(() => expect(result.current.upcoming.state).toBe('ready'));
-  expect(result.current.upcoming.rows[0]!.title).toBe('Cel estrellat a Àger');
+  expect(result.current.upcoming.rows[0]!.title).toBe('Esdeveniment no disponible a Àger');
+});
+
+it('mostra el nom i la retirada del pla encara que falli el calendari', async () => {
+  const retired = plan({
+    id: 'p1',
+    esdevenimentId: 'orionides-2026',
+    esdeveniment: { nom: 'Oriònides', publicat: false },
+  });
+  get.mockImplementation((async (path: string) => {
+    if (path === '/esdeveniments') throw new Error('xarxa');
+    return [retired];
+  }) as typeof apiGet);
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current.upcoming.state).toBe('ready'));
+  expect(result.current.upcoming.rows[0]!.title).toBe('Oriònides (retirat) a Àger');
 });
 
 it('en tornar a «Propers», els passats es queden carregats, i un invalidate els refresca', async () => {
