@@ -117,6 +117,28 @@ src/
   middleware/errors.ts  ApiError, 404 i handler central d'errors
 ```
 
+## Administració del calendari (HU42, TG-198)
+
+Les rutes `/admin/esdeveniments` exigeixen JWT d'un administrador no bloquejat i responen
+amb `Cache-Control: no-store`. `GET /opcions` retorna els fenòmens publicables, les publicacions
+existents i els mètodes de càlcul disponibles. `GET /` llista totes les ocurrències, també les
+retirades; `GET /{id}` en retorna el detall administratiu. `POST /` crea una ocurrència i
+`PATCH /{id}` en modifica els camps enviats; `{ "publicat": false }` la retira i
+`{ "publicat": true }` la torna a publicar. El codi és estable, únic i no es pot editar.
+
+El cos de creació inclou les dates ISO amb zona, precisió, fenomen, font **o** mètode de càlcul,
+textos de visibilitat i observació en ca/es/en, rellevància, dificultat i dades opcionals de
+pluja. Les dates i la precisió es validen conjuntament; `maxim` i `precisio.maxim` poden ser
+`null` alhora. Els objectes enviats en un PATCH (com `textos` o `precisio`) substitueixen l'objecte
+sencer. No s'editen els textos generals del fenomen ni el detall del càlcul. L'administrador ha
+d'escollir una font que realment documenti l'ocurrència. Els errors inclouen `validation_error`
+(400), `event_not_found` (404), `event_already_exists` (409), `phenomenon_not_found`,
+`source_not_found` i `method_not_found` (422).
+
+La retirada conserva la fila i les referències; l'endpoint públic la deixa de retornar. El
+tractament dels plans existents s'adapta a TG-198. Els clients de l'app poden mantenir dades en
+memòria cau; una modificació no força l'actualització immediata dels dispositius.
+
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
 Retorna la fitxa completa d'un esdeveniment publicable: camps bàsics del calendari, punt

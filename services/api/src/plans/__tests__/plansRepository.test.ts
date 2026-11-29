@@ -188,9 +188,9 @@ describe('plansRepository.create', () => {
     expect(punt?.parameters).toEqual([MONTSEC, 'PUBLICAT']);
     // Els mateixos filtres que `GET /esdeveniments/{id}`: rellevant, publicable i d'un tipus públic.
     expect(esdeveniment?.sql).toMatch(
-      /^select "e"\."codi" from "esdeveniments_astronomics" as "e" inner join "fenomens_astronomics" as "f" on "f"\."codi" = "e"\."fenomen_codi" where "e"\."rellevant_catalunya" = \$1 and "f"\."publicable_calendari" = \$2 and "f"\."tipus_codi" in \(.+\) and "e"\."codi" = \$\d+ for share$/,
+      /^select "e"\."codi" from "esdeveniments_astronomics" as "e" inner join "fenomens_astronomics" as "f" on "f"\."codi" = "e"\."fenomen_codi" where "e"\."publicat" = \$1 and "e"\."rellevant_catalunya" = \$2 and "f"\."publicable_calendari" = \$3 and "f"\."tipus_codi" in \(.+\) and "e"\."codi" = \$\d+ for share$/,
     );
-    expect(esdeveniment?.parameters?.slice(0, 2)).toEqual([true, true]);
+    expect(esdeveniment?.parameters?.slice(0, 3)).toEqual([true, true, true]);
     expect(esdeveniment?.parameters?.at(-1)).toBe('leonides-2026');
     // Només compten els plans que no s'han acabat.
     expect(total?.sql).toBe(
