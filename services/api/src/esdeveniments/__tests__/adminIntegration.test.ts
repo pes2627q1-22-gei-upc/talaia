@@ -53,6 +53,9 @@ integration('calendari administratiu amb PostgreSQL', () => {
     const publicRepo = createEsdevenimentsRepository(db);
     expect(await publicRepo.findPublicById(nou.codi)).toBeUndefined();
     await expect(repo.update(nou.codi, { fi: '2027-07-01T00:00:00Z' })).rejects.toThrow();
+    await expect(repo.update(nou.codi, { textos: { ca: text } })).rejects.toMatchObject({
+      code: 'validation_error',
+    });
     expect(await repo.find(nou.codi)).toMatchObject({
       publicat: false,
       fi: '2027-08-15T00:00:00.000Z',

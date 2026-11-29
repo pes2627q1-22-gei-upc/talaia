@@ -190,6 +190,14 @@ export function createEsdevenimentsAdminRepository(db: Db): EsdevenimentsAdminRe
         const actual = map(f);
         const dades = DadesBase.strip().parse(actual);
         const nou = DadesAdminSchema.parse({ ...dades, ...canvis });
+        if (
+          canvis.textos &&
+          actual.textos.es &&
+          actual.textos.en &&
+          (!nou.textos.es || !nou.textos.en)
+        ) {
+          throw new ApiError(400, 'validation_error', 'Cal conservar els textos en ca, es i en');
+        }
         await validateRefs(trx, nou);
         const updated = await trx
           .updateTable('esdevenimentsAstronomics')

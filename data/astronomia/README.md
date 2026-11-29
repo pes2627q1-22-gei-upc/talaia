@@ -119,8 +119,9 @@ npm run db:types
 L'ordre dels seeds està garantit pels noms `01_punts_observacio.sql` i
 `02_calendari_astronomic.sql`. Les quatre taules noves tenen RLS activat i s'accedeix a les
 dades des del backend. El catàleg `tipus_fenomen` inclou els tipus de TG-107, però aquesta
-ingesta només aporta pluges i eclipsis. Una correcció d'una font es fa canviant el JSON i
-regenerant el seed; no s'edita el SQL generat.
+ingesta només aporta pluges i eclipsis. Una correcció del catàleg inicial es fa canviant el JSON i
+regenerant el seed; per a les files ja carregades cal aplicar la correcció explícitament. No
+s'edita el SQL generat.
 
 ## Validacions de la ingesta
 

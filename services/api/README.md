@@ -131,6 +131,8 @@ textos de visibilitat i observació en ca/es/en, rellevància, dificultat i dade
 pluja. Les dates i la precisió es validen conjuntament; `maxim` i `precisio.maxim` poden ser
 `null` alhora. Els objectes enviats en un PATCH (com `textos` o `precisio`) substitueixen l'objecte
 sencer. No s'editen els textos generals del fenomen ni el detall del càlcul. L'administrador ha
+d'aportar les tres llengües en crear una ocurrència; una edició no pot eliminar traduccions
+completes ja existents. Les dades antigues incompletes mantenen la reserva al català. Ha
 d'escollir una font que realment documenti l'ocurrència. Els errors inclouen `validation_error`
 (400), `event_not_found` (404), `event_already_exists` (409), `phenomenon_not_found`,
 `source_not_found` i `method_not_found` (422).
@@ -138,6 +140,22 @@ d'escollir una font que realment documenti l'ocurrència. Els errors inclouen `v
 La retirada conserva la fila i les referències; l'endpoint públic la deixa de retornar. El
 tractament dels plans existents s'adapta a TG-198. Els clients de l'app poden mantenir dades en
 memòria cau; una modificació no força l'actualització immediata dels dispositius.
+
+Les proves PostgreSQL optatives de TG-198 (`adminIntegration`, `adminFlowIntegration` i
+`retiredEventIntegration`) requereixen una **base buida i aïllada**, mai la base compartida o de
+producció: hi insereixen dades i no les esborren. Primer cal definir la funció
+`public.set_data_actualitzacio` com a `services/api/src/testing/tg198-fixture.sql`, aplicar-hi les
+migracions `20261013120000_crea_calendari_astronomic.sql`,
+`20261015120000_procedencia_fenomens_calculats.sql` i
+`20261129123825_estat_publicacio_esdeveniments.sql`, i després el fixture i els seeds 02 i 03.
+Amb la URL d'aquesta base a `TG198_TEST_DATABASE_URL`, executar:
+
+```bash
+npm test -w services/api -- --runInBand 'adminIntegration|adminFlowIntegration|retiredEventIntegration'
+```
+
+El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
+les migracions completes, Supabase Auth, PostGIS ni Expo Go.
 
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
