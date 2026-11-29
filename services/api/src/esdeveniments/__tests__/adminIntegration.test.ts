@@ -30,6 +30,27 @@ integration('calendari administratiu amb PostgreSQL', () => {
   afterAll(async () => {
     await db.destroy();
   });
+  it('ofereix les opcions existents i rebutja referències o dades incompatibles', async () => {
+    const opcions = await repo.options();
+    expect(opcions.fenomens).toEqual(
+      expect.arrayContaining([expect.objectContaining({ codi: 'perseids' })]),
+    );
+    expect(opcions.fonts).toEqual(
+      expect.arrayContaining([expect.objectContaining({ codi: 'imo-2027' })]),
+    );
+    expect(opcions.metodesCalcul.length).toBeGreaterThan(0);
+    expect(await repo.find('tg198-inexistent')).toBeUndefined();
+    expect(await repo.update('tg198-inexistent', { publicat: false })).toBeUndefined();
+    await expect(repo.create({ ...nou, fenomenCodi: 'inexistent' })).rejects.toMatchObject({
+      code: 'phenomenon_not_found',
+    });
+    await expect(repo.create({ ...nou, fenomenCodi: 'lluna-plena' })).rejects.toMatchObject({
+      code: 'validation_error',
+    });
+    await expect(repo.create({ ...nou, metodeCalcul: 'inexistent' })).rejects.toMatchObject({
+      code: 'method_not_found',
+    });
+  });
   it('permet retirar i restaurar les ocurrències inicials sense perdre les dades', async () => {
     const inicials = (await repo.list()).filter((e) => !e.codi.startsWith('tg198-'));
     expect(inicials.length).toBeGreaterThan(0);

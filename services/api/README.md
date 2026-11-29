@@ -141,7 +141,7 @@ La retirada conserva la fila i les referències; l'endpoint públic la deixa de 
 tractament dels plans existents s'adapta a TG-198. Els clients de l'app poden mantenir dades en
 memòria cau; una modificació no força l'actualització immediata dels dispositius.
 
-Les proves PostgreSQL optatives de TG-198 (`adminIntegration`, `adminFlowIntegration` i
+Les proves PostgreSQL de TG-198 (`adminIntegration`, `adminFlowIntegration` i
 `retiredEventIntegration`) requereixen una **base buida i aïllada**, mai la base compartida o de
 producció: hi insereixen dades i no les esborren. Primer cal definir la funció
 `public.set_data_actualitzacio` com a `services/api/src/testing/tg198-fixture.sql`, aplicar-hi les
@@ -153,6 +153,9 @@ Amb la URL d'aquesta base a `TG198_TEST_DATABASE_URL`, executar:
 ```bash
 npm test -w services/api -- --runInBand 'adminIntegration|adminFlowIntegration|retiredEventIntegration'
 ```
+
+A CI s'executen amb cobertura sobre un contenidor PostgreSQL efímer. En local són optatives i
+només s'executen si es configura `TG198_TEST_DATABASE_URL`.
 
 El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
 les migracions completes, Supabase Auth, PostGIS ni Expo Go.
