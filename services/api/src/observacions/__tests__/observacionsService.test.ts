@@ -1,0 +1,126 @@
+import { defaultNight } from '@talaia/shared';
+
+import type { ObservacionsRepository } from '../observacionsRepository';
+import { createObservacionsService, fotoPath } from '../observacionsService';
+import type { StorageGateway } from '../storageGateway';
+
+const PERFIL = '5e2d7c41-8b3a-4f6e-9d1c-0a2b3c4d5e6f';
+const PUNT = '6f1c2b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
+const ARA = new Date('2026-11-29T12:00:00.000Z');
+
+function setup() {
+  const repository: jest.Mocked<ObservacionsRepository> = {
+    create: jest.fn(async (_perfilId, r) => ({
+      ok: true as const,
+      registre: {
+        id: r.id,
+        punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },
+        esdevenimentId: r.esdevenimentId,
+        dataHora: r.dataHora.toISOString(),
+        nit: r.nit,
+        valoracio: r.valoracio,
+        notes: r.notes,
+        fotos: r.fotos.map((f) => ({ ...f, pujada: false, dataCreacio: ARA.toISOString() })),
+        dataCreacio: ARA.toISOString(),
+        dataActualitzacio: ARA.toISOString(),
+      },
+    })),
+    addFoto: jest.fn(),
+    list: jest.fn(),
+    findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
+  };
+  const storage: jest.Mocked<StorageGateway> = {
+    signedUploadUrls: jest.fn(async (paths) => paths.map((path) => ({ path, token: 't' }))),
+    signedUrls: jest.fn(async (_paths: string[]) => new Map<string, string | null>()),
+    remove: jest.fn(),
+  };
+  let n = 0;
+  const service = createObservacionsService(repository, storage, {
+    now: () => ARA,
+    newId: () => `id-${++n}`,
+  });
+  return { repository, storage, service };
+}
+
+describe('createObservacionsService.create', () => {
+  it.each([
+    // 22:00 locals del 28: la nit del 28.
+    ['2026-11-28T21:00:00Z', '2026-11-28'],
+    // 03:00 locals del 29: encara és la nit del 28.
+    ['2026-11-29T02:00:00Z', '2026-11-28'],
+    // 13:00 locals del 29: ja és la nit del 29.
+    ['2026-11-29T12:00:00Z', '2026-11-29'],
+  ])('la nit de %s és %s (defaultNight de @talaia/shared)', async (dataHora, nit) => {
+    const { repository, service } = setup();
+    await service.create(PERFIL, { puntId: PUNT, dataHora, valoracio: 3 });
+    expect(repository.create.mock.calls[0]![1].nit).toBe(nit);
+    expect(nit).toBe(defaultNight(new Date(dataHora)));
+  });
+
+  it('el camí de cada foto és <perfil>/<registre>/<foto>.<ext>, amb el perfil del JWT', async () => {
+    const { repository, storage, service } = setup();
+    const creat = await service.create(PERFIL, {
+      puntId: PUNT,
+      dataHora: '2026-11-28T21:00:00Z',
+      valoracio: 5,
+      fotos: [{ tipus: 'image/jpeg' }, { tipus: 'image/webp' }],
+    });
+
+    const [perfilId, registre] = repository.create.mock.calls[0]!;
+    expect(perfilId).toBe(PERFIL);
+    expect(registre.id).toBe('id-1');
+    expect(registre.fotos).toEqual([
+      { id: 'id-2', ordre: 0, path: `${PERFIL}/id-1/id-2.jpg` },
+      { id: 'id-3', ordre: 1, path: `${PERFIL}/id-1/id-3.webp` },
+    ]);
+    expect(storage.signedUploadUrls).toHaveBeenCalledWith([
+      `${PERFIL}/id-1/id-2.jpg`,
+      `${PERFIL}/id-1/id-3.webp`,
+    ]);
+    expect(creat.pujades.map((p) => p.fotoId)).toEqual(['id-2', 'id-3']);
+  });
+
+  it('no fa servir cap dada del cos per triar el perfil', async () => {
+    const { repository, service } = setup();
+    const cos = {
+      puntId: PUNT,
+      dataHora: '2026-11-28T21:00:00Z',
+      valoracio: 4,
+      perfilId: 'un-altre',
+    };
+    await service.create(PERFIL, cos);
+    expect(repository.create.mock.calls[0]![0]).toBe(PERFIL);
+    expect(JSON.stringify(repository.create.mock.calls[0]![1])).not.toContain('un-altre');
+  });
+
+  it('rebutja una dataHora a més d’1 h en el futur sense tocar la base de dades', async () => {
+    const { repository, service } = setup();
+    await expect(
+      service.create(PERFIL, { puntId: PUNT, dataHora: '2026-11-29T13:00:01Z', valoracio: 4 }),
+    ).rejects.toMatchObject({ status: 400, code: 'validation_error' });
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('createObservacionsService.get', () => {
+  it('demana esborrar les fotos pendents de fa més de 2 h', async () => {
+    const { repository, service } = setup();
+    await expect(service.get(PERFIL, 'r1')).rejects.toMatchObject({ status: 404 });
+    expect(repository.findById).toHaveBeenCalledWith(
+      PERFIL,
+      'r1',
+      new Date('2026-11-29T10:00:00.000Z'),
+    );
+  });
+});
+
+describe('fotoPath', () => {
+  it.each([
+    ['image/jpeg', 'jpg'],
+    ['image/png', 'png'],
+    ['image/webp', 'webp'],
+    ['image/heic', 'heic'],
+  ] as const)('%s → .%s', (tipus, ext) => {
+    expect(fotoPath('p', 'r', 'f', tipus)).toBe(`p/r/f.${ext}`);
+  });
+});

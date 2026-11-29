@@ -9,6 +9,7 @@ import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
+import type { ObservacionsService } from '../observacions/observacionsService';
 import type { PlansService } from '../plans/plansService';
 import type { PuntsService } from '../punts/puntsService';
 import type { RecomanacionsService } from '../recomanacions/recomanacionsService';
@@ -24,6 +25,7 @@ import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
 import { healthRouter } from './health';
+import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
 import { createPuntIndexRouter } from './puntIndex';
 import { createPuntsRouter } from './punts';
@@ -59,6 +61,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
+  observacions?: ObservacionsService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -78,6 +82,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  observacions,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -104,6 +109,7 @@ export function createApiRouter({
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
+  router.use('/observacions', createObservacionsRouter({ requireUser, service: observacions }));
 
   // Es genera quan ja s'han importat tots els routers, que són els que registren les rutes.
   const openapi = buildOpenApiDocument(version);
