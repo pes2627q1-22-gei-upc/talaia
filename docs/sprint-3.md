@@ -284,7 +284,7 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
-| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Martina | 09/12 | 11/12 | 4 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 09/12 | 11/12 | 4 |
 | TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
 
 ## HU52 · Veure la previsió i l'explicació de l'índex d'un lloc qualsevol · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307)
@@ -300,7 +300,7 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-308 | GET /visibilitat amb ?hores=: previsió de diverses hores en una sola consulta | Hugo | 05/12 | 05/12 | 2 |
-| TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Martina | 07/12 | 08/12 | 3 |
+| TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
 
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
 Història tècnica (sense èpica de producte) · **46 SP**  
@@ -349,13 +349,13 @@ Fora del sprint backlog (sense story points, no compta al burndown). Les hores e
 
 ## Repartiment d'hores
 
-Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits).
+Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits; el Joan, la pantalla de tocar el mapa; el Mohamed, el formulari per proposar un punt des del mapa).
 
 | Persona | Backlog | [GES] | Sprint 3 | PRT al 27/11 |
 |---|---|---|---|---|
 | Victor | 36 | 4 | 40 | 69,35 |
+| Mohamed | 36 | 6 | 42 | 74,05 |
 | Hugo | 33 | 6 | 39 | 78,6 |
-| Mohamed | 32 | 6 | 38 | 74,05 |
-| Martina | 25 | 13 | 38 | 82,3 |
+| Martina | 18 | 13 | 31 | 82,3 |
 | Vinyet | 27 | — | 27 | 94,6 |
-| Joan | 23 | — | 23 | 108,05 |
+| Joan | 26 | — | 26 | 108,05 |
