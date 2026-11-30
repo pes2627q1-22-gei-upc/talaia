@@ -2,13 +2,13 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 176 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 70 tasques · 176 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 183 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 73 tasques · 183 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
 Fites: les tasques comencen el 28/11 · planning 30/11 · *no hi ha classe 07/12* · fi del desenvolupament 12/12 · testing 13–15/12 · release 1.0.0 15/12 · retrospectiva i presentació tècnica final 16/12 · lliurament final 18/12. La Martina i el Mohamed no tenen tasques del 3 al 6/12.
 
-**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 40 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) i la HU52 (previsió i explicació de l'índex d'un lloc qualsevol). Abans del canvi hi havia 136 SP, 18 històries en total (inclosa la tècnica [TEC]) i 54 tasques.
+**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 47 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) la HU52 (previsió i explicació de l'índex d'un lloc qualsevol) i la revisió de la navegació de l'app (troballa 28 de les proves d'usabilitat, ADR-0043, TG-313–315). Abans del canvi hi havia 136 SP, 18 històries en total (inclosa la tècnica [TEC]) i 54 tasques.
 
 Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/taskboard/sprint-3-357). Si aquest fitxer i Taiga no coincideixen, mana Taiga.
 
@@ -249,9 +249,9 @@ Origen: proves d'usabilitat del Sprint 2, troballes 21, 22 i 24 (resposta 3).
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-299 | Guió del tutorial: passos, textos (ca/es/en) i on apunta cada pas | Joan | 01/12 | 01/12 | 1 |
-| TG-300 | Tour guiat la primera vegada, amb «Salta» i «Torna a veure el tutorial» a Perfil | Joan | 02/12 | 04/12 | 4 |
-| TG-301 | Tests del tutorial (ViewModel i que no torna a sortir) | Joan | 05/12 | 05/12 | 1 |
+| TG-299 | Guió del tutorial: passos, textos (ca/es/en) i on apunta cada pas | Joan | 10/12 | 10/12 | 1 |
+| TG-300 | Tour guiat la primera vegada, amb «Salta» i «Torna a veure el tutorial» a Perfil | Joan | 11/12 | 12/12 | 4 |
+| TG-301 | Tests del tutorial (ViewModel i que no torna a sortir) | Joan | 14/12 | 14/12 | 1 |
 
 ## HU50 · Xatejar amb els participants d'un pla · [TG-294](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/294)
 Èpica E04 · Plans personals d'observació · **11 SP**  
@@ -303,8 +303,8 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
 
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
-Història tècnica (sense èpica de producte) · **46 SP**  
-Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, full «Troballes i decisions» del Drive) i testing final de cada membre.
+Història tècnica (sense èpica de producte) · **53 SP**  
+Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16, 19–23 i 28, full «Troballes i decisions» del Drive) i testing final de cada membre.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
@@ -313,6 +313,9 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-298 | Índex llegible: etiqueta, escala /100 i puntuació de l'hora consultada | Martina | 01/12 | 02/12 | 2 |
 | TG-296 | Botó de favorit més gran o fix a la capçalera de la fitxa | Vinyet | 02/12 | 03/12 | 1 |
 | TG-305 | Selecció manual al mapa més clara: diferenciar els punts existents de consultar un lloc qualsevol | Vinyet | 03/12 | 04/12 | 2 |
+| TG-313 | Estudi de navegabilitat i proposta de la nova estructura de l'app (ADR-0043) | Joan | 01/12 | 02/12 | 2 |
+| TG-314 | Marc de navegació únic: un sol botó enrere amb retorn segur, capçaleres iguals i la barra inferior a les llistes del Perfil | Joan | 03/12 | 04/12 | 3 |
+| TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 2 |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
@@ -358,4 +361,4 @@ Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El
 | Hugo | 33 | 6 | 39 | 78,6 |
 | Martina | 18 | 13 | 31 | 82,3 |
 | Vinyet | 27 | — | 27 | 94,6 |
-| Joan | 26 | — | 26 | 108,05 |
+| Joan | 33 | — | 33 | 108,05 |
