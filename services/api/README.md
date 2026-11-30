@@ -24,6 +24,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
+- Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
 - Documentació (Swagger UI): <http://localhost:3000/api/v1/docs>
 - OpenAPI: <http://localhost:3000/api/v1/openapi.json>
 
@@ -75,6 +76,7 @@ src/
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
     adminPunts.ts       /admin/punts: crear, editar i retirar punts (HU39), muntat a admin.ts
     visibilitat.ts      GET /visibilitat: índex d'una ubicació qualsevol (X-Cache i OpenAPI)
+    constellacionsVisibles.ts  GET /constellacions/visibles: constel·lacions visibles una nit (OpenAPI)
     query.ts            Helpers de query compartits: números amb missatge en català i paràmetres buits
   punts/
     puntsRepository.ts  Consultes dels punts publicats i del seu índex amb @talaia/db (ADR-0013)
@@ -108,6 +110,8 @@ src/
     rutes.ts            Estimació del temps en cotxe per al radi de /recomanacions
     recomanacionsRepository.ts  Punts dins del radi (PostGIS) i índex de la franja
     recomanacionsService.ts     Rànquing: millor hora, mitjana i distància; errors de la base de dades → 503
+  constellacions/
+    constellacionsService.ts  Catalunya, nit que toca i memòria cau del càlcul de @talaia/index
   visibilitat/
     catalunya.ts        `isInCatalonia`: dins del contorn o a 1,5 km o menys (codi pur)
     contornCatalunya.ts Contorn oficial de l'ICGC simplificat (MultiPolygon). Generat: data/README.md
@@ -115,6 +119,22 @@ src/
     sqmRepository.ts    El punt publicat amb SQM més proper i la seva posició (PostGIS)
     visibilitatService.ts  Cel·la, previsió i SQM en memòria cau, límits d'Open-Meteo, efemèrides i fórmula
   middleware/errors.ts  ApiError, 404 i handler central d'errors
+```
+
+## `GET /constellacions/visibles` (HU32, TG-209)
+
+Quines constel·lacions es veuen una nit des de la ubicació de l'usuari, amb l'hora en què són més altes (tipus `ConstellacionsVisibles` a `@talaia/shared`). És un càlcul pur amb Astronomy Engine (`constellacionsVisibles` de `@talaia/index`): no cal `DATABASE_URL` ni cap servei extern.
+
+- **Paràmetres:** `lat` i `lon` obligatoris, dins de Catalunya (el mateix contorn que `/visibilitat`; fora, 422 `fora_de_catalunya`), i `nit` (`YYYY-MM-DD`, el dia del vespre) opcional: per defecte, la que toca (`upcomingNight`: a partir de les 06:00, la que ve).
+- **Què és visible:** cada una de les 88 constel·lacions de la IAU es representa pel seu centre (la mitjana de la seva àrea segons els límits oficials) i compta com a visible si el centre arriba a **12°** d'alçada durant la **foscor**: del final del crepuscle nàutic (Sol a −12°) al començament del de l'endemà. Per a cadascuna: `alcadaMaxima`, `azimut` i `horaMaxima` (quan és més alta i cap on cal mirar) i `visibleDes`/`visibleFins` (la franja en què el centre és sobre els 12°). Ordenades de la més alta a la més baixa.
+- **El catàleg** (TG-208: nom en ca/es/en, mite i curiositats) s'hi uneix pel `codi`, l'abreviatura de la IAU (`Ori`, `UMa`…). Mentrestant, la resposta porta el nom oficial en llatí (`nomLlati`).
+- **Memòria cau:** el resultat d'una cel·la de 0,01° (la mateixa de `/visibilitat`) i una nit no canvia, i se'n guarden 1.000 combinacions durant un dia. Cada càlcul nou triga uns 35 ms. `Cache-Control: private, max-age=3600`, perquè la URL porta la ubicació.
+
+```bash
+curl 'http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74&nit=2026-11-30'
+# {"nit":"2026-11-30","lat":42.02,"lon":0.74,"foscor":{"inici":"2026-11-30T17:33:00.000Z","fi":"2026-12-01T06:00:00.000Z"},
+#  "alcadaMinima":12,"constellacions":[{"codi":"Aur","nomLlati":"Auriga","alcadaMaxima":88.9,"azimut":146.4,
+#  "horaMaxima":"2026-12-01T01:13:00.000Z","visibleDes":"2026-11-30T17:43:00.000Z","visibleFins":"2026-12-01T06:00:00.000Z"}, …]}
 ```
 
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
@@ -498,7 +518,7 @@ Tota resposta d'error té el format `{ error: { code, message } }`:
 | 409 | `moderation_required` | `PATCH /admin/punts/{id}`: es vol canviar l'estat d'un punt `PENDENT` o `REBUTJAT`, que es fa des de la moderació |
 | 409 | `reference_point_required` | `PATCH /admin/punts/{id}`: es vol retirar el punt de referència de `/esdeveniments` (ADR-0026) |
 | 404 | `profile_not_found` | `/perfil` (`GET` i `PATCH`) i `/favorits`: l'usuari encara no ha fet `POST /perfil` |
-| 422 | `fora_de_catalunya` | `GET /visibilitat`: la ubicació és fora de Catalunya |
+| 422 | `fora_de_catalunya` | `GET /visibilitat` i `GET /constellacions/visibles`: la ubicació és fora de Catalunya |
 | 422 | `hora_sense_previsio` | `GET /visibilitat`: l'hora no és entre l'hora en curs i 72 hores endavant (o Open-Meteo no l'ha tornat) |
 | 429 | `too_many_requests` | `GET /visibilitat`: el client ja ha fet 20 consultes noves aquesta hora. Porta `Retry-After` |
 | 503 | `database_unavailable` | No hi ha `DATABASE_URL` o no es pot llegir la base de dades |

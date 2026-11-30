@@ -2,6 +2,10 @@ import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 
 import { version } from '../config/env';
+import {
+  createConstellacionsService,
+  type ConstellacionsService,
+} from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { FavoritsService } from '../favorits/favoritsService';
@@ -19,6 +23,7 @@ import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
+import { createConstellacionsVisiblesRouter } from './constellacionsVisibles';
 import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
@@ -59,6 +64,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
+  constellacions?: ConstellacionsService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -78,6 +85,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  constellacions = createConstellacionsService(),
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -93,6 +101,7 @@ export function createApiRouter({
   router.use('/punts', createRutesRouter(rutes, requireUser));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
+  router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));
   router.use(
     '/esdeveniments',
     createEsdevenimentsRouter(esdeveniments, apropApiKey, { supabaseUrl, jwks }),
