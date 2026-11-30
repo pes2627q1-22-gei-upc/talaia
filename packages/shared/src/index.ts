@@ -13,6 +13,8 @@ export type * from './recomanacions';
 export * from './nit';
 export { MAX_FOTOS_REGISTRE, TIPUS_FOTO } from './observacions';
 export type * from './observacions';
+export { MAX_FOTOS_PUNT } from './fotosPunt';
+export type * from './fotosPunt';
 export { MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';

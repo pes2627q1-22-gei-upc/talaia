@@ -25,7 +25,7 @@ export type ObservacionsRouterOptions = {
   service?: ObservacionsService;
 };
 
-const FotoNovaSchema: z.ZodType<FotoNova> = z
+export const FotoNovaSchema: z.ZodType<FotoNova> = z
   .strictObject({
     tipus: z
       .enum(TIPUS_FOTO, { error: `tipus ha de ser un de: ${TIPUS_FOTO.join(', ')}` })
@@ -262,7 +262,7 @@ registry.registerPath({
 });
 
 /** El perfil de l'usuari del JWT, que `requireUser` ha llegit. Mai no surt de la petició. */
-function currentPerfilId(req: Request): string {
+export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
   if (!perfilId) throw profileNotFound();
   return perfilId;

@@ -22,6 +22,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
+- Fotos d'un punt: `POST /api/v1/punts/{id}/fotos` (cal el JWT de Supabase i `SUPABASE_SERVICE_ROLE_KEY`)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
@@ -44,9 +45,9 @@ Es llegeixen del `.env` de l'**arrel** del repo (`dev` i `start` el carreguen am
 | Variable | Per defecte | Què és |
 |---|---|---|
 | `API_PORT` | `3000` | Port on escolta l'API |
-| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/favorits`, `/plans` i `/observacions` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/punts/{id}/fotos`, `/favorits`, `/plans` i `/observacions` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | URL del projecte de Supabase. `requireAuth` hi valida els JWT amb el JWKS (`/auth/v1/.well-known/jwks.json`, ADR-0023): 401 si el token és dolent, 503 si Supabase no respon. Al compose de la VM és obligatòria |
-| `SUPABASE_SERVICE_ROLE_KEY` | — | Clau `service_role` del mateix projecte. Només per a Storage (ADR-0039): signa les pujades i les lectures del bucket privat `observacions` i esborra les fotos d'un compte. **Opcional:** sense ella l'API arrenca amb un avís i les operacions amb fotos responen 503 `storage_unavailable` (un registre sense fotos es pot crear i llegir igualment, i un compte sense fotos es pot esborrar). **Secreta:** salta totes les RLS; mai a l'app ni a la web d'administració. En local, la de `npx supabase status` |
+| `SUPABASE_SERVICE_ROLE_KEY` | — | Clau `service_role` del mateix projecte. Només per a Storage (ADR-0039): signa les pujades i les lectures dels buckets privats `observacions` i `fotos-punts` i esborra les fotos d'un compte. **Opcional:** sense ella l'API arrenca amb un avís i les operacions amb fotos responen 503 `storage_unavailable` (un registre sense fotos es pot crear i llegir igualment, i un compte sense fotos es pot esborrar). **Secreta:** salta totes les RLS; mai a l'app ni a la web d'administració. En local, la de `npx supabase status` |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1` | URL base d'Open-Meteo, la mateixa que fa servir el worker: `GET /visibilitat` hi demana la previsió de les ubicacions que no són al catàleg |
 | `MOBILICAT_ROUTES_BASE_URL` | `https://api.mobili.cat` | URL base del servei de rutes de Mobilicat. La petició de Talaia a Mobilicat no requereix autenticació. L'API hi afegeix `GET /routes` |
 | `APROP_API_KEY` | — | Secret de l'API assignat a Aprop. No s'inclou al repositori ni a l'app; sense configurar-lo, l'accés amb API key retorna 503, però l'accés JWT continua disponible. |
@@ -72,6 +73,7 @@ src/
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
+    fotosPunt.ts        POST /punts/{id}/fotos: fotos dels punts, pendents de moderació (HU30)
     observacions.ts     POST i GET /observacions, GET {id} i POST {id}/fotos: registres d'observació amb fotos privades (HU21)
     puntIndex.ts        GET /punts/{id}/index: desglossament de l'índex per hores i factors (HU04)
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
@@ -108,7 +110,10 @@ src/
   observacions/
     observacionsRepository.ts  Registres d'un perfil amb @talaia/db: límits, primera posició lliure i fotos pendents de més de 2 h
     observacionsService.ts     Nit de l'observació, camins <perfil>/<registre>/<foto>.<ext>, URL signades i errors (404, 409, 422)
-    storageGateway.ts          StorageGateway: Supabase Storage amb la service_role (ADR-0039); errors → 503 storage_unavailable
+    storageGateway.ts          StorageGateway: un bucket de Supabase Storage amb la service_role (ADR-0039); errors → 503 storage_unavailable
+  fotosPunt/
+    fotosPuntRepository.ts     Fotos d'un perfil a un punt publicat: posició 0–4 i fotos pendents de més de 2 h
+    fotosPuntService.ts        Camins <perfil>/<punt>/<foto>.<ext>, pujada signada i errors (404, 409)
   recomanacions/
     franja.ts           Franja horària local de Catalunya (Europe/Madrid) → UTC, amb el canvi d'hora
     finestra.ts         Finestra horària d'un esdeveniment del calendari (codi pur, TG-140)
@@ -344,9 +349,9 @@ El perfil de l'usuari autenticat (tipus `Perfil` a `@talaia/shared`, taula `perf
 - `POST /perfil`: el crea en el primer accés (201) o torna el que ja hi ha (200). L'app la crida després de cada login, amb `{ nom }` opcional (Apple no posa el nom al token).
 - `GET /perfil`: el perfil, o 404 `profile_not_found` si encara no s'ha fet el `POST`.
 - `PATCH /perfil`: de moment només es pot editar el nom: `{ "nom": "Martina" }` (1–100 caràcters, sense els espais dels extrems). Un camp que no es pot editar és un 400, no s'ignora. Torna el perfil amb el canvi; `data_actualitzacio` la posa el trigger de la taula.
-- `DELETE /perfil`: elimina el compte i totes les dades de l'usuari (RGPD) i respon **204** sense cos. Primer esborra del bucket `observacions` tots els objectes de la carpeta `<perfil_id>/` (llegits de `storage.objects`, TG-200): si Storage falla, respon 503 `storage_unavailable` i no esborra res. Després fa `delete from auth.users` amb la connexió de `DATABASE_URL` (l'usuari `postgres` hi té permís; la service role key només serveix per a Storage); si això falla, respon 500 i el compte es queda i la resta cau en cascada: sessions, refresh tokens i identitats d'Auth, i `perfils` amb tot el que en penja (favorits, alertes, dispositius push…). Els punts que hagi creat es queden al catàleg sense creador: el creador només s'exigeix en crear un punt de la comunitat (trigger `punts_observacio_exigeix_creador`), no després. La cascada la prova `supabase/tests/eliminar_compte.test.sql` (pgTAP), que **la CI no executa**: cal passar-lo a mà amb `npx supabase test db` i Supabase local quan es toqui l'esquema de `perfils` o de les taules que en pengen (els tests de Jest simulen `deleteAccount`). Si l'usuari ja no hi era, també 204. Un compte bloquejat rep 403 i no es pot esborrar. El JWT que ja té l'app és vàlid fins que caduca: l'app ha de tancar la sessió en rebre el 204 (TG-168); si mentrestant torna a cridar `POST /perfil`, rep 401 `unauthorized`, no un perfil nou. **Atenció:** no comprova si és l'últim `admin`; si s'esborra, ningú no podrà desbloquejar comptes fins que se'n faci un altre amb SQL (ADR-0029).
+- `DELETE /perfil`: elimina el compte i totes les dades de l'usuari (RGPD) i respon **204** sense cos. Primer esborra dels buckets `observacions` (TG-200) i `fotos-punts` (TG-216, també les fotos aprovades) tots els objectes de la carpeta `<perfil_id>/` (llegits de `storage.objects`): si Storage falla, respon 503 `storage_unavailable` i el compte no s'esborra (el que ja s'hagi esborrat de Storage no hi torna, i un reintent continua). Després fa `delete from auth.users` amb la connexió de `DATABASE_URL` (l'usuari `postgres` hi té permís; la service role key només serveix per a Storage); si això falla, respon 500 i el compte es queda i la resta cau en cascada: sessions, refresh tokens i identitats d'Auth, i `perfils` amb tot el que en penja (favorits, alertes, dispositius push…). Els punts que hagi creat es queden al catàleg sense creador: el creador només s'exigeix en crear un punt de la comunitat (trigger `punts_observacio_exigeix_creador`), no després. La cascada la prova `supabase/tests/eliminar_compte.test.sql` (pgTAP), que **la CI no executa**: cal passar-lo a mà amb `npx supabase test db` i Supabase local quan es toqui l'esquema de `perfils` o de les taules que en pengen (els tests de Jest simulen `deleteAccount`). Si l'usuari ja no hi era, també 204. Un compte bloquejat rep 403 i no es pot esborrar. El JWT que ja té l'app és vàlid fins que caduca: l'app ha de tancar la sessió en rebre el 204 (TG-168); si mentrestant torna a cridar `POST /perfil`, rep 401 `unauthorized`, no un perfil nou. **Atenció:** no comprova si és l'últim `admin`; si s'esborra, ningú no podrà desbloquejar comptes fins que se'n faci un altre amb SQL (ADR-0029).
 
-**Taules noves amb dades d'un usuari** (plans, observacions…): han de penjar de `perfils(id)` amb `on delete cascade`, perquè `DELETE /perfil` les esborri. Les fotos de Storage no cauen en cascada: `deleteAccount` (`services/profileService.ts`) esborra les de `observacions` abans; un bucket nou amb fotos d'usuari (TG-216) també s'hi ha d'afegir.
+**Taules noves amb dades d'un usuari** (plans, observacions…): han de penjar de `perfils(id)` amb `on delete cascade`, perquè `DELETE /perfil` les esborri. Les fotos de Storage no cauen en cascada: `deleteAccount` (`services/profileService.ts`) esborra les de `observacions` i `fotos-punts` abans; un bucket nou amb fotos d'usuari també s'hi ha d'afegir.
 
 Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos invàlid → 400 `validation_error`; sense `DATABASE_URL` o sense poder validar el JWT → 503.
 
@@ -418,6 +423,20 @@ Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, 
 Les regles de la base de dades (valoració 1–5, una sisena foto, mateix punt i nit, bucket privat, cascada en esborrar el compte) les prova `supabase/tests/registres_observacio.test.sql` amb pgTAP: `npx supabase test db`, a mà, perquè la CI no l'executa.
 
 Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `profile_not_found` o `observation_not_found`; 409 `observation_already_exists`, `observation_limit_reached` o `photo_limit_reached`; 422 `punt_not_found` o `event_not_found`; 503 `database_unavailable` (sense `DATABASE_URL`) o `storage_unavailable` (Storage no respon o no hi ha `SUPABASE_SERVICE_ROLE_KEY`). Un error inesperat de la base de dades és un 500 `internal_error`.
+
+## `/punts/{id}/fotos` (HU30 · TG-216, ADR-0039)
+
+Les fotos que els usuaris pugen a un punt perquè altres vegin què s'hi pot fotografiar (tipus `PujadaFotoPunt`, `EstatFotoPunt` i `FotoNova` a `@talaia/shared`; taula `fotos_punt`). Fan servir el mateix mecanisme que les fotos de `/observacions`, amb un bucket **privat** propi, `fotos-punts`: també és privat perquè una foto pendent no la pugui veure ningú amb l'enllaç. La galeria de la fitxa (TG-218) donarà URL signades de les aprovades.
+
+- `POST /punts/{id}/fotos`: `requireUser` i cos estricte `{ "tipus": "image/jpeg" | "image/png" | "image/webp" | "image/heic" }` → 201 amb `Cache-Control: no-store` i `{ fotoId, ordre, path, token, estat: "PENDENT" }`. L'app hi puja el fitxer (com a molt 5 MB, el límit del bucket) amb `supabase.storage.from('fotos-punts').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<perfil>/<punt>/<foto>.<ext>`. La pujada se signa **abans** de desar la fila: si Storage falla, 503 i no s'ocupa cap posició.
+- **Límit:** cada usuari té com a molt 5 fotos a cada punt (`ordre` 0–4, únic per `(perfil_id, punt_id, ordre)`; el perfil es bloqueja mentre es desa). Les que no s'han pujat al cap de 2 h s'esborren en demanar-ne una altra i alliberen la posició.
+- **Moderació:** totes entren `PENDENT`; `APROVADA` i `REBUTJADA` les posa la moderació (TG-220), i la fitxa només ensenyarà les aprovades.
+- **Punt retirat:** el `POST` respon 404 `punt_not_found`, i les fotos que ja tenia es queden (la galeria només mira punts publicats). Si un punt s'esborra de debò, les files cauen però els fitxers queden al bucket (P23 a `docs/decisions/pendents.md`).
+- **Eliminar el compte:** n'esborra totes les fotos, també les aprovades (vegeu `/perfil`).
+
+Les regles de la base de dades (5 fotos, estats, bucket privat, cascada en esborrar el compte) les prova `supabase/tests/fotos_punt.test.sql` amb pgTAP: `npx supabase test db`, a mà, perquè la CI no l'executa.
+
+Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `punt_not_found` o `profile_not_found`; 409 `photo_limit_reached`; 503 `database_unavailable` o `storage_unavailable`.
 
 ## Rol d'administrador i comptes bloquejats (TG-177, HU41)
 

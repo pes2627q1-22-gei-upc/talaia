@@ -4,6 +4,8 @@ import { ApiError } from '../middleware/errors';
 
 /** Bucket privat de les fotos dels registres (migració `crea_registres_observacio`, ADR-0039). */
 export const BUCKET_OBSERVACIONS = 'observacions';
+/** Bucket privat de les fotos dels punts, pendents de moderació (migració `crea_fotos_punt`, TG-216). */
+export const BUCKET_FOTOS_PUNTS = 'fotos-punts';
 
 /** Durada de les URL de lectura (ADR-0039). La de pujada la fixa Supabase: 2 h. */
 export const SIGNED_URL_SECONDS = 60 * 60;
@@ -13,8 +15,8 @@ export const UPLOAD_URL_MS = 2 * 60 * 60 * 1000;
 const REMOVE_BATCH = 1000;
 
 /**
- * Accés a Supabase Storage amb la clau `service_role` (ADR-0039), darrere d'una interfície perquè
- * els tests no toquin Supabase. Qualsevol error de Storage és un 503 `storage_unavailable`.
+ * Accés a un bucket de Supabase Storage amb la clau `service_role` (ADR-0039), darrere d'una
+ * interfície perquè els tests no toquin Supabase. N'hi ha una instància per bucket. Qualsevol error de Storage és un 503 `storage_unavailable`.
  */
 export type StorageGateway = {
   /** Un token de pujada per a cada camí, en el mateix ordre (`uploadToSignedUrl` a l'app). */
@@ -45,15 +47,17 @@ function fail(context: string, error: unknown): never {
 export function createSupabaseStorageGateway({
   supabaseUrl,
   serviceRoleKey,
+  bucket: bucketId,
 }: {
   supabaseUrl: string;
   serviceRoleKey: string;
+  bucket: typeof BUCKET_OBSERVACIONS | typeof BUCKET_FOTOS_PUNTS;
 }): StorageGateway {
   const client = new StorageClient(`${supabaseUrl.replace(/\/$/, '')}/storage/v1`, {
     apikey: serviceRoleKey,
     Authorization: `Bearer ${serviceRoleKey}`,
   });
-  const bucket = () => client.from(BUCKET_OBSERVACIONS);
+  const bucket = () => client.from(bucketId);
 
   return {
     async signedUploadUrls(paths) {

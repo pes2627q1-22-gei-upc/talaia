@@ -1,0 +1,46 @@
+import { randomUUID } from 'node:crypto';
+
+import type { FotoNova, PujadaFotoPunt } from '@talaia/shared';
+
+import { ApiError } from '../middleware/errors';
+import { EXTENSIO } from '../observacions/observacionsService';
+import { UPLOAD_URL_MS, type StorageGateway } from '../observacions/storageGateway';
+import type { FotosPuntRepository } from './fotosPuntRepository';
+
+/**
+ * Les fotos que l'usuari puja a un punt (HU30, TG-216). El perfil surt sempre del JWT. Els errors
+ * de Storage són 503 `storage_unavailable`.
+ */
+export type FotosPuntService = {
+  /** 404 `punt_not_found` si el punt no és publicat; 409 `photo_limit_reached`. */
+  addFoto(perfilId: string, puntId: string, foto: FotoNova): Promise<PujadaFotoPunt>;
+};
+
+export function createFotosPuntService(
+  repository: FotosPuntRepository,
+  storage: StorageGateway,
+  { now = () => new Date(), newId = randomUUID }: { now?: () => Date; newId?: () => string } = {},
+): FotosPuntService {
+  return {
+    async addFoto(perfilId, puntId, foto) {
+      const fotoId = newId();
+      // `<perfil>/<punt>/<foto>.<ext>`: la carpeta del perfil és la que esborra `DELETE /perfil`.
+      const path = `${perfilId}/${puntId}/${fotoId}.${EXTENSIO[foto.tipus]}`;
+      // Primer la pujada, com a les observacions: si Storage falla, cap posició no queda ocupada.
+      const [pujada] = await storage.signedUploadUrls([path]);
+      const result = await repository.addFoto(
+        perfilId,
+        puntId,
+        { id: fotoId, path },
+        new Date(+now() - UPLOAD_URL_MS),
+      );
+      if (!result.ok) {
+        if (result.reason === 'punt_not_found') {
+          throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${puntId}`);
+        }
+        throw new ApiError(409, 'photo_limit_reached', 'Ja tens 5 fotos en aquest punt');
+      }
+      return { fotoId, ordre: result.foto.ordre, path, token: pujada!.token, estat: 'PENDENT' };
+    },
+  };
+}

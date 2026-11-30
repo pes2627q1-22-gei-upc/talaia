@@ -252,9 +252,15 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
   };
 }
 
-/** La posició més baixa (0–4) que no és a `ocupades`; `undefined` si no n'hi ha cap de lliure. */
-export function primeraPosicioLliure(ocupades: number[]): number | undefined {
-  for (let ordre = 0; ordre < MAX_FOTOS_REGISTRE; ordre++) {
+/**
+ * La posició més baixa (de 0 a `max` - 1) que no és a `ocupades`; `undefined` si no n'hi ha cap de
+ * lliure. També la fan servir les fotos dels punts (TG-216).
+ */
+export function primeraPosicioLliure(
+  ocupades: number[],
+  max = MAX_FOTOS_REGISTRE,
+): number | undefined {
+  for (let ordre = 0; ordre < max; ordre++) {
     if (!ocupades.includes(ordre)) return ordre;
   }
   return undefined;

@@ -5,6 +5,7 @@ import { version } from '../config/env';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { FavoritsService } from '../favorits/favoritsService';
+import type { FotosPuntService } from '../fotosPunt/fotosPuntService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
@@ -24,6 +25,7 @@ import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
+import { createFotosPuntRouter } from './fotosPunt';
 import { healthRouter } from './health';
 import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
@@ -63,6 +65,8 @@ export type ApiDeps = {
   plans?: PlansService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
+  /** `POST /punts/{id}/fotos` (TG-216): fotos dels punts, pendents de moderació. */
+  fotosPunt?: FotosPuntService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -83,6 +87,7 @@ export function createApiRouter({
   rutes,
   plans,
   observacions,
+  fotosPunt,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -96,6 +101,7 @@ export function createApiRouter({
   router.use('/punts', createPuntsRouter(punts));
   router.use('/punts', createPuntIndexRouter(breakdown));
   router.use('/punts', createRutesRouter(rutes, requireUser));
+  router.use('/punts', createFotosPuntRouter({ requireUser, service: fotosPunt }));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
   router.use(

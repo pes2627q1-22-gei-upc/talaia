@@ -18,7 +18,14 @@ import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
-import { createSupabaseStorageGateway, unavailableStorage } from './observacions/storageGateway';
+import { createFotosPuntRepository } from './fotosPunt/fotosPuntRepository';
+import { createFotosPuntService } from './fotosPunt/fotosPuntService';
+import {
+  BUCKET_FOTOS_PUNTS,
+  BUCKET_OBSERVACIONS,
+  createSupabaseStorageGateway,
+  unavailableStorage,
+} from './observacions/storageGateway';
 import { createPuntsRepository } from './punts/puntsRepository';
 import { createDefaultPuntsService } from './punts/puntsService';
 import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepository';
@@ -42,18 +49,24 @@ let favorits;
 let rutes: RutesService | undefined;
 let plans;
 let observacions;
+let fotosPunt;
 let sqm;
 // Fotos privades dels registres (ADR-0039). Sense la clau, les fotos responen 503 i un compte amb
 // fotos no es pot esborrar; la resta de l'API funciona.
-const storage = env.SUPABASE_SERVICE_ROLE_KEY
-  ? createSupabaseStorageGateway({
-      supabaseUrl: env.SUPABASE_URL,
-      serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
-    })
-  : unavailableStorage;
+const storageDe = (bucket: typeof BUCKET_OBSERVACIONS | typeof BUCKET_FOTOS_PUNTS) =>
+  env.SUPABASE_SERVICE_ROLE_KEY
+    ? createSupabaseStorageGateway({
+        supabaseUrl: env.SUPABASE_URL,
+        serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+        bucket,
+      })
+    : unavailableStorage;
+const storage = storageDe(BUCKET_OBSERVACIONS);
+// Fotos dels punts, pendents de moderació (TG-216): el mateix mecanisme amb un bucket propi.
+const fotosPuntsStorage = storageDe(BUCKET_FOTOS_PUNTS);
 if (!env.SUPABASE_SERVICE_ROLE_KEY) {
   console.warn(
-    'Avís: sense SUPABASE_SERVICE_ROLE_KEY. Les fotos de /api/v1/observacions responen 503 storage_unavailable.',
+    'Avís: sense SUPABASE_SERVICE_ROLE_KEY. Les fotos de /api/v1/observacions i /api/v1/punts/{id}/fotos responen 503 storage_unavailable.',
   );
 }
 
@@ -83,17 +96,18 @@ if (env.DATABASE_URL) {
     undefined,
     esdevenimentsRepository,
   );
-  profileStore = createDatabaseProfileStore(db, { storage });
+  profileStore = createDatabaseProfileStore(db, { storage, fotosPuntsStorage });
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
+  fotosPunt = createFotosPuntService(createFotosPuntRepository(db), fotosPuntsStorage);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts, /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts, /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
   );
 }
 
@@ -119,6 +133,7 @@ createApp({
   rutes,
   plans,
   observacions,
+  fotosPunt,
 }).listen(env.API_PORT, (error) => {
   if (error) throw error;
   console.log(`Talaia API a http://localhost:${env.API_PORT}/api/v1 (docs: /api/v1/docs)`);
