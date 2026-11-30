@@ -75,6 +75,7 @@ src/
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
     adminPunts.ts       /admin/punts: crear, editar i retirar punts (HU39), muntat a admin.ts
+    adminModeracio.ts   /admin/moderacio/punts: cua i aprovar o rebutjar punts proposats (HU40), muntat a admin.ts
     visibilitat.ts      GET /visibilitat: índex d'una ubicació qualsevol (X-Cache i OpenAPI)
     query.ts            Helpers de query compartits: números amb missatge en català i paràmetres buits
   punts/
@@ -86,6 +87,9 @@ src/
     puntsAdminService.ts     Regles de l'estat, 409 si l'slug existeix, 404, 503, i descarta el document del mapa a cada canvi
     propostesRepository.ts   Inserció de les propostes (COMUNITAT/PENDENT): límit, duplicats i slug en una transacció (HU28)
     propostesService.ts      Contorn de Catalunya (422) i errors 409 de les propostes
+  moderacio/
+    moderacioRepository.ts  Cua de punts pendents amb el creador i update atòmic (només PENDENT i COMUNITAT)
+    moderacioService.ts     404 o 409 already_moderated quan l'update no canvia res, i descarta el document del mapa en aprovar
   mobilicat/
     routesClient.ts     Client HTTP de GET /routes: validació, timeout i errors tipats
     rutesService.ts     Punt publicat + origen → resum de rutes o resposta parcial
@@ -499,6 +503,24 @@ El punt de referència de `/esdeveniments` (`centre-observacio-univers`, ADR-002
 **Punts del seed.** Els 32 punts del catàleg inicial surten de `data/punts_observacio.geojson` (ADR-0017). El seed insereix només els slugs que encara no existeixen (`on conflict (slug) do nothing`): si el slug ja hi és, no modifica cap camp, tant si la fila és oficial com comunitària. Per això, tornar a executar `db push --include-seed` no sobreescriu canvis fets des de l'administració, i corregir el GeoJSON no actualitza files d'una base existent. `supabase db reset` esborra la base i torna a carregar els valors del GeoJSON; abans de fer-lo, cal preservar els punts creats o editats des de l'administració i les dades relacionades que s'hagin de conservar. Si es volen incloure punts oficials nous o metadades editades al catàleg inicial després del reset, actualitza el GeoJSON i regenera el seed. No s'ha d'utilitzar `db reset` com a actualització ordinària.
 
 Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error`; 404 `punt_not_found`; 409 `slug_already_exists` (`POST`), o `moderation_required` o `reference_point_required` (`PATCH`); 503 `database_unavailable`.
+
+## Moderació (TG-220, HU40)
+
+Rutes de `/admin/moderacio` per a la cua de moderació de la web d'administració (TG-221). Van darrere de `requireUser` i `requireAdmin` com la resta de `/admin` i responen amb `Cache-Control: no-store`. Codi a `src/moderacio/`. Tipus `PuntPendent` i `DecisioModeracioPunt` a `@talaia/shared`.
+
+- `GET /admin/moderacio/punts`: la cua, és a dir, els punts `COMUNITAT` en estat `PENDENT` (proposats amb `POST /punts`, HU28), del més antic al més nou. Cada element és un `PuntAdmin` amb `creador: { id, nom } | null`; `null` si aquella persona ha eliminat el compte (TG-167).
+- `PATCH /admin/moderacio/punts/{id}` amb `{ "estat": "PUBLICAT" | "REBUTJAT" }`: aprova o rebutja la proposta i respon 200 amb el `PuntAdmin`.
+
+**Atomicitat.** El canvi és un sol `update … where id = $1 and estat = 'PENDENT' and origen = 'COMUNITAT' returning …`, sense llegir abans. Si no canvia cap fila, un `select` decideix entre 404 i 409: dos moderadors que decideixen alhora no poden guanyar tots dos, i el segon rep 409 `already_moderated`.
+
+- **Aprovar** (`PUBLICAT`) descarta el document del mapa (`invalidateMapDocument()`, com l'administració de punts): el punt surt a `/punts` a la petició següent, amb l'índex a `null` (gris) fins que el worker el calcula a la propera hora i amb la foscor estimada (`sqm` és `null`). També passa a sortir a la fitxa i a `/recomanacions`.
+- **Rebutjar** (`REBUTJAT`) no descarta res, perquè el punt no ha sortit mai a l'app, i no l'esborra. L'índex únic `punts_propostes_pendents_nom_key` només mira els `PENDENT`: el nom torna a quedar lliure i l'usuari pot tornar a proposar un punt amb el mateix nom.
+
+L'estat d'un punt `PENDENT` o `REBUTJAT` no es canvia amb `PATCH /admin/punts/{id}` (409 `moderation_required`): només amb aquesta ruta, i un punt `REBUTJAT` no es pot tornar a moderar. El motiu del rebuig i l'avís a l'usuari no formen part de l'HU40.
+
+Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error` (l'`id` no és un UUID, o l'`estat` no és `PUBLICAT` ni `REBUTJAT`, o hi ha camps de més); 404 `punt_not_found`; 409 `already_moderated` (el punt ja s'ha moderat o és `OFICIAL`); 503 `database_unavailable`.
+
+Les fotos (TG-216) s'hi afegiran en una segona PR, quan la seva migració sigui a `snapshot`.
 
 ## `/perfil/dispositius` (HU17, TG-152, ADR-0028)
 

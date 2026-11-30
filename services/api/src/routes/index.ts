@@ -9,6 +9,7 @@ import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
+import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { PlansService } from '../plans/plansService';
 import type { PropostesService } from '../punts/propostesService';
@@ -65,6 +66,8 @@ export type ApiDeps = {
   plans?: PlansService;
   /** `POST /punts`: proposar un punt (TG-214). */
   propostes?: PropostesService;
+  /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
+  moderacio?: ModeracioService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -86,6 +89,7 @@ export function createApiRouter({
   rutes,
   plans,
   propostes,
+  moderacio,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -112,7 +116,7 @@ export function createApiRouter({
   router.use(createDispositiusRouter({ requireUser, store: dispositius }));
   router.use(
     '/admin',
-    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin }),
+    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin, moderacio }),
   );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
