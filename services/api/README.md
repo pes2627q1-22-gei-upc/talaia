@@ -63,6 +63,7 @@ src/
     index.ts            Router de /api/v1: munta un router per recurs, /openapi.json i /docs
     health.ts           GET /health
     punts.ts            GET /punts (bbox, ETag, Cache-Control i 304) i GET /punts/{id}
+    propostes.ts        POST /punts: proposar un punt de la comunitat, que queda PENDENT (HU28)
     esdeveniments.ts    GET /esdeveniments, autenticació API key o JWT
     auth.ts             GET, POST, PATCH i DELETE /perfil (JWT de Supabase, ADR-0023)
     alertes.ts          GET, POST, PATCH i DELETE /alertes: les alertes de l'usuari del JWT (HU16, HU18–HU20)
@@ -83,6 +84,8 @@ src/
     puntsService.ts     Memòria cau i bbox del mapa, i fitxa amb l'índex per hores; errors de la base de dades → 503
     puntsAdminRepository.ts  Consultes de l'administració: tots els punts, crear i editar (HU39)
     puntsAdminService.ts     Regles de l'estat, 409 si l'slug existeix, 404, 503, i descarta el document del mapa a cada canvi
+    propostesRepository.ts   Inserció de les propostes (COMUNITAT/PENDENT): límit, duplicats i slug en una transacció (HU28)
+    propostesService.ts      Contorn de Catalunya (422) i errors 409 de les propostes
   mobilicat/
     routesClient.ts     Client HTTP de GET /routes: validació, timeout i errors tipats
     rutesService.ts     Punt publicat + origen → resum de rutes o resposta parcial
@@ -213,6 +216,17 @@ Un sol GeoJSON `FeatureCollection` amb tots els punts `PUBLICAT`: `[lon, lat]` a
 - **HTTP:** `Cache-Control: public, max-age=<segons fins a la propera hora>`. Amb `If-None-Match` igual a l'`ETag` (també `W/"…"`, que és com el deixa Nginx), 304 sense cos.
 - **`?bbox=minLon,minLat,maxLon,maxLat`:** opcional. Retalla el document en memòria, sense consultar la base de dades. Si és invàlid, 400 `validation_error`.
 - **Hora en curs i versió del worker** (ADR-0012, TG-99): a cada petició, l'API compara l'hora en curs (rellotge de l'API, sense anar a la BD) amb la del document, i si ha canviat el regenera amb l'índex de l'hora nova. A més, com a molt un cop per minut llegeix l'última execució de `execucions_worker` que ha desat algun punt, i si ha canviat també el regenera. L'`ETag` continua sent el hash del contingut.
+
+## Proposar un punt: `POST /punts` (HU28, TG-214)
+
+Un usuari proposa un punt d'observació nou (cos `PuntProposatNou` a `@talaia/shared`: `nom` i `municipi` de 1–100 caràcters, `descripcio` de 1–1000, retallats als extrems, i `lat`/`lon`). Passa per `requireUser`, només en aquesta ruta: el `GET /punts` del mateix camí continua sent públic. El cos és estricte: un `estat`, un `origen` o un `creadorId` són un 400.
+
+- **Dins de Catalunya, en dos passos:** zod mira la caixa `CATALUNYA` (`visibilitat/catalunya.ts`, la mateixa de `/admin/punts`), que atura `lat` i `lon` intercanviades (400 `validation_error`); després, el servei mira el contorn de l'ICGC amb 1,5 km de marge (`isInCatalonia`, el de `/visibilitat`): un punt d'Andorra, de la Catalunya Nord o del mar és un 422 `fora_de_catalunya`.
+- **El punt:** `origen = 'COMUNITAT'`, `estat = 'PENDENT'` i `creador_id` = el perfil del JWT. `slug` = el nom en kebab-case sense accents + `-` + 6 caràcters hexadecimals aleatoris (`mirador-de-la-mola-3f9a1c`); si ja existeix (`on conflict ("slug") do nothing`), es prova un altre sufix una vegada, i si torna a topar, 500. L'estació XEMA és la més propera; `sqm` i `horitzo` queden a `null`. `textos.ca` l'omple el trigger `sincronitza_textos_ca_punt`.
+- **Límits:** com a molt 10 propostes `PENDENT` per usuari (`MAX_PROPOSTES_PENDENTS`, 409 `proposal_limit_reached`) i cap a 10 m o menys (`MATEIX_LLOC_M`) d'una altra proposta pendent seva (409 `proposal_already_exists`). Es comprova en una transacció amb el perfil bloquejat (`for update`), com als plans. A la base de dades, l'índex únic parcial `punts_propostes_pendents_nom_key` (`(creador_id, lower(nom)) where estat = 'PENDENT'`) impedeix dues propostes pendents amb el mateix nom: un 23505 d'aquest índex també és 409 `proposal_already_exists`; un 23505 de qualsevol altre índex no.
+- **No surt a l'app:** `/punts`, la fitxa, `/recomanacions` i el worker només llegeixen els `PUBLICAT`, i no es descarta el document del mapa. Per això la resposta (201, `PuntProposat`: `id`, `nom`, `municipi`, `descripcio`, `lat`, `lon`, `estat: 'PENDENT'` i `dataCreacio`; `Cache-Control: no-store`) **no porta `Location`**: `GET /punts/{id}` respondria 404. La moderació és la TG-220.
+
+Errors: JWT absent o invàlid → 401; compte bloquejat → 403 `account_blocked`; cos invàlid o fora de la caixa → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; 409 `proposal_limit_reached` i `proposal_already_exists`; fora del contorn → 422 `fora_de_catalunya`; sense `DATABASE_URL` → 503 `database_unavailable`; un error inesperat de la base de dades → 500 `internal_error`.
 
 ## `GET /punts/{id}` (HU07, TG-92)
 
