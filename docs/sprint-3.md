@@ -193,7 +193,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-216 | Pujar fotos a un punt (Storage públic, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
+| TG-216 | Pujar fotos a un punt (Storage privat amb URL signades, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
 | TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 09/12 | 2 |
 
 ## HU31 · Consultar les valoracions i fotografies d'un punt · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
@@ -284,7 +284,7 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
-| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 09/12 | 11/12 | 4 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 08/12 | 10/12 | 4 |
 | TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
 
 ## HU52 · Veure la previsió i l'explicació de l'índex d'un lloc qualsevol · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307)
@@ -316,7 +316,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
-| TG-281 | Aprop: tasca per definir | Victor | 07/12 | 11/12 | 2 |
+| TG-281 | Retornar a Aprop una ubicació recomanada per als esdeveniments propers | Victor | 07/12 | 11/12 | 2 |
 | TG-282 | Contrast WCAG AA a la web d'administració | Victor | 10/12 | 12/12 | 2 |
 | TG-224 | Mesurar els RNF i corregir els que no es compleixin | Hugo | 10/12 | 14/12 | 3 |
 | TG-223 | Dades de demo precarregades (seed) per a la presentació | Victor | 11/12 | 14/12 | 1 |
