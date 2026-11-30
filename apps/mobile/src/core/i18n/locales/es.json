@@ -43,7 +43,7 @@
       "fromHere": "A {{travel}} de donde estás",
       "calculate": "Calcular el índice aquí",
       "loading": "Calculando el índice…",
-      "at": "Índice de la hora actual ({{time}})",
+      "at": "Índice de visibilidad de la hora actual ({{time}})",
       "daytime": "Es de día: el índice cuenta a partir del anochecer.",
       "estimated": "La oscuridad del cielo es estimada: no hay ningún punto medido cerca.",
       "outside": {
@@ -321,8 +321,8 @@
     "mapA11y": "Ubicación de {{name}}",
     "mapCredits": "Créditos del mapa",
     "mapUnavailable": "No se ha podido cargar el mapa.",
-    "indexNow": "Índice actual · {{time}}",
-    "indexAt": "Índice del {{time}}",
+    "indexNow": "Índice de visibilidad ahora · {{time}}",
+    "indexAt": "Índice de visibilidad del {{time}}",
     "indexExplanation": "El índice va de 0 a 100: cuanto más alto, mejor se verá el cielo. Tiene en cuenta las nubes, la oscuridad del lugar, la Luna, la humedad y el Sol.",
     "hoursTapHint": "Toca una hora para ver su desglose.",
     "hourA11yHint": "Muestra el desglose del índice de esta hora",
@@ -353,6 +353,8 @@
     },
     "factorsAt": "Por qué a las {{time}} el índice es {{value}}",
     "factorsAt_oneOClock": "Por qué a la {{time}} el índice es {{value}}",
+    "hourNow": "Ahora · {{time}} h",
+    "bestOfNight": "Mejor de la noche · {{time}} h",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer.",
     "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
@@ -363,7 +365,8 @@
       "jus": "Justito",
       "tap": "Cubierto"
     },
-    "a11y": "Índice de visibilidad: {{value}} de 100, {{level}}"
+    "a11y": "Índice de visibilidad: {{value}} de 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",

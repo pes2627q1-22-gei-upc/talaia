@@ -261,7 +261,7 @@ it("explica l'índex, a quina hora correspon i que les hores es poden tocar (TG-
   // 22:30 a Catalunya: l'índex actual (22:00) és el de l'hora en curs.
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-18T20:30:00Z'));
   await renderScreen();
-  expect(await screen.findByText("Índex d'ara · 22:00")).toBeOnTheScreen();
+  expect(await screen.findByText('Índex de visibilitat ara · 22:00')).toBeOnTheScreen();
   expect(
     screen.getByText("Millor moment d'aquesta nit: de 01:00 a 02:00, amb un màxim de 94."),
   ).toBeOnTheScreen();
@@ -272,6 +272,28 @@ it("explica l'índex, a quina hora correspon i que les hores es poden tocar (TG-
     "Mostra el desglossament de l'índex d'aquesta hora",
   );
   expect(screen.getByText("Per què a la 01:00 l'índex és 94")).toBeOnTheScreen();
+});
+
+it("la xifra gran porta l'escala i la de sota és la de la mateixa hora (TG-298)", async () => {
+  // 23:30 a Catalunya: l'índex de dalt (23:00, 87) també és a la gràfica.
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-18T21:30:00Z'));
+  get.mockImplementation(respond({ ...point, indexActual: hour }));
+  await renderScreen();
+  expect(
+    await screen.findByLabelText('Índex de visibilitat: 87 de 100, Cel ras'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('/100')).toBeOnTheScreen();
+  expect(screen.getByText('Índex de visibilitat ara · 23:00')).toBeOnTheScreen();
+  expect(screen.getByLabelText(/23:00.*87 de 100/).props.accessibilityState).toEqual({
+    selected: true,
+  });
+  expect(screen.getByText('Ara · 23:00 h')).toBeOnTheScreen();
+  expect(screen.getByText("Per què a les 23:00 l'índex és 87")).toBeOnTheScreen();
+
+  // La millor hora diu que ho és, perquè no es confongui amb la de dalt.
+  await fireEvent.press(screen.getByLabelText(/01:00.*94 de 100/));
+  expect(screen.getByText('Millor de la nit · 01:00 h')).toBeOnTheScreen();
+  expect(screen.queryByText('Ara · 23:00 h')).toBeNull();
 });
 
 it('la millor franja de diverses hores en diu el màxim, no un valor per a totes', async () => {
@@ -305,8 +327,9 @@ it('triar una hora en mostra els factors, també una hora atenuada', async () =>
   );
   await renderScreen();
   const best = await screen.findByLabelText(/01:00.*94 de 100/);
-  // Per defecte, la millor hora, amb el valor dins la barra.
+  // L'índex de dalt no és de nit: per defecte, la millor hora, amb el valor dins la barra.
   expect(best.props.accessibilityState).toEqual({ selected: true });
+  expect(screen.getByText('Millor de la nit · 01:00 h')).toBeOnTheScreen();
   expect(screen.getByLabelText('Núvols. Cel ras')).toHaveAccessibilityValue({ now: 95 });
   expect(screen.getByText("Per què a la 01:00 l'índex és 94")).toBeOnTheScreen();
 

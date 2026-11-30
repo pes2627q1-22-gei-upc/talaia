@@ -97,7 +97,7 @@ A `apps/mobile/src/shared/ui/`. Cap pantalla torna a definir un botó, una targe
 | `Button` | `primary` (`far`, una per pantalla) · `secondary` (`sheet` + `vora`) · `light` (`lluna`, «Continua amb Google») · `text` (enllaç `far`) · `danger` (com `text`, en `perill`: accions que esborren, TG-269). Icona opcional |
 | `Card` | Targeta `card` + `linia`; amb `selected`, `vel` + `vora`; amb `onPress`, es pot prémer |
 | `Chip` | Xip de filtre de 34 d'alçada (seleccionat: `far`), amb `hitSlop` fins a 44 |
-| `IndexIndicator` | Xifra de l'índex amb el color de la franja; `md` hi afegeix la franja a sota, `lg` és només la xifra |
+| `IndexIndicator` | Xifra de l'índex amb el color de la franja; `md` hi afegeix la franja a sota, `lg` és només la xifra; `withScale` hi posa «/100» petit en `boira` (fitxa i punt triat al mapa, TG-298) |
 | `Skeleton` | Esquelet de càrrega que batega en opacitat |
 | `StateMessage` | Estat buit o d'error, amb acció opcional |
 | `TextField` | Camp de text (TG-249): etiqueta `small` `boira`, fons `sheet`, vora `vora` (`far` amb el focus, `tap` amb error), radi de formulari i 54 d'alçada. L'error surt a sota com a alerta |

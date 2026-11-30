@@ -152,7 +152,7 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
               <Card style={styles.indexCard}>
                 {vm.currentIndex ? (
                   <View style={styles.indexValue}>
-                    <IndexIndicator index={vm.currentIndex} size="lg" />
+                    <IndexIndicator index={vm.currentIndex} size="lg" withScale />
                   </View>
                 ) : vm.daytime ? (
                   <View style={styles.indexValue}>
@@ -358,8 +358,8 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.md,
     borderRadius: radii.lg,
   },
+  // Sense amplada fixa: «100/100» no hi cap.
   indexValue: {
-    width: sizes.pointIndex,
     minWidth: sizes.pointIndex,
     flexShrink: 0,
     alignItems: 'center',

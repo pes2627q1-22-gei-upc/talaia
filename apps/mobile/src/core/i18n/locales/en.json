@@ -43,7 +43,7 @@
       "fromHere": "{{travel}} from where you are",
       "calculate": "Calculate the index here",
       "loading": "Calculating the index…",
-      "at": "Index for the current hour ({{time}})",
+      "at": "Visibility index for the current hour ({{time}})",
       "daytime": "It's daytime: the index counts from dusk onwards.",
       "estimated": "Sky darkness is estimated: there's no measured spot nearby.",
       "outside": {
@@ -321,8 +321,8 @@
     "mapA11y": "Location of {{name}}",
     "mapCredits": "Map credits",
     "mapUnavailable": "Could not load the map.",
-    "indexNow": "Index now · {{time}}",
-    "indexAt": "Index for {{time}}",
+    "indexNow": "Visibility index now · {{time}}",
+    "indexAt": "Visibility index for {{time}}",
     "indexExplanation": "The index goes from 0 to 100: the higher it is, the better you'll see the sky. It takes into account clouds, the darkness of the place, the Moon, humidity and the Sun.",
     "hoursTapHint": "Tap an hour to see its breakdown.",
     "hourA11yHint": "Shows the index breakdown for this hour",
@@ -353,6 +353,8 @@
     },
     "factorsAt": "Why the index is {{value}} at {{time}}",
     "factorsAt_oneOClock": "Why the index is {{value}} at {{time}}",
+    "hourNow": "Now · {{time}}",
+    "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
@@ -363,7 +365,8 @@
       "jus": "Fair",
       "tap": "Overcast"
     },
-    "a11y": "Visibility index: {{value}} out of 100, {{level}}"
+    "a11y": "Visibility index: {{value}} out of 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",
