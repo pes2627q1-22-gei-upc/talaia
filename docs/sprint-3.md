@@ -2,13 +2,13 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 159 story points en 20 històries (19 d'usuari + la tècnica [TEC]) · 64 tasques · 159 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 161 story points en 20 històries (19 d'usuari + la tècnica [TEC]) · 65 tasques · 161 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
 Fites: les tasques comencen el 28/11 · planning 30/11 · *no hi ha classe 07/12* · fi del desenvolupament 12/12 · testing 13–15/12 · release 1.0.0 15/12 · retrospectiva i presentació tècnica final 16/12 · lliurament final 18/12. La Martina i el Mohamed no tenen tasques del 3 al 6/12.
 
-**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 23 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24) i la HU50 (xat d'un pla). Abans eren 136 SP, 18 històries i 54 tasques.
+**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 25 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) i la HU50 (xat d'un pla). Abans eren 136 SP, 18 històries i 54 tasques.
 
 Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/taskboard/sprint-3-357). Si aquest fitxer i Taiga no coincideixen, mana Taiga.
 
@@ -272,8 +272,8 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-304 | App: pantalla del xat d'un pla amb l'historial i refresc periòdic | Joan | 10/12 | 12/12 | 4 |
 
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
-Història tècnica (sense èpica de producte) · **44 SP**  
-Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 19–23, full «Troballes i decisions» del Drive) i testing final de cada membre.
+Història tècnica (sense èpica de producte) · **46 SP**  
+Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, full «Troballes i decisions» del Drive) i testing final de cada membre.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
@@ -281,6 +281,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-295 | Fitxa sense índex per a la data consultada: «No disponible» en lloc de les dades d'ara | Vinyet | 01/12 | 02/12 | 2 |
 | TG-298 | Índex llegible: etiqueta, escala /100 i puntuació de l'hora consultada | Martina | 01/12 | 02/12 | 2 |
 | TG-296 | Botó de favorit més gran o fix a la capçalera de la fitxa | Vinyet | 02/12 | 03/12 | 1 |
+| TG-305 | Selecció manual al mapa més clara: diferenciar els punts existents de consultar un lloc qualsevol | Vinyet | 03/12 | 04/12 | 2 |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
@@ -325,5 +326,5 @@ Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El
 | Mohamed | 32 | 6 | 38 | 74,05 |
 | Hugo | 28 | 6 | 34 | 78,6 |
 | Martina | 18 | 13 | 31 | 82,3 |
+| Vinyet | 24 | — | 24 | 94,6 |
 | Joan | 23 | — | 23 | 108,05 |
-| Vinyet | 22 | — | 22 | 94,6 |
