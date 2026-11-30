@@ -31,7 +31,7 @@ La fórmula v1 (Sprint 1) combina núvols, foscor i Lluna. El perfil d'horitzó 
 Decisions de producte preses:
 
 - Els **eclipsis** són al MVP; els **planetes**, més endavant.
-- Els **plans** d'observació són **personals** (no compartits).
+- Els **plans** d'observació són **personals** (no compartits). **[Canvi 2026-11-30]** Un pla es pot compartir amb un codi d'invitació i té un xat entre els participants (HU50); qui no hi és convidat no el veu.
 - Les **valoracions** dels punts són **privades** (registre personal).
 - L'usuari pot triar un punt manualment al mapa i obtenir-ne l'índex.
 - Pantalles separades per a la llista d'alertes i per crear una alerta.
