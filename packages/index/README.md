@@ -6,6 +6,7 @@ El càlcul de l'índex de visibilitat que comparteixen el **worker** (els punts 
 |---|---|---|
 | `src/openMeteo.ts` | Client HTTP d'Open-Meteo: construeix la petició, valida la resposta (zod) i la converteix a `PrevisioMeteoHora[]` per lloc | TG-95, TG-114 |
 | `src/astronomia.ts` | Càlcul pur amb Astronomy Engine: posició del Sol i de la Lluna, fase, franja de crepuscle, efemèrides per hora i esdeveniments d'una nit | TG-96 |
+| `src/objectius.ts` | Índex per fenomen ([ADR-0041](../../docs/decisions/0041-index-per-fenomen.md)): `calculaIndexObjectiu(objectiu, entrada)` amb `100 × N × C × Q × H` per a cada `ObjectiuObservacio`; el cel estrellat és la v2 | TG-272 |
 | `src/formula.ts` | Fórmula de l'índex v1, codi pur: factors, índex de 0 a 100 i franja ([ADR-0018](../../docs/decisions/0018-formula-index-v1.md)) | TG-98 |
 
 Els tipus de domini (`PrevisioMeteoHora`, `EfemeridesHora`, `IndexHora`, `FactorsIndex`…) continuen a `@talaia/shared`. Aquí només hi ha el codi que els calcula.

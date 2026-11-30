@@ -45,5 +45,6 @@ Format: **Context → Decisió → Conseqüències**. Estat: `Acceptada`, `Propo
 | [0037](0037-barra-pestanyes-propia.md) | Barra de pestanyes pròpia (`Tabs` d'Expo Router i `TabBar`) en lloc de la nativa, que des d'iOS 26 no es pot posar en vermell en mode nit; substitueix en part l'ADR-0010 (P2) | Proposada |
 | [0038](0038-index-v2-lluna-humitat.md) | Índex v2: la Lluna amagada pel relleu (perfil d'horitzó, ADR-0022) fa la meitat de llum i la humitat corregida amb la XEMA fa pitjor el cel a partir del 85 % (TG-184) | Proposada |
 | [0040](0040-vista-ar-expo-go.md) | Vista del cel en realitat augmentada a Expo Go (HU46): càmera amb `expo-camera`, orientació amb `DeviceMotion` i el rumb d'`expo-location`, posicions amb `astronomy-engine` a l'app i superposició amb Skia; sense ARKit ni ARCore, i fons negre sense permís de càmera | Proposada |
+| [0041](0041-index-per-fenomen.md) | Índex per fenomen (HU47): la fórmula de l'ADR-0027 (`100 × N × C × Q`) sobre la v2, amb la Lluna amagada i la humitat als objectius de nit; el cel estrellat és la v2 sense canvis, la posta i la sortida són dos objectius i `lluna` queda fora (TG-272) | Proposada |
 
 Decisions encara obertes: [pendents.md](pendents.md).

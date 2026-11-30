@@ -29,6 +29,15 @@ export {
   type EntradaIndex,
   type OpcionsIndex,
 } from './formula';
+export {
+  FORMULA_OBJECTIUS,
+  OBJECTIUS,
+  calculaIndexObjectiu,
+  posicioJ2000,
+  type EclipsiActiu,
+  type EntradaIndexObjectiu,
+  type PlujaActiva,
+} from './objectius';
 export { GRAUS_PERFIL, alcadaAparent, amagatPelRelleu, horitzoA } from './horitzo';
 export {
   DIES_PREVISIO_PER_DEFECTE,
