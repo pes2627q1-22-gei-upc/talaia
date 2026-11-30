@@ -59,6 +59,7 @@ Decisions de producte preses:
 - **[Canvi 2026-10-15]** Vista del cel en realitat augmentada per saber on mirar (HU46, Sprint 3). Abans era a «Pendent de decidir».
 - **[Canvi 2026-10-15]** Mode nit vermell sobre negre en arribar al punt d'un pla (HU45, Sprint 2).
 - Compte d'usuari; app en ca/es/en.
+- **[Canvi 2026-11-30]** Plans compartits: invitar altres persones a un pla amb un codi i xatejar-hi (HU50, Sprint 3). Abans era a «Pendent de decidir».
 - Web d'administració: moderació, bloqueig de comptes, gestió de punts.
 - Servei d'esdeveniments astronòmics per a altres aplicacions (API).
 
@@ -66,7 +67,7 @@ Decisions de producte preses:
 
 - No és una app meteorològica ni un visor de dades astronòmiques.
 - No és una eina exclusiva per a experts.
-- No és una xarxa social (ni de fotos, ni amb seguiment, xats o feed).
+- No és una xarxa social (ni de fotos, ni amb seguiment, xats entre usuaris o feed). **[Canvi 2026-11-30]** L'únic xat és el d'un pla compartit, entre les persones que hi participen.
 - No substitueix serveis meteorològics oficials ni garanteix que un fenomen es vegi.
 - No fa navegació GPS pròpia.
 - No és un catàleg astronòmic complet.
@@ -75,7 +76,6 @@ Decisions de producte preses:
 
 **Pendent de decidir (Unresolved)**
 
-- Plans compartits amb altres usuaris.
 - Ressenyes públiques dels punts.
 - Creació de punts per part dels usuaris.
 - Funcionalitats socials (participants en una sortida, invitacions).
