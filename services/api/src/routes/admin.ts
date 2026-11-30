@@ -14,6 +14,8 @@ import { registry } from '../openapi';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { ProfileRecord, ProfileStore } from '../services/profileService';
 import { createAdminPuntsRouter } from './adminPunts';
+import { createAdminEsdevenimentsRouter } from './adminEsdeveniments';
+import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import { ERRORS_AUTH, errorResponse, toPerfil } from './auth';
 
 export type AdminRouterOptions = {
@@ -22,6 +24,7 @@ export type AdminRouterOptions = {
   profileStore: ProfileStore;
   /** `/admin/punts` (TG-174). Sense `DATABASE_URL` no n'hi ha, i les rutes responen 503. */
   puntsAdmin?: PuntsAdminService;
+  esdevenimentsAdmin?: EsdevenimentsAdminService;
 };
 
 const UsuariAdminSchema: z.ZodType<UsuariAdmin> = z
@@ -119,6 +122,7 @@ export function createAdminRouter({
   requireUser,
   profileStore,
   puntsAdmin,
+  esdevenimentsAdmin,
 }: AdminRouterOptions): Router {
   const router = Router();
   router.use(requireUser, requireAdmin);
@@ -164,6 +168,7 @@ export function createAdminRouter({
 
   // Després de `requireUser` i `requireAdmin`, com la resta de /admin.
   router.use('/punts', createAdminPuntsRouter(puntsAdmin));
+  router.use('/esdeveniments', createAdminEsdevenimentsRouter(esdevenimentsAdmin));
 
   return router;
 }

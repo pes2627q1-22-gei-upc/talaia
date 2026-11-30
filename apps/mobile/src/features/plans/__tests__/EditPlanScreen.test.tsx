@@ -133,6 +133,15 @@ it('carrega el pla i mostra «Edita el pla» amb «Desa els canvis»', async () 
   expect(push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
 });
 
+it('mostra que l’ocurrència vinculada està retirada', async () => {
+  await renderScreen({
+    ...plan,
+    esdevenimentId: 'orionides-2026',
+    esdeveniment: { nom: 'Oriònides', publicat: false },
+  });
+  expect(await screen.findByText('Oriònides (esdeveniment retirat)')).toBeOnTheScreen();
+});
+
 it('el full del punt cerca entre els punts publicats i canvia el punt del pla', async () => {
   patch.mockResolvedValue({ ...plan, punt: { ...plan.punt, id: 'prades', nom: 'Coll de Prades' } });
   await renderScreen();

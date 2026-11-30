@@ -91,8 +91,10 @@ export function usePlansViewModel() {
   const monthsOf = t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
 
   const toListRow = (row: PlanRow): PlanListRow => {
+    const name =
+      row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky');
     const title = t('plans.list.rowTitle', {
-      phenomenon: row.phenomenon ?? t('plans.list.starrySky'),
+      phenomenon: row.eventRetired ? t('plans.list.eventRetired', { name }) : name,
       place: row.place.name,
       context: row.place.article ?? undefined,
     });

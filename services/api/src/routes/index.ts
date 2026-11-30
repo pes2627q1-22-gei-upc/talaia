@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { version } from '../config/env';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
+import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
@@ -52,6 +53,7 @@ export type ApiDeps = {
   /** Expo push tokens (`/perfil/dispositius`, TG-152). */
   dispositius?: PushDeviceStore;
   esdeveniments?: EsdevenimentsService;
+  esdevenimentsAdmin?: EsdevenimentsAdminService;
   apropApiKey?: string;
   /** `POST`, `GET` i `DELETE /favorits` (TG-169). */
   favorits?: FavoritsService;
@@ -74,6 +76,7 @@ export function createApiRouter({
   alertes,
   dispositius,
   esdeveniments,
+  esdevenimentsAdmin,
   apropApiKey,
   favorits,
   rutes,
@@ -100,7 +103,10 @@ export function createApiRouter({
   // Totes les rutes d'usuari passen pel mateix `requireUser` (403 `account_blocked`, TG-177).
   router.use(createAuthRouter({ requireUser, profileStore }));
   router.use(createDispositiusRouter({ requireUser, store: dispositius }));
-  router.use('/admin', createAdminRouter({ requireUser, profileStore, puntsAdmin }));
+  router.use(
+    '/admin',
+    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin }),
+  );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));

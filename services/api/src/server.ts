@@ -6,6 +6,8 @@ import { createApp } from './app';
 import { loadEnv } from './config/env';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
 import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
+import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
+import { createEsdevenimentsAdminService } from './esdeveniments/esdevenimentsAdminService';
 import { createFavoritsRepository } from './favorits/favoritsRepository';
 import { createFavoritsService } from './favorits/favoritsService';
 import { createBreakdownService } from './index/breakdownService';
@@ -35,6 +37,7 @@ let profileStore;
 let alertes;
 let dispositius;
 let esdeveniments;
+let esdevenimentsAdmin;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
@@ -69,6 +72,7 @@ if (env.DATABASE_URL) {
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
   sqm = createSqmRepository(db);
@@ -96,6 +100,7 @@ createApp({
   alertes,
   dispositius,
   esdeveniments,
+  esdevenimentsAdmin,
   favorits,
   rutes,
   plans,

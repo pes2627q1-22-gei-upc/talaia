@@ -117,6 +117,49 @@ src/
   middleware/errors.ts  ApiError, 404 i handler central d'errors
 ```
 
+## Administració del calendari (HU42, TG-198)
+
+Les rutes `/admin/esdeveniments` exigeixen JWT d'un administrador no bloquejat i responen
+amb `Cache-Control: no-store`. `GET /opcions` retorna els fenòmens publicables, les publicacions
+existents i els mètodes de càlcul disponibles. `GET /` llista totes les ocurrències, també les
+retirades; `GET /{id}` en retorna el detall administratiu. `POST /` crea una ocurrència i
+`PATCH /{id}` en modifica els camps enviats; `{ "publicat": false }` la retira i
+`{ "publicat": true }` la torna a publicar. El codi és estable, únic i no es pot editar.
+
+El cos de creació inclou les dates ISO amb zona, precisió, fenomen, font **o** mètode de càlcul,
+textos de visibilitat i observació en ca/es/en, rellevància, dificultat i dades opcionals de
+pluja. Les dates i la precisió es validen conjuntament; `maxim` i `precisio.maxim` poden ser
+`null` alhora. Els objectes enviats en un PATCH (com `textos` o `precisio`) substitueixen l'objecte
+sencer. No s'editen els textos generals del fenomen ni el detall del càlcul. L'administrador ha
+d'aportar les tres llengües en crear una ocurrència; una edició no pot eliminar traduccions
+completes ja existents. Les dades antigues incompletes mantenen la reserva al català. Ha
+d'escollir una font que realment documenti l'ocurrència. Els errors inclouen `validation_error`
+(400), `event_not_found` (404), `event_already_exists` (409), `phenomenon_not_found`,
+`source_not_found` i `method_not_found` (422).
+
+La retirada conserva la fila i les referències; l'endpoint públic la deixa de retornar. El
+tractament dels plans existents s'adapta a TG-198. Els clients de l'app poden mantenir dades en
+memòria cau; una modificació no força l'actualització immediata dels dispositius.
+
+Les proves PostgreSQL de TG-198 (`adminIntegration`, `adminFlowIntegration` i
+`retiredEventIntegration`) requereixen una **base buida i aïllada**, mai la base compartida o de
+producció: hi insereixen dades i no les esborren. Primer cal definir la funció
+`public.set_data_actualitzacio` com a `services/api/src/testing/tg198-fixture.sql`, aplicar-hi les
+migracions `20261013120000_crea_calendari_astronomic.sql`,
+`20261015120000_procedencia_fenomens_calculats.sql` i
+`20261129123825_estat_publicacio_esdeveniments.sql`, i després el fixture i els seeds 02 i 03.
+Amb la URL d'aquesta base a `TG198_TEST_DATABASE_URL`, executar:
+
+```bash
+npm test -w services/api -- --runInBand 'adminIntegration|adminFlowIntegration|retiredEventIntegration'
+```
+
+A CI s'executen amb cobertura sobre un contenidor PostgreSQL efímer. En local són optatives i
+només s'executen si es configura `TG198_TEST_DATABASE_URL`.
+
+El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
+les migracions completes, Supabase Auth, PostGIS ni Expo Go.
+
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
 Retorna la fitxa completa d'un esdeveniment publicable: camps bàsics del calendari, punt
@@ -372,7 +415,7 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 - `POST /plans`: crea el pla i respon 201 amb el mateix `Pla` que el `GET`, punt inclòs, perquè l'app no l'hagi de tornar a demanar. Són obligatoris `puntId` (un punt `PUBLICAT`) i `dataHoraInici`; `esdevenimentId` (l'`id` de `GET /esdeveniments/{id}`, és a dir, el `codi`), `dataHoraFi` (posterior a l'inici), `calendariEventId` (≤ 255) i `notes` (≤ 1000) són opcionals. Les dates són ISO 8601 **amb zona** i es desen en UTC. No es comprova que la data sigui futura: ho fa l'app (TG-157). El cos és estricte: un camp de més (per exemple `perfilId`) és un 400. L'esdeveniment ha de ser un dels que `GET /esdeveniments/{id}` retorna (rellevant per a Catalunya i publicable; `esdevenimentsPublics`), perquè `/recomanacions?esdevenimentId=` no respongui 404 amb el mateix id. Com a molt 20 plans pendents per usuari (`MAX_PLANS_FUTURS`; els passats no hi compten) i un sol pla per punt i hora d'inici (índex únic `plans_perfil_punt_inici_key`): un doble toc a «Crea el pla» no en crea dos. El perfil es bloqueja (`for update`) mentre es crea, com a les alertes.
 - `GET /plans`: tots els plans per data (`[]` si no en té cap). Amb `?quan=futurs`, els que encara no s'han acabat, del més proper al més llunyà. Un pla s'acaba a `dataHoraFi` o, si no en té, al final de la nit que conté l'inici (les 12:00 locals de l'endemà de la nit, com `nightWindow(defaultNight(inici)).to`; `fiEfectiu` a `plansRepository.ts`): un pla «aquesta nit a les 21:00» continua sent futur mentre s'observa. Amb `?quan=passats`, la resta, del més recent al més antic.
 - `GET /plans/{id}`: el pla. Si és d'un altre usuari, respon 404 igual que si no existís, per no revelar-ne l'existència.
-- `PATCH /plans/{id}` (HU14, TG-161): modifica el pla i respon 200 amb el mateix `Pla` que el `GET` (`dataActualitzacio` la posa el trigger). Cos estricte i parcial (`PlaCanvis`): `puntId`, `esdevenimentId`, `dataHoraInici`, `dataHoraFi` i `notes`, amb els límits del `POST`, i almenys un; `null` treu el fenomen, el final o les notes. `calendariEventId` no hi és: va pel `PUT …/calendari`. Tot es comprova sobre el **pla resultant** (l'actual amb els canvis): `dataHoraFi` > `dataHoraInici` (400), el punt `PUBLICAT` **encara que no es canviï** (422 `punt_not_found`: el pla d'un punt retirat només es desa triant-ne un altre), el fenomen públic (422 `event_not_found`) i cap altre pla de l'usuari al mateix punt i hora (409 `plan_already_exists`; el mateix pla no compta). Un pla acabat (`fiEfectiu` < ara) és un 409 `plan_finished`; un de començat es pot modificar, però una `dataHoraInici` nova no pot ser al passat (400; enviar la mateixa hora no és moure-la). Les regles de temps són al servei (`validaCanvis`, amb el rellotge injectat); el repositori bloqueja el pla (`for update`), fa les comprovacions i l'`update … where id and perfil_id` en una transacció, i converteix una violació de `plans_perfil_punt_inici_key` (23505, una carrera) en 409.
+- `PATCH /plans/{id}` (HU14, TG-161): modifica el pla i respon 200 amb el mateix `Pla` que el `GET` (`dataActualitzacio` la posa el trigger). Cos estricte i parcial (`PlaCanvis`): `puntId`, `esdevenimentId`, `dataHoraInici`, `dataHoraFi` i `notes`, amb els límits del `POST`, i almenys un; `null` treu el fenomen, el final o les notes. `calendariEventId` no hi és: va pel `PUT …/calendari`. Tot es comprova sobre el **pla resultant**: final posterior a l'inici, punt publicat i sense duplicats. Un esdeveniment nou ha de ser públic (422 `event_not_found`); el que ja estava vinculat es pot conservar encara que s'hagi retirat. `Pla.esdeveniment` inclou el nom localitzat i `publicat` per identificar també una ocurrència retirada. Un pla acabat no es pot modificar, i un inici nou no pot ser al passat. El repositori bloqueja el pla i comprova les referències dins de la transacció.
 - `PUT /plans/{id}/calendari` (TG-158): desa el vincle amb l’esdeveniment creat al calendari del mòbil. Cos estricte `{ "calendariEventId": "…" }`, text no buit de fins a 255 caràcters, retallat als extrems. Respon 204 i és idempotent; un pla inexistent o aliè és un 404 `plan_not_found`. L’UPDATE filtra pel perfil del JWT i l’id del pla, sense canviar-ne el punt, dates, fenomen ni notes. L’app desa primer el pla i només després crea l’esdeveniment i envia aquest vincle. No cal cap migració: la columna ja existeix.
 - `DELETE /plans/{id}` (TG-162): esborra el pla i respon 204. Un pla inexistent o aliè és un 404 `plan_not_found`, igual que al `GET`; el `DELETE` filtra pel perfil del JWT. També es pot esborrar el d'un punt retirat. L'esdeveniment del calendari del mòbil no el toca: l'esborra l'app, perquè `calendariEventId` només val al mòbil que el va crear, i abans comprova que l'inici, el final i el municipi coincideixin amb els del pla.
 

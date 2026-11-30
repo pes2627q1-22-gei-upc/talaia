@@ -315,6 +315,8 @@ export type PlanRow = {
   hour: number;
   /** Nom del fenomen (`/esdeveniments`); `null` si el pla no en té o no s'ha trobat. */
   phenomenon: string | null;
+  eventLinked: boolean;
+  eventRetired: boolean;
   place: { article: PlaceArticle; name: string };
   pointName: string;
   /** El punt s'ha retirat: la fitxa ja no hi és, però el pla s'obre per triar-ne un altre. */
@@ -334,7 +336,11 @@ export function planRow(plan: Pla, eventNames: ReadonlyMap<string, string>): Pla
     month: start.getMonth(),
     time: formatTime(start.getHours(), start.getMinutes()),
     hour: start.getHours(),
-    phenomenon: plan.esdevenimentId ? (eventNames.get(plan.esdevenimentId) ?? null) : null,
+    phenomenon: plan.esdevenimentId
+      ? (plan.esdeveniment?.nom ?? eventNames.get(plan.esdevenimentId) ?? null)
+      : null,
+    eventLinked: plan.esdevenimentId !== null,
+    eventRetired: plan.esdeveniment?.publicat === false,
     place: splitPlaceArticle(plan.punt.municipi),
     pointName: plan.punt.nom,
     retired: !plan.punt.publicat,
