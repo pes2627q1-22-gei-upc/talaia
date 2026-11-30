@@ -8,7 +8,7 @@
 
 Fites: les tasques comencen el 28/11 · planning 30/11 · *no hi ha classe 07/12* · fi del desenvolupament 12/12 · testing 13–15/12 · release 1.0.0 15/12 · retrospectiva i presentació tècnica final 16/12 · lliurament final 18/12. La Martina i el Mohamed no tenen tasques del 3 al 6/12.
 
-**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 40 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) i la HU52 (previsió i explicació de l'índex d'un lloc qualsevol). Abans eren 136 SP, 18 històries i 54 tasques.
+**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 40 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) i la HU52 (previsió i explicació de l'índex d'un lloc qualsevol). Abans del canvi hi havia 136 SP, 18 històries en total (inclosa la tècnica [TEC]) i 54 tasques.
 
 Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/taskboard/sprint-3-357). Si aquest fitxer i Taiga no coincideixen, mana Taiga.
 
@@ -196,9 +196,9 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | TG-216 | Pujar fotos a un punt (Storage privat amb URL signades, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
 | TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 09/12 | 2 |
 
-## HU31 · Consultar les valoracions i fotografies d'un punt · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
+## HU31 · Consultar les fotografies d'un punt d'observació · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
 Èpica E08 · Aportacions de la comunitat · **3 SP**  
-*Com a usuari, vull veure les valoracions i fotos d'un punt, de manera que conegui l'experiència d'altres.*
+*Com a usuari, vull veure les fotografies aprovades d'un punt, de manera que conegui què s'hi pot fotografiar.*
 
 **Criteris d'acceptació**
 - [ ] La fitxa del punt mostra una galeria amb les fotos aprovades.
@@ -211,7 +211,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 ## HU40 · Moderar el contingut aportat pels usuaris · [TG-53](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/53)
 Èpica E11 · Administració i moderació · **5 SP**  
-*Com a moderador, vull revisar i retirar contingut (punts proposats, valoracions, fotos), de manera que la comunitat sigui fiable.*
+*Com a moderador, vull revisar els punts proposats i les fotografies aportades pels usuaris, de manera que només es publiqui contingut adequat.*
 
 **Criteris d'acceptació**
 - [ ] La web d'administració té una cua amb els punts proposats i les fotos pendents.
