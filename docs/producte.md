@@ -59,6 +59,7 @@ Decisions de producte preses:
 - **[Canvi 2026-10-15]** Vista del cel en realitat augmentada per saber on mirar (HU46, Sprint 3). Abans era a «Pendent de decidir».
 - **[Canvi 2026-10-15]** Mode nit vermell sobre negre en arribar al punt d'un pla (HU45, Sprint 2).
 - Compte d'usuari; app en ca/es/en.
+- **[Canvi 2026-11-30]** Miradors personals privats: desar un lloc del mapa amb un nom, sense moderació i visible només per a qui l'ha creat (HU51, Sprint 3). Proposar un punt públic continua sent la HU28.
 - **[Canvi 2026-11-30]** Plans compartits: invitar altres persones a un pla amb un codi i xatejar-hi (HU50, Sprint 3). Abans era a «Pendent de decidir».
 - Web d'administració: moderació, bloqueig de comptes, gestió de punts.
 - Servei d'esdeveniments astronòmics per a altres aplicacions (API).

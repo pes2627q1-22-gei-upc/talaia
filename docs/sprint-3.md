@@ -2,13 +2,13 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 161 story points en 20 històries (19 d'usuari + la tècnica [TEC]) · 65 tasques · 161 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 176 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 70 tasques · 176 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
 Fites: les tasques comencen el 28/11 · planning 30/11 · *no hi ha classe 07/12* · fi del desenvolupament 12/12 · testing 13–15/12 · release 1.0.0 15/12 · retrospectiva i presentació tècnica final 16/12 · lliurament final 18/12. La Martina i el Mohamed no tenen tasques del 3 al 6/12.
 
-**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 25 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) i la HU50 (xat d'un pla). Abans eren 136 SP, 18 històries i 54 tasques.
+**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 40 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) i la HU52 (previsió i explicació de l'índex d'un lloc qualsevol). Abans eren 136 SP, 18 històries i 54 tasques.
 
 Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/taskboard/sprint-3-357). Si aquest fitxer i Taiga no coincideixen, mana Taiga.
 
@@ -271,6 +271,37 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-303 | App: compartir el codi d'un pla, unir-s'hi i veure'n els participants | Joan | 08/12 | 09/12 | 3 |
 | TG-304 | App: pantalla del xat d'un pla amb l'historial i refresc periòdic | Joan | 10/12 | 12/12 | 4 |
 
+## HU51 · Desar miradors personals al mapa · [TG-306](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/306)
+Èpica E07 · Punts favorits · **10 SP**  
+*Com a usuari, vull desar com a mirador personal un lloc on he calculat l'índex o un punt que ja existeix, de manera que el tingui sempre al mapa.*
+
+**Criteris d'acceptació**
+- [ ] Al full de «Calcula l'índex aquí», «Desa com a mirador» demana un nom i el desa; és privat (només el veu qui l'ha creat).
+- [ ] Els miradors personals i els punts desats (favorits) surten sempre al mapa, també quan el mapa mostra un rànquing de recomanacions, amb una icona pròpia.
+- [ ] A Perfil, «Els meus miradors» llista els miradors personals i els punts desats; es poden reanomenar, esborrar i obrir al mapa.
+- [ ] Un mirador personal no passa per moderació ni surt a ningú més (proposar-lo a la comunitat és la HU28).
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Martina | 09/12 | 11/12 | 4 |
+| TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
+
+## HU52 · Veure la previsió i l'explicació de l'índex d'un lloc qualsevol · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307)
+Èpica E01 · Recomanacions d'observació · **5 SP**  
+*Com a usuari, quan calculo l'índex en un lloc del mapa, vull veure'n la previsió de les pròximes hores i l'explicació, de manera que el pugui valorar igual que un mirador del catàleg.*
+
+**Criteris d'acceptació**
+- [ ] El full del lloc mostra l'índex hora a hora de la nit i de les següents (fins a 48 h), com la fitxa d'un punt.
+- [ ] En triar una hora es veu el desglossament dels factors (núvols, Sol, foscor, Lluna, humitat) i l'explicació de l'índex.
+- [ ] No mostra descripció ni dades del punt, perquè el lloc no en té.
+- [ ] Una sola consulta a l'API per a totes les hores, respectant la memòria cau i els límits de `/visibilitat`.
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-308 | GET /visibilitat amb ?hores=: previsió de diverses hores en una sola consulta | Hugo | 05/12 | 05/12 | 2 |
+| TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Martina | 07/12 | 08/12 | 3 |
+
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
 Història tècnica (sense èpica de producte) · **46 SP**  
 Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, full «Troballes i decisions» del Drive) i testing final de cada membre.
@@ -318,13 +349,13 @@ Fora del sprint backlog (sense story points, no compta al burndown). Les hores e
 
 ## Repartiment d'hores
 
-Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix.
+Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits).
 
 | Persona | Backlog | [GES] | Sprint 3 | PRT al 27/11 |
 |---|---|---|---|---|
 | Victor | 36 | 4 | 40 | 69,35 |
+| Hugo | 33 | 6 | 39 | 78,6 |
 | Mohamed | 32 | 6 | 38 | 74,05 |
-| Hugo | 28 | 6 | 34 | 78,6 |
-| Martina | 18 | 13 | 31 | 82,3 |
-| Vinyet | 24 | — | 24 | 94,6 |
+| Martina | 25 | 13 | 38 | 82,3 |
+| Vinyet | 27 | — | 27 | 94,6 |
 | Joan | 23 | — | 23 | 108,05 |
