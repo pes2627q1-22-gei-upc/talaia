@@ -12,6 +12,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Salut: <http://localhost:3000/api/v1/health>
 - Punts del mapa: <http://localhost:3000/api/v1/punts> (cal `DATABASE_URL`)
 - Fitxa d'un punt: `http://localhost:3000/api/v1/punts/<id>?hores=24`
+- Comparar punts: `http://localhost:3000/api/v1/punts/comparacio?ids=<id>,<id>&hores=24` (de 2 a 4 punts)
 - Rutes fins a un punt: `GET /api/v1/punts/{id}/rutes?lat=41.3851&lon=2.1734` (cal `DATABASE_URL`)
 - Calendari: `GET /api/v1/esdeveniments?des_de=2026-10-01&fins_a=2026-10-31` (JWT de Talaia o `X-API-Key` d'Aprop)
 - Detall del fenomen: `GET /api/v1/esdeveniments/{id}` (mateixa autenticació; `Accept-Language: ca|es|en`, amb fallback al català)
@@ -43,7 +44,7 @@ Es llegeixen del `.env` de l'**arrel** del repo (`dev` i `start` el carreguen am
 | Variable | Per defecte | Què és |
 |---|---|---|
 | `API_PORT` | `3000` | Port on escolta l'API |
-| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/favorits` i `/plans` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/favorits` i `/plans` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | URL del projecte de Supabase. `requireAuth` hi valida els JWT amb el JWKS (`/auth/v1/.well-known/jwks.json`, ADR-0023): 401 si el token és dolent, 503 si Supabase no respon. Al compose de la VM és obligatòria |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1` | URL base d'Open-Meteo, la mateixa que fa servir el worker: `GET /visibilitat` hi demana la previsió de les ubicacions que no són al catàleg |
 | `MOBILICAT_ROUTES_BASE_URL` | `https://api.mobili.cat` | URL base del servei de rutes de Mobilicat. La petició de Talaia a Mobilicat no requereix autenticació. L'API hi afegeix `GET /routes` |
@@ -62,7 +63,7 @@ src/
   routes/
     index.ts            Router de /api/v1: munta un router per recurs, /openapi.json i /docs
     health.ts           GET /health
-    punts.ts            GET /punts (bbox, ETag, Cache-Control i 304) i GET /punts/{id}
+    punts.ts            GET /punts (bbox, ETag, Cache-Control i 304), GET /punts/comparacio i GET /punts/{id}
     esdeveniments.ts    GET /esdeveniments, autenticació API key o JWT
     auth.ts             GET, POST, PATCH i DELETE /perfil (JWT de Supabase, ADR-0023)
     alertes.ts          GET, POST, PATCH i DELETE /alertes: les alertes de l'usuari del JWT (HU16, HU18–HU20)
@@ -80,7 +81,7 @@ src/
     puntsRepository.ts  Consultes dels punts publicats i del seu índex amb @talaia/db (ADR-0013)
     mapDocument.ts      GeoJSON del mapa i retall per bbox
     documentCache.ts    Document en memòria amb ETag del contingut (MapDocumentCache), amb invalidate()
-    puntsService.ts     Memòria cau i bbox del mapa, i fitxa amb l'índex per hores; errors de la base de dades → 503
+    puntsService.ts     Memòria cau i bbox del mapa, fitxa i comparació amb l'índex per hores; errors de la base de dades → 503
     puntsAdminRepository.ts  Consultes de l'administració: tots els punts, crear i editar (HU39)
     puntsAdminService.ts     Regles de l'estat, 409 si l'slug existeix, 404, 503, i descarta el document del mapa a cada canvi
   mobilicat/
@@ -179,6 +180,50 @@ La fitxa d'un punt `PUBLICAT` (tipus `PuntFitxa` a `@talaia/shared`): metadades 
 - `properesHores`: les `?hores=` següents (1–48, per defecte 24), en ordre. Si el worker n'ha calculat menys, només hi ha les que hi ha.
 
 Errors: `id` que no és un UUID o `hores` fora de rang → 400 `validation_error`; punt inexistent o no publicat → 404 `punt_not_found` (l'app tracta el 400 i el 404 igual: «aquest punt no existeix»); sense base de dades → 503. `Cache-Control` fins a la propera hora.
+
+## `GET /punts/comparacio` (HU03, TG-196)
+
+L'índex per hores de **2 a 4 punts** publicats en una mateixa vista (tipus `ComparacioPunts` a `@talaia/shared`), per a la pantalla de comparació (TG-197). Llegeix el mateix que la fitxa (`index_visibilitat`: l'hora en curs i les `?hores=` següents, 1–48, per defecte 24), però amb **una sola consulta per taula** per a tots els punts (`findPublishedMany` i `indexHoresMany` del repositori).
+
+```
+GET /api/v1/punts/comparacio?ids=7d3f2c1a-5b4e-4f6a-9c8d-1e2f3a4b5c6d,0b8e6f5a-1c2d-4e3f-8a9b-0c1d2e3f4a5b&hores=2
+```
+
+```json
+{
+  "hores": ["2026-12-01T21:00:00.000Z", "2026-12-01T22:00:00.000Z", "2026-12-01T23:00:00.000Z"],
+  "punts": [
+    {
+      "id": "7d3f2c1a-5b4e-4f6a-9c8d-1e2f3a4b5c6d",
+      "nom": "Observatori del Montsec",
+      "municipi": "Àger",
+      "lat": 42.0244,
+      "lon": 0.7364,
+      "sqm": 21.4,
+      "index": [
+        { "hora": "2026-12-01T21:00:00.000Z", "valor": 84, "franja": "ras", "factors": { "nuvols": 1, "sol": 1, "foscor": 0.9, "lluna": 0.7 }, "foscorEstimada": false, "versio": 2 },
+        { "hora": "2026-12-01T22:00:00.000Z", "…": "…" },
+        { "hora": "2026-12-01T23:00:00.000Z", "…": "…" }
+      ]
+    },
+    {
+      "id": "0b8e6f5a-1c2d-4e3f-8a9b-0c1d2e3f4a5b",
+      "nom": "Cap de Creus",
+      "municipi": "Cadaqués",
+      "lat": 42.3189,
+      "lon": 3.3159,
+      "sqm": null,
+      "index": [null, { "hora": "2026-12-01T22:00:00.000Z", "…": "…" }, { "hora": "2026-12-01T23:00:00.000Z", "…": "…" }]
+    }
+  ]
+}
+```
+
+- **`ids`:** de 2 a 4 UUID diferents separats per comes (també val `?ids=a&ids=b`). No distingeix majúscules; la resposta els dona en minúscules. Els punts surten **en l'ordre d'`ids`**.
+- **Eix comú:** `hores` és sempre l'hora en curs (UTC, a l'hora en punt) i les `hores` següents, és a dir, `hores + 1` instants, encara que no hi hagi índex. `index[k]` de cada punt és el de `hores[k]` (un `IndexHora`, com a la fitxa), o `null` si el worker no l'ha calculat per a aquell punt i hora.
+- **Idioma:** el `nom` segueix `Accept-Language`, com a la fitxa (`Vary: Accept-Language`).
+- **Errors:** `ids` que falta, amb menys de 2 o més de 4 punts, repetits o que no són UUID, o `hores` fora de rang → 400 `validation_error`; algun id que no és de cap punt `PUBLICAT` → 404 `punt_not_found` (el missatge diu quins); sense base de dades o amb la base de dades caiguda → 503 `database_unavailable`. `Cache-Control` fins a la propera hora.
+- **Ruta:** és al router de la fitxa (`routes/punts.ts`), abans de `/:id`, perquè `comparacio` no s'interpreti com un id.
 
 ## `GET /punts/{id}/index` (HU04, TG-104)
 
@@ -398,7 +443,7 @@ Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `
 
 ## Rol d'administrador i comptes bloquejats (TG-177, HU41)
 
-`perfils.rol` (`usuari` o `admin`) i `perfils.bloquejat` (ADR-0029). `routes/index.ts` crea un sol `requireUser` (`requireAuth` amb `accountStatus`): valida el JWT i llegeix el perfil, i si el compte està bloquejat respon **403 `account_blocked`**. Totes les rutes d'usuari l'han de fer servir; les rutes públiques (`/health`, `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/recomanacions`, `/visibilitat`, `/esdeveniments`) no hi miren. `GET /punts/{id}/rutes` també fa servir `requireUser` per protegir la quota compartida de Mobilicat. `requireAdmin`, posat al darrere, només deixa passar els administradors: si no, 403 `forbidden`.
+`perfils.rol` (`usuari` o `admin`) i `perfils.bloquejat` (ADR-0029). `routes/index.ts` crea un sol `requireUser` (`requireAuth` amb `accountStatus`): valida el JWT i llegeix el perfil, i si el compte està bloquejat respon **403 `account_blocked`**. Totes les rutes d'usuari l'han de fer servir; les rutes públiques (`/health`, `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/recomanacions`, `/visibilitat`, `/esdeveniments`) no hi miren. `GET /punts/{id}/rutes` també fa servir `requireUser` per protegir la quota compartida de Mobilicat. `requireAdmin`, posat al darrere, només deixa passar els administradors: si no, 403 `forbidden`.
 
 Per fer administrador algú, al SQL Editor de Supabase:
 
