@@ -213,7 +213,7 @@
     "back": "Back",
     "title": "Observation spot",
     "currentIndex": "Current visibility index",
-    "indexDate": "Visibility index · {{date}}",
+    "checkLater": "Check back later.",
     "noIndex": "Index not available yet",
     "bestHour": "Tonight's best time: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
     "altitudeTag": "Altitude: {{value}}",

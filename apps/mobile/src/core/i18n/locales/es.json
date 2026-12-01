@@ -213,7 +213,7 @@
     "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
-    "indexDate": "Índice de visibilidad · {{date}}",
+    "checkLater": "Consúltalo más adelante.",
     "noIndex": "Índice aún no disponible",
     "bestHour": "Mejor momento de esta noche: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, con un máximo de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",

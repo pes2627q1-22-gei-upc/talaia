@@ -313,7 +313,7 @@ export function usePointDetailViewModel(pointId: string, unavailableDate?: strin
         ? t(`index.level.${point.indexActual.franja}`)
         : undefined,
     currentLabel: unavailableDate
-      ? t('point.indexDate', { date: unavailableDate.split('-').reverse().join('/') })
+      ? t('point.checkLater')
       : daytime
         ? t('point.daytimeHint')
         : currentLabel,

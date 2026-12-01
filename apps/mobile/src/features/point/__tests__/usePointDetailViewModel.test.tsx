@@ -36,7 +36,7 @@ it('manté la data consultada sense mostrar l’índex actual ni les hores d’a
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current.currentIndex).toBeNull();
   expect(result.current.currentLevel).toBeUndefined();
-  expect(result.current.currentLabel).toBe('Índex de visibilitat · 12/08/2027');
+  expect(result.current.currentLabel).toBe('Consulta-ho més endavant.');
   expect(result.current.hours).toEqual([]);
   expect(result.current.bestWindow).toBeUndefined();
   expect(get).not.toHaveBeenCalledWith(
