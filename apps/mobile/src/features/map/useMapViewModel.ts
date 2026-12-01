@@ -208,7 +208,8 @@ export function useMapViewModel() {
     },
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      router.push({ pathname: '/punt/[id]', params: { id } });
+      if (recommendations) recommendations.openPoint(id);
+      else router.push({ pathname: '/punt/[id]', params: { id } });
     },
     mapStyle: nightStyle,
     camera,

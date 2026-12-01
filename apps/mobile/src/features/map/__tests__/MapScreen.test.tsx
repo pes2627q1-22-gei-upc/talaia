@@ -697,7 +697,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(row);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec' },
+      params: { id: 'montsec', senseIndexData: '2027-02-20' },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
     await fireEvent(screen.getByTestId('ranking-sheet'), 'layout', {

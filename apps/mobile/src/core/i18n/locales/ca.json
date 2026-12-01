@@ -213,6 +213,7 @@
     "back": "Enrere",
     "title": "Punt d'observació",
     "currentIndex": "Índex actual de visibilitat",
+    "indexDate": "Índex de visibilitat · {{date}}",
     "noIndex": "Índex encara no disponible",
     "bestHour": "Millor moment d'aquesta nit: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, amb un màxim de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
