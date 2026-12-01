@@ -1,13 +1,13 @@
 # Redisseny de la UI i la UX
 
-Estudi i proposta de la TG-313, que continua [`navegacio.md`](navegacio.md) i l'[ADR-0043](decisions/0043-navegacio-app.md): allà es decideix l'estructura, i aquí com és cada pantalla. Data: 01/12/2026.
+Estudi i proposta de la TG-313. **Com s'implementa, tasca per tasca: [README.md](README.md).** Continua [`navegacio.md`](../navegacio.md) i l'[ADR-0043](../decisions/0043-navegacio-app.md): allà es decideix l'estructura, i aquí com és cada pantalla. Data: 01/12/2026.
 
 **El disseny és al Figma de mockups**, en dues pàgines noves. La pàgina «Mockups» (Inception 2) no s'ha tocat.
 
 - [Redisseny · Estudi](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=112-495): aquest document en taulers.
 - [Redisseny · Pantalles](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=112-496): 30 pantalles en set fluxos. Cada pantalla porta un «Per què» a sota. A l'esquerra hi ha els components nous. **És un prototip clicable** (apartat 8).
 
-Es manté el design system (`design-system.md`): els colors, els tipus, els components i el mode nit. Canvien l'estructura, els camins i els textos. Els colors són les variables del Figma, i el mode nit és un mode de les variables («Mode nit (vermell)»).
+Es manté el design system (`../design-system.md`): els colors, els tipus, els components i el mode nit. Canvien l'estructura, els camins i els textos. Els colors són les variables del Figma, i el mode nit és un mode de les variables («Mode nit (vermell)»).
 
 ## 1. El problema
 
@@ -80,7 +80,7 @@ No es tracta de copiar-les. Totes dues fan una cosa complicada (moure't per una 
 4. **El número, amb escala i paraula:** «87/100 · Cel ras», i a quina hora correspon.
 5. **El context viatja.** La nit i el fenomen arriben a la fitxa i al pla.
 6. **Cap atzucac.** Cada final té un pas següent, i cada llista buida, una sortida.
-7. **Un nom per concepte**, el del [vocabulari](navegacio.md#vocabulari).
+7. **Un nom per concepte**, el del [vocabulari](../navegacio.md#vocabulari).
 8. **Res que no funcioni:** ni «Aviat» ni botons morts.
 
 ## 5. Les pantalles
@@ -134,7 +134,7 @@ A la daily del 02/12 cal decidir quines versions es fan i què entra al Sprint 3
 
 ## 8. Moure's per l'app
 
-Als tests de guerrilla, el que més costa és saber on ets i com passar d'un lloc a un altre. Per això el redisseny té un sistema de navegació explícit: les mateixes set regles a totes les pantalles, perquè s'aprenguin un cop i serveixin per a tot. Són a les [regles de navegació](navegacio.md#regles-de-navegació) i a l'ADR-0043.
+Als tests de guerrilla, el que més costa és saber on ets i com passar d'un lloc a un altre. Per això el redisseny té un sistema de navegació explícit: les mateixes set regles a totes les pantalles, perquè s'aprenguin un cop i serveixin per a tot. Són a les [regles de navegació](../navegacio.md#regles-de-navegació) i a l'ADR-0043.
 
 | Regla | Com es veu | Pantalles |
 |---|---|---|

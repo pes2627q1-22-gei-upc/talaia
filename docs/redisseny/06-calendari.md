@@ -1,0 +1,62 @@
+# 06 · Calendari i fitxa del fenomen
+
+**Pantalles:**
+- 16 Calendari: [captura](pantalles/16-calendari.jpg), node `118:1933`
+- 17 Fitxa del fenomen: [captura](pantalles/17-fenomen.jpg), node `118:2058`
+
+## Què hi ha avui
+
+- **El Calendari** (`features/calendar/CalendarScreen.tsx` i `useCalendarViewModel.ts`) té, a dalt, la graella del mes (`MonthCalendar`), els filtres i, a sota, la llista de fenòmens. Les fletxes per canviar de mes són petites i el lliscament no es descobreix (troballa 14). Un fenomen passat i un de futur es veuen gairebé iguals (troballa 27).
+- **La fitxa del fenomen** (`features/event/EventDetailScreen.tsx`) té el seu propi enrere, «Torna al calendari». «On veure-ho» va a `calendari/recomanacions` (`useEventRecommendations.ts`).
+
+---
+
+## TG-317
+
+**Qui:** Hugo · **Quan:** 04–08/12 · **Hores:** 3 · **Tasca nova** (US120 [TEC])
+
+1. **16, Calendari en llista.** De dalt a baix:
+   - `Screen` amb el títol «Calendari» i el subtítol «Què passa al cel».
+   - Els filtres d'ara, com a xips.
+   - **«Aquesta setmana»:** una targeta amb vora `far` i el fenomen més destacat dels pròxims set dies. Si no n'hi ha cap, el pròxim. Té:
+     - la caixa de data, en `far`;
+     - el nom (`title`);
+     - una frase amb la descripció curta que ja dona l'API;
+     - «On veure-ho» (principal), amb el mateix destí d'ara;
+     - «Apunta al cel» (secundari, de la TG-247), que no surt fins que la TG-247 i la TG-246 hi siguin.
+   - **El mes.** Una fila amb «{{mes}} {{any}}» i un botó «Mes ▾» que desplega o plega `MonthCalendar`. Per defecte està plegat. Quan està desplegat, les fletxes tenen la mida de tacte mínima (`sizes.touch`).
+   - **La llista** dels fenòmens del mes, cadascun amb la caixa de data, el nom, una línia i la icona de la categoria (`phenomenonAppearance.ts`). Un toc obre la fitxa. Els passats van amb opacitat reduïda i el text «Ja ha passat», que no depèn només del color.
+2. **17, fitxa del fenomen.**
+   - L'enrere és el `BackButton` amb `to="Calendari"` i `fallback` a la pestanya Calendari (TG-314). Treu el botó propi i la clau `event.back`.
+   - Hi ha el cel d'ara (`EventSky`), el títol i «{{tipus}} · {{nit}}».
+   - Fins a tres dades en caselles, només les que dona l'API: la taxa («Fins a {{n}}» / «estels per hora»), el millor moment i la Lluna.
+   - «Com observar-ho», en un paràgraf, amb el text que ja hi ha.
+   - L'enllaç «Avisa'm si serà bona nit» obre `nova-alerta` amb l'objectiu del fenomen. Ho prepara la TG-318: fins que no hi sigui, no surt.
+   - A baix, just a sobre de la barra: «Apunta al cel» (secundari, TG-247) i «On veure-ho» (principal).
+   - **Si el fenomen ja ha passat,** els dos botons no surten. Hi surt «Ja ha passat» i, si n'hi ha, «El pròxim: {{data}}», que obre la pròxima vegada (troballa 27).
+
+**Textos (ca):** Calendari · Què passa al cel · Aquesta setmana · On veure-ho · Apunta al cel · Mes · Ja ha passat · El pròxim: {{data}} · Fins a {{n}} · estels per hora · El millor moment · Com observar-ho · Avisa'm si serà bona nit
+
+**Criteris:**
+- [ ] Al Calendari, el fenomen de la setmana i «On veure-ho» es veuen sense desplaçar res.
+- [ ] El mes es pot desplegar, i les fletxes es poden tocar amb el dit.
+- [ ] Els fenòmens passats diuen que ho són.
+- [ ] La fitxa del fenomen torna al Calendari amb l'enrere comú.
+
+**Tests:** el ViewModel (el fenomen destacat i els passats), el plegat del mes, i la fitxa d'un fenomen passat i d'un de futur.
+
+**Fronteres:** l'acció d'«Apunta al cel» és de la TG-247, i la de l'alerta, de la TG-318. Aquí només els poses on van i els amagues mentre no hi siguin.
+
+---
+
+## TG-247
+
+**Qui:** Mohamed · **Quan:** fins al 12/12
+
+El botó «On mirar» es diu **«Apunta al cel»**, com diu el vocabulari. És secundari i va:
+- a la targeta «Aquesta setmana» del Calendari;
+- a la fitxa del fenomen, al costat d'«On veure-ho»;
+- a la fitxa de la constel·lació (TG-211), al costat d'«On veure-la»;
+- a la fila «Apunta al cel» del pla (TG-303).
+
+Obre la vista AR (TG-246), que és una tasca modal, amb l'objectiu per paràmetre. Mentre la TG-246 no hi sigui, el botó no surt.

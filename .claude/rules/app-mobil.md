@@ -12,4 +12,5 @@ paths:
 - **Tests amb mutacions.** Fes servir `src/test-utils/queryWrapper.tsx`. Sense el `gcTime` de les mutacions, Jest no acaba i la CI cau als 15 minuts (#146, #149).
 - **Expo Go ha de continuar funcionant** (ADR-0014). Cap mòdul natiu nou sense ADR. Si un mòdul no hi és, `require` diferit i `isRunningInExpoGo()` (#110).
 - **Typecheck i rutes d'Expo Router.** Si falla amb una ruta nova, esborra `apps/mobile/.expo/types`: són tipus generats i desfasats.
+- **Redisseny del Sprint 3.** Abans de tocar una pantalla, mira a `docs/redisseny/README.md` quina tasca la toca i quines regles comunes té: l'enrere amb destí, la barra a les pantalles de consulta, les tasques modals, un botó principal i res que no funcioni. No implementis el que és d'una altra tasca encara que sigui a la mateixa pantalla.
 - **Pantalla nova o modificada.** Tests de presentació i comprovació visual segons `docs/testing-ui.md`, i la fila corresponent a `docs/testing-ui-inventari.md`.

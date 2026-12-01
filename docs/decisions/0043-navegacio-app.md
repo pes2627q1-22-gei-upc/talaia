@@ -52,7 +52,7 @@ S'hi van considerar quatre alternatives:
 - **Ajuntar Explora i Mapa en una sola pantalla**, amb el formulari com a full sobre el mapa. És la més simple per a l'usuari, però canvia les pantalles de la HU47, la HU51 i la HU52 mentre s'estan fent, a dues setmanes de la release. Queda per després.
 - **Cinc pestanyes (Explora, Mapa, Calendari, Alertes, Perfil).** Les alertes costarien un toc menys, però amb el text gran les etiquetes ja es tallen amb quatre (`docs/testing-ui-inventari.md`), i les alertes es fan servir menys que el mapa.
 - **Només el tutorial (HU49).** Les proves ja ho van descartar: el tutorial complementa les millores de la interfície, però no les substitueix (troballa 24).
-- **La barra inferior a les fitxes amb rutes compartides** entre pestanyes (`(explora,mapa,…)/punt/[id]`). Obliga a canviar les adreces de totes les pestanyes. No cal: la barra és pròpia (ADR-0037), i les fitxes de la pila arrel la poden pintar amb la pestanya d'origen marcada. Al principi es va descartar la barra a les fitxes, però els tests de guerrilla van tornar a dir que el que més costa és saber on ets (01/12), i el redisseny (`docs/redisseny.md`) l'hi posa.
+- **La barra inferior a les fitxes amb rutes compartides** entre pestanyes (`(explora,mapa,…)/punt/[id]`). Obliga a canviar les adreces de totes les pestanyes. No cal: la barra és pròpia (ADR-0037), i les fitxes de la pila arrel la poden pintar amb la pestanya d'origen marcada. Al principi es va descartar la barra a les fitxes, però els tests de guerrilla van tornar a dir que el que més costa és saber on ets (01/12), i el redisseny (`docs/redisseny/`) l'hi posa.
 
 ## Conseqüències
 
