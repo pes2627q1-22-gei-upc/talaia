@@ -1,6 +1,7 @@
 import type { Alerta } from '@talaia/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -22,8 +23,9 @@ export type PushNotice = {
  * (HU20).
  *
  * HU17, criteri 4: sense permís de notificacions, l'app continua igual i la pantalla d'alertes
- * ho diu. «No demanat» no es mostra: el permís es demana en crear una alerta (`useNewAlertViewModel`)
- * i en activar-ne una amb l'interruptor (TG-152).
+ * ho diu. «No demanat» no es mostra: el permís es demana en crear una alerta (`useNewAlertViewModel`),
+ * en activar-ne una amb l'interruptor i en obrir aquesta pantalla amb alguna alerta ja activa
+ * (les creades abans de TG-152, que no l'havien demanat mai).
  */
 export function useAlertsViewModel() {
   const { t } = useTranslation();
@@ -32,6 +34,15 @@ export function useAlertsViewModel() {
   const alerts = useAlertsQuery();
   const { permission, requestPermission } = usePushPermission();
   const deletion = useDeleteAlert();
+
+  // Un sol cop per pantalla: si l'usuari tanca el diàleg sense triar, no l'hi tornem a posar.
+  const askedOnOpen = useRef(false);
+  const hasActiveAlert = alerts.data?.some((alert) => alert.activa) ?? false;
+  useEffect(() => {
+    if (askedOnOpen.current || permission !== 'undetermined' || !hasActiveAlert) return;
+    askedOnOpen.current = true;
+    void requestPermission();
+  }, [permission, hasActiveAlert, requestPermission]);
 
   const setActiveInCache = (id: string, activa: boolean) =>
     queryClient.setQueryData<Alerta[]>(ALERTS_KEY, (list) =>

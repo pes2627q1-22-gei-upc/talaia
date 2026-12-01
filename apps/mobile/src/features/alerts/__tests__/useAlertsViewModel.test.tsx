@@ -205,9 +205,32 @@ describe('useAlertsViewModel', () => {
       mockedSetActive.mockReturnValue(new Promise(() => undefined));
       const { result } = await renderViewModel();
       await waitFor(() => expect(result.current.state).toBe('list'));
+      // Només el que fa l'interruptor (en obrir, una alerta activa ja l'hauria demanat).
+      requestPermission.mockClear();
       await act(() => result.current.items[0]?.onToggle(activa));
       expect(mockedSetActive).toHaveBeenCalledWith('a1', activa);
     }
+
+    it('en obrir la pantalla amb una alerta ja activa, el demana un sol cop', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert(), alert({ id: 'a2' })]);
+      const { result, rerender } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      await rerender({});
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['sense cap alerta activa', 'undetermined', false],
+      ['amb el permís ja concedit', 'granted', true],
+      ['amb el permís denegat', 'denied', true],
+    ] as const)('en obrir la pantalla %s, no el demana', async (_case, permission, activa) => {
+      withPermission(permission);
+      mockedList.mockResolvedValue([alert({ activa })]);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
 
     it('si encara no s’ha demanat, el demana en activar-la', async () => {
       withPermission('undetermined');
