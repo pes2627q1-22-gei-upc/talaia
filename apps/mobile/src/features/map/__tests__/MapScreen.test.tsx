@@ -133,6 +133,8 @@ describe('MapScreen', () => {
   );
 
   it('en mode nit, els controls van amb el tema i les capes del canvas amb la paleta normal', async () => {
+    // Amb una cerca, perquè hi surti el botó enrere.
+    mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
     await render(
       <ThemeProvider name="vermell">
         <MapScreen />
@@ -244,10 +246,9 @@ describe('MapScreen', () => {
     expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
 
-  it('el botó enrere torna a «Què vols veure?»', async () => {
+  it('sense cerca és la pestanya Mapa: no hi ha botó enrere (TG-278)', async () => {
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    await fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Enrere' })).toBeNull();
   });
 
   it('mostra l’avís diürn amb els punts disponibles sense proposar un reintent', async () => {
@@ -293,7 +294,7 @@ describe('MapScreen', () => {
     };
     await act(() => props.onMapPress(41.5, 1.9));
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.5', lon: '1.9' },
     });
   });
@@ -381,7 +382,9 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
     };
     await act(async () => fireEvent.press(screen.getByText("Calcula l'índex aquí")));
     expect(screen.getByLabelText('Índex de visibilitat: 81 de 100, Cel ras')).toBeOnTheScreen();
-    expect(screen.getByText("Índex de l'hora en curs (21:00)")).toBeOnTheScreen();
+    // L'escala, perquè el número no sembli un percentatge (TG-298).
+    expect(screen.getByText('/100')).toBeOnTheScreen();
+    expect(screen.getByText("Índex de visibilitat de l'hora en curs (21:00)")).toBeOnTheScreen();
     expect(screen.queryByText("Calcula l'índex aquí")).toBeNull();
   });
 

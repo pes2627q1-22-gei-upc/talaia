@@ -88,8 +88,14 @@ it('ordena hores, respecta les franges del backend i converteix a l’hora de Ca
   // «a la 01:00», però «a les 23:00».
   expect(result.current.hours[2]?.factorsTitle).toBe("Per què a la 01:00 l'índex és 94");
   expect(result.current.hours[0]?.factorsTitle).toBe("Per què a les 23:00 l'índex és 87");
-  // Per defecte, la millor hora de la nit, amb els factors de l'API ×100 (el Sol, ple, no surt).
+  // L'índex de dalt (20:00 UTC) no és de nit: per defecte, la millor hora, que diu que ho és
+  // (TG-298), amb els factors de l'API ×100 (el Sol, ple, no surt).
   expect(result.current.defaultHourId).toBe('2026-10-18T23:00:00Z');
+  expect(result.current.hours.map((h) => h.tag)).toEqual([
+    undefined,
+    undefined,
+    'Millor de la nit · 01:00 h',
+  ]);
   expect(
     result.current.hours[2]?.factors.map((factor) => [factor.key, factor.value, factor.hint]),
   ).toEqual([
@@ -101,6 +107,26 @@ it('ordena hores, respecta les franges del backend i converteix a l’hora de Ca
   expect(result.current.skyDarkness).toBe('21,4 mag/arcsec²');
   expect(result.current.skyDarknessQuality).toBe('Cel molt fosc · qualitat excel·lent');
   expect(result.current.horizon).toBe('Cap al sud i al sud-oest');
+});
+
+it('per defecte tria l’hora de l’índex de dalt i en diu «Ara» (TG-298)', async () => {
+  jest.useFakeTimers();
+  try {
+    // 23:30 a Catalunya; l'índex de dalt és el de les 23:00, que també surt a la gràfica.
+    jest.setSystemTime(new Date('2026-10-18T21:30:00Z'));
+    get.mockImplementation(respond({ ...point, indexActual: { ...hour, valor: 87 } }));
+    const { result, unmount } = await renderVm();
+    await waitFor(() => expect(result.current.hours).toHaveLength(3));
+    expect(result.current.defaultHourId).toBe(hour.hora);
+    expect(result.current.hours.map((h) => h.tag)).toEqual([
+      'Ara · 23:00 h',
+      undefined,
+      'Millor de la nit · 01:00 h',
+    ]);
+    unmount();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('no inventa índex ni altitud quan falten dades', async () => {
@@ -421,7 +447,7 @@ it('refresca l’índex quan la fitxa queda oberta i diu «d’ara» només si �
     get.mockResolvedValue(asPointResponse());
     const { result, unmount } = await renderVm();
     await waitFor(() => expect(result.current.status).toBe('ok'));
-    expect(result.current.currentLabel).toBe("Índex d'ara · 22:00");
+    expect(result.current.currentLabel).toBe('Índex de visibilitat ara · 22:00');
     get.mockResolvedValue(
       asPointResponse({
         ...point,
@@ -433,7 +459,7 @@ it('refresca l’índex quan la fitxa queda oberta i diu «d’ara» només si �
       await jest.advanceTimersByTimeAsync(35 * 60_000 + 30_000);
     });
     await waitFor(() => expect(result.current.currentIndex?.valor).toBe(92));
-    expect(result.current.currentLabel).toBe("Índex d'ara · 23:00");
+    expect(result.current.currentLabel).toBe('Índex de visibilitat ara · 23:00');
     // El refresc de les 00:05:30 falla: es conserva l'índex de les 23:00, que ja no és «d'ara».
     get.mockRejectedValue(new Error('offline'));
     await act(async () => {
@@ -441,7 +467,7 @@ it('refresca l’índex quan la fitxa queda oberta i diu «d’ara» només si �
     });
     await waitFor(() => expect(result.current.staleMessage).toBeDefined());
     expect(result.current.currentIndex?.valor).toBe(92);
-    expect(result.current.currentLabel).toMatch(/^Índex del 18 .*23:00$/);
+    expect(result.current.currentLabel).toMatch(/^Índex de visibilitat del 18 .*23:00$/);
     await unmount();
   } finally {
     jest.useRealTimers();
@@ -458,14 +484,14 @@ it('en canviar d’hora, l’índex de l’hora anterior deixa de ser «d’ara�
     );
     const { result, unmount } = await renderVm();
     await waitFor(() => expect(result.current.status).toBe('ok'));
-    expect(result.current.currentLabel).toBe("Índex d'ara · 23:00");
+    expect(result.current.currentLabel).toBe('Índex de visibilitat ara · 23:00');
     const calls = get.mock.calls.length;
     // 00:01: el refresc no toca fins a les 00:05:30.
     await act(async () => {
       await jest.advanceTimersByTimeAsync(3 * 60_000);
     });
     expect(get).toHaveBeenCalledTimes(calls);
-    expect(result.current.currentLabel).toMatch(/^Índex del 18 .*23:00$/);
+    expect(result.current.currentLabel).toMatch(/^Índex de visibilitat del 18 .*23:00$/);
     await unmount();
   } finally {
     jest.useRealTimers();

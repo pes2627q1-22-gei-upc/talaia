@@ -18,6 +18,8 @@ export type Pla = {
   };
   /** L'`id` de `GET /api/v1/esdeveniments/{id}`; `null` si el pla no va lligat a cap fenomen. */
   esdevenimentId: string | null;
+  /** Nom localitzat i disponibilitat de l'ocurrència vinculada, també si s'ha retirat. */
+  esdeveniment?: { nom: string; publicat: boolean } | null;
   dataHoraInici: string;
   /** Final de la franja (TG-240); `null` si no se n'ha triat. */
   dataHoraFi: string | null;

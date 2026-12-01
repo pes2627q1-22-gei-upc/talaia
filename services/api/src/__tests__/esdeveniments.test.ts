@@ -448,7 +448,7 @@ describe('consultes Kysely del calendari', () => {
     expect(queries[0]?.sql).toContain('"e"."rellevant_catalunya" =');
     expect(queries[0]?.sql).toContain('"f"."publicable_calendari" =');
     expect(queries[0]?.sql).toContain('"f"."tipus_codi" in');
-    expect(queries[0]?.parameters).toEqual([true, true, ...TIPUS_FENOMEN, FILA.codi]);
+    expect(queries[0]?.parameters).toEqual([true, true, true, ...TIPUS_FENOMEN, FILA.codi]);
   });
   it('llegeix les notes JSONB amb les claus camelCase que retorna CamelCasePlugin', async () => {
     const { db } = fakeDb([
@@ -475,14 +475,16 @@ describe('consultes Kysely del calendari', () => {
       new Date('2026-10-25T23:00:00Z'),
       'fase_llunar',
     );
-    expect(queries[0]?.sql).toMatch(/"e"\."inici" < \$9/);
-    expect(queries[0]?.sql).toMatch(/"e"\."fi" > \$10/);
+    expect(queries[0]?.sql).toMatch(/"e"\."inici" < \$10/);
+    expect(queries[0]?.sql).toMatch(/"e"\."fi" > \$11/);
+    expect(queries[0]?.sql).toContain('"e"."publicat" =');
     expect(queries[0]?.sql).toContain('"e"."rellevant_catalunya" =');
     expect(queries[0]?.sql).toContain('"f"."publicable_calendari" =');
     expect(queries[0]?.sql).toContain('"f"."tipus_codi" in');
     expect(queries[0]?.sql).toContain('"f"."tipus_codi" =');
     expect(queries[0]?.sql).toContain('order by "e"."inici", "e"."codi"');
     expect(queries[0]?.parameters).toEqual([
+      true,
       true,
       true,
       ...TIPUS_FENOMEN,

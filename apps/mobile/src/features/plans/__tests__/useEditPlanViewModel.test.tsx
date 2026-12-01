@@ -139,6 +139,24 @@ it('omple el formulari amb el pla desat i no deixa desar sense canvis', async ()
   expect(result.current.calendar).toMatchObject({ disabled: true, linkedHint: null });
 });
 
+it('conserva un esdeveniment retirat quan canvia el dia i les notes', async () => {
+  const retirat: Pla = {
+    ...plan,
+    esdevenimentId: 'orionides-2026',
+    esdeveniment: { nom: 'Oriònides', publicat: false },
+  };
+  const { result } = await renderVm(retirat);
+  expect(result.current.event.value).toBe('Oriònides (esdeveniment retirat)');
+  await act(async () => {
+    result.current.dateSheet.onChange('2026-10-22');
+    result.current.notes.onChange('Nova nota');
+  });
+  expect(result.current.event.value).toBe('Oriònides (esdeveniment retirat)');
+  await act(async () => result.current.save!.onPress());
+  await waitFor(() => expect(patch).toHaveBeenCalled());
+  expect(patch.mock.calls[0]?.[1]).not.toHaveProperty('esdevenimentId');
+});
+
 it('«Veure el punt» obre la fitxa del punt', async () => {
   const { result } = await renderVm();
   result.current.point.link!.onPress();

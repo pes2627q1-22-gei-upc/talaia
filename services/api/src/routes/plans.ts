@@ -128,6 +128,11 @@ const PlaSchema: z.ZodType<Pla> = z
       }),
     }),
     esdevenimentId: z.string().nullable(),
+    esdeveniment: z
+      .object({ nom: z.string(), publicat: z.boolean() })
+      .nullable()
+      .optional()
+      .meta({ description: 'Nom i estat de l’ocurrència vinculada, també si està retirada' }),
     dataHoraInici: z.iso.datetime(),
     dataHoraFi: z.iso.datetime().nullable(),
     calendariEventId: z.string().nullable(),
@@ -223,7 +228,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Modifica un pla de l’usuari autenticat (HU14, TG-161)',
   description:
-    'Només els camps enviats; `null` treu el fenomen, el final o les notes. Les comprovacions es fan sobre el pla resultant (l’actual amb els canvis): el punt ha de ser publicat (també si no es canvia: el pla d’un punt retirat s’ha de moure a un altre), el fenomen públic, el final posterior a l’inici i cap altre pla de l’usuari al mateix punt i hora. Un pla acabat no es pot modificar; un de començat sí, però l’inici no es pot moure a una hora passada. El vincle al calendari no canvia (`PUT /plans/{id}/calendari`). Respon el mateix `Pla` que el GET.',
+    'Només els camps enviats; `null` treu el fenomen, el final o les notes. El punt ha de ser publicat, el final posterior a l’inici i no pot haver-hi cap altre pla de l’usuari al mateix punt i hora. Un esdeveniment nou ha de ser públic; el ja vinculat es pot conservar encara que s’hagi retirat. Un pla acabat no es pot modificar; un de començat sí, però l’inici no es pot moure a una hora passada. El vincle al calendari no canvia (`PUT /plans/{id}/calendari`). Respon el mateix `Pla` que el GET.',
   request: {
     headers: AcceptLanguageHeaders,
     params: PlaParamsSchema,

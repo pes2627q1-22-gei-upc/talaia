@@ -140,6 +140,7 @@ export function usePointDetailViewModel(pointId: string, unavailableDate?: strin
       .map((entry) => ({
         id: entry.hora,
         label: twoDigitHours(hourFormatter.format(new Date(entry.hora))),
+        time: twoDigitHours(clockFormatter.format(new Date(entry.hora))),
         date: dateTimeFormatter.format(new Date(entry.hora)),
         value: Math.round(Math.min(100, Math.max(0, entry.valor))),
         level: entry.franja,
@@ -201,26 +202,43 @@ export function usePointDetailViewModel(pointId: string, unavailableDate?: strin
         })()
       : undefined;
   }, [hours, clockFormatter]);
+  const indexTime = point?.indexActual?.hora;
+  const indexTimestamp = indexTime ? Date.parse(indexTime) : Number.NaN;
+  const indexIsNow = Math.floor(indexTimestamp / HOUR_MS) === currentHour;
+  // L'hora de l'índex de dalt, si és de nit (de dia no surt a la gràfica).
+  const indexHourId = hours.find(
+    (hour) => Math.floor(Date.parse(hour.id) / HOUR_MS) === Math.floor(indexTimestamp / HOUR_MS),
+  )?.id;
+  // La millor hora de la nit (la primera si n'hi ha d'empatades).
+  const bestHourId = hours.reduce<(typeof hours)[number] | undefined>(
+    (best, hour) => (!best || hour.value > best.value ? hour : best),
+    undefined,
+  )?.id;
   const displayHours = useMemo(
     () =>
       hours.map((hour) => ({
         ...hour,
+        // Diu de quina hora és la puntuació de sota quan és la d'ara o la millor, perquè no es
+        // confongui amb la de dalt (troballa 21 de les proves del Sprint 2, TG-298).
+        tag:
+          indexIsNow && hour.id === indexHourId
+            ? t('point.hourNow', { time: hour.time })
+            : hour.id === bestHourId
+              ? t('point.bestOfNight', { time: hour.time })
+              : undefined,
         isBest: bestPeriod?.hourIds.has(hour.id) ?? false,
         accessibilityLabel: bestPeriod?.hourIds.has(hour.id)
           ? t('point.bestHourWithStatusA11y', { label: hour.accessibilityLabel })
           : hour.accessibilityLabel,
       })),
-    [hours, bestPeriod, t],
+    [hours, bestPeriod, indexIsNow, indexHourId, bestHourId, t],
   );
   // El valor és el màxim de la franja, no de totes les hores: el text ho diu així (TG-264).
   const bestWindow = bestPeriod
     ? { value: bestPeriod.value, from: bestPeriod.from, to: bestPeriod.to }
     : undefined;
-  // Per defecte, la millor hora de la nit (la primera si n'hi ha d'empatades).
-  const defaultHourId = hours.reduce<(typeof hours)[number] | undefined>(
-    (best, hour) => (!best || hour.value > best.value ? hour : best),
-    undefined,
-  )?.id;
+  // Per defecte, la de l'índex de dalt, perquè les dues xifres coincideixin; de dia, la millor.
+  const defaultHourId = indexHourId ?? bestHourId;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const routeAlternatives = routes.data?.estat === 'disponible' ? routes.data.alternatives : [];
   const openMaps = () => {
@@ -284,13 +302,11 @@ export function usePointDetailViewModel(pointId: string, unavailableDate?: strin
       ? horizonDirections[0]
       : `${horizonDirections.slice(0, -1).join(', ')} ${t('point.listAnd')} ${horizonDirections.at(-1)}`
     : undefined;
-  const indexTime = point?.indexActual?.hora;
-  const indexTimestamp = indexTime ? Date.parse(indexTime) : Number.NaN;
   // «d'ara» només si l'índex és de l'hora en curs. Si un refresc falla, o encara no ha arribat el de
   // l'hora nova (al minut 5), la fitxa conserva l'índex antic i en diu el dia i l'hora.
   const currentLabel = !Number.isFinite(indexTimestamp)
     ? t('point.currentIndex')
-    : Math.floor(indexTimestamp / HOUR_MS) === currentHour
+    : indexIsNow
       ? t('point.indexNow', { time: twoDigitHours(clockFormatter.format(indexTimestamp)) })
       : t('point.indexAt', { time: twoDigitHours(dateTimeFormatter.format(indexTimestamp)) });
   // De dia, el Sol anul·la l'índex (ADR-0018): no és que estigui tapat, és que no és de nit.

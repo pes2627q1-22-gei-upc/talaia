@@ -235,11 +235,7 @@ const json = (valor: unknown): string =>
   valor === undefined ? 'null' : `${literal(JSON.stringify(valor))}::jsonb`;
 
 function insercio(taula: string, columnes: string[], files: string[][]): string {
-  const actualitzables = columnes.filter((c) => c !== 'codi');
-  const updates = actualitzables.map((c) => `  ${c} = excluded.${c}`).join(',\n');
-  const abans = actualitzables.map((c) => `${taula}.${c}`).join(', ');
-  const despres = actualitzables.map((c) => `excluded.${c}`).join(', ');
-  return `insert into public.${taula} (${columnes.join(', ')}) values\n${files.map((f) => `  (${f.join(', ')})`).join(',\n')}\non conflict (codi) do update set\n${updates}\nwhere (${abans}) is distinct from (${despres});\n`;
+  return `insert into public.${taula} (${columnes.join(', ')}) values\n${files.map((f) => `  (${f.join(', ')})`).join(',\n')}\non conflict (codi) do nothing;\n`;
 }
 
 export function generarSql(dades: Calendari): string {
@@ -302,7 +298,7 @@ export function generarSql(dades: Calendari): string {
   );
   return (
     `-- Generat per data/scripts/build-seed-astronomia.ts. No l'editis a mà.\n` +
-    `-- Codis estables: una segona càrrega actualitza i no duplica files.\n\nbegin;\n\n` +
+    `-- Codis estables: una segona càrrega conserva les files existents.\n\nbegin;\n\n` +
     `${fonts}\n${fenomens}\n${esdeveniments}\ncommit;\n`
   );
 }
