@@ -19,7 +19,7 @@ Va al final perquè es fa sobre la navegació definitiva.
 ## Què hi ha avui
 
 - No hi ha tutorial.
-- **Bug:** el permís de notificacions no es demana enlloc. `usePushRegistration().requestPermission` (`features/notifications/usePushRegistration.ts:83`) no té cap crida, i una alerta no avisarà mai si el permís no s'ha donat abans. Aquesta tasca l'arregla a la pantalla 04. Cal que hi hagi una issue de bug (`docs/gestio-bugs.md`); si no n'hi ha, en Joan l'obre.
+- **El permís de notificacions** no es demanava enlloc. L'arregla la Martina com a correcció de la TG-152 ([#212](https://github.com/pes2627q1-22-gei-upc/talaia/pull/212)): es demana en crear una alerta o en obrir Alertes amb una alerta activa, una sola vegada per sessió, des de `usePushRegistration`. Aquesta tasca no el torna a arreglar: la pantalla 04 només hi afegeix un preavís i fa servir la mateixa petició.
 - La ubicació es demana des d'Explora en triar «Ubicació actual» (`features/explore/useOriginField.ts`).
 
 ## Què has de fer
@@ -46,7 +46,7 @@ Els textos de sota, en català, castellà i anglès, i on surt cada pas. El cata
 
    Si es denega el permís, es continua igual.
 4. **Pas 04, Avisos.** Ensenya dos avisos d'exemple.
-   - «Sí, avisa'm» crida `requestPermission()`. Això arregla el bug.
+   - «Sí, avisa'm» demana el permís amb la petició de `usePushRegistration` que deixa la #212. Res de lògica nova de permisos.
    - «Ara no» continua sense demanar-lo.
 
    Tots dos acaben el primer cop i porten a `(tabs)`.

@@ -26,7 +26,7 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
    - L'enrere i la barra són de la TG-314.
    - A dalt, l'estat dels avisos del mòbil:
      - amb permís, «Els avisos del mòbil estan activats», amb el ✓ en `ras`;
-     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que crida `requestPermission()` o, si el sistema ja l'ha denegat, obre els ajustos.
+     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que demana el permís amb `usePushRegistration` (tal com el deixa la #212, de la Martina) o, si el sistema ja l'ha denegat, obre els ajustos. La petició automàtica en obrir Alertes ja la fa la #212: no en facis una altra.
    - Cada alerta és una targeta amb el nom de l'objectiu, la frase de `describeAlert`, l'etiqueta «Activa» o «Desactivada» i el `Toggle`, que ja hi és.
    - «Nova alerta» (principal), a baix i just a sobre de la barra.
 3. **21A, nova alerta com una frase.** `NewAlertScreen` és una tasca modal (TG-314) amb el títol «Nova alerta». Té:

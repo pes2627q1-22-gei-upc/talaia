@@ -56,7 +56,7 @@ S'hi van considerar quatre alternatives:
 
 ## Conseqüències
 
-- Crear una alerta costa un toc més (Perfil → Alertes). A canvi, el mapa, que es fa servir més, té una pestanya.
+- Les alertes deixen de ser una pestanya. Es creen des d'Explora amb «Crea una alerta» (TG-278, 2 tocs) i es gestionen al Perfil → Alertes. A canvi, el mapa, que es fa servir més, té una pestanya.
 - El tutorial (TG-299 a TG-301) es fa quan la navegació ja és la definitiva: comença el 10/12.
 - Les pantalles noves s'han de revisar contra la taula i el vocabulari. Les PR que afegeixen una entrada ho han de dir.
 - Els tests de navegació i de presentació de les pantalles que canvien de pila (plans, miradors, dades del compte) s'han d'actualitzar.

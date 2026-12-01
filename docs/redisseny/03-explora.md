@@ -38,6 +38,7 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
    - **«Aquesta setmana al cel».** Una llista horitzontal amb els fenòmens dels pròxims set dies, del mateix repositori que el Calendari. Si n'hi ha d'interessos de l'usuari, van primer. Si no n'hi ha cap, el pròxim. En tocar-ne un, es va als resultats del fenomen, com fa «On veure-ho» al Calendari (`useEventRecommendations`).
    - **El lloc de `PlansSection`**, que omple la TG-297. Deixa el component creat i que retorni `null`.
    - Fora el formulari, la graella amb «Aviat» i «Troba el millor lloc».
+   - **«Crea una alerta»** (secundari, de la TG-278) es queda: va al final, a sota de «Aquesta setmana al cel», i continua obrint `nova-alerta`. No el treguis.
 3. **06, «Què vols veure?».** Un `Sheet` gairebé de pantalla completa, amb el títol «Què vols veure?» i «Cancel·la». No té camp de text, perquè aquest sprint no es busca escrivint. Té tres seccions:
    - **«Aquesta setmana al cel»:** els fenòmens de la setmana, en files.
    - **«Què vols veure»:** una graella de 2 × 3 amb els objectius que funcionen. Constel·lacions hi és quan la TG-210 està fusionada.

@@ -13,7 +13,7 @@
 
 ## TG-317
 
-**Qui:** Hugo · **Quan:** 04–08/12 · **Hores:** 3 · **Tasca nova** (US120 [TEC])
+**Qui:** Vinyet · **Quan:** 04–08/12 · **Hores:** 3 · **Tasca nova** (US120 [TEC])
 
 1. **16, Calendari en llista.** De dalt a baix:
    - `Screen` amb el títol «Calendari» i el subtítol «Què passa al cel».

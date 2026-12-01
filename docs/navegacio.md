@@ -189,10 +189,10 @@ A la prova amb usuaris del Sprint 3 (TG-283), les mateixes accions de la taula d
 | Crear un pla per a un fenomen | 8 tocs | 6: el fenomen ja ve triat |
 | Trobar els meus plans | 2, amb ajuda | 1 des d'Explora o 2 des del Perfil, sense ajuda |
 | Consultar un lloc qualsevol | 3, només l'hora d'ara | 3, amb la previsió de les pròximes hores |
-| Crear una alerta | 3 | 4: és dins del Perfil |
+| Crear una alerta | 3 | 2 des d'Explora («Crea una alerta», TG-278) o 4 des del Perfil |
 | Saber on és cada cosa | R3, R4 i R5 demanen ajuda | Ningú no necessita ajuda per passar d'una pestanya a una altra |
 
-Crear una alerta costa un toc més, perquè les alertes deixen de ser una pestanya. A canvi, el mapa, que es fa servir més, guanya una pestanya.
+Les alertes deixen de ser una pestanya i el mapa, que es fa servir més, en guanya una. Crear una alerta no costa més: Explora ja té el botó «Crea una alerta» (TG-278), i des del Perfil són 4 tocs.
 
 ## Fora d'aquest sprint
 
@@ -200,4 +200,4 @@ Crear una alerta costa un toc més, perquè les alertes deixen de ser una pestan
 - **Crear una alerta a partir d'una cerca o d'una fitxa**, amb els camps omplerts (el redisseny ho proposa des de la fitxa del fenomen, pantalla 17).
 - **Cerca de punts per nom al mapa.** Ara només és al full de triar el punt d'un pla.
 
-**Trobat de passada:** el permís de notificacions no es demana enlloc. `usePushRegistration().requestPermission` no té cap crida, tot i que els comentaris diuen que es demana en crear una alerta (`useAlertsViewModel.ts:24`). Per això, sense haver-lo donat abans, una alerta no avisarà mai. Cal obrir-ne un bug (`docs/gestio-bugs.md`).
+**Trobat de passada:** el permís de notificacions no es demanava enlloc, i sense haver-lo donat abans una alerta no avisava mai. L'arregla la Martina com a correcció de la TG-152 ([#212](https://github.com/pes2627q1-22-gei-upc/talaia/pull/212)).
