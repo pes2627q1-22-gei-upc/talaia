@@ -80,8 +80,10 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
     };
   }, [userId, sync, register]);
 
-  // Una sola petició per sessió: la pantalla d'Alertes queda muntada sota «Nova alerta», i totes
-  // dues la poden demanar alhora. La segona rep la mateixa promesa i el diàleg surt un sol cop.
+  // Una sola petició alhora: la pantalla d'Alertes queda muntada sota «Nova alerta», i totes dues
+  // la poden demanar a la vegada. La segona rep la mateixa promesa i el diàleg surt un sol cop. Amb
+  // una resposta, ja no es torna a demanar en tota la sessió; si es tanca sense triar
+  // (`undetermined`), es pot tornar a provar més endavant.
   const request = useRef<{ userId: string | null; promise: Promise<PushPermission> } | null>(null);
 
   const requestPermission = useCallback(() => {
@@ -101,6 +103,11 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
       return permission;
     })();
     request.current = { userId: forUser, promise };
+    void promise.then((permission) => {
+      if (permission === 'undetermined' && request.current?.promise === promise) {
+        request.current = null;
+      }
+    });
     return promise;
   }, [channelName, register, update]);
 

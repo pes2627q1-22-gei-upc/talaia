@@ -109,6 +109,23 @@ describe('usePushRegistration', () => {
     expect(repository.requestPermission).toHaveBeenCalledTimes(1);
   });
 
+  it('si es tanca el diàleg sense triar, el torna a demanar al següent intent', async () => {
+    repository.getPermission.mockResolvedValue('undetermined');
+    repository.requestPermission.mockResolvedValueOnce('undetermined');
+    repository.requestPermission.mockResolvedValueOnce('granted');
+    const { result } = await renderHook(() => usePushRegistration('user-1'));
+    await waitFor(() => expect(result.current.permission).toBe('undetermined'));
+
+    await act(async () => {
+      await expect(result.current.requestPermission()).resolves.toBe('undetermined');
+    });
+    await act(async () => {
+      await expect(result.current.requestPermission()).resolves.toBe('granted');
+    });
+    expect(repository.requestPermission).toHaveBeenCalledTimes(2);
+    expect(result.current.registered).toBe(true);
+  });
+
   it('torna a mirar el permís quan l’app torna a primer pla', async () => {
     repository.getPermission.mockResolvedValue('denied');
     const { result } = await renderHook(() => usePushRegistration('user-1'));
