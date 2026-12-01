@@ -37,11 +37,12 @@ jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof 
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedSetActive = jest.mocked(alertsRepository.setActive);
 const mockedRemove = jest.mocked(alertsRepository.remove);
+const requestPermission = jest.fn();
 const withPermission = (permission: PushRegistrationState['permission']) =>
   jest.mocked(usePushPermission).mockReturnValue({
     permission,
     registered: permission === 'granted',
-    requestPermission: jest.fn(),
+    requestPermission,
   });
 
 const alert = (overrides: Partial<Alerta> = {}): Alerta => ({
@@ -68,6 +69,7 @@ describe('useAlertsViewModel', () => {
     mockedList.mockReset();
     mockedSetActive.mockReset();
     mockedRemove.mockReset();
+    requestPermission.mockReset();
     withPermission('granted');
     await i18n.changeLanguage('ca');
   });
@@ -196,6 +198,38 @@ describe('useAlertsViewModel', () => {
       expect(result.current.pushNotice).toBeNull();
     },
   );
+
+  describe('permís de notificacions en activar una alerta (TG-152)', () => {
+    async function toggleFirst(activa: boolean) {
+      mockedList.mockResolvedValue([alert({ activa: !activa })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      await act(() => result.current.items[0]?.onToggle(activa));
+      expect(mockedSetActive).toHaveBeenCalledWith('a1', activa);
+    }
+
+    it('si encara no s’ha demanat, el demana en activar-la', async () => {
+      withPermission('undetermined');
+      await toggleFirst(true);
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('en desactivar-la, no el demana', async () => {
+      withPermission('undetermined');
+      await toggleFirst(false);
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it.each(['granted', 'denied', 'unavailable'] as const)(
+      'amb el permís %s, no el torna a demanar',
+      async (permission) => {
+        withPermission(permission);
+        await toggleFirst(true);
+        expect(requestPermission).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it('sense permís de notificacions, ho diu i ofereix obrir la configuració', async () => {
     mockedList.mockResolvedValue([]);

@@ -22,14 +22,15 @@ export type PushNotice = {
  * (HU20).
  *
  * HU17, criteri 4: sense permís de notificacions, l'app continua igual i la pantalla d'alertes
- * ho diu. «No demanat» no es mostra: el permís es demana en crear una alerta.
+ * ho diu. «No demanat» no es mostra: el permís es demana en crear una alerta (`useNewAlertViewModel`)
+ * i en activar-ne una amb l'interruptor (TG-152).
  */
 export function useAlertsViewModel() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const alerts = useAlertsQuery();
-  const { permission } = usePushPermission();
+  const { permission, requestPermission } = usePushPermission();
   const deletion = useDeleteAlert();
 
   const setActiveInCache = (id: string, activa: boolean) =>
@@ -106,7 +107,10 @@ export function useAlertsViewModel() {
         toggleLabel: t('alerts.toggle', { name }),
         editHint: t('alerts.editHint'),
         onPress: () => router.push({ pathname: '/alerta/[id]', params: { id: alert.id } }),
-        onToggle: (activa: boolean) => toggle.mutate({ id: alert.id, activa }),
+        onToggle: (activa: boolean) => {
+          if (activa && permission === 'undetermined') void requestPermission();
+          toggle.mutate({ id: alert.id, activa });
+        },
         delete: {
           label: t('alerts.delete.rowLabel', { name }),
           onPress: () => deletion.confirmDelete(alert.id, name),
