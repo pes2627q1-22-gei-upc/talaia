@@ -30,13 +30,13 @@ En moure el mapa, l'app no fa cap petició a l'API: el mapa té tots els punts e
 1. A `apps/mobile/.env`, `EXPO_PUBLIC_API_URL` amb l'adreça de la VM (P20). Si no hi és, l'app crida l'API local de l'ordinador.
 2. `npm run start --workspace apps/mobile -- --no-dev --minify` i obre l'app a Expo Go amb el Wi-Fi (a Metro només s'hi arriba per la xarxa local, o amb `--tunnel`). El mode de desenvolupament és més lent i no serveix ([design-system.md](design-system.md#moviment-i-fluïdesa), regla 10).
 3. Un cop carregada, apaga el Wi-Fi i passa a dades mòbils en **4G** (no 5G: Ajustaments → Dades mòbils, «4G» o «LTE»). Mode d'estalvi d'energia apagat. Apunta la cobertura (barres).
-4. Obre el mapa sense cerca («Mostra el mapa») i espera que surtin tots els marcadors.
+4. Obre el mapa sense cerca (la pestanya «Mapa») i espera que surtin tots els marcadors.
 5. Grava la pantalla (iOS: Centre de control → Gravació de pantalla; Android: el gravador del sistema, amb «Mostra els tocs» activat a Opcions per a desenvolupadors).
 6. Fes **20 desplaçaments** cap a zones que no eren a la pantalla (p. ex. de Barcelona cap al Pirineu, cap a les Terres de l'Ebre i tornada), amb una pausa de 3 s entre cadascun. Alterna arrossegar i fer zoom.
 7. A la gravació, fotograma a fotograma (QuickTime: tecles ← i →; a 60 fps, un fotograma són 16,7 ms): el temps va del **primer fotograma amb el mapa quiet** (s'acaba el gest i la inèrcia, l'equivalent al `moveend` de MapLibre) al **primer fotograma amb tots els marcadors de l'àrea visible pintats** (si ja hi són quan el mapa s'atura, 0 s).
 8. Ordena els 20 temps de cada mòbil: el p95 és el 19è (rang més proper). Compleix si és < 2 s.
 
-Amb la mateixa gravació es pot apuntar també la primera càrrega (de tocar «Mostra el mapa» als marcadors pintats), que és on pesen el WebView, l'estil i `/punts`, tot i que l'RNF01 no la demana.
+Amb la mateixa gravació es pot apuntar també la primera càrrega (de tocar la pestanya «Mapa» als marcadors pintats), que és on pesen el WebView, l'estil i `/punts`, tot i que l'RNF01 no la demana.
 
 Si cal més precisió, una mesura amb el codi: a `NightMap`, apuntar `performance.now()` a `moveend` i al primer `render` en què `queryRenderedFeatures` torna els marcadors de la vista, i escriure la diferència al log (només en una branca de mesura, no a `snapshot`).
 

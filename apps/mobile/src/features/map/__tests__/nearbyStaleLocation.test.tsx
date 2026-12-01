@@ -92,7 +92,7 @@ describe('«A prop meu» amb una ubicació que caduca (HU02)', () => {
 
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.981', lon: '2.825', lloc: 'Girona' },
     });
   });

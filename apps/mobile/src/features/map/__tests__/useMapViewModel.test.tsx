@@ -149,7 +149,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.picker).toBeNull();
     await act(async () => result.current.nearby?.onPress());
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.387', lon: '2.17', lloc: 'Barcelona' },
     });
     expect(mockLocation.refetch).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
       arrive({ data: { ...ready, place: { ...ready.place, name: '' } }, isError: false }),
     );
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.387', lon: '2.17' },
     });
     expect(result.current.nearby?.loading).toBe(false);
@@ -193,7 +193,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(openSettings).toHaveBeenCalled();
     await act(async () => result.current.onMapPress?.(41.98123, 2.82456));
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.981', lon: '2.825' },
     });
     expect(result.current.picker).toBeNull();
@@ -242,7 +242,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(mockLocation.refetch).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.981', lon: '2.825', lloc: 'Girona' },
     });
   });

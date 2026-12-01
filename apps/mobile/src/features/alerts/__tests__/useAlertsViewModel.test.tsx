@@ -33,7 +33,8 @@ jest.mock('../alertsRepository', () => {
 });
 
 const push = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+const back = jest.fn();
+jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedSetActive = jest.mocked(alertsRepository.setActive);
 const mockedRemove = jest.mocked(alertsRepository.remove);
@@ -178,6 +179,14 @@ describe('useAlertsViewModel', () => {
     expect(result.current.items[0]?.editHint).toBe("Obre l'alerta per editar-la");
     result.current.items[0]?.onPress();
     expect(push).toHaveBeenCalledWith({ pathname: '/alerta/[id]', params: { id: 'a1' } });
+  });
+
+  it('s’obre des del Perfil i el botó enrere hi torna (TG-278)', async () => {
+    mockedList.mockResolvedValue([]);
+    const { result } = await renderViewModel();
+    expect(result.current.back.label).toBe('Torna al perfil');
+    result.current.back.onPress();
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('«Nova alerta» obre la pantalla de crear-ne una', async () => {

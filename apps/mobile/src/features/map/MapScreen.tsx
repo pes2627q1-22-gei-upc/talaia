@@ -178,18 +178,20 @@ export function MapScreen() {
       />
       <View style={[styles.top, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
         <View style={styles.topRow}>
-          <PressableScale
-            onPress={vm.back.onPress}
-            accessibilityLabel={vm.back.label}
-            style={styles.back}
-          >
-            <Image
-              source={backIcon}
-              tintColor={theme.lluna}
-              style={styles.backIcon}
-              accessible={false}
-            />
-          </PressableScale>
+          {vm.back && (
+            <PressableScale
+              onPress={vm.back.onPress}
+              accessibilityLabel={vm.back.label}
+              style={styles.back}
+            >
+              <Image
+                source={backIcon}
+                tintColor={theme.lluna}
+                style={styles.backIcon}
+                accessible={false}
+              />
+            </PressableScale>
+          )}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
           {vm.hint && (
             <RecommendationsSummary header={{ ...vm.hint, eventDate: null, legend: [] }} />

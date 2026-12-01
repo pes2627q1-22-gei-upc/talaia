@@ -63,12 +63,13 @@ it('no mostra contingut privat mentre restaura la sessió', async () => {
   expect(screen.queryByText('Redirecció: /benvinguda')).toBeNull();
 });
 
-it('amb sessió vàlida mostra les quatre pestanyes traduïdes', async () => {
+it('amb sessió vàlida mostra les quatre pestanyes traduïdes, amb el mapa i sense alertes', async () => {
   jest.mocked(useSessionGate).mockReturnValue('signedIn');
   await render(<TabsLayout />);
-  for (const key of ['tabs.explore', 'tabs.calendar', 'tabs.alerts', 'tabs.profile'] as const) {
+  for (const key of ['tabs.explore', 'tabs.map', 'tabs.calendar', 'tabs.profile'] as const) {
     expect(screen.getByText(i18n.t(key))).toBeOnTheScreen();
   }
+  expect(screen.queryByText('Alertes')).toBeNull();
 });
 
 it.each([

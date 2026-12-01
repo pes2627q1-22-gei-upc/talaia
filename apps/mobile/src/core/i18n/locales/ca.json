@@ -5,8 +5,8 @@
   },
   "tabs": {
     "explore": "Explora",
+    "map": "Mapa",
     "calendar": "Calendari",
-    "alerts": "Alertes",
     "profile": "Perfil"
   },
   "map": {
@@ -185,6 +185,8 @@
     },
     "plans": "Els meus plans",
     "plansHint": "Consulta els plans d'observació",
+    "alerts": "Alertes",
+    "alertsHint": "Tria quan t'avisem",
     "savedPoints": "Punts favorits",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
@@ -480,10 +482,11 @@
       "max": "4 h"
     },
     "cta": "Troba el millor lloc",
-    "browse": "Mostra tots els punts al mapa"
+    "createAlert": "Crea una alerta"
   },
   "alerts": {
     "title": "Alertes",
+    "back": "Torna al perfil",
     "create": "Nova alerta",
     "new": {
       "title": "Nova alerta",

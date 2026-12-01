@@ -140,7 +140,7 @@ export function AlertsScreen() {
   );
 
   return (
-    <Screen title={vm.title} subtitle={vm.subtitle}>
+    <Screen title={vm.title} subtitle={vm.subtitle} back={vm.back}>
       {vm.pushNotice ? (
         <Card style={styles.notice}>
           <AppText variant="small" color="boira">

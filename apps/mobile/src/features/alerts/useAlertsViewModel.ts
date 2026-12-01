@@ -120,6 +120,8 @@ export function useAlertsViewModel() {
       retry: { label: t('alerts.retry'), onPress: () => void alerts.refetch() },
     },
     create: { label: t('alerts.create'), onPress: () => router.push('/nova-alerta') },
+    // S'obre des del Perfil (TG-278): ja no és una pestanya.
+    back: { label: t('alerts.back'), onPress: () => router.back() },
     pushNotice,
     deleteSheet: deletion.sheet,
   };
