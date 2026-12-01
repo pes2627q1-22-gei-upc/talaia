@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
@@ -28,9 +28,11 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { form } = vm;
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
+    // A baix, l'inset va dins del contingut: el formulari arriba a la vora i el botó no queda tallat.
+    <SafeAreaView edges={['top']} style={styles.root}>
       {/* Fora del ScrollView: com la capçalera nativa, l'enrere no marxa en baixar pel formulari. */}
       <View style={styles.topBar}>
         <BackButton label={vm.back.label} onPress={vm.back.onPress} />
@@ -49,7 +51,7 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
       ) : form ? (
         <ScrollView
           testID="propose-point-scroll"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { spacing } from '@/core/theme/tokens';
 
 import { apiPost } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -59,6 +61,15 @@ describe('ProposePointScreen (TG-215)', () => {
     expect(screen.getByText('0/1000')).toBeOnTheScreen();
     expect(screen.getByText('La revisarà un moderador abans que surti al mapa.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Envia la proposta' })).toBeDisabled();
+  });
+
+  it('deixa sota el botó l’inset de la zona segura i un marge, perquè no quedi tallat', async () => {
+    await renderScreen();
+    const scroll = screen.getByTestId('propose-point-scroll');
+    const style = Object.assign({}, ...[scroll.props.contentContainerStyle].flat());
+    expect(style).toMatchObject({ paddingBottom: METRICS.insets.bottom + spacing.lg });
+    // El botó és dins del contingut que es desplaça, no fixat a sota.
+    expect(within(scroll).getByRole('button', { name: 'Envia la proposta' })).toBeOnTheScreen();
   });
 
   it('amb tots els camps plens, el botó s’activa', async () => {
