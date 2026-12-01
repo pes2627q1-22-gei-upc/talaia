@@ -382,7 +382,9 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
     };
     await act(async () => fireEvent.press(screen.getByText("Calcula l'índex aquí")));
     expect(screen.getByLabelText('Índex de visibilitat: 81 de 100, Cel ras')).toBeOnTheScreen();
-    expect(screen.getByText("Índex de l'hora en curs (21:00)")).toBeOnTheScreen();
+    // L'escala, perquè el número no sembli un percentatge (TG-298).
+    expect(screen.getByText('/100')).toBeOnTheScreen();
+    expect(screen.getByText("Índex de visibilitat de l'hora en curs (21:00)")).toBeOnTheScreen();
     expect(screen.queryByText("Calcula l'índex aquí")).toBeNull();
   });
 

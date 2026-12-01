@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
-import { sizes, spacing, typography } from '@/core/theme/tokens';
+import { radii, sizes, spacing, typography } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -39,7 +39,7 @@ const factorIcons = {
 
 /**
  * Desglossament d'aquesta nit (HU04, mockup 05): les hores i, a sota, els factors de l'hora triada
- * (per defecte, la millor). L'hora triada viu aquí: triar-ne una no torna a pintar la fitxa ni el
+ * (per defecte, la de l'índex de dalt; de dia, la millor). L'hora triada viu aquí: triar-ne una no torna a pintar la fitxa ni el
  * mapa DOM.
  */
 export function IndexBreakdown({
@@ -95,6 +95,11 @@ export function IndexBreakdown({
       />
       {selected ? (
         <View style={styles.factors} accessibilityLiveRegion="polite">
+          {selected.tag ? (
+            <AppText variant="tag" style={styles.hourTag}>
+              {selected.tag}
+            </AppText>
+          ) : null}
           <AppText variant="small" color="boira">
             {selected.factorsTitle}
           </AppText>
@@ -157,6 +162,13 @@ function FactorRow({ factor }: { factor: Factor }) {
 const useStyles = makeStyles(({ colors }) => ({
   section: { gap: spacing.lg },
   factors: { gap: spacing.md },
+  hourTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.vel,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.sm,
+  },
   factorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   factorIcon: { width: sizes.icon, height: sizes.icon },
   factorContent: { flex: 1, gap: spacing.xs },

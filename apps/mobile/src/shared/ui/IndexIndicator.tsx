@@ -10,13 +10,18 @@ type IndexIndicatorProps = {
   index: IndexVisibilitat;
   /** `md`: xifra amb la franja a sota (llistes). `lg`: només la xifra (detall del punt). */
   size?: 'md' | 'lg';
+  /**
+   * Afegeix «/100» petit al costat de la xifra, perquè no sembli un percentatge ni una nota sense
+   * escala (troballes 20 i 21 de les proves del Sprint 2, TG-298).
+   */
+  withScale?: boolean;
 };
 
 /**
  * Xifra de l'índex amb el color de la seva franja. La franja arriba de l'API i és el nom del token
  * de color: l'app no calcula cap llindar (P12, TG-98).
  */
-export function IndexIndicator({ index, size = 'md' }: IndexIndicatorProps) {
+export function IndexIndicator({ index, size = 'md', withScale = false }: IndexIndicatorProps) {
   const { t } = useTranslation();
   const value = Math.round(Math.min(100, Math.max(0, index.valor)));
   const level = t(`index.level.${index.franja}`);
@@ -27,9 +32,16 @@ export function IndexIndicator({ index, size = 'md' }: IndexIndicatorProps) {
       accessibilityLabel={t('index.a11y', { value, level })}
       style={size === 'md' && styles.md}
     >
-      <AppText variant={size === 'lg' ? 'indexLg' : 'indexMd'} color={index.franja}>
-        {value}
-      </AppText>
+      <View style={styles.value}>
+        <AppText variant={size === 'lg' ? 'indexLg' : 'indexMd'} color={index.franja}>
+          {value}
+        </AppText>
+        {withScale ? (
+          <AppText variant="small" color="boira">
+            {t('index.scale')}
+          </AppText>
+        ) : null}
+      </View>
       {size === 'md' ? (
         <AppText variant="overline" color={index.franja}>
           {level}
@@ -41,4 +53,5 @@ export function IndexIndicator({ index, size = 'md' }: IndexIndicatorProps) {
 
 const styles = StyleSheet.create({
   md: { alignItems: 'center', gap: spacing.xs / 2 },
+  value: { flexDirection: 'row', alignItems: 'baseline' },
 });
