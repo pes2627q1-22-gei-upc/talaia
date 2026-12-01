@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { colors } from '@/core/theme/tokens';
 
@@ -36,7 +37,15 @@ async function renderSelected(value: number, level: 'ras' | 'jus' | 'tap') {
   );
 }
 
-describe('HourlyChart, la xifra de l’hora triada', () => {
+describe('HourlyChart, l’hora triada', () => {
+  it('no sembla més alta: la columna no es pinta, només l’etiqueta (TG-298)', async () => {
+    await renderSelected(30, 'tap');
+    expect(StyleSheet.flatten(screen.getByTestId('hour-bar-21').props.style)).not.toHaveProperty(
+      'backgroundColor',
+    );
+    expect(screen.getByTestId('hour-label-21')).toHaveStyle({ backgroundColor: colors.vel });
+  });
+
   it('amb la barra a la meitat o més, va dins de la barra, en nit', async () => {
     await renderSelected(68, 'jus');
     expect(screen.getByTestId('selected-hour-index')).toHaveStyle({ top: '32%' });

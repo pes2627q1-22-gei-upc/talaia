@@ -5,8 +5,8 @@
   },
   "tabs": {
     "explore": "Explora",
+    "map": "Mapa",
     "calendar": "Calendari",
-    "alerts": "Alertes",
     "profile": "Perfil"
   },
   "map": {
@@ -43,7 +43,7 @@
       "fromHere": "A {{travel}} d'on ets",
       "calculate": "Calcula l'índex aquí",
       "loading": "S'està calculant l'índex…",
-      "at": "Índex de l'hora en curs ({{time}})",
+      "at": "Índex de visibilitat de l'hora en curs ({{time}})",
       "daytime": "És de dia: l'índex compta a partir del vespre.",
       "estimated": "La foscor del cel és estimada: no hi ha cap punt mesurat a prop.",
       "outside": {
@@ -185,6 +185,8 @@
     },
     "plans": "Els meus plans",
     "plansHint": "Consulta els plans d'observació",
+    "alerts": "Alertes",
+    "alertsHint": "Tria quan t'avisem",
     "savedPoints": "Punts favorits",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
@@ -321,8 +323,8 @@
     "mapA11y": "Ubicació de {{name}}",
     "mapCredits": "Crèdits del mapa",
     "mapUnavailable": "No s'ha pogut carregar el mapa.",
-    "indexNow": "Índex d'ara · {{time}}",
-    "indexAt": "Índex del {{time}}",
+    "indexNow": "Índex de visibilitat ara · {{time}}",
+    "indexAt": "Índex de visibilitat del {{time}}",
     "indexExplanation": "L'índex va de 0 a 100: com més alt, millor es veurà el cel. Té en compte els núvols, la foscor del lloc, la Lluna, la humitat i el Sol.",
     "hoursTapHint": "Toca una hora per veure'n el desglossament.",
     "hourA11yHint": "Mostra el desglossament de l'índex d'aquesta hora",
@@ -353,6 +355,8 @@
     },
     "factorsAt": "Per què a les {{time}} l'índex és {{value}}",
     "factorsAt_oneOClock": "Per què a la {{time}} l'índex és {{value}}",
+    "hourNow": "Ara · {{time}} h",
+    "bestOfNight": "Millor de la nit · {{time}} h",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre.",
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
@@ -363,7 +367,8 @@
       "jus": "Justet",
       "tap": "Tapat"
     },
-    "a11y": "Índex de visibilitat: {{value}} de 100, {{level}}"
+    "a11y": "Índex de visibilitat: {{value}} de 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",
@@ -480,10 +485,11 @@
       "max": "4 h"
     },
     "cta": "Troba el millor lloc",
-    "browse": "Mostra tots els punts al mapa"
+    "createAlert": "Crea una alerta"
   },
   "alerts": {
     "title": "Alertes",
+    "back": "Torna al perfil",
     "create": "Nova alerta",
     "new": {
       "title": "Nova alerta",

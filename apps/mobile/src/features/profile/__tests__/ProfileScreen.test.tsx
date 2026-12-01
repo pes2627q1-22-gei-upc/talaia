@@ -150,7 +150,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('mostra el nom, el correu i les inicials del perfil, sense duplicar Alertes', async () => {
+  it('mostra el nom, el correu i les inicials del perfil, amb una sola fila d’Alertes', async () => {
     await renderProfile(auth());
     expect(await screen.findByText('Laia Puig')).toBeOnTheScreen();
     expect(screen.getByText('laia@example.cat')).toBeOnTheScreen();
@@ -168,7 +168,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
     expect(favorites).toHaveProp('accessibilityHint', 'Consulta els punts que has desat');
     await fireEvent.press(favorites);
     expect(push).toHaveBeenCalledWith('/favorits');
-    expect(screen.queryByRole('button', { name: 'Alertes' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Alertes' })).toHaveLength(1);
     expect(get).toHaveBeenCalledWith('/perfil', undefined, { signal: expect.any(AbortSignal) });
     const language = screen.getByRole('button', { name: 'Idioma, Català' });
     expect(language).toBeOnTheScreen();
@@ -385,11 +385,20 @@ describe('ProfileScreen · sessió (HU35)', () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }));
     expect(screen.queryByRole('button', { name: 'Tanca la sessió' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Els meus plans' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Alertes' })).toBeNull();
   });
 
   it('sense sessió, el detall no ofereix eliminar el compte', async () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }), true);
     expect(screen.queryByRole('button', { name: 'Eliminar el compte' })).toBeNull();
+  });
+
+  it('amb sessió, «Alertes» és sota «Els meus plans» i obre la llista d’alertes (TG-278)', async () => {
+    await renderProfile(auth());
+    const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(labels.indexOf('Alertes')).toBe(labels.indexOf('Els meus plans') + 1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Alertes' }));
+    expect(push).toHaveBeenCalledWith('/alertes');
   });
 
   it('amb sessió, «Els meus plans» obre la llista de plans (TG-160)', async () => {

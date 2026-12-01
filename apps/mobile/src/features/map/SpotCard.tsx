@@ -99,7 +99,7 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
 
       {state.kind === 'result' && (
         <View style={styles.result}>
-          {state.index && <IndexIndicator index={state.index} />}
+          {state.index && <IndexIndicator index={state.index} withScale />}
           <View style={styles.text}>
             <AppText variant="label">{state.at}</AppText>
             {state.notes.map((note) => (
