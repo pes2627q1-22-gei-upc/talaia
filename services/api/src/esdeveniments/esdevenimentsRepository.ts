@@ -46,6 +46,7 @@ export function esdevenimentsPublics(conn: Db) {
     conn
       .selectFrom('esdevenimentsAstronomics as e')
       .innerJoin('fenomensAstronomics as f', 'f.codi', 'e.fenomenCodi')
+      .where('e.publicat', '=', true)
       .where('e.rellevantCatalunya', '=', true)
       .where('f.publicableCalendari', '=', true)
       // La taula interna és extensible; el contracte públic només exposa els tipus acordats.

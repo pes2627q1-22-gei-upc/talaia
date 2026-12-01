@@ -4,6 +4,7 @@ import { sql, type ExpressionBuilder } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
 import { TIME_ZONE } from '../index/night';
+import { TIPUS_FENOMEN } from '../esdeveniments/tipus';
 
 type Db = ReturnType<typeof createDb>;
 
@@ -28,7 +29,10 @@ export function fiEfectiu(eb: ExpressionBuilder<{ pl: DB['plans'] }, 'pl'>) {
 }
 
 /** Un pla amb els textos traduïts del punt (TG-164): el servei en tria el nom de l'idioma. */
-export type PlaAmbTextos = Omit<Pla, 'punt'> & { punt: Pla['punt'] & { textos?: unknown } };
+export type PlaAmbTextos = Omit<Pla, 'punt' | 'esdeveniment'> & {
+  punt: Pla['punt'] & { textos?: unknown };
+  esdeveniment?: { textos: unknown; publicat: boolean } | null;
+};
 
 /**
  * `punt_not_found`: el punt no existeix o no és `PUBLICAT`. `event_not_found`: s'ha enviat un
@@ -93,6 +97,8 @@ export function createPlansRepository(db: Db): PlansRepository {
     conn
       .selectFrom('plans as pl')
       .innerJoin('puntsObservacio as p', 'p.id', 'pl.puntId')
+      .leftJoin('esdevenimentsAstronomics as e', 'e.codi', 'pl.esdevenimentId')
+      .leftJoin('fenomensAstronomics as f', 'f.codi', 'e.fenomenCodi')
       .select([
         'pl.id',
         'p.id as puntId',
@@ -101,6 +107,11 @@ export function createPlansRepository(db: Db): PlansRepository {
         'p.textos as puntTextos',
         'p.estat as puntEstat',
         'pl.esdevenimentId',
+        'f.textos as esdevenimentTextos',
+        'e.publicat as esdevenimentPublicat',
+        'e.rellevantCatalunya as esdevenimentRellevant',
+        'f.publicableCalendari as fenomenPublicable',
+        'f.tipusCodi as fenomenTipus',
         'pl.dataHoraInici',
         'pl.dataHoraFi',
         'pl.calendariEventId',
@@ -246,11 +257,19 @@ export function createPlansRepository(db: Db): PlansRepository {
           if (!punt) return { ok: false, reason: 'punt_not_found' } as const;
 
           if (esdevenimentId) {
-            const esdeveniment = await esdevenimentsPublics(trx)
-              .select('e.codi')
-              .where('e.codi', '=', esdevenimentId)
-              .forShare()
-              .executeTakeFirst();
+            const esdeveniment =
+              esdevenimentId === actual.esdevenimentId
+                ? await trx
+                    .selectFrom('esdevenimentsAstronomics as e')
+                    .select('e.codi')
+                    .where('e.codi', '=', esdevenimentId)
+                    .forShare()
+                    .executeTakeFirst()
+                : await esdevenimentsPublics(trx)
+                    .select('e.codi')
+                    .where('e.codi', '=', esdevenimentId)
+                    .forShare()
+                    .executeTakeFirst();
             if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
           }
 
@@ -303,6 +322,11 @@ type FilaPla = {
   puntTextos: unknown;
   puntEstat: string;
   esdevenimentId: string | null;
+  esdevenimentTextos?: unknown;
+  esdevenimentPublicat?: boolean | null;
+  esdevenimentRellevant?: boolean | null;
+  fenomenPublicable?: boolean | null;
+  fenomenTipus?: string | null;
   dataHoraInici: Date | string;
   dataHoraFi: Date | string | null;
   calendariEventId: string | null;
@@ -324,6 +348,18 @@ function toPla(fila: FilaPla): PlaAmbTextos {
       publicat: fila.puntEstat === 'PUBLICAT',
     },
     esdevenimentId: fila.esdevenimentId,
+    ...(fila.esdevenimentId && fila.esdevenimentTextos
+      ? {
+          esdeveniment: {
+            textos: fila.esdevenimentTextos,
+            publicat:
+              fila.esdevenimentPublicat === true &&
+              fila.esdevenimentRellevant === true &&
+              fila.fenomenPublicable === true &&
+              TIPUS_FENOMEN.some((tipus) => tipus === fila.fenomenTipus),
+          },
+        }
+      : {}),
     dataHoraInici: iso(fila.dataHoraInici),
     dataHoraFi: fila.dataHoraFi === null ? null : iso(fila.dataHoraFi),
     calendariEventId: fila.calendariEventId,

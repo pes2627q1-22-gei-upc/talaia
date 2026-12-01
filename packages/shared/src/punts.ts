@@ -137,3 +137,23 @@ export type PuntAdminNou = {
  * conserva, encara que es torni a enviar igual.
  */
 export type PuntAdminCanvis = Partial<Omit<PuntAdminNou, 'slug'>>;
+
+/**
+ * Cos de `POST /api/v1/punts` (HU28, TG-214): un punt proposat per un usuari. Queda `PENDENT`
+ * fins que un moderador el revisa i no surt a l'app fins aleshores. El creador surt del JWT.
+ */
+export type PuntProposatNou = {
+  nom: string;
+  municipi: string;
+  descripcio: string;
+  /** Graus WGS84, dins de Catalunya (límit de l'ICGC amb 1,5 km de marge). */
+  lat: number;
+  lon: number;
+};
+
+/** Resposta de `POST /api/v1/punts`: la proposta creada. Dates en ISO 8601. */
+export type PuntProposat = PuntProposatNou & {
+  id: string;
+  estat: Extract<EstatPunt, 'PENDENT'>;
+  dataCreacio: string;
+};
