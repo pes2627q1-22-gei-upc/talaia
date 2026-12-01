@@ -1,6 +1,6 @@
 # ADR-0043: Navegació de l'app en quatre pestanyes amb una feina cadascuna, unes regles comunes i un sol nom per concepte
 
-**Estat:** Proposada · **Data:** 2026-11-30 · TG-313 (troballa 28)
+**Estat:** Proposada · **Data:** 2026-11-30, revisada el 2026-12-01 amb el redisseny · TG-313 (troballa 28)
 
 ## Context
 
@@ -29,9 +29,11 @@ Ja hi ha tasques per a parts del problema: la TG-278 (Mapa a la barra i Alertes 
 
    El Perfil es divideix en dos grups. «El que has desat» té Els meus plans, Alertes, Els meus miradors i Observacions i trofeus. «Compte i preferències» té Dades del compte, Idioma, Mode nit, Tutorial i Tanca la sessió. Tot el Perfil és una sola pila, amb la barra inferior.
 2. **Regles de navegació comunes:**
-   - Un sol `BackButton`, que torna a la pestanya si no hi ha historial.
-   - La barra inferior hi és a tot el que és d'una pestanya. Només desapareix a les fitxes d'un punt i d'un pla, als formularis, a la vista AR i a l'inici de sessió.
-   - Capçalera de segon nivell amb «Enrere» i un sol títol.
+   - Un sol `BackButton`, que diu on torna («‹ Resultats», «‹ Perfil») i torna a la pestanya si no hi ha historial.
+   - La barra inferior hi és a totes les pantalles de consulta, també a la fitxa d'un punt i a la d'un pla, amb la pestanya d'on es ve marcada. Només desapareix a les tasques: formularis, vista AR, primer cop i inici de sessió.
+   - Consultar entra per la dreta i es torna amb l'enrere. Una tasca puja des de baix, es tanca amb ✕ i s'acaba amb un botó.
+   - Capçalera de segon nivell amb l'enrere i un sol títol, el mateix que el del botó que l'obre.
+   - Res només amb un gest: arrossegar un full o tocar el mapa tenen sempre un botó o una pista al costat.
    - Cap atzucac.
    - El context (nit, hora, fenomen) passa a la pantalla següent.
    - Tocar el mapa només consulta el lloc.
@@ -50,7 +52,7 @@ S'hi van considerar quatre alternatives:
 - **Ajuntar Explora i Mapa en una sola pantalla**, amb el formulari com a full sobre el mapa. És la més simple per a l'usuari, però canvia les pantalles de la HU47, la HU51 i la HU52 mentre s'estan fent, a dues setmanes de la release. Queda per després.
 - **Cinc pestanyes (Explora, Mapa, Calendari, Alertes, Perfil).** Les alertes costarien un toc menys, però amb el text gran les etiquetes ja es tallen amb quatre (`docs/testing-ui-inventari.md`), i les alertes es fan servir menys que el mapa.
 - **Només el tutorial (HU49).** Les proves ja ho van descartar: el tutorial complementa les millores de la interfície, però no les substitueix (troballa 24).
-- **La barra inferior a totes les fitxes**, amb rutes compartides entre pestanyes (`(explora,mapa,…)/punt/[id]`). Obliga a canviar les adreces de totes les pestanyes, i el benefici és petit.
+- **La barra inferior a les fitxes amb rutes compartides** entre pestanyes (`(explora,mapa,…)/punt/[id]`). Obliga a canviar les adreces de totes les pestanyes. No cal: la barra és pròpia (ADR-0037), i les fitxes de la pila arrel la poden pintar amb la pestanya d'origen marcada. Al principi es va descartar la barra a les fitxes, però els tests de guerrilla van tornar a dir que el que més costa és saber on ets (01/12), i el redisseny (`docs/redisseny.md`) l'hi posa.
 
 ## Conseqüències
 

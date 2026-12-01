@@ -113,14 +113,16 @@ flowchart TB
 ### Regles de navegació
 
 1. **Una feina per pestanya**, dita al subtítol. Si una pantalla nova no encaixa en cap feina, primer es parla.
-2. **Una sola manera de tornar.** El `BackButton` va a dalt a l'esquerra, amb l'etiqueta d'accessibilitat «Enrere». Si no hi ha historial (s'hi ha arribat per una notificació o un enllaç), torna a l'inici de la pestanya.
-3. **La barra inferior hi és a tot el que és d'una pestanya**, i també a les llistes del Perfil. Només desapareix a la fitxa d'un punt, a la d'un pla, als formularis de crear i editar, a la vista AR i a l'inici de sessió.
-4. **Capçalera de segon nivell:** «Enrere» i el títol del lloc on ets. Un sol títol per pantalla.
+2. **Una sola manera de tornar, que diu on torna.** El `BackButton` va a dalt a l'esquerra i porta el títol de la pantalla anterior («‹ Resultats», «‹ Perfil»). L'etiqueta d'accessibilitat és «Enrere, Resultats». Si no hi ha historial (s'hi ha arribat per una notificació o un enllaç), torna a l'inici de la pestanya i en diu el nom.
+3. **La barra inferior hi és a totes les pantalles de consulta**, també a les llistes del Perfil i a les fitxes d'un punt i d'un pla, amb la pestanya d'on es ve marcada. Només desapareix a les tasques: els formularis de crear i editar, la vista AR, el primer cop i l'inici de sessió. La barra és pròpia (ADR-0037), i les fitxes de la pila arrel la pinten sense compartir rutes.
+4. **Capçalera de segon nivell:** l'enrere i el títol del lloc on ets, que és el mateix text que el del botó o la fila que l'ha obert. Un sol títol per pantalla.
 5. **Cap atzucac.** Cada resultat ofereix el pas següent: el lloc → la previsió o desar-lo, la fitxa → un pla, un pla desat → obrir-lo, una llista buida → on aconseguir-ne.
 6. **El context passa a la pantalla següent.** La nit, l'hora i el fenomen triats arriben a la fitxa i al pla.
 7. **Un gest, un significat.** Tocar el mapa consulta aquell lloc. Per a qualsevol altra cosa (triar d'on surts), un mode explícit amb el seu botó per acabar.
 8. **No surt res que encara no funciona.** Les opcions «Aviat» s'amaguen fins que funcionen.
 9. **Un nom per concepte**, el del [vocabulari](#vocabulari), igual a ca/es/en.
+10. **Consultar i fer, dos gestos.** Consultar entra per la dreta i es torna amb l'enrere. Una tasca (un pla, una alerta, registrar, Apunta al cel) puja des de baix, es tanca amb ✕ i s'acaba amb un botó.
+11. **Res només amb un gest.** Arrossegar un full o tocar el mapa tenen sempre un botó o una pista al costat («Llista», «Toca una hora…»).
 
 ### On va cada funcionalitat del Sprint 3
 
@@ -168,7 +170,7 @@ flowchart TB
 | Mapa a la barra, Alertes dins del Perfil (el Perfil passa a ser una pila) | TG-278 | Martina | fins al 01/12 |
 | Favorit visible a la fitxa | TG-296 | Vinyet | 02–03/12 |
 | Tocar el mapa consulta un lloc; punts i llocs es distingeixen | TG-305 | Vinyet | 03–04/12 |
-| Un sol enrere, capçaleres iguals, plans, miradors i dades del compte dins de la pila del Perfil | TG-314 | Joan | 03–04/12 |
+| Un sol enrere amb el nom del destí, capçaleres iguals, plans, miradors i dades del compte dins de la pila del Perfil, i la barra inferior a les fitxes del punt i del pla | TG-314 | Joan | 03–04/12 |
 | El context passa a la fitxa i al pla, sortides després de desar, estats buits amb acció, sense «Aviat», vocabulari a ca/es/en | TG-315 | Joan | 05–07/12 |
 | Full del lloc, sense atzucac al mapa | TG-310 | Joan | 07/12 |
 | Plans des d'Explora | TG-297 | Vinyet | 09–10/12 |
@@ -195,8 +197,7 @@ Crear una alerta costa un toc més, perquè les alertes deixen de ser una pestan
 ## Fora d'aquest sprint
 
 - **Ajuntar Explora i Mapa en una sola pantalla**, amb el formulari com a full sobre el mapa. Seria la versió més simple, però canvia les pantalles de la HU47, la HU51 i la HU52 mentre s'estan fent, a dues setmanes de la release.
-- **La barra inferior també a les fitxes.** Caldria compartir les rutes entre pestanyes (`(explora,mapa,…)/punt/[id]`) i canviar les adreces de totes les pestanyes.
-- **Crear una alerta a partir d'una cerca o d'una fitxa**, amb els camps omplerts.
+- **Crear una alerta a partir d'una cerca o d'una fitxa**, amb els camps omplerts (el redisseny ho proposa des de la fitxa del fenomen, pantalla 17).
 - **Cerca de punts per nom al mapa.** Ara només és al full de triar el punt d'un pla.
 
 **Trobat de passada:** el permís de notificacions no es demana enlloc. `usePushRegistration().requestPermission` no té cap crida, tot i que els comentaris diuen que es demana en crear una alerta (`useAlertsViewModel.ts:24`). Per això, sense haver-lo donat abans, una alerta no avisarà mai. Cal obrir-ne un bug (`docs/gestio-bugs.md`).

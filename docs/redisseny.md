@@ -5,7 +5,7 @@ Estudi i proposta de la TG-313, que continua [`navegacio.md`](navegacio.md) i l'
 **El disseny és al Figma de mockups**, en dues pàgines noves. La pàgina «Mockups» (Inception 2) no s'ha tocat.
 
 - [Redisseny · Estudi](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=112-495): aquest document en taulers.
-- [Redisseny · Pantalles](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=112-496): 28 pantalles en set fluxos. Cada pantalla porta un «Per què» a sota. A l'esquerra hi ha els components nous.
+- [Redisseny · Pantalles](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=112-496): 30 pantalles en set fluxos. Cada pantalla porta un «Per què» a sota. A l'esquerra hi ha els components nous. **És un prototip clicable** (apartat 8).
 
 Es manté el design system (`design-system.md`): els colors, els tipus, els components i el mode nit. Canvien l'estructura, els camins i els textos. Els colors són les variables del Figma, i el mode nit és un mode de les variables («Mode nit (vermell)»).
 
@@ -87,12 +87,12 @@ No es tracta de copiar-les. Totes dues fan una cosa complicada (moure't per una 
 
 | Flux | Pantalles |
 |---|---|
-| Primer cop | 02 Què t'agrada mirar? · 03 D'on surts? (preavís de la ubicació) · 04 Avisos (preavís de les notificacions) |
+| Primer cop | 02 Què t'agrada mirar? · 03 D'on surts? (preavís de la ubicació) · 04 Avisos (preavís de les notificacions) · 04B Les quatre pestanyes |
 | Explora | 05A Una sola pregunta · 05B El mapa és l'inici · 06 Cercador únic · 07 Resultats · 07B Ajusta la cerca · 15 Quan surts aquesta nit |
 | Mapa | 08 Pestanya Mapa, amb llegenda i una pista · 09 Has tocat un punt · 10 Has tocat un lloc qualsevol |
 | De la fitxa al pla | 11 Fitxa del punt · 12A Pla en una pantalla · 12B Pla pas a pas · 13 Pla desat · 14 El pla |
 | Calendari | 16 El que ve, en llista · 17 Fitxa del fenomen |
-| Perfil | 18 Perfil · 19 Els meus plans · 20 Alertes · 21A Alerta com a frase · 21B Alerta amb formulari · 22 Observacions i trofeus |
+| Perfil | 18 Perfil · 19 Els meus plans · 19B Els meus plans, buit · 20 Alertes · 21A Alerta com a frase · 21B Alerta amb formulari · 22 Observacions i trofeus |
 | A la nit | 23 Registra l'observació · 24 Apunta al cel · 25 Mode nit |
 
 Els tocs de les accions principals, des que s'obre l'app:
@@ -131,3 +131,21 @@ Els tocs de les accions principals, des que s'obre l'app:
 | Sense tasca | Demanar el permís de notificacions (bug) i el cercador únic | 04, 06 |
 
 A la daily del 02/12 cal decidir quines versions es fan i què entra al Sprint 3. La resta queda documentada per després de la release.
+
+## 8. Moure's per l'app
+
+Als tests de guerrilla, el que més costa és saber on ets i com passar d'un lloc a un altre. Per això el redisseny té un sistema de navegació explícit: les mateixes set regles a totes les pantalles, perquè s'aprenguin un cop i serveixin per a tot. Són a les [regles de navegació](navegacio.md#regles-de-navegació) i a l'ADR-0043.
+
+| Regla | Com es veu | Pantalles |
+|---|---|---|
+| 1. Sempre saps on ets | La barra de baix hi és a totes les pantalles de consulta, també a la fitxa del punt i al pla, amb la pestanya d'on vens marcada. Només desapareix a les tasques. | 11, 14 |
+| 2. Sempre saps com tornar | «‹ Resultats», «‹ Perfil»: el botó d'enrere diu on et porta, no és només una fletxa. | 07, 11, 14, 17, 19–22 |
+| 3. Dos tipus de pantalla, dos gestos | Consultar entra per la dreta i es torna amb «‹». Una tasca (fer un pla o una alerta, registrar, Apunta al cel) puja des de baix, es tanca amb ✕ i s'acaba amb un botó. | 12, 21, 23, 24 |
+| 4. El títol és el del botó | El que toques i la pantalla que s'obre es diuen igual. | Totes |
+| 5. Res només amb un gest | Arrossegar el full o tocar el mapa tenen sempre un botó o una pista al costat: «Llista», «Toca una hora…». | 07, 08, 10, 11 |
+| 6. El primer cop, els quatre llocs | Una pantalla damunt la barra de veritat explica les quatre pestanyes. Es torna a veure a Perfil → Tutorial. | 04B |
+| 7. Cap atzucac | Cada final i cada llista buida porten a algun lloc. | 13, 19B |
+
+**Prova-ho abans de programar-ho.** La pàgina «Redisseny · Pantalles» és un prototip clicable. Les pestanyes, els botons, l'enrere i el tancar de cada tasca porten on toca, amb les transicions de l'app: empènyer per consultar, pujar per a les tasques i cap animació entre pestanyes. Té tres inicis: «Primer cop», «App: Explora» i «App: Mapa». Per obrir-lo, a Figma: pàgina «Redisseny · Pantalles» → Presenta (▶). Al mòbil, l'app de Figma el mostra a pantalla completa.
+
+Proposta: una guerrilla de quinze minuts amb cinc persones sobre el prototip, abans de programar la TG-314 i la TG-315. Es fan les sis tasques de la TG-283 i es compten els tocs i les ajudes. Si algú es perd, es corregeix al Figma en minuts, no al codi.
