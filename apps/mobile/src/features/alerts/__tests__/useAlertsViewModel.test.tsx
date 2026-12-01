@@ -238,6 +238,20 @@ describe('useAlertsViewModel', () => {
       expect(requestPermission).toHaveBeenCalledTimes(1);
     });
 
+    it('activar-la no el demana dues vegades quan la llista ja té una alerta activa', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert({ activa: false })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+
+      await act(() => result.current.items[0]?.onToggle(true));
+      // L'actualització optimista deixa una alerta activa: l'efecte d'obrir no el torna a demanar.
+      await waitFor(() => expect(result.current.items[0]?.active).toBe(true));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
     it('en desactivar-la, no el demana', async () => {
       withPermission('undetermined');
       await toggleFirst(false);

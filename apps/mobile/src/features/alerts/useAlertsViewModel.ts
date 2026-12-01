@@ -35,12 +35,19 @@ export function useAlertsViewModel() {
   const { permission, requestPermission } = usePushPermission();
   const deletion = useDeleteAlert();
 
-  // Un sol cop per pantalla: si l'usuari tanca el diàleg sense triar, no l'hi tornem a posar.
-  const askedOnOpen = useRef(false);
+  // Un sol cop per pantalla, sigui en obrir-la o amb l'interruptor: activar-ne una també fa que hi
+  // hagi una alerta activa (optimista), i el diàleg no ha de sortir dues vegades. Si l'usuari el
+  // tanca sense triar, tampoc no l'hi tornem a posar.
+  const permissionAsked = useRef(false);
+  const askPermissionOnce = () => {
+    if (permissionAsked.current || permission !== 'undetermined') return;
+    permissionAsked.current = true;
+    void requestPermission();
+  };
   const hasActiveAlert = alerts.data?.some((alert) => alert.activa) ?? false;
   useEffect(() => {
-    if (askedOnOpen.current || permission !== 'undetermined' || !hasActiveAlert) return;
-    askedOnOpen.current = true;
+    if (permissionAsked.current || permission !== 'undetermined' || !hasActiveAlert) return;
+    permissionAsked.current = true;
     void requestPermission();
   }, [permission, hasActiveAlert, requestPermission]);
 
@@ -119,7 +126,7 @@ export function useAlertsViewModel() {
         editHint: t('alerts.editHint'),
         onPress: () => router.push({ pathname: '/alerta/[id]', params: { id: alert.id } }),
         onToggle: (activa: boolean) => {
-          if (activa && permission === 'undetermined') void requestPermission();
+          if (activa) askPermissionOnce();
           toggle.mutate({ id: alert.id, activa });
         },
         delete: {
