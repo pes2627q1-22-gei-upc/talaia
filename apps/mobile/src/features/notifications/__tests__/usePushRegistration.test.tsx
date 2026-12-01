@@ -126,33 +126,42 @@ describe('usePushRegistration', () => {
     expect(result.current.registered).toBe(true);
   });
 
-  it.each([
-    ['tanca la sessió', null],
-    ['entra un altre usuari', 'user-2'],
-  ] as const)(
-    'si %s amb el diàleg obert i després l’accepta, no registra el token',
-    async (_case, nextUser) => {
-      repository.getPermission.mockResolvedValue('undetermined');
-      let answer: (permission: 'granted') => void = () => undefined;
-      repository.requestPermission.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-      const { result, rerender } = await renderHook(
-        ({ userId }: { userId: string | null }) => usePushRegistration(userId),
-        { initialProps: { userId: 'user-1' as string | null } },
-      );
-      await waitFor(() => expect(result.current.permission).toBe('undetermined'));
+  async function answerAfterSessionChange(nextUser: string | null) {
+    repository.getPermission.mockResolvedValue('undetermined');
+    let answer: (permission: 'granted') => void = () => undefined;
+    repository.requestPermission.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const hook = await renderHook(
+      ({ userId }: { userId: string | null }) => usePushRegistration(userId),
+      { initialProps: { userId: 'user-1' as string | null } },
+    );
+    await waitFor(() => expect(hook.result.current.permission).toBe('undetermined'));
 
-      let request: Promise<unknown> = Promise.resolve();
-      await act(async () => {
-        request = result.current.requestPermission();
-      });
-      await rerender({ userId: nextUser });
-      await act(async () => {
-        answer('granted');
-        await request;
-      });
-      expect(repository.registerDevice).not.toHaveBeenCalled();
-    },
-  );
+    let request: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      request = hook.result.current.requestPermission();
+    });
+    // La sessió nova mira el permís mentre el diàleg encara és obert.
+    await hook.rerender({ userId: nextUser });
+    await waitFor(() => expect(repository.getPermission).toHaveBeenCalledTimes(nextUser ? 2 : 1));
+    repository.getPermission.mockResolvedValue('granted');
+    await act(async () => {
+      answer('granted');
+      await request;
+    });
+    return hook;
+  }
+
+  it('si tanca la sessió amb el diàleg obert i després l’accepta, no registra el token', async () => {
+    await answerAfterSessionChange(null);
+    expect(repository.registerDevice).not.toHaveBeenCalled();
+  });
+
+  it('si entra un altre usuari amb el diàleg obert i l’accepta, registra el token per a ell', async () => {
+    const { result } = await answerAfterSessionChange('user-2');
+    await waitFor(() => expect(result.current.registered).toBe(true));
+    expect(result.current.permission).toBe('granted');
+    expect(repository.registerDevice).toHaveBeenCalledTimes(1);
+  });
 
   it('torna a mirar el permís quan l’app torna a primer pla', async () => {
     repository.getPermission.mockResolvedValue('denied');

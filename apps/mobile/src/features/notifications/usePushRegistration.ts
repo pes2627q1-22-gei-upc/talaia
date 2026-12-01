@@ -96,11 +96,14 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
       } catch {
         permission = 'unavailable';
       }
-      // Si la sessió ha canviat amb el diàleg obert, el token no és d'aquest perfil: el registre
-      // faria servir les credencials de la sessió nova (o cap). La nova ja el registra en sincronitzar.
-      if (forUser && session.current === forUser) {
+      const current = session.current;
+      if (current && current === forUser) {
         update(forUser, { permission });
         if (permission === 'granted') await register(forUser);
+      } else if (current) {
+        // La sessió ha canviat amb el diàleg obert: la nova ja havia mirat el permís abans de la
+        // resposta, i el token s'ha de registrar amb les seves credencials, no amb les de qui l'ha demanat.
+        await sync(current);
       }
       return permission;
     })();
@@ -111,7 +114,7 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
       }
     });
     return promise;
-  }, [channelName, register, update]);
+  }, [channelName, register, sync, update]);
 
   // L'estat d'un altre usuari (o d'abans del logout) no es mostra mai.
   const current = snapshot?.userId === userId ? snapshot : null;
