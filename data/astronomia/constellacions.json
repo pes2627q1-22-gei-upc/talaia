@@ -1,0 +1,1322 @@
+[
+  {
+    "codi": "And",
+    "nomLlati": "Andromeda",
+    "textos": {
+      "ca": {
+        "nom": "Andròmeda"
+      },
+      "es": {
+        "nom": "Andrómeda"
+      },
+      "en": {
+        "nom": "Andromeda"
+      }
+    }
+  },
+  {
+    "codi": "Ant",
+    "nomLlati": "Antlia",
+    "textos": {
+      "ca": {
+        "nom": "Màquina Pneumàtica"
+      },
+      "es": {
+        "nom": "Máquina Neumática"
+      },
+      "en": {
+        "nom": "Air Pump"
+      }
+    }
+  },
+  {
+    "codi": "Aps",
+    "nomLlati": "Apus",
+    "textos": {
+      "ca": {
+        "nom": "Au del Paradís"
+      },
+      "es": {
+        "nom": "Ave del Paraíso"
+      },
+      "en": {
+        "nom": "Bird of Paradise"
+      }
+    }
+  },
+  {
+    "codi": "Aql",
+    "nomLlati": "Aquila",
+    "textos": {
+      "ca": {
+        "nom": "Àguila"
+      },
+      "es": {
+        "nom": "Águila"
+      },
+      "en": {
+        "nom": "Eagle"
+      }
+    }
+  },
+  {
+    "codi": "Aqr",
+    "nomLlati": "Aquarius",
+    "textos": {
+      "ca": {
+        "nom": "Aquari"
+      },
+      "es": {
+        "nom": "Acuario"
+      },
+      "en": {
+        "nom": "Aquarius"
+      }
+    }
+  },
+  {
+    "codi": "Ara",
+    "nomLlati": "Ara",
+    "textos": {
+      "ca": {
+        "nom": "Altar"
+      },
+      "es": {
+        "nom": "Altar"
+      },
+      "en": {
+        "nom": "Altar"
+      }
+    }
+  },
+  {
+    "codi": "Ari",
+    "nomLlati": "Aries",
+    "textos": {
+      "ca": {
+        "nom": "Àries"
+      },
+      "es": {
+        "nom": "Aries"
+      },
+      "en": {
+        "nom": "Ram"
+      }
+    }
+  },
+  {
+    "codi": "Aur",
+    "nomLlati": "Auriga",
+    "textos": {
+      "ca": {
+        "nom": "Cotxer"
+      },
+      "es": {
+        "nom": "Auriga"
+      },
+      "en": {
+        "nom": "Charioteer"
+      }
+    }
+  },
+  {
+    "codi": "Boo",
+    "nomLlati": "Boötes",
+    "textos": {
+      "ca": {
+        "nom": "Bover"
+      },
+      "es": {
+        "nom": "Boyero"
+      },
+      "en": {
+        "nom": "Herdsman"
+      }
+    }
+  },
+  {
+    "codi": "CMa",
+    "nomLlati": "Canis Major",
+    "textos": {
+      "ca": {
+        "nom": "Ca Major"
+      },
+      "es": {
+        "nom": "Perro Mayor"
+      },
+      "en": {
+        "nom": "Great Dog"
+      }
+    }
+  },
+  {
+    "codi": "CMi",
+    "nomLlati": "Canis Minor",
+    "textos": {
+      "ca": {
+        "nom": "Ca Menor"
+      },
+      "es": {
+        "nom": "Perro Menor"
+      },
+      "en": {
+        "nom": "Little Dog"
+      }
+    }
+  },
+  {
+    "codi": "CVn",
+    "nomLlati": "Canes Venatici",
+    "textos": {
+      "ca": {
+        "nom": "Llebrers"
+      },
+      "es": {
+        "nom": "Lebreles"
+      },
+      "en": {
+        "nom": "Hunting Dogs"
+      }
+    }
+  },
+  {
+    "codi": "Cae",
+    "nomLlati": "Caelum",
+    "textos": {
+      "ca": {
+        "nom": "Burí"
+      },
+      "es": {
+        "nom": "Cincel"
+      },
+      "en": {
+        "nom": "Graving tool"
+      }
+    }
+  },
+  {
+    "codi": "Cam",
+    "nomLlati": "Camelopardalis",
+    "textos": {
+      "ca": {
+        "nom": "Girafa"
+      },
+      "es": {
+        "nom": "Jirafa"
+      },
+      "en": {
+        "nom": "Giraffe"
+      }
+    }
+  },
+  {
+    "codi": "Cap",
+    "nomLlati": "Capricornus",
+    "textos": {
+      "ca": {
+        "nom": "Capricorn"
+      },
+      "es": {
+        "nom": "Capricornio"
+      },
+      "en": {
+        "nom": "Capricorn"
+      }
+    }
+  },
+  {
+    "codi": "Car",
+    "nomLlati": "Carina",
+    "textos": {
+      "ca": {
+        "nom": "Quilla"
+      },
+      "es": {
+        "nom": "Carina"
+      },
+      "en": {
+        "nom": "Keel"
+      }
+    }
+  },
+  {
+    "codi": "Cas",
+    "nomLlati": "Cassiopeia",
+    "textos": {
+      "ca": {
+        "nom": "Cassiopea"
+      },
+      "es": {
+        "nom": "Casiopea"
+      },
+      "en": {
+        "nom": "Cassiopeia"
+      }
+    }
+  },
+  {
+    "codi": "Cen",
+    "nomLlati": "Centaurus",
+    "textos": {
+      "ca": {
+        "nom": "Centaure"
+      },
+      "es": {
+        "nom": "Centauro"
+      },
+      "en": {
+        "nom": "Centaur"
+      }
+    }
+  },
+  {
+    "codi": "Cep",
+    "nomLlati": "Cepheus",
+    "textos": {
+      "ca": {
+        "nom": "Cefeu"
+      },
+      "es": {
+        "nom": "Cefeo"
+      },
+      "en": {
+        "nom": "Cepheus"
+      }
+    }
+  },
+  {
+    "codi": "Cet",
+    "nomLlati": "Cetus",
+    "textos": {
+      "ca": {
+        "nom": "Balena"
+      },
+      "es": {
+        "nom": "Ballena"
+      },
+      "en": {
+        "nom": "Whale"
+      }
+    }
+  },
+  {
+    "codi": "Cha",
+    "nomLlati": "Chamaeleon",
+    "textos": {
+      "ca": {
+        "nom": "Camaleó"
+      },
+      "es": {
+        "nom": "Camaleón"
+      },
+      "en": {
+        "nom": "Chamaeleon"
+      }
+    }
+  },
+  {
+    "codi": "Cir",
+    "nomLlati": "Circinus",
+    "textos": {
+      "ca": {
+        "nom": "Compàs"
+      },
+      "es": {
+        "nom": "Compás"
+      },
+      "en": {
+        "nom": "Compasses"
+      }
+    }
+  },
+  {
+    "codi": "Cnc",
+    "nomLlati": "Cancer",
+    "textos": {
+      "ca": {
+        "nom": "Cranc"
+      },
+      "es": {
+        "nom": "Cáncer"
+      },
+      "en": {
+        "nom": "Crab"
+      }
+    }
+  },
+  {
+    "codi": "Col",
+    "nomLlati": "Columba",
+    "textos": {
+      "ca": {
+        "nom": "Coloma"
+      },
+      "es": {
+        "nom": "Paloma"
+      },
+      "en": {
+        "nom": "Dove"
+      }
+    }
+  },
+  {
+    "codi": "Com",
+    "nomLlati": "Coma Berenices",
+    "textos": {
+      "ca": {
+        "nom": "Cabellera de Berenice"
+      },
+      "es": {
+        "nom": "Pelo de Berenice"
+      },
+      "en": {
+        "nom": "Berenice’s Hair"
+      }
+    }
+  },
+  {
+    "codi": "CrA",
+    "nomLlati": "Corona Australis",
+    "textos": {
+      "ca": {
+        "nom": "Corona Austral"
+      },
+      "es": {
+        "nom": "Corona Austral"
+      },
+      "en": {
+        "nom": "Southern Crown"
+      }
+    }
+  },
+  {
+    "codi": "CrB",
+    "nomLlati": "Corona Borealis",
+    "textos": {
+      "ca": {
+        "nom": "Corona Boreal"
+      },
+      "es": {
+        "nom": "Corona Boreal"
+      },
+      "en": {
+        "nom": "Northern Crown"
+      }
+    }
+  },
+  {
+    "codi": "Crt",
+    "nomLlati": "Crater",
+    "textos": {
+      "ca": {
+        "nom": "Copa"
+      },
+      "es": {
+        "nom": "Copa"
+      },
+      "en": {
+        "nom": "Cup"
+      }
+    }
+  },
+  {
+    "codi": "Cru",
+    "nomLlati": "Crux",
+    "textos": {
+      "ca": {
+        "nom": "Creu del Sud"
+      },
+      "es": {
+        "nom": "Cruz del Sur"
+      },
+      "en": {
+        "nom": "Cross"
+      }
+    }
+  },
+  {
+    "codi": "Crv",
+    "nomLlati": "Corvus",
+    "textos": {
+      "ca": {
+        "nom": "Corb"
+      },
+      "es": {
+        "nom": "Cuervo"
+      },
+      "en": {
+        "nom": "Crow"
+      }
+    }
+  },
+  {
+    "codi": "Cyg",
+    "nomLlati": "Cygnus",
+    "textos": {
+      "ca": {
+        "nom": "Cigne"
+      },
+      "es": {
+        "nom": "Cisne"
+      },
+      "en": {
+        "nom": "Swan"
+      }
+    }
+  },
+  {
+    "codi": "Del",
+    "nomLlati": "Delphinus",
+    "textos": {
+      "ca": {
+        "nom": "Dofí"
+      },
+      "es": {
+        "nom": "Delfín"
+      },
+      "en": {
+        "nom": "Dolphin"
+      }
+    }
+  },
+  {
+    "codi": "Dor",
+    "nomLlati": "Dorado",
+    "textos": {
+      "ca": {
+        "nom": "Orada"
+      },
+      "es": {
+        "nom": "Pez dorado"
+      },
+      "en": {
+        "nom": "Goldfish"
+      }
+    }
+  },
+  {
+    "codi": "Dra",
+    "nomLlati": "Draco",
+    "textos": {
+      "ca": {
+        "nom": "Dragó"
+      },
+      "es": {
+        "nom": "Dragón"
+      },
+      "en": {
+        "nom": "Dragon"
+      }
+    }
+  },
+  {
+    "codi": "Equ",
+    "nomLlati": "Equuleus",
+    "textos": {
+      "ca": {
+        "nom": "Cavallet"
+      },
+      "es": {
+        "nom": "Caballito"
+      },
+      "en": {
+        "nom": "Colt"
+      }
+    }
+  },
+  {
+    "codi": "Eri",
+    "nomLlati": "Eridanus",
+    "textos": {
+      "ca": {
+        "nom": "Eridà"
+      },
+      "es": {
+        "nom": "Erídano"
+      },
+      "en": {
+        "nom": "Eridanus"
+      }
+    }
+  },
+  {
+    "codi": "For",
+    "nomLlati": "Fornax",
+    "textos": {
+      "ca": {
+        "nom": "Forn"
+      },
+      "es": {
+        "nom": "Horno"
+      },
+      "en": {
+        "nom": "Furnace"
+      }
+    }
+  },
+  {
+    "codi": "Gem",
+    "nomLlati": "Gemini",
+    "textos": {
+      "ca": {
+        "nom": "Bessons"
+      },
+      "es": {
+        "nom": "Géminis"
+      },
+      "en": {
+        "nom": "Twins"
+      }
+    }
+  },
+  {
+    "codi": "Gru",
+    "nomLlati": "Grus",
+    "textos": {
+      "ca": {
+        "nom": "Grua"
+      },
+      "es": {
+        "nom": "Grulla"
+      },
+      "en": {
+        "nom": "Crane"
+      }
+    }
+  },
+  {
+    "codi": "Her",
+    "nomLlati": "Hercules",
+    "textos": {
+      "ca": {
+        "nom": "Hèrcules"
+      },
+      "es": {
+        "nom": "Hércules"
+      },
+      "en": {
+        "nom": "Hercules"
+      }
+    }
+  },
+  {
+    "codi": "Hor",
+    "nomLlati": "Horologium",
+    "textos": {
+      "ca": {
+        "nom": "Rellotge"
+      },
+      "es": {
+        "nom": "Reloj"
+      },
+      "en": {
+        "nom": "Clock"
+      }
+    }
+  },
+  {
+    "codi": "Hya",
+    "nomLlati": "Hydra",
+    "textos": {
+      "ca": {
+        "nom": "Hidra Femella"
+      },
+      "es": {
+        "nom": "Hidra"
+      },
+      "en": {
+        "nom": "Sea Serpent"
+      }
+    }
+  },
+  {
+    "codi": "Hyi",
+    "nomLlati": "Hydrus",
+    "textos": {
+      "ca": {
+        "nom": "Hidra Mascle"
+      },
+      "es": {
+        "nom": "Hidra Macho"
+      },
+      "en": {
+        "nom": "Hydrus"
+      }
+    }
+  },
+  {
+    "codi": "Ind",
+    "nomLlati": "Indus",
+    "textos": {
+      "ca": {
+        "nom": "Indi"
+      },
+      "es": {
+        "nom": "Indio"
+      },
+      "en": {
+        "nom": "Indian"
+      }
+    }
+  },
+  {
+    "codi": "LMi",
+    "nomLlati": "Leo Minor",
+    "textos": {
+      "ca": {
+        "nom": "Lleó Menor"
+      },
+      "es": {
+        "nom": "León Menor"
+      },
+      "en": {
+        "nom": "Little Lion"
+      }
+    }
+  },
+  {
+    "codi": "Lac",
+    "nomLlati": "Lacerta",
+    "textos": {
+      "ca": {
+        "nom": "Llangardaix"
+      },
+      "es": {
+        "nom": "Lagarto"
+      },
+      "en": {
+        "nom": "Lizard"
+      }
+    }
+  },
+  {
+    "codi": "Leo",
+    "nomLlati": "Leo",
+    "textos": {
+      "ca": {
+        "nom": "Lleó"
+      },
+      "es": {
+        "nom": "Leo"
+      },
+      "en": {
+        "nom": "Lion"
+      }
+    }
+  },
+  {
+    "codi": "Lep",
+    "nomLlati": "Lepus",
+    "textos": {
+      "ca": {
+        "nom": "Llebre"
+      },
+      "es": {
+        "nom": "Conejo"
+      },
+      "en": {
+        "nom": "Hare"
+      }
+    }
+  },
+  {
+    "codi": "Lib",
+    "nomLlati": "Libra",
+    "textos": {
+      "ca": {
+        "nom": "Balança"
+      },
+      "es": {
+        "nom": "Libra"
+      },
+      "en": {
+        "nom": "Libra"
+      }
+    }
+  },
+  {
+    "codi": "Lup",
+    "nomLlati": "Lupus",
+    "textos": {
+      "ca": {
+        "nom": "Llop"
+      },
+      "es": {
+        "nom": "Lobo"
+      },
+      "en": {
+        "nom": "Wolf"
+      }
+    }
+  },
+  {
+    "codi": "Lyn",
+    "nomLlati": "Lynx",
+    "textos": {
+      "ca": {
+        "nom": "Linx"
+      },
+      "es": {
+        "nom": "Lince"
+      },
+      "en": {
+        "nom": "Lynx"
+      }
+    }
+  },
+  {
+    "codi": "Lyr",
+    "nomLlati": "Lyra",
+    "textos": {
+      "ca": {
+        "nom": "Lira"
+      },
+      "es": {
+        "nom": "Lira"
+      },
+      "en": {
+        "nom": "Lyre"
+      }
+    }
+  },
+  {
+    "codi": "Men",
+    "nomLlati": "Mensa",
+    "textos": {
+      "ca": {
+        "nom": "Taula"
+      },
+      "es": {
+        "nom": "Mesa"
+      },
+      "en": {
+        "nom": "Mensa"
+      }
+    }
+  },
+  {
+    "codi": "Mic",
+    "nomLlati": "Microscopium",
+    "textos": {
+      "ca": {
+        "nom": "Microscopi"
+      },
+      "es": {
+        "nom": "Microscopio"
+      },
+      "en": {
+        "nom": "Microscope"
+      }
+    }
+  },
+  {
+    "codi": "Mon",
+    "nomLlati": "Monoceros",
+    "textos": {
+      "ca": {
+        "nom": "Unicorn"
+      },
+      "es": {
+        "nom": "Unicornio"
+      },
+      "en": {
+        "nom": "Unicorn"
+      }
+    }
+  },
+  {
+    "codi": "Mus",
+    "nomLlati": "Musca",
+    "textos": {
+      "ca": {
+        "nom": "Mosca"
+      },
+      "es": {
+        "nom": "Mosca"
+      },
+      "en": {
+        "nom": "Fly"
+      }
+    }
+  },
+  {
+    "codi": "Nor",
+    "nomLlati": "Norma",
+    "textos": {
+      "ca": {
+        "nom": "Escaire"
+      },
+      "es": {
+        "nom": "Escuadra"
+      },
+      "en": {
+        "nom": "Level"
+      }
+    }
+  },
+  {
+    "codi": "Oct",
+    "nomLlati": "Octans",
+    "textos": {
+      "ca": {
+        "nom": "Octant"
+      },
+      "es": {
+        "nom": "Octante"
+      },
+      "en": {
+        "nom": "Octant"
+      }
+    }
+  },
+  {
+    "codi": "Oph",
+    "nomLlati": "Ophiuchus",
+    "textos": {
+      "ca": {
+        "nom": "Serpentari"
+      },
+      "es": {
+        "nom": "Ofiuco"
+      },
+      "en": {
+        "nom": "Ophiuchus"
+      }
+    }
+  },
+  {
+    "codi": "Ori",
+    "nomLlati": "Orion",
+    "textos": {
+      "ca": {
+        "nom": "Orió"
+      },
+      "es": {
+        "nom": "Orión"
+      },
+      "en": {
+        "nom": "Orion"
+      }
+    }
+  },
+  {
+    "codi": "Pav",
+    "nomLlati": "Pavo",
+    "textos": {
+      "ca": {
+        "nom": "Gall Dindi"
+      },
+      "es": {
+        "nom": "Pavo"
+      },
+      "en": {
+        "nom": "Peacock"
+      }
+    }
+  },
+  {
+    "codi": "Peg",
+    "nomLlati": "Pegasus",
+    "textos": {
+      "ca": {
+        "nom": "Pegàs"
+      },
+      "es": {
+        "nom": "Pegaso"
+      },
+      "en": {
+        "nom": "Pegasus"
+      }
+    }
+  },
+  {
+    "codi": "Per",
+    "nomLlati": "Perseus",
+    "textos": {
+      "ca": {
+        "nom": "Perseu"
+      },
+      "es": {
+        "nom": "Perseo"
+      },
+      "en": {
+        "nom": "Perseus"
+      }
+    }
+  },
+  {
+    "codi": "Phe",
+    "nomLlati": "Phoenix",
+    "textos": {
+      "ca": {
+        "nom": "Fènix"
+      },
+      "es": {
+        "nom": "Fénix"
+      },
+      "en": {
+        "nom": "Phoenix"
+      }
+    }
+  },
+  {
+    "codi": "Pic",
+    "nomLlati": "Pictor",
+    "textos": {
+      "ca": {
+        "nom": "Cavallet de Pintor"
+      },
+      "es": {
+        "nom": "Paleta del Pintor"
+      },
+      "en": {
+        "nom": "Painter"
+      }
+    }
+  },
+  {
+    "codi": "PsA",
+    "nomLlati": "Piscis Austrinus",
+    "textos": {
+      "ca": {
+        "nom": "Peix Austral"
+      },
+      "es": {
+        "nom": "Pez Austral"
+      },
+      "en": {
+        "nom": "Southern Fish"
+      }
+    }
+  },
+  {
+    "codi": "Psc",
+    "nomLlati": "Pisces",
+    "textos": {
+      "ca": {
+        "nom": "Peixos"
+      },
+      "es": {
+        "nom": "Piscis"
+      },
+      "en": {
+        "nom": "Fishes"
+      }
+    }
+  },
+  {
+    "codi": "Pup",
+    "nomLlati": "Puppis",
+    "textos": {
+      "ca": {
+        "nom": "Popa"
+      },
+      "es": {
+        "nom": "Popa"
+      },
+      "en": {
+        "nom": "Stern"
+      }
+    }
+  },
+  {
+    "codi": "Pyx",
+    "nomLlati": "Pyxis",
+    "textos": {
+      "ca": {
+        "nom": "Brúixola"
+      },
+      "es": {
+        "nom": "Brújula"
+      },
+      "en": {
+        "nom": "Compass"
+      }
+    }
+  },
+  {
+    "codi": "Ret",
+    "nomLlati": "Reticulum",
+    "textos": {
+      "ca": {
+        "nom": "Reticle"
+      },
+      "es": {
+        "nom": "Retículo"
+      },
+      "en": {
+        "nom": "Net"
+      }
+    }
+  },
+  {
+    "codi": "Scl",
+    "nomLlati": "Sculptor",
+    "textos": {
+      "ca": {
+        "nom": "Escultor"
+      },
+      "es": {
+        "nom": "Escultor"
+      },
+      "en": {
+        "nom": "Sculptor"
+      }
+    }
+  },
+  {
+    "codi": "Sco",
+    "nomLlati": "Scorpius",
+    "textos": {
+      "ca": {
+        "nom": "Escorpió"
+      },
+      "es": {
+        "nom": "Escorpio"
+      },
+      "en": {
+        "nom": "Scorpion"
+      }
+    }
+  },
+  {
+    "codi": "Sct",
+    "nomLlati": "Scutum",
+    "textos": {
+      "ca": {
+        "nom": "Escut"
+      },
+      "es": {
+        "nom": "Escudo"
+      },
+      "en": {
+        "nom": "Shield"
+      }
+    }
+  },
+  {
+    "codi": "Ser",
+    "nomLlati": "Serpens",
+    "textos": {
+      "ca": {
+        "nom": "Serpent"
+      },
+      "es": {
+        "nom": "Serpiente"
+      },
+      "en": {
+        "nom": "Serpent"
+      }
+    }
+  },
+  {
+    "codi": "Sex",
+    "nomLlati": "Sextans",
+    "textos": {
+      "ca": {
+        "nom": "Sextant"
+      },
+      "es": {
+        "nom": "Sextante"
+      },
+      "en": {
+        "nom": "Sextant"
+      }
+    }
+  },
+  {
+    "codi": "Sge",
+    "nomLlati": "Sagitta",
+    "textos": {
+      "ca": {
+        "nom": "Sageta"
+      },
+      "es": {
+        "nom": "Flecha"
+      },
+      "en": {
+        "nom": "Arrow"
+      }
+    }
+  },
+  {
+    "codi": "Sgr",
+    "nomLlati": "Sagittarius",
+    "textos": {
+      "ca": {
+        "nom": "Sagitari"
+      },
+      "es": {
+        "nom": "Sagitario"
+      },
+      "en": {
+        "nom": "Archer"
+      }
+    }
+  },
+  {
+    "codi": "Tau",
+    "nomLlati": "Taurus",
+    "textos": {
+      "ca": {
+        "nom": "Taure"
+      },
+      "es": {
+        "nom": "Tauro"
+      },
+      "en": {
+        "nom": "Bull"
+      }
+    }
+  },
+  {
+    "codi": "Tel",
+    "nomLlati": "Telescopium",
+    "textos": {
+      "ca": {
+        "nom": "Telescopi"
+      },
+      "es": {
+        "nom": "Telescopio"
+      },
+      "en": {
+        "nom": "Telescope"
+      }
+    }
+  },
+  {
+    "codi": "TrA",
+    "nomLlati": "Triangulum Australe",
+    "textos": {
+      "ca": {
+        "nom": "Triangle Austral"
+      },
+      "es": {
+        "nom": "Triángulo Austral"
+      },
+      "en": {
+        "nom": "Southern Triangle"
+      }
+    }
+  },
+  {
+    "codi": "Tri",
+    "nomLlati": "Triangulum",
+    "textos": {
+      "ca": {
+        "nom": "Triangle"
+      },
+      "es": {
+        "nom": "Triángulo"
+      },
+      "en": {
+        "nom": "Triangle"
+      }
+    }
+  },
+  {
+    "codi": "Tuc",
+    "nomLlati": "Tucana",
+    "textos": {
+      "ca": {
+        "nom": "Tucà"
+      },
+      "es": {
+        "nom": "Tucán"
+      },
+      "en": {
+        "nom": "Toucan"
+      }
+    }
+  },
+  {
+    "codi": "UMa",
+    "nomLlati": "Ursa Major",
+    "textos": {
+      "ca": {
+        "nom": "Ossa Major"
+      },
+      "es": {
+        "nom": "Osa Mayor"
+      },
+      "en": {
+        "nom": "Great Bear"
+      }
+    }
+  },
+  {
+    "codi": "UMi",
+    "nomLlati": "Ursa Minor",
+    "textos": {
+      "ca": {
+        "nom": "Ossa Menor"
+      },
+      "es": {
+        "nom": "Osa Menor"
+      },
+      "en": {
+        "nom": "Little Bear"
+      }
+    }
+  },
+  {
+    "codi": "Vel",
+    "nomLlati": "Vela",
+    "textos": {
+      "ca": {
+        "nom": "Vela"
+      },
+      "es": {
+        "nom": "Vela"
+      },
+      "en": {
+        "nom": "Sails"
+      }
+    }
+  },
+  {
+    "codi": "Vir",
+    "nomLlati": "Virgo",
+    "textos": {
+      "ca": {
+        "nom": "Verge"
+      },
+      "es": {
+        "nom": "Virgo"
+      },
+      "en": {
+        "nom": "Virgin"
+      }
+    }
+  },
+  {
+    "codi": "Vol",
+    "nomLlati": "Volans",
+    "textos": {
+      "ca": {
+        "nom": "Peix Volador"
+      },
+      "es": {
+        "nom": "Pez Volador"
+      },
+      "en": {
+        "nom": "Flying Fish"
+      }
+    }
+  },
+  {
+    "codi": "Vul",
+    "nomLlati": "Vulpecula",
+    "textos": {
+      "ca": {
+        "nom": "Guineueta"
+      },
+      "es": {
+        "nom": "Zorro"
+      },
+      "en": {
+        "nom": "Little Fox"
+      }
+    }
+  }
+]
