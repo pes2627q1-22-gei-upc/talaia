@@ -96,7 +96,9 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
       } catch {
         permission = 'unavailable';
       }
-      if (forUser) {
+      // Si la sessió ha canviat amb el diàleg obert, el token no és d'aquest perfil: el registre
+      // faria servir les credencials de la sessió nova (o cap). La nova ja el registra en sincronitzar.
+      if (forUser && session.current === forUser) {
         update(forUser, { permission });
         if (permission === 'granted') await register(forUser);
       }

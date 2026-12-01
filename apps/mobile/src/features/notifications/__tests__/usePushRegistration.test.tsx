@@ -126,6 +126,34 @@ describe('usePushRegistration', () => {
     expect(result.current.registered).toBe(true);
   });
 
+  it.each([
+    ['tanca la sessió', null],
+    ['entra un altre usuari', 'user-2'],
+  ] as const)(
+    'si %s amb el diàleg obert i després l’accepta, no registra el token',
+    async (_case, nextUser) => {
+      repository.getPermission.mockResolvedValue('undetermined');
+      let answer: (permission: 'granted') => void = () => undefined;
+      repository.requestPermission.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const { result, rerender } = await renderHook(
+        ({ userId }: { userId: string | null }) => usePushRegistration(userId),
+        { initialProps: { userId: 'user-1' as string | null } },
+      );
+      await waitFor(() => expect(result.current.permission).toBe('undetermined'));
+
+      let request: Promise<unknown> = Promise.resolve();
+      await act(async () => {
+        request = result.current.requestPermission();
+      });
+      await rerender({ userId: nextUser });
+      await act(async () => {
+        answer('granted');
+        await request;
+      });
+      expect(repository.registerDevice).not.toHaveBeenCalled();
+    },
+  );
+
   it('torna a mirar el permís quan l’app torna a primer pla', async () => {
     repository.getPermission.mockResolvedValue('denied');
     const { result } = await renderHook(() => usePushRegistration('user-1'));
