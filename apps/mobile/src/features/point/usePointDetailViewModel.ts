@@ -45,13 +45,13 @@ const FACTORS = [
   { key: 'sol', icon: 'sun', label: 'sun' },
 ] as const;
 
-export function usePointDetailViewModel(pointId: string) {
+export function usePointDetailViewModel(pointId: string, unavailableDate?: string) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const currentHour = useCurrentHour();
   const query = usePointDetailQuery(pointId);
-  const breakdown = usePointBreakdownQuery(pointId);
+  const breakdown = usePointBreakdownQuery(pointId, !unavailableDate);
   const currentPlace = useCurrentPlaceQuery(false);
   const origin = currentPlace.data?.status === 'ready' ? currentPlace.data.place : undefined;
   const [routeDeparture, setRouteDeparture] = useState<string | undefined>();
@@ -134,7 +134,7 @@ export function usePointDetailViewModel(pointId: string) {
           key === 'humitat' && entry.humitatCorregida ? t('point.humidityCorrected') : undefined;
         return [{ key, icon, label: t(`point.${label}`), hint, note, value, level }];
       });
-    return [...(breakdown.data?.hores ?? [])]
+    return [...(unavailableDate ? [] : (breakdown.data?.hores ?? []))]
       .filter((entry) => Number.isFinite(Date.parse(entry.hora)) && entry.factors?.sol > 0)
       .sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))
       .map((entry) => ({
@@ -160,7 +160,7 @@ export function usePointDetailViewModel(pointId: string) {
           level: t(`index.level.${entry.franja}`),
         }),
       }));
-  }, [breakdown.data?.hores, clockFormatter, dateTimeFormatter, hourFormatter, t]);
+  }, [breakdown.data?.hores, clockFormatter, dateTimeFormatter, hourFormatter, t, unavailableDate]);
   const bestPeriod = useMemo(() => {
     const best = hours.reduce<(typeof hours)[number] | undefined>(
       (current, hour) => (!current || hour.value > current.value ? hour : current),
@@ -310,7 +310,7 @@ export function usePointDetailViewModel(pointId: string) {
       ? t('point.indexNow', { time: twoDigitHours(clockFormatter.format(indexTimestamp)) })
       : t('point.indexAt', { time: twoDigitHours(dateTimeFormatter.format(indexTimestamp)) });
   // De dia, el Sol anul·la l'índex (ADR-0018): no és que estigui tapat, és que no és de nit.
-  const daytime = point?.indexActual?.factors.sol === 0;
+  const daytime = !unavailableDate && point?.indexActual?.factors.sol === 0;
   return {
     status,
     title: point?.nom ?? t('point.title'),
@@ -322,13 +322,17 @@ export function usePointDetailViewModel(pointId: string) {
     mapStyle: nightStyle,
     mapUnavailable: t('point.mapUnavailable'),
     daytime,
-    currentIndex: daytime ? null : (point?.indexActual ?? null),
+    currentIndex: daytime || unavailableDate ? null : (point?.indexActual ?? null),
     currentLevel: daytime
       ? t('point.daytime')
-      : point?.indexActual
+      : !unavailableDate && point?.indexActual
         ? t(`index.level.${point.indexActual.franja}`)
         : undefined,
-    currentLabel: daytime ? t('point.daytimeHint') : currentLabel,
+    currentLabel: unavailableDate
+      ? t('point.checkLater')
+      : daytime
+        ? t('point.daytimeHint')
+        : currentLabel,
     noIndex: t('point.noIndex'),
     bestWindow,
     altitude,

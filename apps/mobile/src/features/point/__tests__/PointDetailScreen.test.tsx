@@ -41,7 +41,7 @@ function mockPlace(data: typeof readyPlace | typeof deniedPlace) {
   return refetch;
 }
 
-async function renderScreen() {
+async function renderScreen(unavailableDate?: string) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -52,7 +52,7 @@ async function renderScreen() {
             insets: { top: 0, left: 0, right: 0, bottom: 34 },
           }}
         >
-          <PointDetailScreen pointId="montsec" />
+          <PointDetailScreen pointId="montsec" unavailableDate={unavailableDate} />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryWrapper>,
@@ -65,6 +65,14 @@ beforeEach(async () => {
   // Per defecte, com l'API: la fitxa o el desglossament segons la ruta.
   get.mockImplementation(respond());
   await i18n.changeLanguage('ca');
+});
+
+it('mostra que no hi ha previsió sense ensenyar les dades actuals', async () => {
+  await renderScreen('2027-08-12');
+  expect(await screen.findByText('No disponible')).toBeOnTheScreen();
+  expect(screen.getByText('Consulta-ho més endavant.')).toBeOnTheScreen();
+  expect(screen.queryByText('87')).toBeNull();
+  expect(screen.queryByText('Aquesta nit')).toBeNull();
 });
 
 it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòbil', async () => {

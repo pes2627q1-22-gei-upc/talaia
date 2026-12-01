@@ -215,6 +215,7 @@
     "back": "Enrere",
     "title": "Punt d'observació",
     "currentIndex": "Índex actual de visibilitat",
+    "checkLater": "Consulta-ho més endavant.",
     "noIndex": "Índex encara no disponible",
     "bestHour": "Millor moment d'aquesta nit: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, amb un màxim de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
@@ -362,6 +363,7 @@
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
   },
   "index": {
+    "unavailable": "No disponible",
     "level": {
       "ras": "Cel ras",
       "jus": "Justet",
