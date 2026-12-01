@@ -31,7 +31,7 @@ La fórmula v1 (Sprint 1) combina núvols, foscor i Lluna. El perfil d'horitzó 
 Decisions de producte preses:
 
 - Els **eclipsis** són al MVP; els **planetes**, més endavant.
-- Els **plans** d'observació són **personals** (no compartits). **[Canvi 2026-11-30]** Un pla es pot compartir amb un codi d'invitació i té un xat entre els participants (HU50); qui no hi és convidat no el veu.
+- Els **plans** d'observació són de qui els crea, però **[Canvi 2026-11-30]** es poden **compartir** amb un codi d'invitació: qui s'hi uneix és participant i hi pot xatejar (HU50). Qui no hi és convidat no el veu.
 - Les **valoracions** dels punts són **privades** (registre personal).
 - L'usuari pot triar un punt manualment al mapa i obtenir-ne l'índex.
 - Pantalles separades per a la llista d'alertes i per crear una alerta.
@@ -78,10 +78,10 @@ Decisions de producte preses:
 **Pendent de decidir (Unresolved)**
 
 - Ressenyes públiques dels punts.
-- Creació de punts per part dels usuaris.
-- Funcionalitats socials (participants en una sortida, invitacions).
+- **[Canvi 2026-11-30]** Resolt: els usuaris proposen punts públics amb moderació (HU28, HU40) i desen miradors privats (HU51).
+- Funcionalitats socials més enllà d'un pla compartit (seguir altres usuaris, perfils públics). **[Canvi 2026-11-30]** Els participants i les invitacions d'un pla ja són dins de l'abast (HU50).
 - Cercar què es pot veure en un lloc i moment sense triar fenomen.
-- Punts favorits dins del perfil.
+- **[Canvi 2026-11-30]** Resolt: punts favorits dins del perfil (HU25–HU27, Sprint 2).
 - Planetes.
 
 ## Èpiques
