@@ -2,6 +2,8 @@
 
 Estudi de la TG-313 (troballa 28 de les proves d'usabilitat del Sprint 2) i decisió a l'[ADR-0043](decisions/0043-navegacio-app.md). Fet sobre `snapshot` a `e6643f3` (30/11/2026) i el full «Troballes i decisions» de les proves d'usabilitat (Drive, carpeta «Tests guerrilla»).
 
+**Com és cada pantalla:** el redisseny d'aquesta estructura, amb l'estudi d'UI/UX i les pantalles a Figma, és a [`redisseny.md`](redisseny.md).
+
 **Per a l'equip:** si afegiu una pantalla o un botó que porta a un altre lloc, mireu primer la [taula d'on va cada cosa](#on-va-cada-funcionalitat-del-sprint-3) i el [vocabulari](#vocabulari). Si la funcionalitat no hi cap, pregunteu abans de decidir-ho.
 
 ## Per què

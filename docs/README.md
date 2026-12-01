@@ -14,5 +14,6 @@
 | [rnf.md](rnf.md) | Mesura dels requisits no funcionals (mapa, p95 de l'API, qualitat, accessibilitat) i com repetir-la |
 | [design-system.md](design-system.md) | Colors, tipografia, components, mapa |
 | [navegacio.md](navegacio.md) | Estructura de l'app: pestanyes, regles de navegació, on va cada funcionalitat i vocabulari (ADR-0043) |
+| [redisseny.md](redisseny.md) | Estudi d'UI/UX i redisseny de les pantalles a Figma: recorregut de l'stakeholder, què fan bé Uber i Duolingo, principis i versions per decidir |
 | [serveis-externs.md](serveis-externs.md) | Contractes amb Aprop (oferim) i Mobilicat (consumim) |
 | [equip.md](equip.md) | Qui és qui |
