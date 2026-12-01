@@ -80,19 +80,28 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
     };
   }, [userId, sync, register]);
 
-  const requestPermission = useCallback(async () => {
+  // Una sola petició per sessió: la pantalla d'Alertes queda muntada sota «Nova alerta», i totes
+  // dues la poden demanar alhora. La segona rep la mateixa promesa i el diàleg surt un sol cop.
+  const request = useRef<{ userId: string | null; promise: Promise<PushPermission> } | null>(null);
+
+  const requestPermission = useCallback(() => {
     const forUser = session.current;
-    let permission: PushPermission;
-    try {
-      permission = await pushRepository.requestPermission(channelName);
-    } catch {
-      permission = 'unavailable';
-    }
-    if (forUser) {
-      update(forUser, { permission });
-      if (permission === 'granted') await register(forUser);
-    }
-    return permission;
+    if (request.current?.userId === forUser) return request.current.promise;
+    const promise = (async () => {
+      let permission: PushPermission;
+      try {
+        permission = await pushRepository.requestPermission(channelName);
+      } catch {
+        permission = 'unavailable';
+      }
+      if (forUser) {
+        update(forUser, { permission });
+        if (permission === 'granted') await register(forUser);
+      }
+      return permission;
+    })();
+    request.current = { userId: forUser, promise };
+    return promise;
   }, [channelName, register, update]);
 
   // L'estat d'un altre usuari (o d'abans del logout) no es mostra mai.

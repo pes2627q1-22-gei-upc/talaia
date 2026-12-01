@@ -86,6 +86,29 @@ describe('usePushRegistration', () => {
     expect(result.current.registered).toBe(true);
   });
 
+  it('si dues pantalles el demanen alhora, el diàleg surt un sol cop', async () => {
+    repository.getPermission.mockResolvedValue('undetermined');
+    let answer: (permission: 'denied') => void = () => undefined;
+    repository.requestPermission.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result } = await renderHook(() => usePushRegistration('user-1'));
+    await waitFor(() => expect(result.current.permission).toBe('undetermined'));
+
+    let first: Promise<unknown> = Promise.resolve();
+    let second: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      first = result.current.requestPermission();
+      second = result.current.requestPermission();
+      answer('denied');
+      await expect(first).resolves.toBe('denied');
+      await expect(second).resolves.toBe('denied');
+    });
+    // Ni tampoc després, amb una pantalla que encara el veia com a no demanat.
+    await act(async () => {
+      await result.current.requestPermission();
+    });
+    expect(repository.requestPermission).toHaveBeenCalledTimes(1);
+  });
+
   it('torna a mirar el permís quan l’app torna a primer pla', async () => {
     repository.getPermission.mockResolvedValue('denied');
     const { result } = await renderHook(() => usePushRegistration('user-1'));
