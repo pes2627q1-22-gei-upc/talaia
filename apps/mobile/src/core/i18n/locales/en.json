@@ -5,8 +5,8 @@
   },
   "tabs": {
     "explore": "Explore",
+    "map": "Map",
     "calendar": "Calendar",
-    "alerts": "Alerts",
     "profile": "Profile"
   },
   "map": {
@@ -185,6 +185,8 @@
     },
     "plans": "My plans",
     "plansHint": "View your observation plans",
+    "alerts": "Alerts",
+    "alertsHint": "Choose when we notify you",
     "savedPoints": "Favorite spots",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
@@ -480,10 +482,11 @@
       "max": "4 h"
     },
     "cta": "Find the best spot",
-    "browse": "See all spots on the map"
+    "createAlert": "Create an alert"
   },
   "alerts": {
     "title": "Alerts",
+    "back": "Back to profile",
     "create": "New alert",
     "new": {
       "title": "New alert",

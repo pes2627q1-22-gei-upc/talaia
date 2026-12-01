@@ -31,7 +31,7 @@ const GOAL_ICONS: Record<ObjectiuObservacio, number> = {
 const locationIcon = require('@/assets/images/explora/ubicacio.svg');
 const clockIcon = require('@/assets/images/explora/rellotge.svg');
 const searchIcon = require('@/assets/images/explora/cerca.svg');
-const mapIcon = require('@/assets/images/explora/mapa.svg');
+const alertIcon = require('@/assets/images/profile/alerts.svg');
 
 /** Entrada en cascada, com `Screen`: fosa i 6 pt, com a molt 6 blocs. */
 function Enter({ index, children }: PropsWithChildren<{ index: number }>) {
@@ -179,23 +179,24 @@ export function ExploreScreen() {
               style={styles.cta}
             />
             {/*
-              TG-265: als tests de guerrilla, l'enllaç de text passava desapercebut. Un botó
-              secundari amb icona, a tota l'amplada, el fa visible sense competir amb la cerca.
+              TG-278: sense la pestanya Alertes, la troballa 3 del test guerrilla (costava trobar les
+              alertes) demana un accés des de l'inici, a més del Perfil. Secundari, com era «Mostra el
+              mapa» (TG-265): no competeix amb la cerca.
             */}
             <Button
-              label={vm.browse.label}
-              onPress={vm.browse.onPress}
+              label={vm.createAlert.label}
+              onPress={vm.createAlert.onPress}
               variant="secondary"
               icon={
                 <Image
                   tintColor={nightTint}
-                  source={mapIcon}
-                  testID="explore-map-icon"
+                  source={alertIcon}
+                  testID="explore-alert-icon"
                   style={styles.ctaIcon}
                   accessible={false}
                 />
               }
-              style={styles.browse}
+              style={styles.secondary}
             />
           </Enter>
         </ScrollView>
@@ -219,5 +220,5 @@ const useStyles = makeStyles(({ colors }) => ({
   limits: { flexDirection: 'row', justifyContent: 'space-between' },
   ctaIcon: { width: sizes.icon, height: sizes.icon },
   cta: { marginTop: spacing.ms },
-  browse: { marginTop: spacing.sm },
+  secondary: { marginTop: spacing.sm },
 }));

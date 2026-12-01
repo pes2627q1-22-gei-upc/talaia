@@ -5,8 +5,8 @@
   },
   "tabs": {
     "explore": "Explorar",
+    "map": "Mapa",
     "calendar": "Calendario",
-    "alerts": "Alertas",
     "profile": "Perfil"
   },
   "map": {
@@ -185,6 +185,8 @@
     },
     "plans": "Mis planes",
     "plansHint": "Consulta tus planes de observación",
+    "alerts": "Alertas",
+    "alertsHint": "Elige cuándo te avisamos",
     "savedPoints": "Puntos favoritos",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
@@ -480,10 +482,11 @@
       "max": "4 h"
     },
     "cta": "Encuentra el mejor lugar",
-    "browse": "Ver todos los puntos en el mapa"
+    "createAlert": "Crea una alerta"
   },
   "alerts": {
     "title": "Alertas",
+    "back": "Volver al perfil",
     "create": "Nueva alerta",
     "new": {
       "title": "Nueva alerta",
