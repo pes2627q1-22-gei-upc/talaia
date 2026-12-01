@@ -2,10 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
+import { proposalConfirmation } from '../proposals/proposalConfirmation';
 import {
   type NearbyOrigin,
   parseQuery,
@@ -36,6 +37,9 @@ export const camera: MapCamera = {
   maxZoom: 17,
   maxBounds: [-7, 35, 11, 49],
 };
+
+/** El temps que la confirmació d'una proposta (TG-215) ocupa el lloc de l'avís del mapa. */
+export const CONFIRMATION_MS = 5000;
 
 /**
  * «A prop meu» (HU02) des del mapa sense cerca: `waiting` mentre es busca on és l'usuari i
@@ -114,32 +118,60 @@ export function useMapViewModel() {
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null);
   const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
+  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
+  const spot = useMapSpot(place);
+
+  // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
+  // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
+  const [confirmed, setConfirmed] = useState(false);
+  const clearSpot = spot.clear;
+  useFocusEffect(
+    useCallback(() => {
+      if (!proposalConfirmation.consume()) return;
+      clearSpot();
+      setConfirmed(true);
+      if (Platform.OS === 'ios') {
+        AccessibilityInfo.announceForAccessibility(
+          `${t('proposePoint.sent.title')}. ${t('proposePoint.sent.description')}`,
+        );
+      }
+    }, [clearSpot, t]),
+  );
+  useEffect(() => {
+    if (!confirmed) return;
+    const timer = setTimeout(() => setConfirmed(false), CONFIRMATION_MS);
+    return () => clearTimeout(timer);
+  }, [confirmed]);
   const isLoading =
     query.isPending || ((query.isError || points.features.length === 0) && query.isFetching);
   const notice = recommendations
     ? null
-    : isLoading
-      ? { kind: 'loading' as const, title: t('map.pointsLoading'), description: null }
-      : query.isError
-        ? { kind: 'error' as const, title: t('map.pointsError'), description: null }
-        : points.features.length === 0
-          ? {
-              kind: 'empty' as const,
-              title: t('map.pointsEmpty'),
-              description: t('map.pointsEmptyHint'),
-            }
-          : points.features.some((f) => f.properties.index?.deDia)
+    : confirmed
+      ? {
+          kind: 'confirmation' as const,
+          title: t('proposePoint.sent.title'),
+          description: t('proposePoint.sent.description'),
+        }
+      : isLoading
+        ? { kind: 'loading' as const, title: t('map.pointsLoading'), description: null }
+        : query.isError
+          ? { kind: 'error' as const, title: t('map.pointsError'), description: null }
+          : points.features.length === 0
             ? {
-                kind: 'daytime' as const,
-                title: t('map.daytime'),
-                description: t('map.daytimeHint'),
+                kind: 'empty' as const,
+                title: t('map.pointsEmpty'),
+                description: t('map.pointsEmptyHint'),
               }
-            : null;
+            : points.features.some((f) => f.properties.index?.deDia)
+              ? {
+                  kind: 'daytime' as const,
+                  title: t('map.daytime'),
+                  description: t('map.daytimeHint'),
+                }
+              : null;
   const denied = location.data?.status === 'denied' ? location.data : null;
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
-  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place);
   const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
 
   return {

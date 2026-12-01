@@ -1,5 +1,6 @@
 import type { VisibilitatUbicacio } from '@talaia/shared';
 import { act, renderHook } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -18,6 +19,8 @@ const mockUseVisibilityQuery = jest.fn((_spot: Spot | null) => mockQuery);
 jest.mock('../visibilityRepository', () => ({
   useVisibilityQuery: (spot: Spot | null) => mockUseVisibilityQuery(spot),
 }));
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 const barcelona = { name: 'Barcelona', lat: 41.38712, lon: 2.16994 };
 const result = (overrides: Partial<VisibilitatUbicacio> = {}): VisibilitatUbicacio => ({
@@ -187,6 +190,49 @@ describe('useMapSpot (HU05, mockup 04)', () => {
     expect(hook.current.card?.coords).toBe('Lat 42.01 · Lon 1.31');
     expect(hook.current.card?.travel).toMatch(/ from Barcelona$/);
   });
+});
+
+describe('«Proposa aquest lloc» (TG-215)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ca');
+    jest.mocked(router.push).mockClear();
+  });
+
+  it.each([
+    ['sense índex', {}, false, 'idle'],
+    ['carregant', {}, true, 'loading'],
+    ['amb resultat', { data: result() }, true, 'result'],
+    [
+      'amb error',
+      { isError: true, error: new ApiError(503, 'meteo_unavailable', '') },
+      true,
+      'problem',
+    ],
+  ])(
+    '%s: surt i obre el formulari amb el lloc sense arrodonir',
+    async (_case, query, calculate, kind) => {
+      mockQuery = {
+        data: undefined,
+        isError: false,
+        isFetching: false,
+        error: null,
+        refetch: jest.fn(),
+        ...query,
+      };
+      const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+      await act(async () => hook.current.pick(42.0112345, 1.3089123));
+      if (calculate) await act(async () => press(hook.current.card));
+      expect(hook.current.card?.state.kind).toBe(kind);
+
+      const actions = hook.current.card?.actions ?? [];
+      expect(actions.map((action) => action.label)).toEqual(['Proposa aquest lloc']);
+      actions[0]?.onPress();
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/proposa-punt',
+        params: { lat: '42.0112345', lon: '1.3089123' },
+      });
+    },
+  );
 });
 
 describe('distància i temps en cotxe', () => {

@@ -57,7 +57,8 @@
       "error": {
         "title": "We couldn't calculate the index",
         "description": "Try again in a little while."
-      }
+      },
+      "propose": "Suggest this place"
     }
   },
   "calendar": {
@@ -840,5 +841,48 @@
   "nightMode": {
     "notice": "Night mode on: you’re near {{point}}.",
     "turnOff": "Turn off"
+  },
+  "proposePoint": {
+    "header": "Suggest a spot",
+    "back": "Back",
+    "title": "New observation spot",
+    "location": "Location",
+    "coords": "Lat {{lat}} · Lon {{lon}}",
+    "change": "Change the place",
+    "name": {
+      "label": "Name",
+      "placeholder": "Puig viewpoint"
+    },
+    "municipality": {
+      "label": "Municipality",
+      "placeholder": "Tavertet"
+    },
+    "description": {
+      "label": "Description",
+      "placeholder": "How to get there, what you can see, whether there's parking…"
+    },
+    "counter": "{{count}}/{{max}}",
+    "moderation": "A moderator will review it before it appears on the map.",
+    "submit": "Send suggestion",
+    "sending": "Sending…",
+    "retry": "Try again",
+    "backToMap": "Back to the map",
+    "invalid": {
+      "title": "We don't know which place you want to suggest",
+      "message": "Go back to the map and tap the place you want to suggest."
+    },
+    "sent": {
+      "title": "Suggestion sent",
+      "description": "Once a moderator approves it, it will appear on the map."
+    },
+    "errors": {
+      "required": "Fill in this field.",
+      "tooLong": "{{max}} characters at most.",
+      "outside": "This place is outside Catalonia. You can only suggest spots in Catalonia.",
+      "alreadyExists": "You already have a pending suggestion at this place or with this name.",
+      "limitReached": "You already have 10 pending suggestions. Wait until one is reviewed.",
+      "invalid": "Some field isn't valid. Check them and try again.",
+      "generic": "It couldn't be sent. Try again."
+    }
   }
 }
