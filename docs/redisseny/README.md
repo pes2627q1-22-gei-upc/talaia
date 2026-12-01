@@ -48,7 +48,7 @@ L'ordre importa: la TG-314 posa el marc i la resta s'hi recolza. El tutorial (TG
 | 2 | TG-305 Punts i llocs al mapa, i «Llista» | Vinyet | 03–04/12 | — | [04-mapa.md](04-mapa.md#tg-305) |
 | 2 | TG-296 Mirador fix a la capçalera de la fitxa | Vinyet | 02–03/12 | — | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-296) |
 | 2 | **TG-317** Calendari en llista i fitxa del fenomen (16, 17) | Hugo | 04–08/12 | 3 | [06-calendari.md](06-calendari.md#tg-317) |
-| 3 | TG-315 El context viatja, nou pla en una pantalla, pla desat i llistes buides (11, 12A, 13, 19B) | Joan | 05–08/12 | 4 | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-315) |
+| 3 | TG-315 El context viatja, nou pla en una pantalla, pla desat i llistes buides (11, 12A, 13, 19B) | Joan | 05–07/12 | 4 | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-315) |
 | 3 | TG-310, TG-311, TG-215 Full del lloc, mirador i proposar-lo (10) | Joan, Mohamed | 07–10/12 | — | [04-mapa.md](04-mapa.md#tg-310-tg-311-i-tg-215) |
 | 3 | TG-274 Xips de nit i de fenomen al Mapa (08) | Mohamed | fins al 11/12 | — | [04-mapa.md](04-mapa.md#tg-274) |
 | 3 | **TG-318** Alertes en una frase (20, 21A), després de la TG-276 | Martina | 07–09/12 | 3 | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-318) |

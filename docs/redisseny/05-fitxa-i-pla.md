@@ -20,7 +20,7 @@ El camí de «vull veure això» fins a tenir un pla. Avui té 8 tocs, perd el f
 
 ## TG-315
 
-**Qui:** Joan · **Quan:** 05–08/12, després de la TG-314 · **Hores:** 4
+**Qui:** Joan · **Quan:** 05–07/12, després de la TG-314 · **Hores:** 4
 
 1. **El context arriba a la fitxa.**
    - `punt/[id]` accepta `esdevenimentId`, `data` (la nit) i `des`.
