@@ -171,12 +171,16 @@ export function PointDetailScreen({
                   </View>
                 ) : null}
                 <View style={styles.indexCopy}>
-                  <AppText
-                    variant="heading"
-                    color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
-                  >
-                    {vm.currentLevel ?? vm.noIndex}
-                  </AppText>
+                  {unavailableDate ? (
+                    <IndexIndicator index={null} />
+                  ) : (
+                    <AppText
+                      variant="heading"
+                      color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
+                    >
+                      {vm.currentLevel ?? vm.noIndex}
+                    </AppText>
+                  )}
                   <AppText variant="small" color="boira">
                     {vm.currentLabel}
                   </AppText>

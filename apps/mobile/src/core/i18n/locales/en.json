@@ -363,6 +363,7 @@
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
   },
   "index": {
+    "unavailable": "Not available",
     "level": {
       "ras": "Clear",
       "jus": "Fair",

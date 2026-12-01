@@ -363,6 +363,7 @@
     "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
   },
   "index": {
+    "unavailable": "No disponible",
     "level": {
       "ras": "Despejado",
       "jus": "Justito",
