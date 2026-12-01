@@ -10,6 +10,7 @@ import i18n from '@/core/i18n';
 import { radii, sizes } from '@/core/theme/tokens';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import type { PushRegistrationState } from '@/features/notifications/usePushRegistration';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
@@ -20,6 +21,19 @@ jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),
 }));
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
+  };
+});
 jest.mock('../alertsRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const actual = jest.requireActual('../alertsRepository');
@@ -194,6 +208,32 @@ describe('AlertsScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Nova alerta' }));
     expect(push).toHaveBeenCalledWith('/nova-alerta');
+  });
+
+  it('tornar a activar una alerta diu quants punts ja hi arriben (HU48)', async () => {
+    back.mockClear();
+    mockedList.mockResolvedValue([alert({ activa: false })]);
+    mockedSetActive.mockResolvedValue(alert({ activa: true }));
+    jest.mocked(fetchRecommendations).mockResolvedValue({
+      punts: [
+        { nom: 'Montsec', millorHora: { valor: 90 } },
+        { nom: 'Cadí', millorHora: { valor: 80 } },
+      ],
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('switch', { name: "Alerta de Pluja d'estels" }));
+
+    expect(
+      await screen.findByText(
+        'Ara mateix 2 punts ja hi arriben. El millor: Montsec, amb índex 90.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Alerta activada')).toBeOnTheScreen();
+    const [done] = screen.getAllByRole('button', { name: "D'acord" }).slice(-1);
+    await fireEvent.press(done!);
+    await waitFor(() => expect(screen.queryByText('Alerta activada')).toBeNull());
+    // Es queda a la llista.
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('prémer l’alerta l’obre per editar-la; l’interruptor és a part i no hi entra', async () => {

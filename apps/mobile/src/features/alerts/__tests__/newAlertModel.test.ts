@@ -1,8 +1,66 @@
-import type { Alerta, AlertaNova } from '@talaia/shared';
+import type { Alerta, AlertaNova, Recomanacio } from '@talaia/shared';
 
-import { alertChanges, bandOf, kmToTravel, notifyTypeOf, travelToKm } from '../newAlertModel';
+import {
+  alertChanges,
+  bandOf,
+  kmToTravel,
+  notifyTypeOf,
+  reachingPoints,
+  reachQuery,
+  travelToKm,
+} from '../newAlertModel';
 
 describe('newAlertModel', () => {
+  it('reachQuery: les condicions de l’alerta, amb els km desats tornats a minuts', () => {
+    const alert = {
+      objectiu: 'via_lactia',
+      origen: { lat: 42.1, lon: 1.8 },
+      distanciaMaxKm: 115,
+    } as const;
+    expect(reachQuery(alert)).toEqual({
+      objectiu: 'via_lactia',
+      origen: { lat: 42.1, lon: 1.8 },
+      tempsMaxim: 150,
+      limit: 100,
+    });
+    // Tots els passos de la barra tornen a donar el mateix temps, o un minut més per l’arrodoniment.
+    for (const minutes of [30, 45, 90, 150, 240]) {
+      const { tempsMaxim } = reachQuery({ ...alert, distanciaMaxKm: travelToKm(minutes) });
+      expect(Math.abs((tempsMaxim ?? 0) - minutes)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  describe('reachingPoints (HU48)', () => {
+    const punt = (nom: string, valor: number | null) =>
+      ({ nom, millorHora: valor === null ? null : { valor } }) as unknown as Recomanacio;
+
+    it('compta els punts amb la millor hora ≥ el mínim; el millor és el primer del rànquing', () => {
+      const punts = [
+        punt('Montsec', 90),
+        punt('Cadí', 75),
+        punt('Garraf', 74),
+        punt('Prades', null),
+      ];
+      const result = reachingPoints(punts, 75);
+      expect(result).toMatchObject({ count: 2, withForecast: true });
+      expect(result.best?.nom).toBe('Montsec');
+    });
+
+    it('sense cap punt al mínim, no n’hi ha cap de millor; sense índex, tampoc hi ha previsió', () => {
+      expect(reachingPoints([punt('Garraf', 40)], 75)).toEqual({
+        count: 0,
+        best: null,
+        withForecast: true,
+      });
+      expect(reachingPoints([punt('Prades', null)], 0)).toEqual({
+        count: 0,
+        best: null,
+        withForecast: false,
+      });
+      expect(reachingPoints([], 0)).toMatchObject({ count: 0, withForecast: false });
+    });
+  });
+
   it('les franges de l’índex: 0–39 tapat, 40–69 justet, 70–100 cel ras', () => {
     expect([0, 39, 40, 69, 70, 100].map(bandOf)).toEqual([
       'tap',

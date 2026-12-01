@@ -1,4 +1,11 @@
-import type { Alerta, AlertaCanvis, AlertaNova, FranjaIndex } from '@talaia/shared';
+import type {
+  Alerta,
+  AlertaCanvis,
+  AlertaNova,
+  FranjaIndex,
+  ParametresRecomanacions,
+  Recomanacio,
+} from '@talaia/shared';
 
 import { TRAVEL } from '@/features/explore/exploreModel';
 
@@ -77,4 +84,39 @@ export type NotifyType = (typeof NOTIFY_TYPES)[number];
  */
 export function notifyTypeOf(alert: Pick<Alerta, 'avisaEnArribar'>): NotifyType {
   return alert.avisaEnArribar ? 'reach' : 'hour';
+}
+
+/**
+ * Què diu el full en desar una alerta (HU48, TG-276): quants punts del rànquing de
+ * `/recomanacions` ja arriben a l'índex mínim, i el millor. És el criteri del worker
+ * (`services/worker/src/alertes/avaluacio.ts`): algun punt dins del radi amb una hora de la nit,
+ * de les que queden, amb índex ≥ mínim. `withForecast` és `false` si cap punt té índex.
+ */
+export function reachingPoints(punts: Recomanacio[], minIndex: number) {
+  // El rànquing va de millor a pitjor hora: el primer que hi arriba és el millor.
+  const reaching = punts.filter((punt) => (punt.millorHora?.valor ?? -1) >= minIndex);
+  return {
+    count: reaching.length,
+    best: reaching[0] ?? null,
+    withForecast: punts.some((punt) => punt.millorHora !== null),
+  };
+}
+
+/** Prou punts per comptar-los tots: dins del radi màxim d'una alerta n'hi ha menys. */
+const REACH_LIMIT = 100;
+
+/**
+ * La consulta de `/recomanacions` amb les condicions d'una alerta (HU48). La nit i la franja, les
+ * que tria l'API: la nit que toca, des de l'hora en curs. `tempsMaxim` torna a fer minuts dels km
+ * desats (el contrari de `travelToKm`), i l'API en treu el mateix radi.
+ */
+export function reachQuery(
+  alert: Pick<AlertaNova, 'objectiu' | 'origen' | 'distanciaMaxKm'>,
+): ParametresRecomanacions {
+  return {
+    objectiu: alert.objectiu,
+    origen: alert.origen,
+    tempsMaxim: Math.round(alert.distanciaMaxKm * 1.3),
+    limit: REACH_LIMIT,
+  };
 }

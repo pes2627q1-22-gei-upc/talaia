@@ -579,6 +579,20 @@
       "confirm": "Delete",
       "errorTitle": "We couldn't delete the alert",
       "errorMessage": "Check your connection and try again."
+    },
+    "reach": {
+      "title": {
+        "created": "Alert created",
+        "saved": "Alert saved",
+        "activated": "Alert turned on"
+      },
+      "some_one": "Right now 1 spot already meets it: {{name}}, with index {{index}}.",
+      "some_other": "Right now {{count}} spots already meet it. The best: {{name}}, with index {{index}}.",
+      "none": "No spot meets it yet. We'll let you know when one does.",
+      "noForecast": "There's no forecast for tonight yet. We'll let you know when a spot meets it.",
+      "error": "We couldn't check whether it's already met, but the alert is saved.",
+      "note": "We check every hour.",
+      "done": "OK"
     }
   },
   "auth": {

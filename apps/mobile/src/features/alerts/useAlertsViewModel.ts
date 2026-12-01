@@ -10,6 +10,7 @@ import { usePushPermission } from '@/features/notifications/PushRegistrationProv
 import { ALERTS_KEY, alertsRepository, useAlertsQuery } from './alertsRepository';
 import { kmToTravel, notifyTypeOf } from './newAlertModel';
 import { useDeleteAlert } from './useDeleteAlert';
+import { useReachSheet } from './useReachSheet';
 
 export type PushNotice = {
   message: string;
@@ -37,6 +38,9 @@ export function useAlertsViewModel() {
       list?.map((alert) => (alert.id === id ? { ...alert, activa } : alert)),
     );
 
+  // En tornar-ne a activar una, diu si ja es compleix (HU48).
+  const reach = useReachSheet();
+
   // L'interruptor canvia a l'instant (optimista); si l'API falla, només aquella alerta torna on
   // era (les altres que s'hagin tocat mentrestant es queden com estan) i ho diu.
   const toggle = useMutation({
@@ -47,6 +51,9 @@ export function useAlertsViewModel() {
       setActiveInCache(id, activa);
     },
     onError: (_error, { id, activa }) => setActiveInCache(id, !activa),
+    onSuccess: (alert, { activa }) => {
+      if (activa) reach.show(alert, 'activated');
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ALERTS_KEY }),
   });
 
@@ -124,5 +131,6 @@ export function useAlertsViewModel() {
     back: { label: t('alerts.back'), onPress: () => router.back() },
     pushNotice,
     deleteSheet: deletion.sheet,
+    reachSheet: reach.sheet,
   };
 }

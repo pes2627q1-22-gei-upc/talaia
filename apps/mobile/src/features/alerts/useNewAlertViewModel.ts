@@ -33,6 +33,7 @@ import {
   travelToKm,
 } from './newAlertModel';
 import { useDeleteAlert } from './useDeleteAlert';
+import { useReachSheet } from './useReachSheet';
 
 type Coordinates = { lat: number; lon: number };
 type Zone = Coordinates & { name: string };
@@ -112,21 +113,28 @@ export function useNewAlertViewModel(saved?: Alerta) {
   const changes = saved && form ? alertChanges(saved, form, travel) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
 
+  // Abans de tornar a la llista, diu si l'alerta ja es compleix (HU48).
+  const reach = useReachSheet(() => router.back());
+
   const save = useMutation({
     mutationFn: (request: { id: string; changes: AlertaCanvis } | { alert: AlertaNova }) =>
       'id' in request
         ? alertsRepository.update(request.id, request.changes)
         : alertsRepository.create(request.alert),
-    onSuccess: async () => {
+    onSuccess: async (_alert, request) => {
       await queryClient.invalidateQueries({ queryKey: ALERTS_KEY });
-      router.back();
+      // Una alerta desactivada no avisa: en editar-la, torna directament.
+      if (!('id' in request)) reach.show(request.alert, 'created');
+      else if (saved?.activa) reach.show({ ...saved, ...request.changes }, 'saved');
+      else router.back();
     },
   });
 
   // En editar, també s'hi pot eliminar l'alerta (HU20): en acabar, torna a la llista.
   const deletion = useDeleteAlert(() => router.back());
 
-  const canSave = form !== null && !unchanged && !save.isPending && !deletion.isDeleting;
+  const canSave =
+    form !== null && !unchanged && !save.isPending && !deletion.isDeleting && !reach.isOpen;
   const submit = () => {
     if (!canSave) return;
     save.mutate(saved && changes ? { id: saved.id, changes } : { alert: form });
@@ -307,5 +315,6 @@ export function useNewAlertViewModel(saved?: Alerta) {
         }
       : null,
     deleteSheet: deletion.sheet,
+    reachSheet: reach.sheet,
   };
 }

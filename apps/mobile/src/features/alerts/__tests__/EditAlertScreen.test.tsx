@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
@@ -38,6 +39,19 @@ jest.mock('../alertsRepository', () => {
     alertsRepository,
     useAlertsQuery: () =>
       useQuery({ queryKey: actual.ALERTS_KEY, queryFn: () => alertsRepository.list() }),
+  };
+});
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
   };
 });
 jest.mock('../ZonePickerMap', () => () => null);
@@ -114,9 +128,12 @@ describe('EditAlertScreen', () => {
     expect(screen.getByRole('button', { name: 'Desa els canvis' })).toBeDisabled();
   });
 
-  it('en canviar el fenomen es pot desar, i desa amb PATCH i torna a la llista', async () => {
+  it('en canviar el fenomen es pot desar, i desa amb PATCH, diu si ja es compleix i torna a la llista', async () => {
     mockedList.mockResolvedValue([SAVED]);
     mockedUpdate.mockResolvedValue({ ...SAVED, objectiu: 'via_lactia' });
+    jest.mocked(fetchRecommendations).mockResolvedValue({
+      punts: [{ nom: 'Rocacorba', millorHora: { valor: 81 } }],
+    } as never);
     await renderScreen();
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Via Làctia' }));
@@ -124,7 +141,14 @@ describe('EditAlertScreen', () => {
     expect(save).toBeEnabled();
     await fireEvent.press(save);
 
-    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Ara mateix 1 punt ja hi arriba: Rocacorba, amb índex 81.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Alerta desada')).toBeOnTheScreen();
+    expect(back).not.toHaveBeenCalled();
+    const [done] = screen.getAllByRole('button', { name: "D'acord" }).slice(-1);
+    await fireEvent.press(done!);
+    expect(back).toHaveBeenCalledTimes(1);
     expect(mockedUpdate).toHaveBeenCalledWith('a1', { objectiu: 'via_lactia' });
   });
 
