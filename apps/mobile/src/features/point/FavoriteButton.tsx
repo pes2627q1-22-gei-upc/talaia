@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
@@ -11,10 +12,19 @@ import { useFavoriteViewModel } from './useFavoriteViewModel';
 const outline = require('@/assets/images/point/heart-outline.svg');
 const filled = require('@/assets/images/point/heart-filled.svg');
 
-export function FavoriteButton({ pointId }: { pointId: string }) {
+export function FavoriteButton({
+  pointId,
+  onErrorChange,
+}: {
+  pointId: string;
+  onErrorChange?: (error: string | undefined) => void;
+}) {
   const vm = useFavoriteViewModel(pointId);
   const styles = useStyles();
   const { colors } = useTheme();
+  useEffect(() => {
+    onErrorChange?.(vm.error);
+  }, [onErrorChange, vm.error]);
   return (
     <View style={styles.container}>
       <PressableScale
@@ -34,7 +44,7 @@ export function FavoriteButton({ pointId }: { pointId: string }) {
           accessible={false}
         />
       </PressableScale>
-      {vm.error ? (
+      {vm.error && !onErrorChange ? (
         <AppText variant="small" color="tap" accessibilityRole="alert" style={styles.error}>
           {vm.error}
         </AppText>

@@ -59,6 +59,7 @@ export function PointDetailScreen({
     [colors, pointMapColors],
   );
   const vm = usePointDetailViewModel(pointId, unavailableDate);
+  const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
   // la part que es veu sota la capçalera continuï sent la del mockup.
@@ -95,7 +96,11 @@ export function PointDetailScreen({
           fill
         />
       ) : (
-        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.scroll}>
+        <ScrollView
+          testID="point-scroll"
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={styles.scroll}
+        >
           {vm.coordinates ? (
             <View style={mapStyle}>
               <PointLocationMap
@@ -141,6 +146,11 @@ export function PointDetailScreen({
                   </AppText>
                 </View>
               </View>
+              {favoriteError ? (
+                <AppText variant="small" color="tap" accessibilityRole="alert">
+                  {favoriteError}
+                </AppText>
+              ) : null}
               {vm.staleMessage ? (
                 <View accessibilityLiveRegion="polite" style={styles.staleMessage}>
                   <AppText variant="small" color="jus">
@@ -317,7 +327,7 @@ export function PointDetailScreen({
       />
       {vm.status === 'ok' ? (
         <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
-          <FavoriteButton key={pointId} pointId={pointId} />
+          <FavoriteButton key={pointId} pointId={pointId} onErrorChange={setFavoriteError} />
         </View>
       ) : null}
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}

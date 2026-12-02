@@ -170,8 +170,8 @@ export default function PointLocationMapContent({
         }
         .talaia-map-credits {
           position: absolute; z-index: 4;
-          bottom: 24px; right: 8px;
-          display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px;
+          top: ${metrics.top + metrics.touch + 16}px; left: 16px;
+          display: flex; flex-direction: row; align-items: flex-start; gap: 8px;
           pointer-events: none;
         }
         .talaia-map-credits__button {
@@ -182,7 +182,7 @@ export default function PointLocationMapContent({
         }
         .talaia-map-credits__button svg {
           display: block; width: ${metrics.icon * 0.75}px; height: ${metrics.icon * 0.75}px;
-          opacity: 0.75; fill: none; stroke: currentColor;
+          fill: none; stroke: currentColor;
           stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
         }
         .talaia-map-credits__button:focus { outline: none; }

@@ -75,7 +75,7 @@ it('reverteix el marcatge si el POST falla i permet reintentar', async () => {
   const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
   await waitFor(() => expect(button).toBeEnabled());
   await fireEvent.press(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.favoriteError'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.viewpointError'));
   expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Desa com a mirador' }));
   await waitFor(() =>
@@ -114,7 +114,7 @@ it('si DELETE falla, restaura el cor marcat i permet reintentar', async () => {
   del.mockRejectedValueOnce(new Error('offline'));
   await show();
   await fireEvent.press(await screen.findByRole('button', { name: 'Treu dels miradors' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.favoriteRemoveError'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.viewpointRemoveError'));
   expect(screen.getByRole('button', { name: 'Treu dels miradors' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Treu dels miradors' }));
   await waitFor(() =>
@@ -138,4 +138,20 @@ it('sense sessió no consulta els favorits ni permet desar', async () => {
   await show();
   expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeDisabled();
   expect(get).not.toHaveBeenCalled();
+});
+
+it('comunica l’error a la fitxa perquè no quedi fix amb el cor', async () => {
+  post.mockRejectedValueOnce(new Error('offline'));
+  const onErrorChange = jest.fn();
+  const Wrapper = createQueryWrapper();
+  await render(<FavoriteButton pointId="montsec" onErrorChange={onErrorChange} />, {
+    wrapper: Wrapper,
+  });
+  const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
+  await waitFor(() => expect(button).toBeEnabled());
+  await fireEvent.press(button);
+  await waitFor(() =>
+    expect(onErrorChange).toHaveBeenLastCalledWith(i18n.t('point.viewpointError')),
+  );
+  expect(screen.queryByRole('alert')).toBeNull();
 });
