@@ -7,6 +7,8 @@ import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
 import { camera } from '@/features/map/useMapViewModel';
+import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
+import type { PushRegistrationState } from '@/features/notifications/usePushRegistration';
 import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
@@ -14,6 +16,9 @@ import { alertsRepository } from '../alertsRepository';
 import { useNewAlertViewModel } from '../useNewAlertViewModel';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
+  usePushPermission: jest.fn(),
+}));
 jest.mock('@/features/explore/locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('@/features/explore/locationKeys');
@@ -49,6 +54,13 @@ const mockedPlace = jest.mocked(getCurrentPlace);
 const mockedName = jest.mocked(placeName);
 const mockedCreate = jest.mocked(alertsRepository.create);
 const mockedUpdate = jest.mocked(alertsRepository.update);
+const requestPermission = jest.fn();
+const withPermission = (permission: PushRegistrationState['permission']) =>
+  jest.mocked(usePushPermission).mockReturnValue({
+    permission,
+    registered: permission === 'granted',
+    requestPermission,
+  });
 const mockedReach = jest.mocked(fetchRecommendations);
 /** El rànquing de `/recomanacions`: només el que en llegeix el full (HU48). */
 function ranking(...punts: { nom: string; millorHora: { valor: number } | null }[]) {
@@ -78,6 +90,8 @@ describe('useNewAlertViewModel', () => {
     mockedCreate.mockReset();
     mockedUpdate.mockReset();
     mockedReach.mockReset();
+    requestPermission.mockReset();
+    withPermission('granted');
     await i18n.changeLanguage('ca');
   });
 
@@ -168,6 +182,47 @@ describe('useNewAlertViewModel', () => {
       indexMinim: 85,
       avisaEnArribar: false,
       horaAvis: 21,
+    });
+  });
+
+  describe('permís de notificacions (TG-152)', () => {
+    it('si encara no s’ha demanat, el demana en crear l’alerta', async () => {
+      withPermission('undetermined');
+      mockedCreate.mockResolvedValue({} as never);
+      const { result } = await readyViewModel();
+      expect(requestPermission).not.toHaveBeenCalled();
+
+      await act(() => result.current.cta.onPress());
+
+      // Desada: surt el full de HU48.
+      await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['granted', 'denied', 'unavailable'] as const)(
+      'amb el permís %s, no el torna a demanar',
+      async (permission) => {
+        withPermission(permission);
+        mockedCreate.mockResolvedValue({} as never);
+        const { result } = await readyViewModel();
+
+        await act(() => result.current.cta.onPress());
+
+        // Desada: surt el full de HU48.
+        await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+        expect(requestPermission).not.toHaveBeenCalled();
+      },
+    );
+
+    it('si crear falla, no el demana', async () => {
+      withPermission('undetermined');
+      mockedCreate.mockRejectedValue(new Error('network'));
+      const { result } = await readyViewModel();
+
+      await act(() => result.current.cta.onPress());
+
+      await waitFor(() => expect(result.current.error).not.toBeNull());
+      expect(requestPermission).not.toHaveBeenCalled();
     });
   });
 
@@ -441,6 +496,19 @@ describe('useNewAlertViewModel', () => {
       expect(mockedUpdate).toHaveBeenCalledWith('a1', { objectiu: 'via_lactia', indexMinim: 80 });
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['alertes'] });
       invalidate.mockRestore();
+    });
+
+    it('en desar una alerta editada, no demana el permís', async () => {
+      withPermission('undetermined');
+      mockedUpdate.mockResolvedValue({} as never);
+      const { result } = await editViewModel();
+
+      await act(() => result.current.minIndex.onChange(80));
+      await act(() => result.current.cta.onPress());
+
+      // Desada: surt el full de HU48.
+      await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+      expect(requestPermission).not.toHaveBeenCalled();
     });
 
     it('canviar a la meva ubicació i a una hora també es desa', async () => {

@@ -100,6 +100,13 @@ export function useRecommendationsViewModel() {
   const pastWindow = result.error instanceof ApiError && result.error.code === 'franja_passada';
 
   const punts = data?.punts ?? [];
+  const openPoint = (id: string) => {
+    const punt = punts.find((item) => item.id === id);
+    router.push({
+      pathname: '/punt/[id]',
+      params: { id, ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}) },
+    });
+  };
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {
     const { millorHora } = punt;
     const rank = ordinal(position + 1, i18n.language);
@@ -136,7 +143,7 @@ export function useRecommendationsViewModel() {
       ]
         .filter(Boolean)
         .join('. '),
-      onPress: () => router.push({ pathname: '/punt/[id]', params: { id: punt.id } }),
+      onPress: () => openPoint(punt.id),
     };
   });
 
@@ -150,6 +157,7 @@ export function useRecommendationsViewModel() {
           : ('ready' as const);
 
   return {
+    openPoint,
     points,
     bounds,
     header: {

@@ -18,6 +18,7 @@ import { placeName } from '@/features/explore/locationRepository';
 import { useOriginField } from '@/features/explore/useOriginField';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { camera } from '@/features/map/useMapViewModel';
+import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 
 import { ALERT_LIMIT_REACHED, ALERTS_KEY, alertsRepository } from './alertsRepository';
 import {
@@ -54,6 +55,7 @@ export function useNewAlertViewModel(saved?: Alerta) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const push = usePushPermission();
 
   const mode = saved ? 'edit' : 'new';
   const [goal, setGoal] = useState<ObjectiuObservacio>(saved?.objectiu ?? 'cel_estrellat');
@@ -123,6 +125,9 @@ export function useNewAlertViewModel(saved?: Alerta) {
         : alertsRepository.create(request.alert),
     onSuccess: async (_alert, request) => {
       await queryClient.invalidateQueries({ queryKey: ALERTS_KEY });
+      // Sense permís no hi ha token i l'alerta no avisaria mai (TG-152): es demana un sol cop, en
+      // crear-ne la primera. Si ja s'ha concedit o denegat, el sistema no el torna a mostrar.
+      if (!saved && push.permission === 'undetermined') void push.requestPermission();
       // Una alerta desactivada no avisa: en editar-la, torna directament.
       if (!('id' in request)) reach.show(request.alert, 'created');
       else if (saved?.activa) reach.show({ ...saved, ...request.changes }, 'saved');

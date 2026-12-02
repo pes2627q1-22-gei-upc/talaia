@@ -29,6 +29,23 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
+it('manté la data consultada sense mostrar l’índex actual ni les hores d’avui', async () => {
+  const { result } = await renderHook(() => usePointDetailViewModel('montsec', '2027-08-12'), {
+    wrapper: createQueryWrapper(),
+  });
+  await waitFor(() => expect(result.current.status).toBe('ok'));
+  expect(result.current.currentIndex).toBeNull();
+  expect(result.current.currentLevel).toBeUndefined();
+  expect(result.current.currentLabel).toBe('Consulta-ho més endavant.');
+  expect(result.current.hours).toEqual([]);
+  expect(result.current.bestWindow).toBeUndefined();
+  expect(get).not.toHaveBeenCalledWith(
+    '/punts/montsec/index',
+    expect.anything(),
+    expect.anything(),
+  );
+});
+
 it('codifica l’identificador i transmet el senyal de cancel·lació', async () => {
   get.mockResolvedValue(asPointResponse());
   const controller = new AbortController();

@@ -14,6 +14,13 @@ import { alertsRepository } from '../alertsRepository';
 import { EditAlertScreen } from '../EditAlertScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
+  usePushPermission: jest.fn(() => ({
+    permission: 'granted',
+    registered: true,
+    requestPermission: jest.fn(),
+  })),
+}));
 jest.mock('@/features/explore/locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('@/features/explore/locationKeys');
