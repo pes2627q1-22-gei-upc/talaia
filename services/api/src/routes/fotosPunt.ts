@@ -1,4 +1,4 @@
-import type { PujadaFotoPunt } from '@talaia/shared';
+import { MAX_FOTOS_PUNT, type PujadaFotoPunt } from '@talaia/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -24,9 +24,14 @@ const ParamsSchema = z.object({
 const PujadaFotoPuntSchema: z.ZodType<PujadaFotoPunt> = z
   .object({
     fotoId: z.string(),
-    ordre: z.number().int().min(0).max(4).meta({
-      description: 'Posició entre les fotos de l’usuari en aquest punt (0–4)',
-    }),
+    ordre: z
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_FOTOS_PUNT - 1)
+      .meta({
+        description: `Posició entre les fotos de l’usuari en aquest punt (0–${MAX_FOTOS_PUNT - 1})`,
+      }),
     path: z.string().meta({ example: '<perfil>/<punt>/<foto>.jpg' }),
     token: z.string().meta({
       description:
@@ -45,7 +50,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Demana la pujada d’una foto a un punt, pendent de moderació (HU30)',
   description:
-    'Només a un punt publicat. Cada usuari pot tenir com a molt 5 fotos a cada punt. El fitxer no viatja aquí: l’app el puja directament al bucket privat `fotos-punts` amb el `token` (ADR-0039), com a molt de 5 MB. Una foto que no s’ha pujat al cap de 2 h s’esborra i deixa la posició lliure.',
+    'Només a un punt publicat. Cada usuari pot tenir com a molt `MAX_FOTOS_PUNT` (5) fotos a cada punt. El fitxer no viatja aquí: l’app el puja directament al bucket privat `fotos-punts` amb el `token` (ADR-0039), com a molt de 5 MB. Una foto que no s’ha pujat al cap de 2 h s’esborra i deixa la posició lliure.',
   request: {
     params: ParamsSchema,
     body: { required: true, content: { 'application/json': { schema: FotoNovaSchema } } },

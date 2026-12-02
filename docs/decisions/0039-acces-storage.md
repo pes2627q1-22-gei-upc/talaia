@@ -4,7 +4,7 @@
 
 ## Context
 
-La HU21 (TG-200) demana desar fins a 5 fotos per registre d'observació en un bucket **privat**: només les veu qui les ha pujat. La TG-216 (fotos públiques dels punts) farà servir el mateix mecanisme. Fins ara cap part del producte feia servir Supabase Storage.
+La HU21 (TG-200) demana desar fins a 5 fotos per registre d'observació en un bucket **privat**: només les veu qui les ha pujat. La TG-216 (fotos dels punts, pendents de moderació) fa servir el mateix mecanisme. Fins ara cap part del producte feia servir Supabase Storage.
 
 Les dades de l'usuari passen totes per l'API, amb el `requireUser` comú (JWT vàlid i compte no bloquejat, ADR-0029), i les taules tenen RLS sense polítiques (ADR-0013). Les fotos no poden passar pel cos de les peticions de l'API (mides de fins a 5 MB, la VM té poca memòria), així que el fitxer ha d'anar directament del mòbil a Storage.
 

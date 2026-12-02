@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { FotoNova, PujadaFotoPunt } from '@talaia/shared';
+import { MAX_FOTOS_PUNT, type FotoNova, type PujadaFotoPunt } from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
 import { EXTENSIO } from '../observacions/observacionsService';
@@ -38,7 +38,11 @@ export function createFotosPuntService(
         if (result.reason === 'punt_not_found') {
           throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${puntId}`);
         }
-        throw new ApiError(409, 'photo_limit_reached', 'Ja tens 5 fotos en aquest punt');
+        throw new ApiError(
+          409,
+          'photo_limit_reached',
+          `Ja tens ${MAX_FOTOS_PUNT} fotos en aquest punt`,
+        );
       }
       return { fotoId, ordre: result.foto.ordre, path, token: pujada!.token, estat: 'PENDENT' };
     },
