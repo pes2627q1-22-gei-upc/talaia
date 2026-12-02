@@ -59,7 +59,12 @@ export type PointSheetProps = {
  * fenomen, notes i els seus fulls. `onEdit` es crida a cada canvi (per esborrar l'error de l'enviament).
  */
 export function usePlanFormFields(
-  initial: { departure: Departure; esdevenimentId: string | null; notes: string },
+  initial: {
+    departure: Departure;
+    esdevenimentId: string | null;
+    notes: string;
+    esdeveniment?: { nom: string; publicat: boolean } | null;
+  },
   onEdit: () => void,
 ) {
   const { t, i18n } = useTranslation();
@@ -78,12 +83,17 @@ export function usePlanFormFields(
   const pendingEvent = pendingEventId
     ? eventList.find((item) => item.id === pendingEventId)
     : undefined;
+  const retiredEvent =
+    pendingEventId === initial.esdevenimentId && initial.esdeveniment?.publicat === false
+      ? initial.esdeveniment
+      : undefined;
   // Només es treu quan la llista del dia nou ha arribat i el fenomen no hi encaixa.
   const pendingDropped =
+    !retiredEvent &&
     pendingNeedsCheck &&
     events.isSuccess &&
     !(pendingEvent && eventFitsDay(pendingEvent, departure.date));
-  const chosenEvent = event ?? (pendingDropped ? undefined : pendingEvent);
+  const chosenEvent = event ?? (pendingDropped || retiredEvent ? undefined : pendingEvent);
   /** El fenomen del formulari, encara que la llista no hagi arribat (o hagi fallat). */
   const esdevenimentId = event?.id ?? (pendingDropped ? null : pendingEventId);
 
@@ -114,7 +124,9 @@ export function usePlanFormFields(
   };
 
   const chooseDay = (date: string) => {
-    if (pendingEventId && !chosenEvent && !pendingDropped) {
+    if (retiredEvent) {
+      setPendingNeedsCheck(false);
+    } else if (pendingEventId && !chosenEvent && !pendingDropped) {
       // La llista encara no ha arribat (o ha fallat): es conserva i es comprova amb la del dia nou.
       setPendingNeedsCheck(true);
     } else {
@@ -162,7 +174,13 @@ export function usePlanFormFields(
     },
     event: {
       label: t('plans.new.event'),
-      value: chosenEvent ? eventLabel(chosenEvent) : t('plans.new.noEvent'),
+      value: retiredEvent
+        ? t('plans.new.retiredEvent', { name: retiredEvent.nom })
+        : chosenEvent
+          ? eventLabel(chosenEvent)
+          : pendingEventId
+            ? t('plans.new.unknownEvent')
+            : t('plans.new.noEvent'),
       icon: chosenEvent ? eventAppearance(chosenEvent).icon : filterIcons.meteor,
       onPress: () => setSheet('event'),
     },
@@ -227,17 +245,19 @@ export function usePlanFormFields(
           label: t('plans.new.noEvent'),
           hint: undefined as string | undefined,
           icon: filterIcons.all,
-          selected: !chosenEvent,
+          selected: !esdevenimentId,
           onPress: () => chooseEvent(null),
         },
-        ...eventList.map((item) => ({
-          id: item.id,
-          label: eventLabel(item),
-          hint: dayLabel(eventDate(item)) as string | undefined,
-          icon: eventAppearance(item).icon,
-          selected: chosenEvent?.id === item.id,
-          onPress: () => chooseEvent(item),
-        })),
+        ...eventList
+          .filter((item) => !(retiredEvent && item.id === pendingEventId))
+          .map((item) => ({
+            id: item.id,
+            label: eventLabel(item),
+            hint: dayLabel(eventDate(item)) as string | undefined,
+            icon: eventAppearance(item).icon,
+            selected: chosenEvent?.id === item.id,
+            onPress: () => chooseEvent(item),
+          })),
       ],
     },
   };

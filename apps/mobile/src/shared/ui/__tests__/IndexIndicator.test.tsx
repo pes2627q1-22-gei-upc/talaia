@@ -36,4 +36,9 @@ describe('IndexIndicator', () => {
     expect(screen.getByText('87')).toBeOnTheScreen();
     expect(screen.queryByText('Cel ras')).toBeNull();
   });
+
+  it('mostra que no està disponible quan no hi ha índex', async () => {
+    await render(<IndexIndicator index={null} />);
+    expect(screen.getByText('No disponible')).toBeOnTheScreen();
+  });
 });

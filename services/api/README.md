@@ -63,6 +63,7 @@ src/
     index.ts            Router de /api/v1: munta un router per recurs, /openapi.json i /docs
     health.ts           GET /health
     punts.ts            GET /punts (bbox, ETag, Cache-Control i 304) i GET /punts/{id}
+    propostes.ts        POST /punts: proposar un punt de la comunitat, que queda PENDENT (HU28)
     esdeveniments.ts    GET /esdeveniments, autenticació API key o JWT
     auth.ts             GET, POST, PATCH i DELETE /perfil (JWT de Supabase, ADR-0023)
     alertes.ts          GET, POST, PATCH i DELETE /alertes: les alertes de l'usuari del JWT (HU16, HU18–HU20)
@@ -74,6 +75,7 @@ src/
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
     adminPunts.ts       /admin/punts: crear, editar i retirar punts (HU39), muntat a admin.ts
+    adminModeracio.ts   /admin/moderacio/punts: cua i aprovar o rebutjar punts proposats (HU40), muntat a admin.ts
     visibilitat.ts      GET /visibilitat: índex d'una ubicació qualsevol (X-Cache i OpenAPI)
     query.ts            Helpers de query compartits: números amb missatge en català i paràmetres buits
   punts/
@@ -83,6 +85,11 @@ src/
     puntsService.ts     Memòria cau i bbox del mapa, i fitxa amb l'índex per hores; errors de la base de dades → 503
     puntsAdminRepository.ts  Consultes de l'administració: tots els punts, crear i editar (HU39)
     puntsAdminService.ts     Regles de l'estat, 409 si l'slug existeix, 404, 503, i descarta el document del mapa a cada canvi
+    propostesRepository.ts   Inserció de les propostes (COMUNITAT/PENDENT): límit, duplicats i slug en una transacció (HU28)
+    propostesService.ts      Contorn de Catalunya (422) i errors 409 de les propostes
+  moderacio/
+    moderacioRepository.ts  Cua de punts pendents amb el creador i update atòmic (només PENDENT i COMUNITAT)
+    moderacioService.ts     404 o 409 already_moderated quan l'update no canvia res, i descarta el document del mapa en aprovar
   mobilicat/
     routesClient.ts     Client HTTP de GET /routes: validació, timeout i errors tipats
     rutesService.ts     Punt publicat + origen → resum de rutes o resposta parcial
@@ -116,6 +123,49 @@ src/
     visibilitatService.ts  Cel·la, previsió i SQM en memòria cau, límits d'Open-Meteo, efemèrides i fórmula
   middleware/errors.ts  ApiError, 404 i handler central d'errors
 ```
+
+## Administració del calendari (HU42, TG-198)
+
+Les rutes `/admin/esdeveniments` exigeixen JWT d'un administrador no bloquejat i responen
+amb `Cache-Control: no-store`. `GET /opcions` retorna els fenòmens publicables, les publicacions
+existents i els mètodes de càlcul disponibles. `GET /` llista totes les ocurrències, també les
+retirades; `GET /{id}` en retorna el detall administratiu. `POST /` crea una ocurrència i
+`PATCH /{id}` en modifica els camps enviats; `{ "publicat": false }` la retira i
+`{ "publicat": true }` la torna a publicar. El codi és estable, únic i no es pot editar.
+
+El cos de creació inclou les dates ISO amb zona, precisió, fenomen, font **o** mètode de càlcul,
+textos de visibilitat i observació en ca/es/en, rellevància, dificultat i dades opcionals de
+pluja. Les dates i la precisió es validen conjuntament; `maxim` i `precisio.maxim` poden ser
+`null` alhora. Els objectes enviats en un PATCH (com `textos` o `precisio`) substitueixen l'objecte
+sencer. No s'editen els textos generals del fenomen ni el detall del càlcul. L'administrador ha
+d'aportar les tres llengües en crear una ocurrència; una edició no pot eliminar traduccions
+completes ja existents. Les dades antigues incompletes mantenen la reserva al català. Ha
+d'escollir una font que realment documenti l'ocurrència. Els errors inclouen `validation_error`
+(400), `event_not_found` (404), `event_already_exists` (409), `phenomenon_not_found`,
+`source_not_found` i `method_not_found` (422).
+
+La retirada conserva la fila i les referències; l'endpoint públic la deixa de retornar. El
+tractament dels plans existents s'adapta a TG-198. Els clients de l'app poden mantenir dades en
+memòria cau; una modificació no força l'actualització immediata dels dispositius.
+
+Les proves PostgreSQL de TG-198 (`adminIntegration`, `adminFlowIntegration` i
+`retiredEventIntegration`) requereixen una **base buida i aïllada**, mai la base compartida o de
+producció: hi insereixen dades i no les esborren. Primer cal definir la funció
+`public.set_data_actualitzacio` com a `services/api/src/testing/tg198-fixture.sql`, aplicar-hi les
+migracions `20261013120000_crea_calendari_astronomic.sql`,
+`20261015120000_procedencia_fenomens_calculats.sql` i
+`20261129123825_estat_publicacio_esdeveniments.sql`, i després el fixture i els seeds 02 i 03.
+Amb la URL d'aquesta base a `TG198_TEST_DATABASE_URL`, executar:
+
+```bash
+npm test -w services/api -- --runInBand 'adminIntegration|adminFlowIntegration|retiredEventIntegration'
+```
+
+A CI s'executen amb cobertura sobre un contenidor PostgreSQL efímer. En local són optatives i
+només s'executen si es configura `TG198_TEST_DATABASE_URL`.
+
+El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
+les migracions completes, Supabase Auth, PostGIS ni Expo Go.
 
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
@@ -170,6 +220,17 @@ Un sol GeoJSON `FeatureCollection` amb tots els punts `PUBLICAT`: `[lon, lat]` a
 - **HTTP:** `Cache-Control: public, max-age=<segons fins a la propera hora>`. Amb `If-None-Match` igual a l'`ETag` (també `W/"…"`, que és com el deixa Nginx), 304 sense cos.
 - **`?bbox=minLon,minLat,maxLon,maxLat`:** opcional. Retalla el document en memòria, sense consultar la base de dades. Si és invàlid, 400 `validation_error`.
 - **Hora en curs i versió del worker** (ADR-0012, TG-99): a cada petició, l'API compara l'hora en curs (rellotge de l'API, sense anar a la BD) amb la del document, i si ha canviat el regenera amb l'índex de l'hora nova. A més, com a molt un cop per minut llegeix l'última execució de `execucions_worker` que ha desat algun punt, i si ha canviat també el regenera. L'`ETag` continua sent el hash del contingut.
+
+## Proposar un punt: `POST /punts` (HU28, TG-214)
+
+Un usuari proposa un punt d'observació nou (cos `PuntProposatNou` a `@talaia/shared`: `nom` i `municipi` de 1–100 caràcters, `descripcio` de 1–1000, retallats als extrems, i `lat`/`lon`). Passa per `requireUser`, només en aquesta ruta: el `GET /punts` del mateix camí continua sent públic. El cos és estricte: un `estat`, un `origen` o un `creadorId` són un 400.
+
+- **Dins de Catalunya, en dos passos:** zod mira la caixa `CATALUNYA` (`visibilitat/catalunya.ts`, la mateixa de `/admin/punts`), que atura `lat` i `lon` intercanviades (400 `validation_error`); després, el servei mira el contorn de l'ICGC amb 1,5 km de marge (`isInCatalonia`, el de `/visibilitat`): un punt d'Andorra, de la Catalunya Nord o del mar és un 422 `fora_de_catalunya`.
+- **El punt:** `origen = 'COMUNITAT'`, `estat = 'PENDENT'` i `creador_id` = el perfil del JWT. `slug` = el nom en kebab-case sense accents + `-` + 6 caràcters hexadecimals aleatoris (`mirador-de-la-mola-3f9a1c`); si ja existeix (`on conflict ("slug") do nothing`), es prova un altre sufix una vegada, i si torna a topar, 500. L'estació XEMA és la més propera; `sqm` i `horitzo` queden a `null`. `textos.ca` l'omple el trigger `sincronitza_textos_ca_punt`.
+- **Límits:** com a molt 10 propostes `PENDENT` per usuari (`MAX_PROPOSTES_PENDENTS`, 409 `proposal_limit_reached`) i cap a 10 m o menys (`MATEIX_LLOC_M`) d'una altra proposta pendent seva (409 `proposal_already_exists`). Es comprova en una transacció amb el perfil bloquejat (`for update`), com als plans. A la base de dades, l'índex únic parcial `punts_propostes_pendents_nom_key` (`(creador_id, lower(nom)) where estat = 'PENDENT'`) impedeix dues propostes pendents amb el mateix nom: un 23505 d'aquest índex també és 409 `proposal_already_exists`; un 23505 de qualsevol altre índex no.
+- **No surt a l'app:** `/punts`, la fitxa, `/recomanacions` i el worker només llegeixen els `PUBLICAT`, i no es descarta el document del mapa. Per això la resposta (201, `PuntProposat`: `id`, `nom`, `municipi`, `descripcio`, `lat`, `lon`, `estat: 'PENDENT'` i `dataCreacio`; `Cache-Control: no-store`) **no porta `Location`**: `GET /punts/{id}` respondria 404. La moderació és la TG-220.
+
+Errors: JWT absent o invàlid → 401; compte bloquejat → 403 `account_blocked`; cos invàlid o fora de la caixa → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; 409 `proposal_limit_reached` i `proposal_already_exists`; fora del contorn → 422 `fora_de_catalunya`; sense `DATABASE_URL` → 503 `database_unavailable`; un error inesperat de la base de dades → 500 `internal_error`.
 
 ## `GET /punts/{id}` (HU07, TG-92)
 
@@ -372,7 +433,7 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 - `POST /plans`: crea el pla i respon 201 amb el mateix `Pla` que el `GET`, punt inclòs, perquè l'app no l'hagi de tornar a demanar. Són obligatoris `puntId` (un punt `PUBLICAT`) i `dataHoraInici`; `esdevenimentId` (l'`id` de `GET /esdeveniments/{id}`, és a dir, el `codi`), `dataHoraFi` (posterior a l'inici), `calendariEventId` (≤ 255) i `notes` (≤ 1000) són opcionals. Les dates són ISO 8601 **amb zona** i es desen en UTC. No es comprova que la data sigui futura: ho fa l'app (TG-157). El cos és estricte: un camp de més (per exemple `perfilId`) és un 400. L'esdeveniment ha de ser un dels que `GET /esdeveniments/{id}` retorna (rellevant per a Catalunya i publicable; `esdevenimentsPublics`), perquè `/recomanacions?esdevenimentId=` no respongui 404 amb el mateix id. Com a molt 20 plans pendents per usuari (`MAX_PLANS_FUTURS`; els passats no hi compten) i un sol pla per punt i hora d'inici (índex únic `plans_perfil_punt_inici_key`): un doble toc a «Crea el pla» no en crea dos. El perfil es bloqueja (`for update`) mentre es crea, com a les alertes.
 - `GET /plans`: tots els plans per data (`[]` si no en té cap). Amb `?quan=futurs`, els que encara no s'han acabat, del més proper al més llunyà. Un pla s'acaba a `dataHoraFi` o, si no en té, al final de la nit que conté l'inici (les 12:00 locals de l'endemà de la nit, com `nightWindow(defaultNight(inici)).to`; `fiEfectiu` a `plansRepository.ts`): un pla «aquesta nit a les 21:00» continua sent futur mentre s'observa. Amb `?quan=passats`, la resta, del més recent al més antic.
 - `GET /plans/{id}`: el pla. Si és d'un altre usuari, respon 404 igual que si no existís, per no revelar-ne l'existència.
-- `PATCH /plans/{id}` (HU14, TG-161): modifica el pla i respon 200 amb el mateix `Pla` que el `GET` (`dataActualitzacio` la posa el trigger). Cos estricte i parcial (`PlaCanvis`): `puntId`, `esdevenimentId`, `dataHoraInici`, `dataHoraFi` i `notes`, amb els límits del `POST`, i almenys un; `null` treu el fenomen, el final o les notes. `calendariEventId` no hi és: va pel `PUT …/calendari`. Tot es comprova sobre el **pla resultant** (l'actual amb els canvis): `dataHoraFi` > `dataHoraInici` (400), el punt `PUBLICAT` **encara que no es canviï** (422 `punt_not_found`: el pla d'un punt retirat només es desa triant-ne un altre), el fenomen públic (422 `event_not_found`) i cap altre pla de l'usuari al mateix punt i hora (409 `plan_already_exists`; el mateix pla no compta). Un pla acabat (`fiEfectiu` < ara) és un 409 `plan_finished`; un de començat es pot modificar, però una `dataHoraInici` nova no pot ser al passat (400; enviar la mateixa hora no és moure-la). Les regles de temps són al servei (`validaCanvis`, amb el rellotge injectat); el repositori bloqueja el pla (`for update`), fa les comprovacions i l'`update … where id and perfil_id` en una transacció, i converteix una violació de `plans_perfil_punt_inici_key` (23505, una carrera) en 409.
+- `PATCH /plans/{id}` (HU14, TG-161): modifica el pla i respon 200 amb el mateix `Pla` que el `GET` (`dataActualitzacio` la posa el trigger). Cos estricte i parcial (`PlaCanvis`): `puntId`, `esdevenimentId`, `dataHoraInici`, `dataHoraFi` i `notes`, amb els límits del `POST`, i almenys un; `null` treu el fenomen, el final o les notes. `calendariEventId` no hi és: va pel `PUT …/calendari`. Tot es comprova sobre el **pla resultant**: final posterior a l'inici, punt publicat i sense duplicats. Un esdeveniment nou ha de ser públic (422 `event_not_found`); el que ja estava vinculat es pot conservar encara que s'hagi retirat. `Pla.esdeveniment` inclou el nom localitzat i `publicat` per identificar també una ocurrència retirada. Un pla acabat no es pot modificar, i un inici nou no pot ser al passat. El repositori bloqueja el pla i comprova les referències dins de la transacció.
 - `PUT /plans/{id}/calendari` (TG-158): desa el vincle amb l’esdeveniment creat al calendari del mòbil. Cos estricte `{ "calendariEventId": "…" }`, text no buit de fins a 255 caràcters, retallat als extrems. Respon 204 i és idempotent; un pla inexistent o aliè és un 404 `plan_not_found`. L’UPDATE filtra pel perfil del JWT i l’id del pla, sense canviar-ne el punt, dates, fenomen ni notes. L’app desa primer el pla i només després crea l’esdeveniment i envia aquest vincle. No cal cap migració: la columna ja existeix.
 - `DELETE /plans/{id}` (TG-162): esborra el pla i respon 204. Un pla inexistent o aliè és un 404 `plan_not_found`, igual que al `GET`; el `DELETE` filtra pel perfil del JWT. També es pot esborrar el d'un punt retirat. L'esdeveniment del calendari del mòbil no el toca: l'esborra l'app, perquè `calendariEventId` només val al mòbil que el va crear, i abans comprova que l'inici, el final i el municipi coincideixin amb els del pla.
 
@@ -442,6 +503,24 @@ El punt de referència de `/esdeveniments` (`centre-observacio-univers`, ADR-002
 **Punts del seed.** Els 32 punts del catàleg inicial surten de `data/punts_observacio.geojson` (ADR-0017). El seed insereix només els slugs que encara no existeixen (`on conflict (slug) do nothing`): si el slug ja hi és, no modifica cap camp, tant si la fila és oficial com comunitària. Per això, tornar a executar `db push --include-seed` no sobreescriu canvis fets des de l'administració, i corregir el GeoJSON no actualitza files d'una base existent. `supabase db reset` esborra la base i torna a carregar els valors del GeoJSON; abans de fer-lo, cal preservar els punts creats o editats des de l'administració i les dades relacionades que s'hagin de conservar. Si es volen incloure punts oficials nous o metadades editades al catàleg inicial després del reset, actualitza el GeoJSON i regenera el seed. No s'ha d'utilitzar `db reset` com a actualització ordinària.
 
 Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error`; 404 `punt_not_found`; 409 `slug_already_exists` (`POST`), o `moderation_required` o `reference_point_required` (`PATCH`); 503 `database_unavailable`.
+
+## Moderació (TG-220, HU40)
+
+Rutes de `/admin/moderacio` per a la cua de moderació de la web d'administració (TG-221). Van darrere de `requireUser` i `requireAdmin` com la resta de `/admin` i responen amb `Cache-Control: no-store`. Codi a `src/moderacio/`. Tipus `PuntPendent` i `DecisioModeracioPunt` a `@talaia/shared`.
+
+- `GET /admin/moderacio/punts`: la cua, és a dir, els punts `COMUNITAT` en estat `PENDENT` (proposats amb `POST /punts`, HU28), del més antic al més nou. Cada element és un `PuntAdmin` amb `creador: { id, nom } | null`; `null` si aquella persona ha eliminat el compte (TG-167).
+- `PATCH /admin/moderacio/punts/{id}` amb `{ "estat": "PUBLICAT" | "REBUTJAT" }`: aprova o rebutja la proposta i respon 200 amb el `PuntAdmin`.
+
+**Atomicitat.** El canvi és un sol `update … where id = $1 and estat = 'PENDENT' and origen = 'COMUNITAT' returning …`, sense llegir abans. Si no canvia cap fila, un `select` decideix entre 404 i 409: dos moderadors que decideixen alhora no poden guanyar tots dos, i el segon rep 409 `already_moderated`.
+
+- **Aprovar** (`PUBLICAT`) descarta el document del mapa (`invalidateMapDocument()`, com l'administració de punts): el punt surt a `/punts` a la petició següent, amb l'índex a `null` (gris) fins que el worker el calcula a la propera hora i amb la foscor estimada (`sqm` és `null`). També passa a sortir a la fitxa i a `/recomanacions`.
+- **Rebutjar** (`REBUTJAT`) no descarta res, perquè el punt no ha sortit mai a l'app, i no l'esborra. L'índex únic `punts_propostes_pendents_nom_key` només mira els `PENDENT`: el nom torna a quedar lliure i l'usuari pot tornar a proposar un punt amb el mateix nom.
+
+L'estat d'un punt `PENDENT` o `REBUTJAT` no es canvia amb `PATCH /admin/punts/{id}` (409 `moderation_required`): només amb aquesta ruta, i un punt `REBUTJAT` no es pot tornar a moderar. El motiu del rebuig i l'avís a l'usuari no formen part de l'HU40.
+
+Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error` (l'`id` no és un UUID, o l'`estat` no és `PUBLICAT` ni `REBUTJAT`, o hi ha camps de més); 404 `punt_not_found`; 409 `already_moderated` (el punt ja s'ha moderat o és `OFICIAL`); 503 `database_unavailable`.
+
+Les fotos (TG-216) s'hi afegiran en una segona PR, quan la seva migració sigui a `snapshot`.
 
 ## `/perfil/dispositius` (HU17, TG-152, ADR-0028)
 

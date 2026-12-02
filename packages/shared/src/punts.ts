@@ -108,6 +108,23 @@ export type PuntAdmin = Omit<PuntFitxa, 'index'> & {
 };
 
 /**
+ * Un punt proposat per la comunitat a la cua de moderació (`GET /api/v1/admin/moderacio/punts`,
+ * HU40): un `PuntAdmin` `COMUNITAT` i `PENDENT` amb qui l'ha proposat. `creador` és `null` si
+ * aquella persona ha eliminat el compte (TG-167); `nom`, `null` si el perfil no en té.
+ */
+export type PuntPendent = PuntAdmin & {
+  creador: { id: string; nom: string | null } | null;
+};
+
+/**
+ * Cos de `PATCH /api/v1/admin/moderacio/punts/{id}` (HU40): `PUBLICAT` aprova el punt proposat,
+ * que surt a l'app a la petició següent; `REBUTJAT` el descarta sense esborrar-lo.
+ */
+export type DecisioModeracioPunt = {
+  estat: Extract<EstatPunt, 'PUBLICAT' | 'REBUTJAT'>;
+};
+
+/**
  * Cos de `POST /api/v1/admin/punts`: un punt `OFICIAL` nou. Els camps opcionals que falten queden a
  * `null`; sense `sqm`, el punt té la foscor estimada (ADR-0020).
  */
@@ -137,3 +154,23 @@ export type PuntAdminNou = {
  * conserva, encara que es torni a enviar igual.
  */
 export type PuntAdminCanvis = Partial<Omit<PuntAdminNou, 'slug'>>;
+
+/**
+ * Cos de `POST /api/v1/punts` (HU28, TG-214): un punt proposat per un usuari. Queda `PENDENT`
+ * fins que un moderador el revisa i no surt a l'app fins aleshores. El creador surt del JWT.
+ */
+export type PuntProposatNou = {
+  nom: string;
+  municipi: string;
+  descripcio: string;
+  /** Graus WGS84, dins de Catalunya (límit de l'ICGC amb 1,5 km de marge). */
+  lat: number;
+  lon: number;
+};
+
+/** Resposta de `POST /api/v1/punts`: la proposta creada. Dates en ISO 8601. */
+export type PuntProposat = PuntProposatNou & {
+  id: string;
+  estat: Extract<EstatPunt, 'PENDENT'>;
+  dataCreacio: string;
+};

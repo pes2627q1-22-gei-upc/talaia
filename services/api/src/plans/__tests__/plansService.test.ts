@@ -52,6 +52,21 @@ function repository(overrides: Partial<PlansRepository> = {}): jest.Mocked<Plans
 const service = (repo: PlansRepository) => createPlansService(repo, { now: () => ARA });
 
 describe('plansService', () => {
+  it('localitza el nom de l’ocurrència retirada sense exposar els textos interns', async () => {
+    const pla: PlaAmbTextos = {
+      ...PLA_AMB_TEXTOS,
+      esdevenimentId: 'leonides-2026',
+      esdeveniment: {
+        publicat: false,
+        textos: { ca: { nom: 'Leònides' }, es: { nom: 'Leónidas' } },
+      },
+    };
+    const repo = repository({ findById: jest.fn(async () => pla) });
+    expect((await service(repo).get(PERFIL, PLA, 'es')).esdeveniment).toEqual({
+      nom: 'Leónidas',
+      publicat: false,
+    });
+  });
   // La garantia d'aïllament és el `where perfil_id` del repositori: el servei li ha de passar
   // sempre el perfil que rep (el del JWT), a totes les operacions.
   it('passa el perfil al repositori a totes les crides', async () => {

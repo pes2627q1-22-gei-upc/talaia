@@ -26,8 +26,9 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={renderTabBar} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="(explora)" options={{ title: t('tabs.explore') }} />
+      {/* Tot el catàleg al mapa (TG-278); les alertes són una fila del Perfil. */}
+      <Tabs.Screen name="mapa" options={{ title: t('tabs.map') }} />
       <Tabs.Screen name="calendari" options={{ title: t('tabs.calendar') }} />
-      <Tabs.Screen name="(alertes)" options={{ title: t('tabs.alerts') }} />
       <Tabs.Screen name="perfil" options={{ title: t('tabs.profile') }} />
     </Tabs>
   );

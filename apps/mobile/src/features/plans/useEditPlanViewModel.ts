@@ -104,7 +104,12 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
   });
 
   const form = usePlanFormFields(
-    { departure: initial.departure, esdevenimentId: initial.esdevenimentId, notes: initial.notes },
+    {
+      departure: initial.departure,
+      esdevenimentId: initial.esdevenimentId,
+      notes: initial.notes,
+      esdeveniment: plan.esdeveniment,
+    },
     () => update.reset(),
   );
   const point = chosenPoint ?? saved.punt;
@@ -139,7 +144,9 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
   );
 
   const eventTitle = (target: Pla) => {
-    const phenomenon = form.chosenEvent?.nom;
+    const phenomenon =
+      form.chosenEvent?.nom ??
+      (form.esdevenimentId === target.esdevenimentId ? target.esdeveniment?.nom : undefined);
     return phenomenon
       ? t('plans.calendar.eventTitleWithPhenomenon', { point: target.punt.nom, phenomenon })
       : t('plans.calendar.eventTitle', { point: target.punt.nom });

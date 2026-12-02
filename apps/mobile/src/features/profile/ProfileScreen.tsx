@@ -17,6 +17,7 @@ import { ProfileAvatar } from './ProfileAvatar';
 import { useProfileViewModel } from './useProfileViewModel';
 
 const plansIcon = require('@/assets/images/profile/plans.svg');
+const alertsIcon = require('@/assets/images/profile/alerts.svg');
 const profileIcon = require('@/assets/images/profile/edit.svg');
 const savedIcon = require('@/assets/images/profile/saved.svg');
 const languageIcon = require('@/assets/images/profile/language.svg');
@@ -128,6 +129,7 @@ export function ProfileScreen() {
                 onPress={vm.openMyProfile}
               />
               {vm.plans ? <MenuRow icon={plansIcon} {...vm.plans} /> : null}
+              {vm.alerts ? <MenuRow icon={alertsIcon} {...vm.alerts} /> : null}
               <MenuRow
                 icon={savedIcon}
                 label={vm.savedPointsLabel}

@@ -37,7 +37,13 @@ const sunIcon = require('@/assets/images/point/sun.svg');
 const planIcon = require('@/assets/images/point/plan.svg');
 
 /** TG-93 / mockup 05, amb el desglossament d'aquesta nit (TG-105) i la ruta (TG-136). */
-export function PointDetailScreen({ pointId }: { pointId: string }) {
+export function PointDetailScreen({
+  pointId,
+  unavailableDate,
+}: {
+  pointId: string;
+  unavailableDate?: string;
+}) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
   const styles = useStyles();
@@ -52,7 +58,7 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
     }),
     [colors, pointMapColors],
   );
-  const vm = usePointDetailViewModel(pointId);
+  const vm = usePointDetailViewModel(pointId, unavailableDate);
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
   // la part que es veu sota la capçalera continuï sent la del mockup.
@@ -152,7 +158,7 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
               <Card style={styles.indexCard}>
                 {vm.currentIndex ? (
                   <View style={styles.indexValue}>
-                    <IndexIndicator index={vm.currentIndex} size="lg" />
+                    <IndexIndicator index={vm.currentIndex} size="lg" withScale />
                   </View>
                 ) : vm.daytime ? (
                   <View style={styles.indexValue}>
@@ -165,12 +171,16 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
                   </View>
                 ) : null}
                 <View style={styles.indexCopy}>
-                  <AppText
-                    variant="heading"
-                    color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
-                  >
-                    {vm.currentLevel ?? vm.noIndex}
-                  </AppText>
+                  {unavailableDate ? (
+                    <IndexIndicator index={null} />
+                  ) : (
+                    <AppText
+                      variant="heading"
+                      color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
+                    >
+                      {vm.currentLevel ?? vm.noIndex}
+                    </AppText>
+                  )}
                   <AppText variant="small" color="boira">
                     {vm.currentLabel}
                   </AppText>
@@ -190,20 +200,22 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
                 </View>
               </Card>
             </View>
-            <IndexBreakdown
-              hours={vm.hours}
-              defaultHourId={vm.defaultHourId}
-              hoursLabel={vm.hoursLabel}
-              timezoneLabel={vm.timezoneLabel}
-              noHours={vm.noHours}
-              indexExplanation={vm.indexExplanation}
-              hoursTapHint={vm.hoursTapHint}
-              hourA11yHint={vm.hourA11yHint}
-              hoursLoading={vm.hoursLoading}
-              hoursError={vm.hoursError}
-              retryLabel={vm.retryLabel}
-              retry={vm.retry}
-            />
+            {!unavailableDate && (
+              <IndexBreakdown
+                hours={vm.hours}
+                defaultHourId={vm.defaultHourId}
+                hoursLabel={vm.hoursLabel}
+                timezoneLabel={vm.timezoneLabel}
+                noHours={vm.noHours}
+                indexExplanation={vm.indexExplanation}
+                hoursTapHint={vm.hoursTapHint}
+                hourA11yHint={vm.hourA11yHint}
+                hoursLoading={vm.hoursLoading}
+                hoursError={vm.hoursError}
+                retryLabel={vm.retryLabel}
+                retry={vm.retry}
+              />
+            )}
             {vm.description || vm.accessibility || vm.horizon || vm.skyDarkness ? (
               <View style={styles.pointInfo}>
                 <AppText variant="heading" accessibilityRole="header">
@@ -358,8 +370,8 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.md,
     borderRadius: radii.lg,
   },
+  // Sense amplada fixa: «100/100» no hi cap.
   indexValue: {
-    width: sizes.pointIndex,
     minWidth: sizes.pointIndex,
     flexShrink: 0,
     alignItems: 'center',
