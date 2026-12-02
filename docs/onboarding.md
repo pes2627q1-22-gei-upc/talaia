@@ -200,10 +200,12 @@ Cap d'aquestes proves no corre a la CI, perquè necessiten el Supabase local (Do
 ```bash
 npx supabase start && npx supabase db reset
 npx supabase test db     # pgTAP de supabase/tests/: checks, cascades, RLS i config dels buckets
+set -a                   # exporta les variables de l'eval perquè les vegi node
 eval "$(npx supabase status -o env \
   --override-name api.url=SUPABASE_URL \
   --override-name auth.anon_key=SUPABASE_ANON_KEY \
   --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
+set +a
 npm run test:storage     # el servei de Storage: tokens signats, mida i tipus dels fitxers
 ```
 

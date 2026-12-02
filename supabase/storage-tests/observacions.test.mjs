@@ -41,8 +41,9 @@ async function signUpload(path) {
     headers: { ...serviceHeaders(), 'Content-Type': 'application/json' },
     body: '{}',
   });
-  assert.ok(res.ok, `no s'ha pogut signar ${path}: ${res.status} ${await res.text()}`);
-  const { url } = await res.json();
+  const text = await res.text();
+  assert.ok(res.ok, `no s'ha pogut signar ${path}: ${res.status} ${text}`);
+  const { url } = JSON.parse(text);
   const token = new URL(url, supabaseUrl).searchParams.get('token');
   assert.ok(token, `la resposta de ${path} no porta token`);
   return token;
