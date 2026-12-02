@@ -35,8 +35,8 @@ create table public.plans_missatges (
   data_creacio timestamptz not null default now()
 );
 
--- L'historial en ordre i les consultes periòdiques: els missatges d'un pla posteriors al cursor
--- `(data_creacio, id)` que l'app ja té (ADR-0044).
+-- L'historial en ordre `(data_creacio, id)` i les consultes periòdiques: els missatges d'un pla
+-- des del cursor de l'app, menys un marge de 10 s (ADR-0044).
 create index plans_missatges_pla_cursor_idx on public.plans_missatges (pla_id, data_creacio, id);
 -- Per a l'esborrat en cascada quan s'esborra un compte.
 create index plans_missatges_perfil_idx on public.plans_missatges (perfil_id);

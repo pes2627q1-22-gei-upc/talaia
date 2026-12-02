@@ -20,8 +20,15 @@ directament per a dades d'usuari: tot passa per `services/api`.
 
 - L'app demana els missatges nous cada 5 segons mentre la pantalla del xat es veu, i deixa de
   fer-ho quan es tanca o l'app passa a segon pla.
-- La consulta porta el cursor de l'últim missatge que ja té (`data_creacio` i `id`), i l'API
-  només retorna el que és posterior.
+- La consulta porta la `data_creacio` de l'últim missatge que ja té. L'API torna els missatges
+  posteriors a aquest cursor **menys 10 segons**, en l'ordre `(data_creacio, id)`, i l'app
+  descarta els que ja té pel seu `id`.
+  - El marge cal perquè `data_creacio` és `now()`, l'hora en què comença la transacció, i no la
+    del commit.
+  - Si dos missatges es desen alhora, el que té l'hora més primerenca pot fer commit l'últim.
+    Llavors una consulta entre els dos commits avançaria el cursor més enllà d'aquest missatge, i
+    no arribaria mai.
+  - Un `insert` dura mil·lisegons: amb 10 s n'hi ha de sobres.
 - Cada consulta es torna a programar quan acaba l'anterior, amb un `setTimeout` i no amb
   `setInterval`. Així, una resposta lenta no apila peticions.
 
@@ -52,8 +59,12 @@ directament per a dades d'usuari: tot passa per `services/api`.
 **Esborrats:**
 
 - Esborrar el pla esborra els participants i els missatges.
-- Esborrar un compte (RGPD, TG-167) el treu de tots els plans i n'esborra els missatges. Els
-  missatges dels altres participants es conserven.
+- Esborrar el compte d'un participant (RGPD, TG-167) el treu de tots els plans i n'esborra els
+  missatges. Els dels altres es conserven.
+- Esborrar el compte del creador esborra els seus plans, i amb ells el xat de tothom.
+  - És el mateix que si esborrés el pla: als participants, el pla els torna un 404.
+  - El pla (el punt, l'hora i l'esdeveniment del calendari) és del creador. Passar-lo a un
+    participant voldria dir decidir qui el pot editar, i això la HU50 no ho demana.
 
 **Regles d'accés.** Les aplica l'API amb el perfil del JWT. Les taules tenen RLS activat i cap
 política, com la resta (ADR-0013).
@@ -68,9 +79,14 @@ política, com la resta (ADR-0013).
 - Només el creador pot veure el codi i editar o esborrar el pla. Els participants només el
   poden llegir.
 - **Límits:**
-  - 20 participants per pla, com el màxim de plans futurs;
+  - 20 participants per pla, com el màxim de plans futurs. En unir-s'hi algú, l'API bloqueja la
+    fila del pla (`select … for update`) abans de comptar-los, perquè dues unions alhora no en
+    passin;
   - una quota d'escriptura de missatges per perfil;
   - una quota d'intents d'unir-se amb un codi, perquè no es puguin endevinar.
+- **Fora de la HU50:** sortir d'un pla i fer-ne fora algú. Regenerar el codi no treu ningú que ja
+  hi sigui. Si calgués, n'hi hauria prou amb un `delete` a `plans_participants`, sense canviar les
+  taules.
 
 ## Conseqüències
 
