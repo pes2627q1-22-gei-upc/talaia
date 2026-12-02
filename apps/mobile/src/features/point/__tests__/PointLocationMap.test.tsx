@@ -105,8 +105,8 @@ it('centra el mapa inclinat sobre el relleu, situa la talaia i permet obrir i ta
   const panel = mapContainer.querySelector<HTMLElement>('[role="region"]');
   expect(button?.getAttribute('aria-label')).toBe(props.attributionLabel);
   expect(host.querySelector('style')?.textContent).toContain('width: 44px; height: 44px');
-  // Els crèdits van a dalt a la dreta, sota la barra d'estat, on no toquen el botó enrere.
-  expect(host.querySelector('style')?.textContent).toContain('top: 97px; right: 8px');
+  // Els crèdits queden a baix a la dreta, separats dels botons de la capçalera.
+  expect(host.querySelector('style')?.textContent).toContain('bottom: 24px; right: 8px');
   expect(host.querySelector('style')?.textContent).not.toContain('color-mix');
   expect(button?.getAttribute('aria-expanded')).toBe('false');
   expect(panel?.hidden).toBe(true);

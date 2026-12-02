@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { sizes, spacing } from '@/core/theme/tokens';
+import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
@@ -29,13 +29,10 @@ export function FavoriteButton({ pointId }: { pointId: string }) {
       >
         <Image
           source={vm.saved ? filled : outline}
-          tintColor={colors.boira}
+          tintColor={vm.saved ? colors.far : colors.lluna}
           style={styles.icon}
           accessible={false}
         />
-        <AppText variant="small" color="boira">
-          {vm.label}
-        </AppText>
       </PressableScale>
       {vm.error ? (
         <AppText variant="small" color="tap" accessibilityRole="alert" style={styles.error}>
@@ -47,13 +44,15 @@ export function FavoriteButton({ pointId }: { pointId: string }) {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  container: { alignItems: 'flex-start', gap: spacing.xs },
+  container: { alignItems: 'flex-end', gap: spacing.xs },
   button: {
-    minHeight: sizes.touch,
-    flexDirection: 'row',
+    width: sizes.touch,
+    height: sizes.touch,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    backgroundColor: colors.sheet,
   },
-  icon: { width: sizes.icon - spacing.xs, height: sizes.icon - spacing.xs },
+  icon: { width: sizes.goalIcon, height: sizes.goalIcon },
   error: { backgroundColor: colors.nit, paddingHorizontal: spacing.sm },
 }));

@@ -304,8 +304,8 @@
       "publicTransport": "Transport públic"
     },
     "createPlan": "Crea un pla",
-    "addFavorite": "Desa el lloc com a favorit",
-    "removeFavorite": "Treu el lloc dels favorits",
+    "addFavorite": "Desa com a mirador",
+    "removeFavorite": "Treu dels miradors",
     "favoriteLogin": "Inicia la sessió per desar aquest punt.",
     "favoriteError": "No hem pogut desar el favorit. Torna-ho a provar.",
     "favoriteRemoveError": "No hem pogut treure el favorit. Torna-ho a provar.",

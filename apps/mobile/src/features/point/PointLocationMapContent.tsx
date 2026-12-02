@@ -30,7 +30,7 @@ type Props = {
     core: number;
     stem: number;
     halo: number;
-    /** Alçada de la zona segura de dalt: els crèdits van a l'altura del botó enrere, a la dreta. */
+    /** Alçada de la zona segura de dalt: ajusta la vista del mapa a la capçalera. */
     top: number;
   };
   label: string;
@@ -170,8 +170,8 @@ export default function PointLocationMapContent({
         }
         .talaia-map-credits {
           position: absolute; z-index: 4;
-          top: ${metrics.top + metrics.touch - 6}px; right: 8px;
-          display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 8px;
+          bottom: 24px; right: 8px;
+          display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px;
           pointer-events: none;
         }
         .talaia-map-credits__button {
@@ -181,9 +181,9 @@ export default function PointLocationMapContent({
           color: ${palette.link}; cursor: pointer; pointer-events: auto;
         }
         .talaia-map-credits__button svg {
-          display: block; width: ${metrics.icon}px; height: ${metrics.icon}px;
-          fill: none; stroke: currentColor;
-          stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+          display: block; width: ${metrics.icon * 0.75}px; height: ${metrics.icon * 0.75}px;
+          opacity: 0.75; fill: none; stroke: currentColor;
+          stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
         }
         .talaia-map-credits__button:focus { outline: none; }
         .talaia-map-credits__button:focus-visible {

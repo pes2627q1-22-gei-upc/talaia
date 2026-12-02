@@ -140,7 +140,6 @@ export function PointDetailScreen({
                     {vm.altitudeTag}
                   </AppText>
                 </View>
-                <FavoriteButton key={pointId} pointId={pointId} />
               </View>
               {vm.staleMessage ? (
                 <View accessibilityLiveRegion="polite" style={styles.staleMessage}>
@@ -316,6 +315,11 @@ export function PointDetailScreen({
         onClose={vm.closeRouteOptions}
         onOpenMaps={vm.openMaps}
       />
+      {vm.status === 'ok' ? (
+        <View style={[styles.favorite, { top: insets.top + spacing.ms }]}>
+          <FavoriteButton key={pointId} pointId={pointId} />
+        </View>
+      ) : null}
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}
       <BackButton label={vm.backLabel} style={[styles.back, { top: insets.top + spacing.sm }]} />
     </SafeAreaView>
@@ -325,6 +329,7 @@ export function PointDetailScreen({
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   back: { position: 'absolute', left: spacing.md },
+  favorite: { position: 'absolute', right: spacing.lg, maxWidth: '75%' },
   scroll: { paddingBottom: spacing.lg },
   actions: {
     flexDirection: 'row',
