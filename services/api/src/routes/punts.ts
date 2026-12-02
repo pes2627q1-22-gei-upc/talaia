@@ -1,4 +1,4 @@
-import type { IndexMapa, PuntFitxa, PuntsMapaGeoJson } from '@talaia/shared';
+import type { ComparacioPunts, IndexMapa, PuntFitxa, PuntsMapaGeoJson } from '@talaia/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -195,6 +195,101 @@ registry.registerPath({
   },
 });
 
+const MIN_PUNTS_COMPARACIO = 2;
+const MAX_PUNTS_COMPARACIO = 4;
+
+const IDS_ERROR = `ids ha de tenir entre ${MIN_PUNTS_COMPARACIO} i ${MAX_PUNTS_COMPARACIO} UUID diferents, separats per comes`;
+
+/**
+ * `?ids=a,b,c`: de 2 a 4 UUID diferents, en minúscules (Postgres els compara sense majúscules i els
+ * retorna així). També accepta `?ids=a&ids=b`, que Express llegeix com una llista.
+ */
+const IdsComparacioSchema = z
+  .preprocess(
+    (valor) => (Array.isArray(valor) ? valor.join(',') : valor),
+    z.string({ error: IDS_ERROR }),
+  )
+  .transform((text) => text.split(',').map((id) => id.trim().toLowerCase()))
+  .pipe(
+    z
+      .array(z.uuid({ error: 'ids: cada id ha de ser un UUID' }))
+      .min(MIN_PUNTS_COMPARACIO, { error: IDS_ERROR })
+      .max(MAX_PUNTS_COMPARACIO, { error: IDS_ERROR }),
+  )
+  .refine((ids) => new Set(ids).size === ids.length, { error: 'ids: hi ha algun punt repetit' });
+
+const ComparacioQuerySchema = FitxaQuerySchema.extend({ ids: IdsComparacioSchema });
+
+const ComparacioPuntsSchema: z.ZodType<ComparacioPunts> = z
+  .object({
+    hores: z.array(z.iso.datetime()).meta({
+      description:
+        "L'eix comú: l'hora en curs i les `hores` següents (ISO 8601 en UTC, a l'hora en punt), totes encara que no hi hagi índex",
+      example: ['2026-12-01T21:00:00.000Z', '2026-12-01T22:00:00.000Z'],
+    }),
+    punts: z
+      .array(
+        z.object({
+          id: z.string(),
+          nom: z.string(),
+          municipi: z.string(),
+          lat: z.number(),
+          lon: z.number(),
+          sqm: z.number().nullable().meta({
+            description:
+              'Foscor del cel en mag/arcsec² (SQM, ADR-0020). `null` si no està calculada.',
+          }),
+          index: z.array(IndexHoraSchema.nullable()).meta({
+            description:
+              "`index[k]` és l'índex de `hores[k]`, o `null` si el worker no l'ha calculat per a aquest punt",
+          }),
+        }),
+      )
+      .meta({ description: "Els punts, en l'ordre d'`ids`" }),
+  })
+  .meta({ id: 'ComparacioPunts' });
+
+registry.registerPath({
+  method: 'get',
+  path: '/punts/comparacio',
+  tags: ['Punts'],
+  summary: "Compara l'índex per hores de 2 a 4 punts publicats en una mateixa vista (HU03)",
+  description:
+    "L'índex de l'hora en curs i de les `?hores=` següents de cada punt, alineat sobre un eix d'hores comú (`null` on no n'hi ha). Els noms segueixen `Accept-Language` (ca, es, en; reserva ca). `Cache-Control` fins a la propera hora.",
+  request: {
+    query: z.object({
+      ids: z.string().meta({
+        description: `De ${MIN_PUNTS_COMPARACIO} a ${MAX_PUNTS_COMPARACIO} ids de punts (\`properties.id\` del GeoJSON del mapa) diferents, separats per comes`,
+        example: '7d3f2c1a-5b4e-4f6a-9c8d-1e2f3a4b5c6d,0b8e6f5a-1c2d-4e3f-8a9b-0c1d2e3f4a5b',
+      }),
+      hores: FitxaQuerySchema.shape.hores,
+    }),
+    headers: z.object({
+      'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Els punts amb l'índex alineat per hores",
+      headers: z.object({ 'Cache-Control': z.string().meta({ example: 'public, max-age=1800' }) }),
+      content: { 'application/json': { schema: ComparacioPuntsSchema } },
+    },
+    400: {
+      description:
+        '`ids` no té de 2 a 4 UUID diferents o `hores` és fora de rang (`validation_error`)',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+    404: {
+      description: 'Algun dels ids no és de cap punt publicat (`punt_not_found`)',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+    503: {
+      description: 'Sense accés a la base de dades (`database_unavailable`)',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+  },
+});
+
 /** Segons fins a la propera hora en punt: el document només canvia un cop per hora. */
 export function secondsToNextHour(now = Date.now()): number {
   return 3600 - (Math.floor(now / 1000) % 3600);
@@ -232,6 +327,21 @@ export function createPuntsRouter(service: PuntsService | undefined): Router {
       return;
     }
     res.json(geojson);
+  });
+
+  // Abans de `/:id`: si no, `comparacio` arribaria com a id i seria un 400.
+  router.get('/comparacio', async (req, res) => {
+    const { ids, hores } = ComparacioQuerySchema.parse(req.query);
+    if (!service) throw databaseUnavailable();
+    const comparacio = await service.getComparacio(
+      ids,
+      hores,
+      undefined,
+      req.get('Accept-Language'),
+    );
+    res.set('Vary', 'Accept-Language');
+    res.set('Cache-Control', `public, max-age=${secondsToNextHour()}`);
+    res.json(comparacio);
   });
 
   router.get('/:id', async (req, res) => {

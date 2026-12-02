@@ -64,6 +64,7 @@ export function PointDetailScreen({
     [colors, pointMapColors],
   );
   const vm = usePointDetailViewModel(pointId, unavailableDate, origin);
+  const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
   // la part que es veu sota la capçalera continuï sent la del mockup.
@@ -100,7 +101,11 @@ export function PointDetailScreen({
           fill
         />
       ) : (
-        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.scroll}>
+        <ScrollView
+          testID="point-scroll"
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={styles.scroll}
+        >
           {vm.coordinates ? (
             <View style={mapStyle}>
               <PointLocationMap
@@ -145,8 +150,12 @@ export function PointDetailScreen({
                     {vm.altitudeTag}
                   </AppText>
                 </View>
-                <FavoriteButton key={pointId} pointId={pointId} />
               </View>
+              {favoriteError ? (
+                <AppText variant="small" color="tap" accessibilityRole="alert">
+                  {favoriteError}
+                </AppText>
+              ) : null}
               {vm.staleMessage ? (
                 <View accessibilityLiveRegion="polite" style={styles.staleMessage}>
                   <AppText variant="small" color="jus">
@@ -322,6 +331,11 @@ export function PointDetailScreen({
         onOpenMaps={vm.openMaps}
       />
       <StackTabBar fallback={originTab(origin ?? 'explora')} />
+      {vm.status === 'ok' ? (
+        <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
+          <FavoriteButton key={pointId} pointId={pointId} onErrorChange={setFavoriteError} />
+        </View>
+      ) : null}
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}
       <BackButton {...vm.back} style={[styles.back, { top: insets.top + spacing.sm }]} />
     </SafeAreaView>
@@ -331,6 +345,7 @@ export function PointDetailScreen({
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   back: { position: 'absolute', left: spacing.md },
+  favorite: { position: 'absolute', right: spacing.md, maxWidth: '75%' },
   scroll: { paddingBottom: spacing.lg },
   actions: {
     flexDirection: 'row',

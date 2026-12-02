@@ -52,8 +52,8 @@ export type PuntsAdminRepository = {
   ): Promise<PuntAdmin | undefined>;
 };
 
-/** Les columnes de `PuntAdmin`, iguals al `select` i al `returning`. */
-const columnes = (eb: ExpressionBuilder<DB, 'puntsObservacio'>) =>
+/** Les columnes de `PuntAdmin`, iguals al `select` i al `returning` (també a la moderació). */
+export const columnes = (eb: ExpressionBuilder<DB, 'puntsObservacio'>) =>
   [
     'id',
     'slug',
@@ -72,7 +72,7 @@ const columnes = (eb: ExpressionBuilder<DB, 'puntsObservacio'>) =>
     lat(eb.ref('ubicacio')).as('lat'),
   ] as const;
 
-type Fila = {
+export type Fila = {
   id: string;
   slug: string;
   nom: string;
@@ -95,7 +95,7 @@ function mateixSqm(a: number | null, b: number | null): boolean {
   return a === null || b === null ? a === b : Math.round(a * 100) === Math.round(b * 100);
 }
 
-function toPuntAdmin(fila: Fila): PuntAdmin {
+export function toPuntAdmin(fila: Fila): PuntAdmin {
   return {
     ...fila,
     // La restricció de la taula només admet aquestes direccions.
