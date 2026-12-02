@@ -100,9 +100,15 @@ export function reachingPoints(
   punts: Recomanacio[],
   alert: Pick<AlertaNova, 'distanciaMaxKm' | 'indexMinim'>,
 ) {
+  // L'API arrodoneix `distanciaKm` a 100 m i el worker compara els metres exactes: a la vora
+  // del radi, el full pot comptar un punt de més (com a molt 50 m).
   const inRadius = punts.filter((punt) => punt.distanciaKm <= alert.distanciaMaxKm);
-  // El rànquing va de millor a pitjor hora: el primer que hi arriba és el millor.
-  const reaching = inRadius.filter((punt) => (punt.millorHora?.valor ?? -1) >= alert.indexMinim);
+  // El rànquing va de millor a pitjor hora: el primer que hi arriba és el millor. Com el worker
+  // (`avaluacio.ts`), un índex 0 no avisa mai, encara que el mínim sigui 0.
+  const reaching = inRadius.filter((punt) => {
+    const valor = punt.millorHora?.valor ?? 0;
+    return valor > 0 && valor >= alert.indexMinim;
+  });
   return {
     count: reaching.length,
     best: reaching[0] ?? null,

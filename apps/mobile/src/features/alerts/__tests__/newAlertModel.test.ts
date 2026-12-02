@@ -74,6 +74,15 @@ describe('newAlertModel', () => {
       });
     });
 
+    it('amb un mínim de 0, un índex 0 no compta: el worker no avisa mai amb un 0', () => {
+      const result = reachingPoints([punt('Montsec', 0), punt('Cadí', 1)], {
+        ...alert,
+        indexMinim: 0,
+      });
+      expect(result).toMatchObject({ count: 1, withForecast: true });
+      expect(result.best?.nom).toBe('Cadí');
+    });
+
     it('distingeix cap punt al mínim, cap punt amb previsió i cap punt dins del radi', () => {
       expect(reachingPoints([punt('Garraf', 40)], alert)).toEqual({
         count: 0,
