@@ -26,6 +26,7 @@ function setup() {
       },
     })),
     addFoto: jest.fn(),
+    exists: jest.fn(async (_perfilId: string, _id: string) => true),
     list: jest.fn(),
     findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
   };
@@ -102,6 +103,72 @@ describe('createObservacionsService.create', () => {
   });
 });
 
+describe('createObservacionsService.create: errors del repositori', () => {
+  it.each([
+    ['duplicate', 409, 'observation_already_exists', 'a aquesta hora'],
+    ['limit', 409, 'observation_limit_reached', '500'],
+    ['punt_not_found', 422, 'punt_not_found', PUNT],
+    ['event_not_found', 422, 'event_not_found', 'geminides-2026'],
+  ] as const)('%s → %i %s', async (reason, status, code, missatge) => {
+    const { repository, service } = setup();
+    repository.create.mockResolvedValueOnce({ ok: false, reason });
+    const error = await service
+      .create(PERFIL, {
+        puntId: PUNT,
+        dataHora: '2026-11-28T21:00:00Z',
+        valoracio: 3,
+        esdevenimentId: 'geminides-2026',
+      })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ status, code });
+    expect((error as Error).message).toContain(missatge);
+  });
+});
+
+describe('createObservacionsService.addFoto', () => {
+  it('404 sense cridar Storage ni desar res si el registre no existeix o no és seu', async () => {
+    const { repository, storage, service } = setup();
+    repository.exists.mockResolvedValueOnce(false);
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/jpeg' })).rejects.toMatchObject({
+      status: 404,
+      code: 'observation_not_found',
+    });
+    expect(repository.exists).toHaveBeenCalledWith(PERFIL, 'r1');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(repository.addFoto).not.toHaveBeenCalled();
+  });
+
+  it('si existeix, signa la pujada i després la desa', async () => {
+    const { repository, storage, service } = setup();
+    repository.addFoto.mockResolvedValueOnce({
+      ok: true,
+      foto: { id: 'id-1', ordre: 2, path: `${PERFIL}/r1/id-1.png` },
+    });
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/png' })).resolves.toEqual({
+      fotoId: 'id-1',
+      ordre: 2,
+      path: `${PERFIL}/r1/id-1.png`,
+      token: 't',
+    });
+    expect(storage.signedUploadUrls).toHaveBeenCalledWith([`${PERFIL}/r1/id-1.png`]);
+    expect(storage.signedUploadUrls.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.addFoto.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it.each([
+    ['not_found', 404, 'observation_not_found'],
+    ['limit', 409, 'photo_limit_reached'],
+  ] as const)('%s del repositori → %i %s', async (reason, status, code) => {
+    const { repository, service } = setup();
+    repository.addFoto.mockResolvedValueOnce({ ok: false, reason });
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/jpeg' })).rejects.toMatchObject({
+      status,
+      code,
+    });
+  });
+});
+
 describe('createObservacionsService.get', () => {
   it('demana esborrar les fotos pendents de fa més de 2 h', async () => {
     const { repository, service } = setup();
@@ -111,6 +178,41 @@ describe('createObservacionsService.get', () => {
       'r1',
       new Date('2026-11-29T10:00:00.000Z'),
     );
+  });
+});
+
+describe('lectures si Storage falla', () => {
+  const desat = {
+    id: 'r1',
+    punt: { id: PUNT, nom: 'Montsec', municipi: 'Àger', publicat: true },
+    esdevenimentId: null,
+    dataHora: '2026-11-28T21:00:00.000Z',
+    nit: '2026-11-28',
+    valoracio: 4,
+    notes: 'Cel net',
+    fotos: [
+      { id: 'f1', ordre: 0, path: 'p/r1/f1.jpg', pujada: true, dataCreacio: ARA.toISOString() },
+    ],
+    dataCreacio: ARA.toISOString(),
+    dataActualitzacio: ARA.toISOString(),
+  };
+
+  it('list i get retornen el text amb les URL a null i ho escriuen al log', async () => {
+    const { repository, storage, service } = setup();
+    repository.list.mockResolvedValue([desat]);
+    repository.findById.mockResolvedValue(desat);
+    storage.signedUrls.mockRejectedValue(new Error('Storage no respon'));
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(service.list(PERFIL)).resolves.toEqual([
+      expect.objectContaining({ id: 'r1', notes: 'Cel net', miniatura: null, nombreFotos: 1 }),
+    ]);
+    await expect(service.get(PERFIL, 'r1')).resolves.toMatchObject({
+      id: 'r1',
+      fotos: [{ id: 'f1', url: null }],
+    });
+    expect(errorLog).toHaveBeenCalledTimes(2);
+    errorLog.mockRestore();
   });
 });
 

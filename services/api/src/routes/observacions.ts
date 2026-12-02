@@ -1,5 +1,7 @@
 import {
   MAX_FOTOS_REGISTRE,
+  NIGHT_YEAR_MAX,
+  NIGHT_YEAR_MIN,
   TIPUS_FOTO,
   type FotoNova,
   type FotoRegistre,
@@ -25,6 +27,8 @@ export type ObservacionsRouterOptions = {
   service?: ObservacionsService;
 };
 
+const isYearInRange = (year: number) => year >= NIGHT_YEAR_MIN && year <= NIGHT_YEAR_MAX;
+
 const FotoNovaSchema: z.ZodType<FotoNova> = z
   .strictObject({
     tipus: z
@@ -44,7 +48,14 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
       .meta({ description: 'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa)' }),
     dataHora: z.iso
       .datetime({ offset: true, error: 'dataHora ha de ser una data ISO 8601 amb zona' })
-      .meta({ description: 'Com a molt 1 h en el futur', example: '2026-11-28T21:00:00Z' }),
+      // Fora d'aquests anys, `defaultNight` no pot calcular la nit (`NightSchema`).
+      .refine((dataHora) => isYearInRange(new Date(dataHora).getUTCFullYear()), {
+        error: `dataHora ha de ser entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}`,
+      })
+      .meta({
+        description: `Entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}, i com a molt 1 h en el futur`,
+        example: '2026-11-28T21:00:00Z',
+      }),
     valoracio: z
       .number({ error: 'valoracio ha de ser un enter de 1 a 5' })
       .int({ error: 'valoracio ha de ser un enter de 1 a 5' })
@@ -155,6 +166,8 @@ const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `P
 const STORAGE = '`storage_unavailable`: Supabase Storage no respon o l’API no en té la clau';
 const NO_DB = '`database_unavailable`: l’API no té `DATABASE_URL`';
 const UNAVAILABLE = `No es pot validar el JWT de Supabase; ${NO_DB}; ${STORAGE}`;
+// Les lectures no depenen de Storage: si falla, les URL de les fotos surten a `null`.
+const UNAVAILABLE_LECTURA = `No es pot validar el JWT de Supabase; ${NO_DB}`;
 
 registry.registerPath({
   method: 'post',
@@ -163,7 +176,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Registra una observació de l’usuari autenticat (HU21)',
   description:
-    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. Una observació per punt i nit (de les 12:00 locals al migdia de l’endemà), com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
+    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. N’hi pot haver diverses al mateix punt i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
   request: {
     headers: AcceptLanguageHeaders,
     body: {
@@ -177,11 +190,11 @@ registry.registerPath({
       content: { 'application/json': { schema: RegistreObservacioCreatSchema } },
     },
     400: errorResponse(
-      '`validation_error`: el cos no és vàlid (valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur…)',
+      '`validation_error`: el cos no és vàlid (valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(
-      '`observation_already_exists`: ja té una observació en aquest punt aquesta nit; `observation_limit_reached`: ja en té 500',
+      '`observation_already_exists`: ja té una observació en aquest punt amb la mateixa `dataHora` (un doble toc); `observation_limit_reached`: ja en té 500',
     ),
     422: errorResponse(
       '`punt_not_found`: cap punt publicat amb aquest id; `event_not_found`: cap esdeveniment públic amb aquest id',
@@ -225,7 +238,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Les observacions de l’usuari autenticat, de la més recent a la més antiga (HU22)',
   description:
-    'Amb la miniatura (URL signada d’1 h de la primera foto pujada) i el nombre de fotos pujades. També les d’un punt retirat (`punt.publicat: false`).',
+    'Amb la miniatura (URL signada d’1 h de la primera foto pujada) i el nombre de fotos pujades. També les d’un punt retirat (`punt.publicat: false`). Si Storage no respon, la llista surt igualment, amb `miniatura: null`.',
   request: { headers: AcceptLanguageHeaders },
   responses: {
     200: {
@@ -234,7 +247,7 @@ registry.registerPath({
     },
     404: errorResponse(NO_PROFILE),
     ...ERRORS_AUTH,
-    503: errorResponse(UNAVAILABLE),
+    503: errorResponse(UNAVAILABLE_LECTURA),
   },
 });
 
@@ -245,7 +258,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Una observació de l’usuari autenticat amb totes les fotos (HU21)',
   description:
-    'Les fotos porten una URL signada d’1 h, o `null` si encara no s’han pujat. Les que fa més de 2 h que s’esperen s’esborren. Una observació d’un altre usuari respon igual que una que no existeix.',
+    'Les fotos porten una URL signada d’1 h, o `null` si encara no s’han pujat o si Storage no respon. Les que fa més de 2 h que s’esperen s’esborren. Una observació d’un altre usuari respon igual que una que no existeix.',
   request: { headers: AcceptLanguageHeaders, params: RegistreParamsSchema },
   responses: {
     200: {
@@ -257,7 +270,7 @@ registry.registerPath({
       `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
-    503: errorResponse(UNAVAILABLE),
+    503: errorResponse(UNAVAILABLE_LECTURA),
   },
 });
 

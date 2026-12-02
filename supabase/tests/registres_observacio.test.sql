@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values (
@@ -48,11 +48,25 @@ select throws_ok(
              '2026-11-29T21:00:00Z', '2026-11-29', 3, repeat('x', 2001)) $$,
   '23514', null, 'unes notes de més de 2000 caràcters fallen'
 );
+
+-- Clau única per hora: diverses observacions la mateixa nit, però no dues a la mateixa hora
+select lives_ok(
+  $$ insert into public.registres_observacio (perfil_id, punt_id, data_hora, nit, valoracio)
+     values ('b6666666-7777-4888-9999-aaaaaaaaaaaa', 'c0000000-0000-4000-8000-000000000001',
+             '2026-11-30T16:30:00Z', '2026-11-30', 4) $$,
+  'una posta (17:30) entra'
+);
+select lives_ok(
+  $$ insert into public.registres_observacio (perfil_id, punt_id, data_hora, nit, valoracio)
+     values ('b6666666-7777-4888-9999-aaaaaaaaaaaa', 'c0000000-0000-4000-8000-000000000001',
+             '2026-12-01T06:30:00Z', '2026-11-30', 5) $$,
+  'una sortida de sol (07:30) al mateix punt i la mateixa nit també entra'
+);
 select throws_ok(
   $$ insert into public.registres_observacio (perfil_id, punt_id, data_hora, nit, valoracio)
      values ('b6666666-7777-4888-9999-aaaaaaaaaaaa', 'c0000000-0000-4000-8000-000000000001',
-             '2026-11-28T23:30:00Z', '2026-11-28', 5) $$,
-  '23505', null, 'un segon registre al mateix punt i nit falla'
+             '2026-11-28T21:00:00Z', '2026-11-28', 5) $$,
+  '23505', null, 'un segon registre al mateix punt i la mateixa data_hora falla'
 );
 
 -- Fotos: 5 com a molt

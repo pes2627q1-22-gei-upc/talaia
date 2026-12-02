@@ -40,7 +40,8 @@ export function fotoPath(perfilId: string, registreId: string, fotoId: string, t
 /**
  * Els registres d'observació del perfil `perfilId` (HU21, TG-200). El perfil surt sempre del JWT:
  * la ruta el pren de `requireUser`, mai de la petició. Els errors inesperats de la base de dades es
- * propaguen (500); els de Storage són 503 `storage_unavailable`.
+ * propaguen (500). Si Storage falla, `create` i `addFoto` responen 503 `storage_unavailable`; les
+ * lectures (`list` i `get`) retornen igualment el text, amb les URL de les fotos a `null`.
  */
 export type ObservacionsService = {
   /**
@@ -95,7 +96,7 @@ function createError(
       return new ApiError(
         409,
         'observation_already_exists',
-        'Ja tens una observació en aquest punt aquesta nit',
+        'Ja tens una observació en aquest punt a aquesta hora',
       );
   }
 }
@@ -108,8 +109,18 @@ export function createObservacionsService(
   /** Abans d'aquest instant, una foto sense fitxer ja no es pot pujar: la URL ha caducat. */
   const pendentsAbansDe = () => new Date(+now() - UPLOAD_URL_MS);
 
+  /** Les URL signades dels camins o, si Storage falla, cap: les lectures no en depenen. */
+  const urlsOBuides = async (paths: string[]) => {
+    try {
+      return await storage.signedUrls(paths);
+    } catch (error) {
+      console.error("[observacions] no s'han pogut signar les fotos; es retornen sense URL", error);
+      return new Map<string, string | null>();
+    }
+  };
+
   const fotosAmbUrl = async (fotos: FotoDesada[]) => {
-    const urls = await storage.signedUrls(fotos.filter((f) => f.pujada).map((f) => f.path));
+    const urls = await urlsOBuides(fotos.filter((f) => f.pujada).map((f) => f.path));
     return fotos.map((f) => ({
       id: f.id,
       ordre: f.ordre,
@@ -170,6 +181,8 @@ export function createObservacionsService(
     },
 
     async addFoto(perfilId, registreId, foto) {
+      // Abans de signar: un registre que no existeix o no és seu és un 404 sense tocar Storage.
+      if (!(await repository.exists(perfilId, registreId))) throw notFound();
       const fotoId = newId();
       const path = fotoPath(perfilId, registreId, fotoId, foto.tipus);
       // Primer la pujada, com a `create`: si Storage falla, cap posició no queda ocupada.
@@ -181,6 +194,7 @@ export function createObservacionsService(
         pendentsAbansDe(),
       );
       if (!result.ok) {
+        // Esborrat entre la comprovació i el desat (o d'un altre perfil): també 404.
         if (result.reason === 'not_found') throw notFound();
         throw new ApiError(409, 'photo_limit_reached', 'Aquesta observació ja té 5 fotos');
       }
@@ -191,7 +205,7 @@ export function createObservacionsService(
       const registres = await repository.list(perfilId);
       // La miniatura és la primera foto pujada (per `ordre`).
       const miniatures = registres.map((r) => r.fotos.find((f) => f.pujada)?.path);
-      const urls = await storage.signedUrls(miniatures.filter((p): p is string => !!p));
+      const urls = await urlsOBuides(miniatures.filter((p): p is string => !!p));
       return registres.map((registre, i) => {
         const { fotos, ...resta } = localitzat(registre, acceptLanguage);
         const miniatura = miniatures[i];

@@ -254,6 +254,8 @@ describe('«Els meus plans» (TG-160)', () => {
       time: '23:15',
       hour: 23,
       phenomenon: null,
+      eventLinked: false,
+      eventRetired: false,
       place: { article: null, name: 'Àger' },
       pointName: 'Serra del Montsec',
       retired: false,

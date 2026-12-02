@@ -100,10 +100,14 @@ interna de traduccions.
 
 ## Ingesta local
 
-El fitxer JSON és la font de veritat. `build-seed-astronomia.ts` valida les dades i genera
+El fitxer JSON defineix el catàleg inicial. `build-seed-astronomia.ts` valida les dades i genera
 `supabase/seeds/02_calendari_astronomic.sql`. El seed carrega primer les fonts, després els
-fenòmens i finalment els esdeveniments. Fa `upsert` pel codi estable i només actualitza les
-files que han canviat; repetir-lo no crea duplicats ni modifica les dates d'actualització.
+fenòmens i finalment els esdeveniments. Insereix els codis absents i conserva les files existents,
+incloses les correccions i retirades administratives; repetir-lo no crea duplicats. Les correccions
+del JSON no actualitzen bases ja carregades: s'hi apliquen explícitament.
+
+Un `db reset` recrea la base i perd les edicions i les dades relacionades: abans cal fer una còpia
+i preveure'n la restauració. Els fitxers del catàleg inicial no substitueixen aquesta còpia.
 
 ```bash
 node data/scripts/build-seed-astronomia.ts
@@ -115,8 +119,9 @@ npm run db:types
 L'ordre dels seeds està garantit pels noms `01_punts_observacio.sql` i
 `02_calendari_astronomic.sql`. Les quatre taules noves tenen RLS activat i s'accedeix a les
 dades des del backend. El catàleg `tipus_fenomen` inclou els tipus de TG-107, però aquesta
-ingesta només aporta pluges i eclipsis. Una correcció d'una font es fa canviant el JSON i
-regenerant el seed; no s'edita el SQL generat.
+ingesta només aporta pluges i eclipsis. Una correcció del catàleg inicial es fa canviant el JSON i
+regenerant el seed; per a les files ja carregades cal aplicar la correcció explícitament. No
+s'edita el SQL generat.
 
 ## Validacions de la ingesta
 
@@ -137,9 +142,9 @@ del generador. Els tipus Kysely es regeneren a partir de la base local després 
 `npm run astronomia:calendari --workspace services/worker` calcula el calendari d'octubre de
 2026 a desembre de 2027 amb Astronomy Engine 2.1.19 i escriu el JSON i el seed 03. Amb `-- --check`
 comprova que tots dos coincideixen amb el càlcul actual. No cal copiar efemèrides a mà ni
-consultar una API. Els codis estables i els `upsert` fan el seed idempotent; en tornar-lo a
-executar, també s'eliminen els codis calculats que han quedat obsolets dins del període
-(sense tocar els esdeveniments IMO/NASA). La migració de TG-107 permet `font_codi` **o**
+consultar una API. El seed insereix els codis absents i conserva els existents; tampoc no elimina
+automàticament els codis calculats obsolets. Els canvis en els càlculs s'han de reconciliar
+explícitament amb les edicions administratives. La migració de TG-107 permet `font_codi` **o**
 `metode_calcul` (mai tots dos ni cap), i afegeix `detall_calcul` per als valors útils de revisió.
 Les fonts IMO/NASA del seed 02 no canvien.
 

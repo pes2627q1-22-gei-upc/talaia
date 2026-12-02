@@ -67,6 +67,10 @@ describe('useProfileViewModel', () => {
     expect(result.current.plans?.label).toBe('Els meus plans');
     result.current.plans?.onPress();
     expect(push).toHaveBeenCalledWith('/plans');
+    // I la d'Alertes, que abans era una pestanya (TG-278).
+    expect(result.current.alerts?.label).toBe('Alertes');
+    result.current.alerts?.onPress();
+    expect(push).toHaveBeenCalledWith('/alertes');
     // L'estat del servidor és per a l'equip: als tests (__DEV__) surt; a la build publicada, no.
     expect(result.current.showApiStatus).toBe(true);
   });
