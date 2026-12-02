@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +10,7 @@ import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { StateMessage } from '@/shared/ui/StateMessage';
-import { TextField } from '@/shared/ui/TextField';
+import { TextField, type TextFieldInput } from '@/shared/ui/TextField';
 
 import {
   type ProposePointParams,
@@ -29,6 +30,9 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
   const { colors } = useTheme();
   const { form } = vm;
   const insets = useSafeAreaInsets();
+  // «Següent» del teclat passa al camp següent sense tancar-lo.
+  const municipalityInput = useRef<TextFieldInput>(null);
+  const descriptionInput = useRef<TextFieldInput>(null);
 
   return (
     // A baix, l'inset va dins del contingut: el formulari arriba a la vora i el botó no queda tallat.
@@ -96,8 +100,11 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
             maxLength={form.name.maxLength}
             error={form.name.error}
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => municipalityInput.current?.focus()}
           />
           <TextField
+            ref={municipalityInput}
             label={form.municipality.label}
             placeholder={form.municipality.placeholder}
             value={form.municipality.value}
@@ -106,9 +113,12 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
             maxLength={form.municipality.maxLength}
             error={form.municipality.error}
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => descriptionInput.current?.focus()}
           />
           <View style={styles.description}>
             <TextField
+              ref={descriptionInput}
               label={form.description.label}
               placeholder={form.description.placeholder}
               value={form.description.value}
