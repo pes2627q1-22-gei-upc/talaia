@@ -186,6 +186,14 @@ export function useProfileViewModel() {
           onPress: () => router.push('/plans'),
         }
       : null,
+    // Les alertes eren una pestanya; ara s'hi arriba des d'aquí (TG-278).
+    alerts: auth.isAuthenticated
+      ? {
+          label: t('profile.alerts'),
+          hint: t('profile.alertsHint'),
+          onPress: () => router.push('/alertes'),
+        }
+      : null,
     savedPointsLabel: t('profile.savedPoints'),
     savedPointsHint: t('profile.savedPointsHint'),
     openSavedPoints: () => router.push('/favorits'),

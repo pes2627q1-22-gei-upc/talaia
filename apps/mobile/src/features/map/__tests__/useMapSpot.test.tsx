@@ -91,7 +91,7 @@ describe('useMapSpot (HU05, mockup 04)', () => {
     expect(hook.current.card?.state).toEqual({
       kind: 'result',
       index: { valor: 81, franja: 'ras' },
-      at: "Índex de l'hora en curs (21:00)",
+      at: "Índex de visibilitat de l'hora en curs (21:00)",
       notes: ['La foscor del cel és estimada: no hi ha cap punt mesurat a prop.'],
     });
     // Cada consulta nova compta per al límit de l'API: un altre lloc torna a demanar el botó.

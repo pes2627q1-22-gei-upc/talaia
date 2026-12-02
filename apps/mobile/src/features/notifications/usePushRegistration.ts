@@ -80,20 +80,41 @@ export function usePushRegistration(userId: string | null): PushRegistrationStat
     };
   }, [userId, sync, register]);
 
-  const requestPermission = useCallback(async () => {
+  // Una sola petició alhora: la pantalla d'Alertes queda muntada sota «Nova alerta», i totes dues
+  // la poden demanar a la vegada. La segona rep la mateixa promesa i el diàleg surt un sol cop. Amb
+  // una resposta, ja no es torna a demanar en tota la sessió; si es tanca sense triar
+  // (`undetermined`), es pot tornar a provar més endavant.
+  const request = useRef<{ userId: string | null; promise: Promise<PushPermission> } | null>(null);
+
+  const requestPermission = useCallback(() => {
     const forUser = session.current;
-    let permission: PushPermission;
-    try {
-      permission = await pushRepository.requestPermission(channelName);
-    } catch {
-      permission = 'unavailable';
-    }
-    if (forUser) {
-      update(forUser, { permission });
-      if (permission === 'granted') await register(forUser);
-    }
-    return permission;
-  }, [channelName, register, update]);
+    if (request.current?.userId === forUser) return request.current.promise;
+    const promise = (async () => {
+      let permission: PushPermission;
+      try {
+        permission = await pushRepository.requestPermission(channelName);
+      } catch {
+        permission = 'unavailable';
+      }
+      const current = session.current;
+      if (current && current === forUser) {
+        update(forUser, { permission });
+        if (permission === 'granted') await register(forUser);
+      } else if (current) {
+        // La sessió ha canviat amb el diàleg obert: la nova ja havia mirat el permís abans de la
+        // resposta, i el token s'ha de registrar amb les seves credencials, no amb les de qui l'ha demanat.
+        await sync(current);
+      }
+      return permission;
+    })();
+    request.current = { userId: forUser, promise };
+    void promise.then((permission) => {
+      if (permission === 'undetermined' && request.current?.promise === promise) {
+        request.current = null;
+      }
+    });
+    return promise;
+  }, [channelName, register, sync, update]);
 
   // L'estat d'un altre usuari (o d'abans del logout) no es mostra mai.
   const current = snapshot?.userId === userId ? snapshot : null;

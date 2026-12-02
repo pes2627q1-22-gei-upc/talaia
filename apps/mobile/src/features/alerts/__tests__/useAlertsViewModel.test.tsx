@@ -33,15 +33,17 @@ jest.mock('../alertsRepository', () => {
 });
 
 const push = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+const back = jest.fn();
+jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedSetActive = jest.mocked(alertsRepository.setActive);
 const mockedRemove = jest.mocked(alertsRepository.remove);
+const requestPermission = jest.fn();
 const withPermission = (permission: PushRegistrationState['permission']) =>
   jest.mocked(usePushPermission).mockReturnValue({
     permission,
     registered: permission === 'granted',
-    requestPermission: jest.fn(),
+    requestPermission,
   });
 
 const alert = (overrides: Partial<Alerta> = {}): Alerta => ({
@@ -68,6 +70,7 @@ describe('useAlertsViewModel', () => {
     mockedList.mockReset();
     mockedSetActive.mockReset();
     mockedRemove.mockReset();
+    requestPermission.mockReset();
     withPermission('granted');
     await i18n.changeLanguage('ca');
   });
@@ -180,6 +183,14 @@ describe('useAlertsViewModel', () => {
     expect(push).toHaveBeenCalledWith({ pathname: '/alerta/[id]', params: { id: 'a1' } });
   });
 
+  it('s’obre des del Perfil i el botó enrere hi torna (TG-278)', async () => {
+    mockedList.mockResolvedValue([]);
+    const { result } = await renderViewModel();
+    expect(result.current.back.label).toBe('Torna al perfil');
+    result.current.back.onPress();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('«Nova alerta» obre la pantalla de crear-ne una', async () => {
     mockedList.mockResolvedValue([]);
     const { result } = await renderViewModel();
@@ -196,6 +207,75 @@ describe('useAlertsViewModel', () => {
       expect(result.current.pushNotice).toBeNull();
     },
   );
+
+  describe('permís de notificacions en activar una alerta (TG-152)', () => {
+    async function toggleFirst(activa: boolean) {
+      mockedList.mockResolvedValue([alert({ activa: !activa })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      // Només el que fa l'interruptor (en obrir, una alerta activa ja l'hauria demanat).
+      requestPermission.mockClear();
+      await act(() => result.current.items[0]?.onToggle(activa));
+      expect(mockedSetActive).toHaveBeenCalledWith('a1', activa);
+    }
+
+    it('en obrir la pantalla amb una alerta ja activa, el demana un sol cop', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert(), alert({ id: 'a2' })]);
+      const { result, rerender } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      await rerender({});
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['sense cap alerta activa', 'undetermined', false],
+      ['amb el permís ja concedit', 'granted', true],
+      ['amb el permís denegat', 'denied', true],
+    ] as const)('en obrir la pantalla %s, no el demana', async (_case, permission, activa) => {
+      withPermission(permission);
+      mockedList.mockResolvedValue([alert({ activa })]);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it('si encara no s’ha demanat, el demana en activar-la', async () => {
+      withPermission('undetermined');
+      await toggleFirst(true);
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('activar-la no el demana dues vegades quan la llista ja té una alerta activa', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert({ activa: false })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+
+      await act(() => result.current.items[0]?.onToggle(true));
+      // L'actualització optimista deixa una alerta activa: l'efecte d'obrir no el torna a demanar.
+      await waitFor(() => expect(result.current.items[0]?.active).toBe(true));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('en desactivar-la, no el demana', async () => {
+      withPermission('undetermined');
+      await toggleFirst(false);
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it.each(['granted', 'denied', 'unavailable'] as const)(
+      'amb el permís %s, no el torna a demanar',
+      async (permission) => {
+        withPermission(permission);
+        await toggleFirst(true);
+        expect(requestPermission).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it('sense permís de notificacions, ho diu i ofereix obrir la configuració', async () => {
     mockedList.mockResolvedValue([]);
