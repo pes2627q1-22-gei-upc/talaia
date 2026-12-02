@@ -24,7 +24,7 @@ import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
-import { createSupabaseStorageGateway, unavailableStorage } from './observacions/storageGateway';
+import { createStorageGateway } from './observacions/storageGateway';
 import { createPuntsRepository } from './punts/puntsRepository';
 import { createDefaultPuntsService } from './punts/puntsService';
 import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepository';
@@ -52,19 +52,11 @@ let observacions;
 let propostes;
 let moderacio;
 let sqm;
-// Fotos privades dels registres (ADR-0039). Sense la clau, les fotos responen 503 i un compte amb
-// fotos no es pot esborrar; la resta de l'API funciona.
-const storage = env.SUPABASE_SERVICE_ROLE_KEY
-  ? createSupabaseStorageGateway({
-      supabaseUrl: env.SUPABASE_URL,
-      serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
-    })
-  : unavailableStorage;
-if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-  console.warn(
-    'Avís: sense SUPABASE_SERVICE_ROLE_KEY. Les fotos de /api/v1/observacions responen 503 storage_unavailable.',
-  );
-}
+// Fotos privades dels registres (ADR-0039); sense la clau, avisa i les fotos responen 503.
+const storage = createStorageGateway({
+  supabaseUrl: env.SUPABASE_URL,
+  serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+});
 
 if (env.DATABASE_URL) {
   // Un sol pool per a tota l'API.

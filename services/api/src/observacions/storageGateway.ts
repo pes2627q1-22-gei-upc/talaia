@@ -86,3 +86,23 @@ export function createSupabaseStorageGateway({
     },
   };
 }
+
+/**
+ * El gateway de l'API: el de Supabase amb la clau `service_role` o, sense, `unavailableStorage`
+ * (les fotos responen 503 i un compte amb fotos no es pot esborrar; la resta de l'API funciona).
+ */
+export function createStorageGateway({
+  supabaseUrl,
+  serviceRoleKey,
+  warn = console.warn,
+}: {
+  supabaseUrl: string;
+  serviceRoleKey: string | undefined;
+  warn?: (message: string) => void;
+}): StorageGateway {
+  if (serviceRoleKey) return createSupabaseStorageGateway({ supabaseUrl, serviceRoleKey });
+  warn(
+    'Avís: sense SUPABASE_SERVICE_ROLE_KEY. Les fotos de /api/v1/observacions responen 503 storage_unavailable.',
+  );
+  return unavailableStorage;
+}
