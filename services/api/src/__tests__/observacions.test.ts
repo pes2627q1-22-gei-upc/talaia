@@ -11,7 +11,7 @@ import {
   type RegistreDesat,
 } from '../observacions/observacionsRepository';
 import { createObservacionsService } from '../observacions/observacionsService';
-import type { StorageGateway } from '../observacions/storageGateway';
+import { unavailableStorage, type StorageGateway } from '../observacions/storageGateway';
 import type { ProfileStore } from '../services/profileService';
 
 /**
@@ -70,7 +70,9 @@ function memoryRepository(objectes: Set<string>) {
       }
       const propis = files.filter((f) => f.perfilId === perfilId);
       if (propis.length >= MAX_REGISTRES) return { ok: false, reason: 'limit' } as const;
-      if (propis.some((f) => f.registre.punt.id === nou.puntId && f.registre.nit === nou.nit)) {
+      const mateixaHora = (f: Fila) =>
+        f.registre.punt.id === nou.puntId && f.registre.dataHora === nou.dataHora.toISOString();
+      if (propis.some(mateixaHora)) {
         return { ok: false, reason: 'duplicate' } as const;
       }
       const registre: RegistreDesat = {
@@ -104,6 +106,7 @@ function memoryRepository(objectes: Set<string>) {
         .map((f) => ambPujades(f.registre))
         .sort((a, b) => b.dataHora.localeCompare(a.dataHora)),
     ),
+    exists: jest.fn(async (perfilId, id) => delPerfil(perfilId, id) !== undefined),
     findById: jest.fn(async (perfilId, id, abansDe) => {
       const fila = delPerfil(perfilId, id);
       if (!fila) return undefined;
@@ -246,6 +249,23 @@ describe('POST /api/v1/observacions', () => {
     expect((await crea(MARIA.auth, { ...NOU, dataHora: futur(HORA) })).status).toBe(201);
   });
 
+  it('400 amb una dataHora d’abans del 2000, sense signar cap pujada; el 2000 sí', async () => {
+    const vella = await crea(MARIA.auth, {
+      ...NOU,
+      dataHora: '1850-01-01T00:00:00Z',
+      fotos: [{ tipus: 'image/jpeg' }],
+    });
+    expect(vella.status).toBe(400);
+    expect(vella.body.error).toMatchObject({ code: 'validation_error' });
+    expect(vella.body.error.message).toContain('entre el 2000 i el 2100');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(memory.repo.create).not.toHaveBeenCalled();
+
+    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2000-01-01T00:00:00Z' });
+    expect(res.status).toBe(201);
+    expect(res.body.nit).toBe('1999-12-31');
+  });
+
   it('401 sense JWT', async () => {
     const res = await request(app).post('/api/v1/observacions').send(NOU);
     expect(res.status).toBe(401);
@@ -264,9 +284,17 @@ describe('POST /api/v1/observacions', () => {
     expect(res.body.error.code).toBe('profile_not_found');
   });
 
-  it('409 observation_already_exists al mateix punt i nit (també de matinada)', async () => {
+  it('al mateix punt i nit, una posta (17:30) i una sortida de sol (07:30) es desen totes dues', async () => {
+    const posta = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-28T16:30:00Z' });
+    const sortida = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-29T06:30:00Z' });
+    expect([posta.status, sortida.status]).toEqual([201, 201]);
+    expect([posta.body.nit, sortida.body.nit]).toEqual(['2026-11-28', '2026-11-28']);
+  });
+
+  it('409 observation_already_exists al mateix punt i la mateixa dataHora (doble toc)', async () => {
     expect((await crea(MARIA.auth, NOU)).status).toBe(201);
-    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-29T02:00:00Z' });
+    // La mateixa hora escrita amb una altra zona és el mateix instant.
+    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-28T22:00:00+01:00' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('observation_already_exists');
     // Un altre usuari sí que hi pot registrar la seva.
@@ -294,6 +322,19 @@ describe('POST /api/v1/observacions', () => {
       new ApiError(503, 'storage_unavailable', 'Storage no respon'),
     );
     const res = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/png' }] });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('storage_unavailable');
+    expect(memory.repo.create).not.toHaveBeenCalled();
+  });
+
+  it('503 storage_unavailable sense SUPABASE_SERVICE_ROLE_KEY (unavailableStorage)', async () => {
+    app = createApp({
+      supabaseUrl,
+      jwks,
+      profileStore,
+      observacions: createObservacionsService(memory.repo, unavailableStorage, { now: () => ara }),
+    });
+    const res = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('storage_unavailable');
     expect(memory.repo.create).not.toHaveBeenCalled();
@@ -370,6 +411,46 @@ describe('GET /api/v1/observacions/{id}', () => {
   });
 });
 
+describe('lectures amb Storage caigut', () => {
+  it('GET /observacions i GET /observacions/{id} responen 200 amb les URL a null', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    objectes.add(creat.body.pujades[0].path);
+    storage.signedUrls.mockRejectedValue(
+      new ApiError(503, 'storage_unavailable', 'Storage no respon'),
+    );
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const llista = await llegeix(MARIA.auth, '');
+    expect(llista.status).toBe(200);
+    expect(llista.body[0]).toMatchObject({ id: creat.body.id, notes: 'Cel net', miniatura: null });
+    expect(llista.body[0].nombreFotos).toBe(1);
+
+    const fitxa = await llegeix(MARIA.auth, `/${creat.body.id}`);
+    expect(fitxa.status).toBe(200);
+    expect(fitxa.body).toMatchObject({ id: creat.body.id, valoracio: 4 });
+    expect(fitxa.body.fotos.map((f: { url: string | null }) => f.url)).toEqual([null]);
+
+    expect(errorLog).toHaveBeenCalled();
+    errorLog.mockRestore();
+  });
+
+  it('sense SUPABASE_SERVICE_ROLE_KEY, les lectures també responen 200', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    objectes.add(creat.body.pujades[0].path);
+    app = createApp({
+      supabaseUrl,
+      jwks,
+      profileStore,
+      observacions: createObservacionsService(memory.repo, unavailableStorage, { now: () => ara }),
+    });
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fitxa = await llegeix(MARIA.auth, `/${creat.body.id}`);
+    expect(fitxa.status).toBe(200);
+    expect(fitxa.body.fotos[0].url).toBeNull();
+    errorLog.mockRestore();
+  });
+});
+
 describe('fotos que no s’han pujat mai (la URL de pujada dura 2 h)', () => {
   it('el GET esborra les de més de 2 h i el POST /fotos en reaprofita la posició', async () => {
     const creat = await crea(MARIA.auth, {
@@ -409,6 +490,15 @@ describe('POST /api/v1/observacions/{id}/fotos', () => {
     const res = await afegeixFoto(PERE.auth, creat.body.id);
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('observation_not_found');
+    expect(storage.signedUploadUrls).toHaveBeenCalledTimes(1); // només el de la creació
+  });
+
+  it('404 amb un id que no existeix, sense cridar Storage', async () => {
+    const res = await afegeixFoto(MARIA.auth, NO_EXISTEIX);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('observation_not_found');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(memory.repo.addFoto).not.toHaveBeenCalled();
   });
 
   it('400 amb un tipus que el bucket no accepta', async () => {
@@ -416,6 +506,61 @@ describe('POST /api/v1/observacions/{id}/fotos', () => {
     const res = await afegeixFoto(MARIA.auth, creat.body.id, 'application/pdf');
     expect(res.status).toBe(400);
     expect(memory.repo.addFoto).not.toHaveBeenCalled();
+  });
+});
+
+describe('les quatre rutes', () => {
+  const ID = '00000000-0000-4000-8000-000000000001';
+  const rutes = [
+    ['POST /observacions', 'post', '', NOU],
+    ['POST /observacions/{id}/fotos', 'post', `/${ID}/fotos`, { tipus: 'image/jpeg' }],
+    ['GET /observacions', 'get', '', undefined],
+    ['GET /observacions/{id}', 'get', `/${ID}`, undefined],
+  ] as const;
+
+  const crida = async (
+    target: ReturnType<typeof createApp>,
+    com: string,
+    method: 'get' | 'post',
+    path: string,
+    body?: object,
+  ) => {
+    const req = request(target)
+      [method](`/api/v1/observacions${path}`)
+      .set('Authorization', `Bearer ${await tokenFor(com)}`);
+    return body ? req.send(body) : req;
+  };
+
+  it.each(rutes)(
+    '%s: 503 database_unavailable sense DATABASE_URL',
+    async (_r, method, path, body) => {
+      const res = await crida(
+        createApp({ supabaseUrl, jwks, profileStore }),
+        MARIA.auth,
+        method,
+        path,
+        body,
+      );
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('database_unavailable');
+    },
+  );
+
+  it.each(rutes)('%s: 404 profile_not_found sense perfil', async (_r, method, path, body) => {
+    const res = await crida(app, SENSE_PERFIL, method, path, body);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('profile_not_found');
+  });
+
+  it.each([
+    ['POST /observacions', ''],
+    ['POST /observacions/{id}/fotos', `/${ID}/fotos`],
+  ])('%s: 400 validation_error sense cos', async (_r, path) => {
+    const res = await request(app)
+      .post(`/api/v1/observacions${path}`)
+      .set('Authorization', `Bearer ${await tokenFor(MARIA.auth)}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
   });
 });
 

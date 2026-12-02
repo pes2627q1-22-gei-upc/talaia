@@ -38,10 +38,9 @@ describe('ingesta dels calendaris IMO/NASA', () => {
     assert.equal(generarSql(original), generarSql(copia()));
   });
 
-  it('genera upserts per codi estable sense actualitzar files idèntiques', () => {
+  it('genera insercions per codi estable que conserven les files existents', () => {
     const sql = generarSql(original);
-    assert.equal((sql.match(/on conflict \(codi\) do update set/g) ?? []).length, 3);
-    assert.equal((sql.match(/is distinct from/g) ?? []).length, 3);
+    assert.equal((sql.match(/on conflict \(codi\) do nothing/g) ?? []).length, 3);
     assert.ok(
       sql.indexOf('insert into public.fonts_astronomiques') <
         sql.indexOf('insert into public.fenomens_astronomics'),

@@ -62,6 +62,7 @@ export interface EsdevenimentsAstronomics {
   maxim: Timestamp | null;
   metodeCalcul: string | null;
   precisio: Json;
+  publicat: Generated<boolean>;
   radiantMaxim: Json | null;
   referenciaFont: string | null;
   rellevancia: "principal" | "secundari";

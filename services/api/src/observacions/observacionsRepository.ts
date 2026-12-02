@@ -54,9 +54,12 @@ export type AddFotoResult =
 export type ObservacionsRepository = {
   /**
    * Crea el registre i les files de les seves fotos si el punt és publicat, l'esdeveniment (si n'hi
-   * ha) és públic, l'usuari no ha arribat a `MAX_REGISTRES` i no en té cap altre al mateix punt i nit.
+   * ha) és públic, l'usuari no ha arribat a `MAX_REGISTRES` i no en té cap altre al mateix punt i
+   * a la mateixa `dataHora` (un doble toc).
    */
   create(perfilId: string, registre: RegistreACrear): Promise<CreateRegistreResult>;
+  /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
+  exists(perfilId: string, id: string): Promise<boolean>;
   /**
    * Afegeix una foto a la primera posició lliure (0–4) d'un registre propi. Abans, allibera les
    * posicions de les fotos que no s'han pujat i són d'abans de `pendentsAbansDe`. El camí el
@@ -181,8 +184,8 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             valoracio: registre.valoracio,
             notes: registre.notes,
           })
-          // `registres_observacio_perfil_punt_nit_key`: una observació per punt i nit.
-          .onConflict((oc) => oc.columns(['perfilId', 'puntId', 'nit']).doNothing())
+          // `registres_observacio_perfil_punt_hora_key`: un doble toc a «Desa» no en crea dues.
+          .onConflict((oc) => oc.columns(['perfilId', 'puntId', 'dataHora']).doNothing())
           .returning('id')
           .executeTakeFirst();
         if (!inserit) return { ok: false, reason: 'duplicate' } as const;
@@ -200,6 +203,16 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         const fotos = await fotosDe(trx, [registre.id]);
         return { ok: true, registre: toRegistre(fila, fotos) } as const;
       });
+    },
+
+    async exists(perfilId, id) {
+      const fila = await db
+        .selectFrom('registresObservacio')
+        .select('id')
+        .where('id', '=', id)
+        .where('perfilId', '=', perfilId)
+        .executeTakeFirst();
+      return fila !== undefined;
     },
 
     async addFoto(perfilId, registreId, foto, pendentsAbansDe) {

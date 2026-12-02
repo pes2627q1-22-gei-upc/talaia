@@ -4,14 +4,17 @@ import swaggerUi from 'swagger-ui-express';
 import { version } from '../config/env';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
+import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
 import type { FotosPuntService } from '../fotosPunt/fotosPuntService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
+import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { ObservacionsService } from '../observacions/observacionsService';
 import type { PlansService } from '../plans/plansService';
+import type { PropostesService } from '../punts/propostesService';
 import type { PuntsService } from '../punts/puntsService';
 import type { RecomanacionsService } from '../recomanacions/recomanacionsService';
 import type { RutesService } from '../mobilicat/rutesService';
@@ -30,6 +33,7 @@ import { healthRouter } from './health';
 import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
 import { createPuntIndexRouter } from './puntIndex';
+import { createPropostesRouter } from './propostes';
 import { createPuntsRouter } from './punts';
 import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
@@ -56,6 +60,7 @@ export type ApiDeps = {
   /** Expo push tokens (`/perfil/dispositius`, TG-152). */
   dispositius?: PushDeviceStore;
   esdeveniments?: EsdevenimentsService;
+  esdevenimentsAdmin?: EsdevenimentsAdminService;
   apropApiKey?: string;
   /** `POST`, `GET` i `DELETE /favorits` (TG-169). */
   favorits?: FavoritsService;
@@ -65,6 +70,10 @@ export type ApiDeps = {
   plans?: PlansService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
+  /** `POST /punts`: proposar un punt (TG-214). */
+  propostes?: PropostesService;
+  /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
+  moderacio?: ModeracioService;
   /** `POST /punts/{id}/fotos` (TG-216): fotos dels punts, pendents de moderació. */
   fotosPunt?: FotosPuntService;
 };
@@ -82,11 +91,14 @@ export function createApiRouter({
   alertes,
   dispositius,
   esdeveniments,
+  esdevenimentsAdmin,
   apropApiKey,
   favorits,
   rutes,
   plans,
   observacions,
+  propostes,
+  moderacio,
   fotosPunt,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
@@ -99,6 +111,8 @@ export function createApiRouter({
 
   router.use('/health', healthRouter);
   router.use('/punts', createPuntsRouter(punts));
+  // Només `POST /`, amb `requireUser` a la ruta: els `GET` de `/punts` continuen sent públics.
+  router.use('/punts', createPropostesRouter({ requireUser, service: propostes }));
   router.use('/punts', createPuntIndexRouter(breakdown));
   router.use('/punts', createRutesRouter(rutes, requireUser));
   router.use('/punts', createFotosPuntRouter({ requireUser, service: fotosPunt }));
@@ -111,7 +125,10 @@ export function createApiRouter({
   // Totes les rutes d'usuari passen pel mateix `requireUser` (403 `account_blocked`, TG-177).
   router.use(createAuthRouter({ requireUser, profileStore }));
   router.use(createDispositiusRouter({ requireUser, store: dispositius }));
-  router.use('/admin', createAdminRouter({ requireUser, profileStore, puntsAdmin }));
+  router.use(
+    '/admin',
+    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin, moderacio }),
+  );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));

@@ -10,6 +10,14 @@
  */
 import { CONTORN_CATALUNYA, TOLERANCIA_CONTORN_M } from './contornCatalunya';
 
+/**
+ * Catalunya amb marge, la caixa amb què es valida el catàleg (`data/scripts/punts.ts`), els punts de
+ * l'administració i les propostes (TG-214). Surt a l'OpenAPI i atura `lat` i `lon` intercanviades;
+ * el contorn de l'ICGC (`isInCatalonia`, el mateix de `/visibilitat`) treu el que hi cap sense ser
+ * Catalunya: Andorra, la Catalunya Nord, el mar…
+ */
+export const CATALUNYA = { minLon: 0.15, maxLon: 3.35, minLat: 40.5, maxLat: 42.9 } as const;
+
 /** Distància a la ratlla, cap enfora, que encara compta com a Catalunya. */
 export const MARGE_M = 1_500;
 
