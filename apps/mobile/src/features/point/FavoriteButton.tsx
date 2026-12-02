@@ -51,8 +51,10 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
     backgroundColor: colors.sheet,
   },
-  icon: { width: sizes.goalIcon, height: sizes.goalIcon },
+  icon: { width: sizes.icon, height: sizes.icon },
   error: { backgroundColor: colors.nit, paddingHorizontal: spacing.sm },
 }));
