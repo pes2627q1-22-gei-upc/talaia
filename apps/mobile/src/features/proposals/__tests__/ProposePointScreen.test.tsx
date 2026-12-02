@@ -16,7 +16,11 @@ jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
   apiPost: jest.fn(),
 }));
-jest.mock('expo-router', () => ({ useRouter: jest.fn(), router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  usePreventRemove: jest.fn(() => jest.fn()),
+  router: { back: jest.fn() },
+}));
 jest.mock('expo-haptics');
 
 const back = jest.fn();
@@ -79,6 +83,19 @@ describe('ProposePointScreen (TG-215)', () => {
     await fireEvent.changeText(screen.getByLabelText('Descripció'), 'Cingle');
     expect(screen.getByText('6/1000')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Envia la proposta' })).toBeEnabled();
+  });
+
+  it('mentre s’envia, el botó enrere queda desactivat', async () => {
+    jest.mocked(apiPost).mockReturnValue(new Promise(() => undefined));
+    await renderScreen();
+    expect(screen.getByRole('button', { name: 'Enrere' })).toBeEnabled();
+    await fireEvent.changeText(screen.getByLabelText('Nom'), 'Mirador del Puig');
+    await fireEvent.changeText(screen.getByLabelText('Municipi'), 'Tavertet');
+    await fireEvent.changeText(screen.getByLabelText('Descripció'), 'Cingle');
+    await fireEvent.press(screen.getByRole('button', { name: 'Envia la proposta' }));
+    expect(screen.getByRole('button', { name: 'Enrere' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('un camp buit avisa quan perd el focus', async () => {

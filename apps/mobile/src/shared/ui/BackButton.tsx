@@ -16,16 +16,25 @@ const backIcon = require('@/assets/images/alerts/enrere.svg');
 export function BackButton({
   label,
   onPress = () => router.back(),
+  disabled = false,
   style,
 }: {
   label: string;
   onPress?: () => void;
+  /** P. ex. mentre s'envia un formulari, que no es pot abandonar a mitges. */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
   const tint = useNightTint();
   return (
-    <PressableScale onPress={onPress} accessibilityLabel={label} style={[styles.back, style]}>
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={[styles.back, disabled && styles.disabled, style]}
+    >
       <Image tintColor={tint} source={backIcon} style={styles.icon} accessible={false} />
     </PressableScale>
   );
@@ -43,4 +52,6 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.sheet,
   },
   icon: { width: sizes.icon, height: sizes.icon },
+  // La mateixa opacitat que un `Button` desactivat.
+  disabled: { opacity: 0.4 },
 }));

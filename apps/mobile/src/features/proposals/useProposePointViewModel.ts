@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { usePreventRemove, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { proposalConfirmation } from './proposalConfirmation';
@@ -46,21 +46,43 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
 
   // `isPending` arriba un render tard: el ref atura el doble toc del mateix instant.
   const sending = useRef(false);
+  // L'`onSuccess` de `useMutation` corre encara que la pantalla ja no hi sigui: un `back()` des del
+  // mapa, que és l'arrel de la pestanya, portaria l'usuari a Explora, i la confirmació sortiria més
+  // tard fora de context. Només es fan si el formulari encara és muntat.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const create = useMutation({
     mutationFn: proposalsRepository.create,
     onSuccess: () => {
+      if (!mounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       proposalConfirmation.notify();
+      // `isPending` encara és cert en aquest punt: sense això, la protecció aturaria el `back()`.
+      allowRemove();
       router.back();
     },
     onSettled: () => {
       sending.current = false;
     },
   });
+  // Mentre s'envia no es pot sortir: ni el botó enrere, ni el gest d'iOS, ni la tecla d'Android.
+  const allowRemove = usePreventRemove(create.isPending, () => undefined);
 
-  const back = () => router.back();
+  const back = () => {
+    if (create.isPending) return;
+    router.back();
+  };
   const header = t('proposePoint.header');
-  const backAction = { label: t('proposePoint.back'), onPress: back };
+  const backAction = {
+    label: t('proposePoint.back'),
+    onPress: back,
+    disabled: create.isPending,
+  };
 
   if (!coords) {
     return {

@@ -1,6 +1,6 @@
 import type { PuntProposat } from '@talaia/shared';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 
 import { ApiError, apiPost } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -13,12 +13,17 @@ jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
   apiPost: jest.fn(),
 }));
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({ useRouter: jest.fn(), usePreventRemove: jest.fn() }));
 jest.mock('expo-haptics');
 
 const post = jest.mocked(apiPost);
 const back = jest.fn();
 jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
+const allowRemove = jest.fn();
+const preventRemove = jest.mocked(usePreventRemove);
+
+/** El que demana la pantalla a l'últim render: si es pot sortir o no. */
+const leavingBlocked = () => preventRemove.mock.calls.at(-1)?.[0];
 
 const created: PuntProposat = {
   id: 'b7c1',
@@ -61,6 +66,9 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
     await i18n.changeLanguage('ca');
     post.mockReset();
     back.mockClear();
+    allowRemove.mockClear();
+    preventRemove.mockReset();
+    preventRemove.mockReturnValue(allowRemove);
   });
 
   afterEach(() => {
@@ -113,6 +121,56 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
 
     await act(async () => resolve(created));
     await waitFor(() => expect(back).toHaveBeenCalled());
+  });
+
+  it('mentre s’envia no es pot sortir, ni amb l’enrere ni amb el gest; després, sí', async () => {
+    let resolve: (value: PuntProposat) => void = () => undefined;
+    post.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { result } = await renderVm();
+    expect(leavingBlocked()).toBe(false);
+    expect(result.current.back.disabled).toBe(false);
+
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    expect(leavingBlocked()).toBe(true);
+    expect(result.current.back.disabled).toBe(true);
+    await act(async () => result.current.back.onPress());
+    await act(async () => form(result).location.change.onPress());
+    expect(back).not.toHaveBeenCalled();
+
+    await act(async () => resolve(created));
+    // La protecció es treu abans de tornar al mapa: si no, aturaria el `back()` propi.
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(allowRemove.mock.invocationCallOrder[0]).toBeLessThan(
+      back.mock.invocationCallOrder[0] as number,
+    );
+    await waitFor(() => expect(leavingBlocked()).toBe(false));
+    expect(result.current.back.disabled).toBe(false);
+  });
+
+  it('si falla, es torna a poder sortir', async () => {
+    post.mockRejectedValue(new TypeError('Network request failed'));
+    const { result } = await renderVm();
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    await waitFor(() => expect(form(result).error).not.toBeNull());
+    expect(leavingBlocked()).toBe(false);
+    await act(async () => result.current.back.onPress());
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la pantalla ja no hi és quan acaba l’enviament, ni torna enrere ni deixa la confirmació', async () => {
+    let resolve: (value: PuntProposat) => void = () => undefined;
+    post.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { result, unmount } = await renderVm();
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    await unmount();
+
+    await act(async () => resolve(created));
+    await act(async () => undefined);
+    expect(back).not.toHaveBeenCalled();
+    expect(proposalConfirmation.consume()).toBe(false);
   });
 
   it('els errors dels camps surten en perdre el focus o en enviar, no mentre s’escriu', async () => {

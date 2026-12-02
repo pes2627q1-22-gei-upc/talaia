@@ -35,7 +35,7 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
     <SafeAreaView edges={['top']} style={styles.root}>
       {/* Fora del ScrollView: com la capçalera nativa, l'enrere no marxa en baixar pel formulari. */}
       <View style={styles.topBar}>
-        <BackButton label={vm.back.label} onPress={vm.back.onPress} />
+        <BackButton label={vm.back.label} onPress={vm.back.onPress} disabled={vm.back.disabled} />
         <AppText variant="label" color="boira">
           {vm.header}
         </AppText>
@@ -133,7 +133,11 @@ export function ProposePointView({ vm }: { vm: ProposePointViewModel }) {
                 {form.error.message}
               </AppText>
               {form.error.action ? (
-                <PressableScale onPress={form.error.action.onPress} style={styles.link}>
+                <PressableScale
+                  onPress={form.error.action.onPress}
+                  accessibilityRole="button"
+                  style={styles.link}
+                >
                   <AppText variant="link" color="far">
                     {form.error.action.label}
                   </AppText>
