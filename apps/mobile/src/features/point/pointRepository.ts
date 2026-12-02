@@ -90,11 +90,11 @@ export function fetchPointBreakdown(pointId: string, signal?: AbortSignal) {
   });
 }
 
-export function usePointBreakdownQuery(pointId: string) {
+export function usePointBreakdownQuery(pointId: string, enabled = true) {
   return useQuery({
     queryKey: pointKeys.breakdown(pointId),
     queryFn: ({ signal }) => fetchPointBreakdown(pointId, signal),
-    enabled: pointId.trim().length > 0,
+    enabled: enabled && pointId.trim().length > 0,
     staleTime: 60_000,
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextPointRefresh() : false),
   });

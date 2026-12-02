@@ -43,10 +43,13 @@ export const camera: MapCamera = {
  */
 type Nearby = 'idle' | 'waiting' | 'picking';
 
-/** El rànquing «A prop meu» des d'un origen: s'obre a sobre del mapa, i enrere hi torna. */
+/**
+ * El rànquing «A prop meu» des d'un origen: s'obre a sobre del mapa, dins la pestanya Mapa (TG-278),
+ * i enrere hi torna.
+ */
 function openNearby(origin: NearbyOrigin, lat: number, lon: number, place = '') {
   router.push({
-    pathname: '/recomanacions',
+    pathname: '/mapa/recomanacions',
     params: {
       aprop: origin,
       lat: String(roundCoord(lat)),
@@ -201,14 +204,16 @@ export function useMapViewModel() {
               setNearby('idle');
               spot.pick(lat, lon);
             },
-    back: { label: t('map.back'), onPress: () => router.back() },
+    // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar.
+    back: recommendations ? { label: t('map.back'), onPress: () => router.back() } : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();
     },
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      router.push({ pathname: '/punt/[id]', params: { id } });
+      if (recommendations) recommendations.openPoint(id);
+      else router.push({ pathname: '/punt/[id]', params: { id } });
     },
     mapStyle: nightStyle,
     camera,

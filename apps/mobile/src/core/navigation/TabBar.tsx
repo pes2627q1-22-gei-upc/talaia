@@ -17,8 +17,8 @@ const LABEL_MAX_SCALE = 1.2;
 /** SF Symbols a iOS i Material Symbols a Android (expo-symbols, que Expo Go porta). */
 const ICONS: Record<string, SymbolViewProps['name']> = {
   '(explora)': { ios: 'safari', android: 'explore' },
+  mapa: { ios: 'map', android: 'map' },
   calendari: { ios: 'calendar', android: 'calendar_month' },
-  '(alertes)': { ios: 'bell', android: 'notifications' },
   perfil: { ios: 'person.crop.circle', android: 'account_circle' },
 };
 

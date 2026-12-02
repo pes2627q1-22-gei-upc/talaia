@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { sizes, spacing, typography } from '@/core/theme/tokens';
+import { fonts, radii, sizes, spacing, typography } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
@@ -95,7 +95,6 @@ export const HourlyChart = memo(function HourlyChart({
                 style={[
                   styles.barTrack,
                   hasBestWindow && !item.isBest && item.id !== selectedHourId && styles.barMuted,
-                  item.id === selectedHourId && styles.barTrackSelected,
                 ]}
               >
                 <View
@@ -108,34 +107,32 @@ export const HourlyChart = memo(function HourlyChart({
                   ]}
                 />
                 {item.id === selectedHourId ? (
-                  <>
-                    <View
-                      testID="selected-hour-silhouette"
-                      pointerEvents="none"
-                      style={[styles.barSilhouette, { borderColor: colors[item.level] }]}
-                    />
-                    <View
-                      testID="selected-hour-index"
-                      pointerEvents="none"
-                      style={[
-                        styles.barIndex,
-                        item.value >= INSIDE_FROM
-                          ? { top: `${100 - item.value}%` }
-                          : { bottom: `${item.value}%` },
-                      ]}
+                  <View
+                    testID="selected-hour-index"
+                    pointerEvents="none"
+                    style={[
+                      styles.barIndex,
+                      item.value >= INSIDE_FROM
+                        ? { top: `${100 - item.value}%` }
+                        : { bottom: `${item.value}%` },
+                    ]}
+                  >
+                    <AppText
+                      variant="heading"
+                      color={item.value >= INSIDE_FROM ? 'nit' : item.level}
+                      style={styles.barIndexValue}
                     >
-                      <AppText
-                        variant="heading"
-                        color={item.value >= INSIDE_FROM ? 'nit' : item.level}
-                        style={styles.barIndexValue}
-                      >
-                        {item.value}
-                      </AppText>
-                    </View>
-                  </>
+                      {item.value}
+                    </AppText>
+                  </View>
                 ) : null}
               </View>
-              <AppText variant="caption" color="boira">
+              <AppText
+                testID={`hour-label-${item.id}`}
+                variant="caption"
+                color={item.id === selectedHourId ? 'lluna' : 'boira'}
+                style={[styles.hourLabel, item.id === selectedHourId && styles.hourLabelSelected]}
+              >
                 {item.label}
               </AppText>
             </PressableScale>
@@ -162,17 +159,9 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'flex-end',
     position: 'relative',
   },
-  barTrackSelected: { backgroundColor: colors.vel, borderRadius: spacing.xs },
-  barSilhouette: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderWidth: 1,
-    borderRadius: spacing.xs,
-  },
   barIndex: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   barIndexValue: typography.hourlyIndex,
   bar: { width: '100%', borderTopLeftRadius: spacing.xs, borderTopRightRadius: spacing.xs },
+  hourLabel: { paddingHorizontal: spacing.xs, borderRadius: radii.sm },
+  hourLabelSelected: { fontFamily: fonts.bold, backgroundColor: colors.vel },
 }));

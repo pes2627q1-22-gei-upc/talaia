@@ -1,5 +1,6 @@
 import type { RecomanacionsResposta } from '@talaia/shared';
 import { renderHook } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import i18n from '@/core/i18n';
 
@@ -43,6 +44,44 @@ describe('useRecommendationsViewModel', () => {
     mockParams = {};
     const { result } = await renderHook(() => useRecommendationsViewModel());
     expect(result.current).toBeNull();
+  });
+
+  it('obre el punt sense índex amb la data consultada, des de la fila i el mapa', async () => {
+    mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
+    mockResult = {
+      data: {
+        data: '2027-08-12',
+        tempsMaxim: null,
+        radiKm: null,
+        franja: { desDe: '2027-08-12T20:00:00Z', finsA: '2027-08-13T04:00:00Z' },
+        total: 1,
+        punts: [
+          {
+            id: 'montsec',
+            nom: 'Montsec',
+            municipi: 'Àger',
+            lat: 42,
+            lon: 1,
+            distanciaKm: 10,
+            tempsEstimat: 15,
+            millorHora: null,
+            mitjana: null,
+            horesAmbIndex: 0,
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+    };
+    const { result } = await renderHook(() => useRecommendationsViewModel());
+    result.current?.sheet.rows[0]?.onPress();
+    result.current?.openPoint('montsec');
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', senseIndexData: '2027-08-12' },
+    });
+    expect(router.push).toHaveBeenCalledTimes(2);
   });
 
   it('demà, i sense nom de lloc', async () => {
