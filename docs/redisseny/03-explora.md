@@ -25,7 +25,7 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
 
 ## TG-316
 
-**Qui:** Martina · **Quan:** 03–06/12 · **Hores:** 5 · **Tasca nova** (US120 [TEC])
+**Qui:** Martina · **Quan:** 07–08/12 · **Hores:** les del Taiga · **Tasca nova** (US120 [TEC])
 
 ### Què has de fer
 
@@ -134,4 +134,4 @@ Segueixen els mateixos patrons que el fenomen ([06-calendari.md](06-calendari.md
   - és una ruta de la pila d'Explora (`(tabs)/(explora)/constellacions`), amb la barra inferior i `ScreenHeader` amb `back.to = "Explora"`;
   - mentre no estigui fusionada, la casella no surt.
 - **TG-211 (Martina), la fitxa:** és com la del fenomen, amb `back.to` = «Constel·lacions» i dos botons a baix: «Apunta al cel» (secundari, de la TG-247) i «On veure-la» (principal, de la TG-213). Si una de les dues tasques encara no hi és, el seu botó no surt.
-- **TG-213 (Mohamed):** «On veure-la» porta als resultats amb l'objectiu de la constel·lació. L'enrere dels resultats diu el nom de la constel·lació.
+- **TG-213 (Mohamed):** «On veure-la» porta als resultats amb l'objectiu de la constel·lació. L'enrere dels resultats diu el nom de la constel·lació. Depèn de les recomanacions per a una constel·lació, que són la TG-212 (Hugo, 03–04/12): fins que no hi siguin, el botó no surt.

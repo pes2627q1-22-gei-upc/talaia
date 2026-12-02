@@ -19,14 +19,14 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 
 ## TG-318
 
-**Qui:** Martina · **Quan:** 07–09/12, després de la TG-276 (mateixa pantalla) · **Hores:** 3 · **Tasca nova** (US120 [TEC])
+**Qui:** Martina · **Quan:** 09/12, després de la TG-276 (mateixa pantalla) · **Hores:** les del Taiga · **Tasca nova** (US120 [TEC])
 
 1. **Una alerta, una frase.** A `features/alerts/alertSentence.ts`, sense React, fes `describeAlert(alerta, t)`. Retorna la frase amb els valors reals, per exemple: «Avisa'm si l'índex de {{objectiu}} és de {{índex}} o més a menys de {{km}} km de {{lloc}}.» Hi ha variants per a «la meva ubicació» i per a una zona. Amb tests de cada variant i de les tres llengües.
 2. **20, Alertes.**
    - L'enrere i la barra són de la TG-314.
    - A dalt, l'estat dels avisos del mòbil:
      - amb permís, «Els avisos del mòbil estan activats», amb el ✓ en `ras`;
-     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que demana el permís amb `usePushRegistration` (tal com el deixa la #212, de la Martina) o, si el sistema ja l'ha denegat, obre els ajustos. La petició automàtica en obrir Alertes ja la fa la #212: no en facis una altra.
+     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que demana el permís amb `usePushPermission()` (com `useAlertsViewModel` després de la #212, de la Martina) o, si el sistema ja l'ha denegat, obre els ajustos. La petició automàtica en obrir Alertes ja la fa la #212: no en facis una altra.
    - Cada alerta és una targeta amb el nom de l'objectiu, la frase de `describeAlert`, l'etiqueta «Activa» o «Desactivada» i el `Toggle`, que ja hi és.
    - «Nova alerta» (principal), a baix i just a sobre de la barra.
 3. **21A, nova alerta com una frase.** `NewAlertScreen` és una tasca modal (TG-314) amb el títol «Nova alerta». Té:

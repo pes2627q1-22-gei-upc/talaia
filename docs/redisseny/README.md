@@ -44,14 +44,14 @@ L'ordre importa: la TG-314 posa el marc i la resta s'hi recolza. El tutorial (TG
 | Ordre | Tasca | Qui | Dates | Hores | Especificació |
 |---|---|---|---|---|---|
 | 1 | TG-314 Marc de navegació: enrere amb destí, barra a les pantalles de la pila, tasques modals, capçaleres i Perfil en dos grups | Joan | 03–04/12 | 4 | [01-marc-de-navegacio.md](01-marc-de-navegacio.md) |
-| 2 | **TG-316** Explora en una sola pregunta (05A, 06, 07B) | Martina | 03–06/12 | 5 | [03-explora.md](03-explora.md#tg-316) |
+| 2 | **TG-316** Explora en una sola pregunta (05A, 06, 07B) | Martina | 07–08/12 | — | [03-explora.md](03-explora.md#tg-316) |
 | 2 | TG-305 Punts i llocs al mapa, i «Llista» | Vinyet | 03–04/12 | — | [04-mapa.md](04-mapa.md#tg-305) |
 | 2 | TG-296 Mirador fix a la capçalera de la fitxa | Vinyet | 02–03/12 | — | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-296) |
 | 2 | **TG-317** Calendari en llista i fitxa del fenomen (16, 17) | Vinyet | 04–08/12 | 3 | [06-calendari.md](06-calendari.md#tg-317) |
 | 3 | TG-315 El context viatja, nou pla en una pantalla, pla desat i llistes buides (11, 12A, 13, 19B) | Joan | 05–07/12 | 4 | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-315) |
 | 3 | TG-310, TG-311, TG-215 Full del lloc, mirador i proposar-lo (10) | Joan, Mohamed | 07–10/12 | — | [04-mapa.md](04-mapa.md#tg-310-tg-311-i-tg-215) |
 | 3 | TG-274 Xips de nit i de fenomen al Mapa (08) | Mohamed | fins al 11/12 | — | [04-mapa.md](04-mapa.md#tg-274) |
-| 3 | **TG-318** Alertes en una frase (20, 21A), després de la TG-276 | Martina | 07–09/12 | 3 | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-318) |
+| 3 | **TG-318** Alertes en una frase (20, 21A), després de la TG-276 | Martina | 09/12 | — | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-318) |
 | 4 | TG-297 «Els teus plans» i «Aquesta nit surts» a Explora (05A, 15) | Vinyet | 09–10/12 | — | [03-explora.md](03-explora.md#tg-297) |
 | 4 | TG-303, TG-304 El pla: codi, participants i xat (14) | Joan | 09–12/12 | — | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-303-i-tg-304) |
 | 4 | TG-312, TG-203, TG-207 Miradors, historial i trofeus al Perfil (22) | Vinyet, Victor | fins al 12/12 | — | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-312-tg-203-i-tg-207) |
@@ -61,7 +61,7 @@ L'ordre importa: la TG-314 posa el marc i la resta s'hi recolza. El tutorial (TG
 | 5 | TG-299, TG-300, TG-301 El primer cop: tres preguntes, les quatre pestanyes, pistes i permís d'avisos (02–04, 04B) | Joan | 10–14/12 | — | [02-primer-cop.md](02-primer-cop.md) |
 | 6 | TG-283 Guerrilla final, amb les sis accions de [`estudi.md`](estudi.md#5-les-pantalles) | Vinyet | 11–14/12 | — | Aquest fitxer |
 
-En negreta, les tres tasques noves de l'01/12 (11 h). Les hores de les altres no canvien, tret de la TG-314 (de 3 a 4 h) i la TG-315 (de 2 a 4 h). La US120 [TEC] passa de 53 a 67 punts.
+En negreta, les tres tasques noves de l'01/12. Les dates i les hores són les del Taiga: la TG-317 en té 3 d'estimades, i la TG-316 i la TG-318 encara no en tenen. Les hores de les altres no canvien, tret de la TG-314 (de 3 a 4 h) i la TG-315 (de 2 a 4 h). La US120 [TEC] passa de 53 a 67 punts.
 
 ## Pantalles
 

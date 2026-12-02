@@ -177,7 +177,7 @@ flowchart TB
 | Tutorial sobre la navegació nova | TG-299 a TG-301 | Joan | 10–14/12 |
 | Prova amb usuaris de les sis accions de dalt, comptant tocs i ajudes | TG-283 | Vinyet | 11–14/12 |
 
-Les troballes 25 (alertes) i 26 (favorits) encara no tenen tasca. Amb aquesta estructura, la 26 la cobreixen els miradors (TG-312). La 25 queda a mitges: les alertes es troben al Perfil, però l'explicació dels paràmetres continua pendent (Martina).
+Les troballes 25 (alertes) i 26 (favorits) no tenien tasca. Amb aquesta estructura, la 26 la cobreixen els miradors (TG-312), i la 25, la TG-318 (Martina): les alertes es troben al Perfil, i la frase amb buits n'explica els paràmetres.
 
 ## Com es comprova
 
@@ -197,7 +197,7 @@ Les alertes deixen de ser una pestanya i el mapa, que es fa servir més, en guan
 ## Fora d'aquest sprint
 
 - **Ajuntar Explora i Mapa en una sola pantalla**, amb el formulari com a full sobre el mapa. Seria la versió més simple, però canvia les pantalles de la HU47, la HU51 i la HU52 mentre s'estan fent, a dues setmanes de la release.
-- **Crear una alerta a partir d'una cerca o d'una fitxa**, amb els camps omplerts (el redisseny ho proposa des de la fitxa del fenomen, pantalla 17).
+- **Crear una alerta a partir d'una cerca**, amb els camps omplerts. Des de la fitxa del fenomen sí que hi entra: «Avisa'm si serà bona nit» (TG-317) obre Nova alerta amb l'objectiu omplert (TG-318).
 - **Cerca de punts per nom al mapa.** Ara només és al full de triar el punt d'un pla.
 
 **Trobat de passada:** el permís de notificacions no es demanava enlloc, i sense haver-lo donat abans una alerta no avisava mai. L'arregla la Martina com a correcció de la TG-152 ([#212](https://github.com/pes2627q1-22-gei-upc/talaia/pull/212)).

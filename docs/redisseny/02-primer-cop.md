@@ -19,7 +19,7 @@ Va al final perquè es fa sobre la navegació definitiva.
 ## Què hi ha avui
 
 - No hi ha tutorial.
-- **El permís de notificacions** no es demanava enlloc. L'arregla la Martina com a correcció de la TG-152 ([#212](https://github.com/pes2627q1-22-gei-upc/talaia/pull/212)): es demana en crear una alerta o en obrir Alertes amb una alerta activa, una sola vegada per sessió, des de `usePushRegistration`. Aquesta tasca no el torna a arreglar: la pantalla 04 només hi afegeix un preavís i fa servir la mateixa petició.
+- **El permís de notificacions** no es demanava enlloc. L'arregla la Martina com a correcció de la TG-152 ([#212](https://github.com/pes2627q1-22-gei-upc/talaia/pull/212)): es demana en crear una alerta o en obrir Alertes amb una alerta activa, una sola vegada per sessió, amb `usePushPermission()` de `PushRegistrationProvider`. Aquesta tasca no el torna a arreglar: la pantalla 04 només hi afegeix un preavís i fa servir la mateixa petició.
 - La ubicació es demana des d'Explora en triar «Ubicació actual» (`features/explore/useOriginField.ts`).
 
 ## Què has de fer
@@ -46,7 +46,7 @@ Els textos de sota, en català, castellà i anglès, i on surt cada pas. El cata
 
    Si es denega el permís, es continua igual.
 4. **Pas 04, Avisos.** Ensenya dos avisos d'exemple.
-   - «Sí, avisa'm» demana el permís amb la petició de `usePushRegistration` que deixa la #212. Res de lògica nova de permisos.
+   - «Sí, avisa'm» demana el permís amb `usePushPermission()`, com la #212. No cridis `usePushRegistration`: el munta el proveïdor una sola vegada, i una segona instància tornaria a registrar el token. Res de lògica nova de permisos.
    - «Ara no» continua sense demanar-lo.
 
    Tots dos acaben el primer cop i porten a `(tabs)`.
