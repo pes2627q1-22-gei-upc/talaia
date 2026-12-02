@@ -4,6 +4,7 @@ import i18n from '@/core/i18n';
 import {
   fieldError,
   parseCoords,
+  alreadySentAfterTimeout,
   proposalErrorKey,
   type ProposalDraft,
   validateProposal,
@@ -136,5 +137,27 @@ describe('proposalErrorKey', () => {
 
   it('el compte bloquejat no té missatge aquí: el pinta l’app sencera', () => {
     expect(proposalErrorKey(new ApiError(403, 'account_blocked', ''))).toBeNull();
+  });
+});
+
+describe('alreadySentAfterTimeout', () => {
+  const timeout = new ApiError(408, 'timeout', '');
+  const exists = new ApiError(409, 'proposal_already_exists', '');
+
+  it('un «ja existeix» just després d’un timeout és la mateixa proposta', () => {
+    expect(alreadySentAfterTimeout(timeout, exists)).toBe(true);
+  });
+
+  it.each([
+    ['sense error abans', null, exists],
+    ['després d’un error de xarxa', new TypeError('Network request failed'), exists],
+    ['després d’un 5xx', new ApiError(500, 'internal_error', ''), exists],
+    [
+      'un altre error després del timeout',
+      timeout,
+      new ApiError(409, 'proposal_limit_reached', ''),
+    ],
+  ])('%s, no', (_case, previous, error) => {
+    expect(alreadySentAfterTimeout(previous, error)).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { ProposePointScreen } from '../ProposePointScreen';
 import { proposalConfirmation } from '../proposalConfirmation';
+import { proposalDraft } from '../proposalDraft';
 
 jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
@@ -52,6 +53,7 @@ describe('ProposePointScreen (TG-215)', () => {
 
   afterEach(() => {
     proposalConfirmation.reset();
+    proposalDraft.clear();
   });
 
   it('ensenya el lloc, els camps, l’avís del moderador i el botó desactivat', async () => {

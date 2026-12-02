@@ -1,4 +1,4 @@
-import { isInCataloniaBox } from '@talaia/shared';
+import { isInCataloniaBox, type PuntProposatNou } from '@talaia/shared';
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { usePreventRemove, useRouter } from 'expo-router';
@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { proposalConfirmation } from './proposalConfirmation';
+import { proposalDraft } from './proposalDraft';
 import {
+  alreadySentAfterTimeout,
   type FieldError,
   fieldError,
   parseCoords,
@@ -40,7 +42,11 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const coords = parseCoords(lat, lon);
-  const [draft, setDraft] = useState<ProposalDraft>(EMPTY);
+  // «Canvia el lloc» desmunta el formulari: el text es recupera en tornar-hi (`proposalDraft`).
+  const [draft, setDraft] = useState<ProposalDraft>(() => proposalDraft.load() ?? EMPTY);
+  useEffect(() => {
+    proposalDraft.save(draft);
+  }, [draft]);
   // Un error surt quan el camp perd el focus o en prémer «Envia», no mentre s'escriu.
   const [touched, setTouched] = useState<Partial<Record<ProposalField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -57,9 +63,23 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
       mounted.current = false;
     };
   }, []);
+  // L'error de l'enviament anterior: després d'un `timeout`, la proposta potser ja es va desar.
+  const previousError = useRef<unknown>(null);
   const create = useMutation({
-    mutationFn: proposalsRepository.create,
+    mutationFn: async (proposal: PuntProposatNou) => {
+      try {
+        await proposalsRepository.create(proposal);
+      } catch (error) {
+        if (!alreadySentAfterTimeout(previousError.current, error)) throw error;
+      }
+    },
+    onError: (error) => {
+      previousError.current = error;
+    },
     onSuccess: () => {
+      previousError.current = null;
+      // Enviada, encara que l'usuari ja hagi sortit: el text ja no s'ha de recuperar.
+      proposalDraft.clear();
       if (!mounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       proposalConfirmation.notify();
@@ -167,8 +187,9 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
       municipality: field('municipi'),
       description: {
         ...description,
+        // Com l'API, sense els espais dels extrems.
         counter: t('proposePoint.counter', {
-          count: description.value.length,
+          count: description.value.trim().length,
           max: PROPOSAL_LIMITS.descripcio,
         }),
       },

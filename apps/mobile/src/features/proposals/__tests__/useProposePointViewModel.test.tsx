@@ -7,6 +7,7 @@ import i18n from '@/core/i18n';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { proposalConfirmation } from '../proposalConfirmation';
+import { proposalDraft } from '../proposalDraft';
 import { type ProposePointParams, useProposePointViewModel } from '../useProposePointViewModel';
 
 jest.mock('@/core/api/httpClient', () => ({
@@ -73,6 +74,7 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
 
   afterEach(() => {
     proposalConfirmation.reset();
+    proposalDraft.clear();
   });
 
   it('envia la proposta amb el lloc de la ruta i el text sense espais als extrems', async () => {
@@ -294,6 +296,71 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
     });
     result.current.invalid?.action.onPress();
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('després d’un timeout, si el reintent diu que ja existeix, és que es va desar: torna al mapa', async () => {
+    post.mockRejectedValueOnce(new ApiError(408, 'timeout', ''));
+    post.mockRejectedValueOnce(new ApiError(409, 'proposal_already_exists', ''));
+    const { result } = await renderVm();
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    await waitFor(() => expect(form(result).error?.action?.label).toBe('Torna-ho a provar'));
+
+    await act(async () => form(result).error?.action?.onPress());
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(proposalConfirmation.consume()).toBe(true);
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('sense timeout abans, «ja existeix» és un error de veritat', async () => {
+    post.mockRejectedValueOnce(new TypeError('Network request failed'));
+    post.mockRejectedValueOnce(new ApiError(409, 'proposal_already_exists', ''));
+    const { result } = await renderVm();
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    await waitFor(() => expect(form(result).error).not.toBeNull());
+    await act(async () => form(result).error?.action?.onPress());
+    await waitFor(() =>
+      expect(form(result).error?.message).toBe(
+        'Ja tens una proposta pendent en aquest lloc o amb aquest nom.',
+      ),
+    );
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('«Canvia el lloc» conserva el que s’ha escrit per al lloc nou', async () => {
+    const first = await renderVm();
+    await fill(first.result);
+    await act(async () => form(first.result).location.change.onPress());
+    expect(back).toHaveBeenCalledTimes(1);
+    await first.unmount();
+
+    // L'usuari toca un altre lloc i torna a prémer «Proposa aquest lloc».
+    const { result } = await renderVm({ lat: '41.9', lon: '2.5' });
+    expect(form(result).name.value).toBe(' Mirador del Puig ');
+    expect(form(result).municipality.value).toBe('Tavertet');
+    expect(form(result).description.value).toBe('Cingle sobre el pantà. ');
+    expect(form(result).location.coords).toBe('Lat 41,9000 · Lon 2,5000');
+  });
+
+  it('un cop enviada, el formulari següent surt buit', async () => {
+    post.mockResolvedValue(created);
+    const first = await renderVm();
+    await fill(first.result);
+    await act(async () => form(first.result).submit.onPress());
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    await first.unmount();
+
+    const { result } = await renderVm();
+    expect(form(result).name.value).toBe('');
+    expect(form(result).municipality.value).toBe('');
+    expect(form(result).description.value).toBe('');
+  });
+
+  it('el comptador no compta els espais dels extrems, com l’API', async () => {
+    const { result } = await renderVm();
+    await act(async () => form(result).description.onChange('  Cingle  '));
+    expect(form(result).description.counter).toBe('6/1000');
   });
 
   it('en tornar a escriure, l’error de l’API se’n va', async () => {

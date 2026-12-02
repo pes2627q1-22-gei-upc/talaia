@@ -91,3 +91,17 @@ export function proposalErrorKey(error: unknown, fieldsValid = false): ProposalE
       return 'generic';
   }
 }
+
+/**
+ * Si un `proposal_already_exists` vol dir que la proposta ja es va desar. Passa quan l'enviament
+ * anterior va acabar en `timeout` (`apiPost` talla als 15 s): l'API la pot haver desada igualment, i
+ * el reintent, al mateix lloc, xoca amb ella mateixa. Llavors es tracta com enviada.
+ */
+export function alreadySentAfterTimeout(previous: unknown, error: unknown): boolean {
+  return (
+    previous instanceof ApiError &&
+    previous.code === 'timeout' &&
+    error instanceof ApiError &&
+    error.code === 'proposal_already_exists'
+  );
+}
