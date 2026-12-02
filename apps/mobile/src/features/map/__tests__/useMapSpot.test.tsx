@@ -233,6 +233,50 @@ describe('«Proposa aquest lloc» (TG-215)', () => {
       });
     },
   );
+
+  it.each([
+    ['Saragossa', 41.6488, -0.8891],
+    ['Vinaròs', 40.4705, 0.4747],
+    ['Palma', 39.5696, 2.6502],
+    ['el mar, davant del cap de Creus', 42.3, 3.5],
+  ])(
+    'fora de la caixa de Catalunya (%s) no surt, abans i tot de calcular',
+    async (_c, lat, lon) => {
+      const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+      await act(async () => hook.current.pick(lat, lon));
+      expect(hook.current.card?.state.kind).toBe('idle');
+      expect(hook.current.card?.actions).toEqual([]);
+    },
+  );
+
+  it('dins de Catalunya, a prop de la ratlla (Gimenells), sí que surt', async () => {
+    const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+    await act(async () => hook.current.pick(41.652, 0.389));
+    expect(hook.current.card?.actions.map((action) => action.label)).toEqual([
+      'Proposa aquest lloc',
+    ]);
+  });
+
+  it('quan /visibilitat diu que el lloc és fora de Catalunya (Andorra), ja no surt', async () => {
+    mockQuery = {
+      data: undefined,
+      isError: false,
+      isFetching: false,
+      error: null,
+      refetch: jest.fn(),
+    };
+    const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+    // Andorra la Vella és dins de la caixa: només el contorn de l'ICGC la deixa fora.
+    await act(async () => hook.current.pick(42.5078, 1.5211));
+    expect(hook.current.card?.actions).toHaveLength(1);
+    mockQuery = { ...mockQuery, isError: true, error: new ApiError(422, 'fora_de_catalunya', '') };
+    await act(async () => press(hook.current.card));
+    expect(hook.current.card?.state).toMatchObject({
+      kind: 'problem',
+      title: 'Aquest lloc és fora de Catalunya',
+    });
+    expect(hook.current.card?.actions).toEqual([]);
+  });
 });
 
 describe('distància i temps en cotxe', () => {

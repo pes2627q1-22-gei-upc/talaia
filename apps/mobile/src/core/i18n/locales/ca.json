@@ -888,6 +888,10 @@
       "title": "No sabem quin lloc vols proposar",
       "message": "Torna al mapa i toca el lloc que vols proposar."
     },
+    "outside": {
+      "title": "Aquest lloc és fora de Catalunya",
+      "message": "Només s'hi poden proposar punts de Catalunya. Torna al mapa i toca un lloc de dins."
+    },
     "sent": {
       "title": "Proposta enviada",
       "description": "Quan un moderador l'aprovi, sortirà al mapa."

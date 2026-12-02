@@ -268,6 +268,34 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
     expect(proposalConfirmation.consume()).toBe(false);
   });
 
+  it('un 400 de l’API amb els camps bé ofereix tornar al mapa, no revisar els camps', async () => {
+    post.mockRejectedValue(new ApiError(400, 'validation_error', ''));
+    const { result } = await renderVm();
+    await fill(result);
+    await act(async () => form(result).submit.onPress());
+    await waitFor(() =>
+      expect(form(result).error).toMatchObject({
+        message: "Aquest lloc és fora de Catalunya. Només s'hi poden proposar punts de Catalunya.",
+        action: { label: 'Torna al mapa' },
+      }),
+    );
+  });
+
+  it.each([
+    ['Saragossa', '41.6488', '-0.8891'],
+    ['el mar', '41.2', '3.6'],
+    ['lat i lon intercanviades', '1.3089', '42.0112'],
+  ])('un lloc de fora de la caixa (%s) no té formulari: diu que és fora', async (_c, lat, lon) => {
+    const { result } = await renderVm({ lat, lon });
+    expect(result.current.form).toBeNull();
+    expect(result.current.invalid).toMatchObject({
+      title: 'Aquest lloc és fora de Catalunya',
+      action: { label: 'Torna al mapa' },
+    });
+    result.current.invalid?.action.onPress();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('en tornar a escriure, l’error de l’API se’n va', async () => {
     post.mockRejectedValue(new ApiError(409, 'proposal_already_exists', ''));
     const { result } = await renderVm();

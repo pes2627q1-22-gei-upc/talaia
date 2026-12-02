@@ -1,3 +1,4 @@
+import { isInCataloniaBox } from '@talaia/shared';
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { usePreventRemove, useRouter } from 'expo-router';
@@ -84,13 +85,16 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
     disabled: create.isPending,
   };
 
-  if (!coords) {
+  // Sense un lloc vàlid, o amb un de fora de la caixa de Catalunya (p. ex. si s'obre la ruta
+  // directament), no hi ha formulari: l'API el rebutjaria i cada reintent fallaria igual.
+  if (!coords || !isInCataloniaBox(coords.lat, coords.lon)) {
+    const key = coords ? 'outside' : 'invalid';
     return {
       header,
       back: backAction,
       invalid: {
-        title: t('proposePoint.invalid.title'),
-        message: t('proposePoint.invalid.message'),
+        title: t(`proposePoint.${key}.title`),
+        message: t(`proposePoint.${key}.message`),
         action: { label: t('proposePoint.backToMap'), onPress: back },
       },
       form: null,
@@ -130,7 +134,8 @@ export function useProposePointViewModel({ lat, lon }: ProposePointParams) {
     };
   };
 
-  const errorKey = create.isError ? proposalErrorKey(create.error) : null;
+  const fieldsValid = PROPOSAL_FIELDS.every((name) => fieldError(name, draft[name]) === null);
+  const errorKey = create.isError ? proposalErrorKey(create.error, fieldsValid) : null;
   const errorAction: Action | null =
     errorKey === 'outside'
       ? { label: t('proposePoint.backToMap'), onPress: back }

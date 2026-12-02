@@ -112,6 +112,15 @@ describe('ProposePointScreen (TG-215)', () => {
     expect(back).toHaveBeenCalled();
   });
 
+  it('amb un lloc de fora de Catalunya, l’avís i «Torna al mapa», sense formulari', async () => {
+    await renderScreen({ lat: '41.6488', lon: '-0.8891' });
+    expect(screen.getByText('Aquest lloc és fora de Catalunya')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Nom')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Envia la proposta' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Torna al mapa' }));
+    expect(back).toHaveBeenCalled();
+  });
+
   it('en castellà i en anglès', async () => {
     await i18n.changeLanguage('es');
     const { unmount } = await renderScreen();

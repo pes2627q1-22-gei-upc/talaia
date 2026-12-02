@@ -888,6 +888,10 @@
       "title": "We don't know which place you want to suggest",
       "message": "Go back to the map and tap the place you want to suggest."
     },
+    "outside": {
+      "title": "This place is outside Catalonia",
+      "message": "You can only suggest spots in Catalonia. Go back to the map and tap a place inside it."
+    },
     "sent": {
       "title": "Suggestion sent",
       "description": "Once a moderator approves it, it will appear on the map."

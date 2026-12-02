@@ -21,8 +21,9 @@ function parseNumber(value: Param): number | null {
 }
 
 /**
- * Les coordenades de la ruta (`/proposa-punt?lat&lon`), tal com arriben: no s'arrodoneixen, i si
- * són dins de Catalunya ho diu l'API (422 `fora_de_catalunya`).
+ * Les coordenades de la ruta (`/proposa-punt?lat&lon`), tal com arriben: no s'arrodoneixen. Si són
+ * dins de la caixa de Catalunya ho mira `isInCataloniaBox`; si són dins del contorn de l'ICGC, ho
+ * diu l'API (422 `fora_de_catalunya`: Andorra, la Catalunya Nord…).
  */
 export function parseCoords(lat: Param, lon: Param): { lat: number; lon: number } | null {
   const latitude = parseNumber(lat);
@@ -67,8 +68,13 @@ export type ProposalErrorKey = 'outside' | 'alreadyExists' | 'limitReached' | 'i
 /**
  * Clau del missatge d'un enviament fallit (`proposePoint.errors.*`). `account_blocked` no en té:
  * l'app ja ensenya l'avís de compte bloquejat a tota la pantalla.
+ *
+ * `fieldsValid`: si el nom, el municipi i la descripció passen la validació del client, que és la
+ * mateixa de l'API. Llavors un `validation_error` només pot ser pel lloc (la caixa de Catalunya de
+ * l'API, que respon 400 i no 422), i «revisa els camps» deixaria l'usuari en un atzucac: es tracta
+ * com `outside`, amb «Torna al mapa». L'app ja no ofereix aquests llocs, però per si de cas.
  */
-export function proposalErrorKey(error: unknown): ProposalErrorKey | null {
+export function proposalErrorKey(error: unknown, fieldsValid = false): ProposalErrorKey | null {
   if (!(error instanceof ApiError)) return 'generic';
   switch (error.code) {
     case ACCOUNT_BLOCKED:
@@ -80,7 +86,7 @@ export function proposalErrorKey(error: unknown): ProposalErrorKey | null {
     case 'proposal_limit_reached':
       return 'limitReached';
     case 'validation_error':
-      return 'invalid';
+      return fieldsValid ? 'outside' : 'invalid';
     default:
       return 'generic';
   }

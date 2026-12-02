@@ -40,7 +40,7 @@ describe('parseCoords', () => {
     expect(parseCoords(lat, lon)).toBeNull();
   });
 
-  it('no mira si és dins de Catalunya: ho diu l’API', () => {
+  it('no mira si és dins de Catalunya: la caixa la mira el ViewModel, i el contorn, l’API', () => {
     expect(parseCoords('48.85', '2.35')).toEqual({ lat: 48.85, lon: 2.35 });
   });
 });
@@ -121,6 +121,17 @@ describe('proposalErrorKey', () => {
     const key = proposalErrorKey(error);
     expect(key).not.toBeNull();
     expect(i18n.t(`proposePoint.errors.${key!}`)).toBe(message);
+  });
+
+  it('un validation_error amb tots els camps vàlids és pel lloc: es tracta com fora de Catalunya', () => {
+    const error = new ApiError(400, 'validation_error', '');
+    expect(proposalErrorKey(error, true)).toBe('outside');
+    expect(proposalErrorKey(error, false)).toBe('invalid');
+    expect(proposalErrorKey(error)).toBe('invalid');
+    // Els altres errors no canvien.
+    expect(proposalErrorKey(new ApiError(409, 'proposal_already_exists', ''), true)).toBe(
+      'alreadyExists',
+    );
   });
 
   it('el compte bloquejat no té missatge aquí: el pinta l’app sencera', () => {
