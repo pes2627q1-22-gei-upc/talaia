@@ -193,6 +193,23 @@ Mostra cada migració amb la columna *Local* i *Remote* iguals.
 
 Una migració aplicada **no es modifica mai**: si t'has equivocat, en fas una de nova que ho corregeixi.
 
+### Provar la base de dades i Storage en local
+
+Cap d'aquestes proves no corre a la CI, perquè necessiten el Supabase local (Docker):
+
+```bash
+npx supabase start && npx supabase db reset
+npx supabase test db     # pgTAP de supabase/tests/: checks, cascades, RLS i config dels buckets
+eval "$(npx supabase status -o env \
+  --override-name api.url=SUPABASE_URL \
+  --override-name auth.anon_key=SUPABASE_ANON_KEY \
+  --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
+npm run test:storage     # el servei de Storage: tokens signats, mida i tipus dels fitxers
+```
+
+`test:storage` (`supabase/storage-tests/`) puja fitxers de prova al bucket `observacions` i els
+esborra en acabar. Sense `SUPABASE_URL` ni `SUPABASE_SERVICE_ROLE_KEY`, ho avisa i no prova res.
+
 ### Correu d'inici de sessió (SMTP, P21)
 
 El correu integrat de Supabase només serveix per a proves: 2 correus per hora a tot el projecte,
