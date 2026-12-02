@@ -170,6 +170,7 @@ export interface Perfils {
 
 export interface Plans {
   calendariEventId: string | null;
+  codiInvitacio: string | null;
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
   dataHoraFi: Timestamp | null;
@@ -179,6 +180,20 @@ export interface Plans {
   notes: string | null;
   perfilId: string;
   puntId: string;
+}
+
+export interface PlansMissatges {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  perfilId: string;
+  plaId: string;
+  text: string;
+}
+
+export interface PlansParticipants {
+  dataUnio: Generated<Timestamp>;
+  perfilId: string;
+  plaId: string;
 }
 
 export interface PuntsObservacio {
@@ -221,6 +236,8 @@ export interface DB {
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
+  plansMissatges: PlansMissatges;
+  plansParticipants: PlansParticipants;
   puntsObservacio: PuntsObservacio;
   tipusFenomen: TipusFenomen;
 }
