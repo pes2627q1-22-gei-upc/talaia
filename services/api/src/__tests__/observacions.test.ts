@@ -11,7 +11,7 @@ import {
   type RegistreDesat,
 } from '../observacions/observacionsRepository';
 import { createObservacionsService } from '../observacions/observacionsService';
-import type { StorageGateway } from '../observacions/storageGateway';
+import { unavailableStorage, type StorageGateway } from '../observacions/storageGateway';
 import type { ProfileStore } from '../services/profileService';
 
 /**
@@ -316,6 +316,19 @@ describe('POST /api/v1/observacions', () => {
     expect(memory.repo.create).not.toHaveBeenCalled();
   });
 
+  it('503 storage_unavailable sense SUPABASE_SERVICE_ROLE_KEY (unavailableStorage)', async () => {
+    app = createApp({
+      supabaseUrl,
+      jwks,
+      profileStore,
+      observacions: createObservacionsService(memory.repo, unavailableStorage, { now: () => ara }),
+    });
+    const res = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('storage_unavailable');
+    expect(memory.repo.create).not.toHaveBeenCalled();
+  });
+
   it('500 internal_error si la base de dades falla de manera inesperada', async () => {
     memory.repo.create.mockRejectedValueOnce(new Error('connection reset'));
     const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -433,6 +446,61 @@ describe('POST /api/v1/observacions/{id}/fotos', () => {
     const res = await afegeixFoto(MARIA.auth, creat.body.id, 'application/pdf');
     expect(res.status).toBe(400);
     expect(memory.repo.addFoto).not.toHaveBeenCalled();
+  });
+});
+
+describe('les quatre rutes', () => {
+  const ID = '00000000-0000-4000-8000-000000000001';
+  const rutes = [
+    ['POST /observacions', 'post', '', NOU],
+    ['POST /observacions/{id}/fotos', 'post', `/${ID}/fotos`, { tipus: 'image/jpeg' }],
+    ['GET /observacions', 'get', '', undefined],
+    ['GET /observacions/{id}', 'get', `/${ID}`, undefined],
+  ] as const;
+
+  const crida = async (
+    target: ReturnType<typeof createApp>,
+    com: string,
+    method: 'get' | 'post',
+    path: string,
+    body?: object,
+  ) => {
+    const req = request(target)
+      [method](`/api/v1/observacions${path}`)
+      .set('Authorization', `Bearer ${await tokenFor(com)}`);
+    return body ? req.send(body) : req;
+  };
+
+  it.each(rutes)(
+    '%s: 503 database_unavailable sense DATABASE_URL',
+    async (_r, method, path, body) => {
+      const res = await crida(
+        createApp({ supabaseUrl, jwks, profileStore }),
+        MARIA.auth,
+        method,
+        path,
+        body,
+      );
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('database_unavailable');
+    },
+  );
+
+  it.each(rutes)('%s: 404 profile_not_found sense perfil', async (_r, method, path, body) => {
+    const res = await crida(app, SENSE_PERFIL, method, path, body);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('profile_not_found');
+  });
+
+  it.each([
+    ['POST /observacions', ''],
+    ['POST /observacions/{id}/fotos', `/${ID}/fotos`],
+  ])('%s: 400 validation_error sense cos', async (_r, path) => {
+    const res = await request(app)
+      .post(`/api/v1/observacions${path}`)
+      .set('Authorization', `Bearer ${await tokenFor(MARIA.auth)}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
   });
 });
 
