@@ -108,6 +108,23 @@ export type PuntAdmin = Omit<PuntFitxa, 'index'> & {
 };
 
 /**
+ * Un punt proposat per la comunitat a la cua de moderació (`GET /api/v1/admin/moderacio/punts`,
+ * HU40): un `PuntAdmin` `COMUNITAT` i `PENDENT` amb qui l'ha proposat. `creador` és `null` si
+ * aquella persona ha eliminat el compte (TG-167); `nom`, `null` si el perfil no en té.
+ */
+export type PuntPendent = PuntAdmin & {
+  creador: { id: string; nom: string | null } | null;
+};
+
+/**
+ * Cos de `PATCH /api/v1/admin/moderacio/punts/{id}` (HU40): `PUBLICAT` aprova el punt proposat,
+ * que surt a l'app a la petició següent; `REBUTJAT` el descarta sense esborrar-lo.
+ */
+export type DecisioModeracioPunt = {
+  estat: Extract<EstatPunt, 'PUBLICAT' | 'REBUTJAT'>;
+};
+
+/**
  * Cos de `POST /api/v1/admin/punts`: un punt `OFICIAL` nou. Els camps opcionals que falten queden a
  * `null`; sense `sqm`, el punt té la foscor estimada (ADR-0020).
  */

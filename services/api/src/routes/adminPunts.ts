@@ -21,7 +21,7 @@ const ALTITUD_MAXIMA = 3200;
 /** El rang que admet `punts_observacio.sqm` (ADR-0020). */
 const SQM = { min: 10, max: 23 };
 
-const ERRORS_ADMIN = {
+export const ERRORS_ADMIN = {
   ...ERRORS_AUTH,
   403: errorResponse(
     '`forbidden` si el compte no és administrador, o `account_blocked` si està bloquejat',
@@ -102,7 +102,7 @@ const PuntAdminCanvisSchema: z.ZodType<PuntAdminCanvis> = z
   .refine(dinsDeCatalunya, { error: FORA_DE_CATALUNYA, path: ['lat'] })
   .meta({ id: 'PuntAdminCanvis' });
 
-const PuntAdminSchema: z.ZodType<PuntAdmin> = z
+export const PuntAdminSchema: z.ZodType<PuntAdmin> = z
   .object({
     id: z.string(),
     slug: z.string(),
@@ -127,7 +127,7 @@ const PuntAdminSchema: z.ZodType<PuntAdmin> = z
   })
   .meta({ id: 'PuntAdmin' });
 
-const PuntParamsSchema = z.object({
+export const PuntParamsSchema = z.object({
   id: z.uuid({ error: 'id ha de ser un UUID' }).meta({ description: 'Id del punt' }),
 });
 

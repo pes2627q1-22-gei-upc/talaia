@@ -16,6 +16,7 @@ import { StateMessage } from '@/shared/ui/StateMessage';
 import { Toggle } from '@/shared/ui/Toggle';
 
 import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
+import { ReachSheet } from './ReachSheet';
 import { useAlertsViewModel } from './useAlertsViewModel';
 
 type AlertItem = ReturnType<typeof useAlertsViewModel>['items'][number];
@@ -190,6 +191,7 @@ export function AlertsScreen() {
         />
       )}
       <ConfirmationSheet {...vm.deleteSheet} />
+      <ReachSheet {...vm.reachSheet} />
     </Screen>
   );
 }
