@@ -14,6 +14,14 @@ export {
   type LlocObservacio,
 } from './astronomia';
 export {
+  ALCADA_MINIMA_VISIBLE,
+  PAS_MOSTREIG_MIN,
+  centresConstellacions,
+  constellacionsVisibles,
+  type CentreConstellacio,
+} from './constellacions';
+export { CENTRES_CONSTELLACIONS } from './centresConstellacions';
+export {
   FORMULA_V1,
   FORMULA_V2,
   VERSIO_INDEX,

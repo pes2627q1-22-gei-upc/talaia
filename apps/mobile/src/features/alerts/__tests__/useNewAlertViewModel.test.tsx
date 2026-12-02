@@ -7,12 +7,18 @@ import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
 import { camera } from '@/features/map/useMapViewModel';
+import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
+import type { PushRegistrationState } from '@/features/notifications/usePushRegistration';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
 import { useNewAlertViewModel } from '../useNewAlertViewModel';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
+  usePushPermission: jest.fn(),
+}));
 jest.mock('@/features/explore/locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('@/features/explore/locationKeys');
@@ -22,6 +28,19 @@ jest.mock('@/features/explore/locationRepository', () => {
     placeName: jest.fn(),
     useCurrentPlaceQuery: () =>
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
+  };
+});
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
   };
 });
 jest.mock('../alertsRepository', () => ({
@@ -35,6 +54,22 @@ const mockedPlace = jest.mocked(getCurrentPlace);
 const mockedName = jest.mocked(placeName);
 const mockedCreate = jest.mocked(alertsRepository.create);
 const mockedUpdate = jest.mocked(alertsRepository.update);
+const requestPermission = jest.fn();
+const withPermission = (permission: PushRegistrationState['permission']) =>
+  jest.mocked(usePushPermission).mockReturnValue({
+    permission,
+    registered: permission === 'granted',
+    requestPermission,
+  });
+const mockedReach = jest.mocked(fetchRecommendations);
+/** El rànquing de `/recomanacions`: només el que en llegeix el full (HU48). */
+type RankedPoint = { nom: string; millorHora: { valor: number } | null; distanciaKm?: number };
+function ranking(...punts: RankedPoint[]) {
+  // Per defecte, a prop: dins del radi de qualsevol alerta.
+  return {
+    punts: punts.map((punt) => ({ distanciaKm: 10, ...punt })),
+  } as unknown as Awaited<ReturnType<typeof fetchRecommendations>>;
+}
 const BARCELONA = {
   status: 'ready',
   place: { name: 'Barcelona', lat: 41.387412, lon: 2.168569 },
@@ -58,6 +93,9 @@ describe('useNewAlertViewModel', () => {
     mockedName.mockReset();
     mockedCreate.mockReset();
     mockedUpdate.mockReset();
+    mockedReach.mockReset();
+    requestPermission.mockReset();
+    withPermission('granted');
     await i18n.changeLanguage('ca');
   });
 
@@ -99,8 +137,15 @@ describe('useNewAlertViewModel', () => {
     expect(result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
   });
 
-  it('crea l’alerta amb el temps convertit a km i els avisos, i torna enrere', async () => {
+  it('crea l’alerta amb el temps convertit a km i els avisos, i diu quants punts ja hi arriben', async () => {
     mockedCreate.mockResolvedValue({} as never);
+    mockedReach.mockResolvedValue(
+      ranking(
+        { nom: 'Montsec', millorHora: { valor: 92 } },
+        { nom: 'Cadí', millorHora: { valor: 85 } },
+        { nom: 'Garraf', millorHora: { valor: 60 } },
+      ),
+    );
     const { result } = await readyViewModel();
 
     await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
@@ -110,7 +155,29 @@ describe('useNewAlertViewModel', () => {
     expect(result.current.notifyOptions[0]?.hint).toBe('Cada nit a les 21:00');
     await act(() => result.current.cta.onPress());
 
-    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    // No torna a la llista fins que es tanca el full.
+    await waitFor(() =>
+      expect(result.current.reachSheet.message).toBe(
+        'Ara mateix 2 punts ja hi arriben. El millor: Montsec, amb índex 92.',
+      ),
+    );
+    expect(result.current.reachSheet).toMatchObject({
+      visible: true,
+      title: 'Alerta creada',
+      note: 'Ho comprovem cada hora.',
+    });
+    expect(result.current.cta.disabled).toBe(true);
+    // Les mateixes condicions que l'alerta; la nit la tria l'API. Els 185 km desats, en minuts
+    // (185 × 1,3 = 240,5 → 241) i un de més: el radi de l'API sempre els cobreix.
+    expect(mockedReach).toHaveBeenCalledWith({
+      objectiu: 'via_lactia',
+      origen: { lat: 41.387, lon: 2.169 },
+      tempsMaxim: 242,
+      limit: 100,
+    });
+    expect(back).not.toHaveBeenCalled();
+    await act(() => result.current.reachSheet.onClose());
+    expect(back).toHaveBeenCalledTimes(1);
     expect(mockedCreate.mock.calls[0]?.[0]).toEqual({
       objectiu: 'via_lactia',
       origen: { lat: 41.387, lon: 2.169 },
@@ -119,6 +186,47 @@ describe('useNewAlertViewModel', () => {
       indexMinim: 85,
       avisaEnArribar: false,
       horaAvis: 21,
+    });
+  });
+
+  describe('permís de notificacions (TG-152)', () => {
+    it('si encara no s’ha demanat, el demana en crear l’alerta', async () => {
+      withPermission('undetermined');
+      mockedCreate.mockResolvedValue({} as never);
+      const { result } = await readyViewModel();
+      expect(requestPermission).not.toHaveBeenCalled();
+
+      await act(() => result.current.cta.onPress());
+
+      // Desada: surt el full de HU48.
+      await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['granted', 'denied', 'unavailable'] as const)(
+      'amb el permís %s, no el torna a demanar',
+      async (permission) => {
+        withPermission(permission);
+        mockedCreate.mockResolvedValue({} as never);
+        const { result } = await readyViewModel();
+
+        await act(() => result.current.cta.onPress());
+
+        // Desada: surt el full de HU48.
+        await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+        expect(requestPermission).not.toHaveBeenCalled();
+      },
+    );
+
+    it('si crear falla, no el demana', async () => {
+      withPermission('undetermined');
+      mockedCreate.mockRejectedValue(new Error('network'));
+      const { result } = await readyViewModel();
+
+      await act(() => result.current.cta.onPress());
+
+      await waitFor(() => expect(result.current.error).not.toBeNull());
+      expect(requestPermission).not.toHaveBeenCalled();
     });
   });
 
@@ -243,6 +351,66 @@ describe('useNewAlertViewModel', () => {
     expect(result.current.cta.disabled).toBe(false);
   });
 
+  it.each([
+    [
+      'un sol punt',
+      ranking({ nom: 'Cadí', millorHora: { valor: 75 } }),
+      'Ara mateix 1 punt ja hi arriba: Cadí, amb índex 75.',
+    ],
+    [
+      'cap punt hi arriba',
+      ranking({ nom: 'Garraf', millorHora: { valor: 74 } }, { nom: 'Cadí', millorHora: null }),
+      "Ara mateix encara cap punt hi arriba. T'avisarem quan n'hi hagi.",
+    ],
+    [
+      'cap punt té previsió',
+      ranking({ nom: 'Cadí', millorHora: null }),
+      "Encara no hi ha previsió per a aquesta nit. T'avisarem quan n'hi hagi.",
+    ],
+    [
+      'cap punt dins del radi',
+      ranking(),
+      "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
+    ],
+    [
+      'un punt al límit del radi (115 km) i un de just a fora',
+      ranking(
+        { nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 },
+        { nom: 'Prades', millorHora: { valor: 80 }, distanciaKm: 115 },
+      ),
+      'Ara mateix 1 punt ja hi arriba: Prades, amb índex 80.',
+    ],
+    [
+      'només punts més enllà del radi',
+      ranking({ nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 }),
+      "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
+    ],
+  ])('en crear-la, el full ho diu quan hi ha %s', async (_case, response, message) => {
+    mockedCreate.mockResolvedValue({} as never);
+    mockedReach.mockResolvedValue(response);
+    const { result } = await readyViewModel();
+    await act(() => result.current.cta.onPress());
+    await waitFor(() => expect(result.current.reachSheet.message).toBe(message));
+  });
+
+  it('si no es pot mirar, el full diu que l’alerta està desada igualment', async () => {
+    mockedCreate.mockResolvedValue({} as never);
+    let fail: (error: Error) => void = () => undefined;
+    mockedReach.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
+    const { result } = await readyViewModel();
+    await act(() => result.current.cta.onPress());
+
+    // Mentre es consulta, sense missatge: la vista hi posa un esquelet.
+    await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+    expect(result.current.reachSheet.message).toBeNull();
+    await act(() => fail(new Error('network')));
+    await waitFor(() =>
+      expect(result.current.reachSheet.message).toBe(
+        "No hem pogut mirar si ja es compleix, però l'alerta està desada.",
+      ),
+    );
+  });
+
   it('qualsevol altre error demana tornar-ho a provar', async () => {
     mockedCreate.mockRejectedValue(new Error('network'));
     const { result } = await readyViewModel();
@@ -276,15 +444,26 @@ describe('useNewAlertViewModel', () => {
       dataActualitzacio: '2026-11-12T19:00:00Z',
     };
 
-    async function editViewModel() {
+    async function editViewModel(saved = SAVED) {
       mockedPlace.mockResolvedValue(BARCELONA);
       mockedName.mockResolvedValue('Berga');
-      const rendered = await renderHook(() => useNewAlertViewModel(SAVED), {
+      const rendered = await renderHook(() => useNewAlertViewModel(saved), {
         wrapper: createQueryWrapper(),
       });
       await waitFor(() => expect(rendered.result.current.origin.label).toBe('Berga'));
       return rendered;
     }
+
+    it('una alerta desactivada no avisa: en desar-la, torna sense el full', async () => {
+      mockedUpdate.mockResolvedValue({} as never);
+      const { result } = await editViewModel({ ...SAVED, activa: false });
+      await act(() => result.current.minIndex.onChange(80));
+      await act(() => result.current.cta.onPress());
+
+      await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+      expect(result.current.reachSheet.visible).toBe(false);
+      expect(mockedReach).not.toHaveBeenCalled();
+    });
 
     it('arrenca amb els valors desats i l’origen com a zona amb el seu nom', async () => {
       const { result } = await editViewModel();
@@ -303,9 +482,10 @@ describe('useNewAlertViewModel', () => {
       expect(vm.cta).toMatchObject({ label: 'Desa els canvis', disabled: true });
     });
 
-    it('desa només el que canvia amb PATCH, invalida la llista i torna enrere', async () => {
+    it('desa només el que canvia amb PATCH, invalida la llista, diu si ja es compleix i torna enrere', async () => {
       const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
       mockedUpdate.mockResolvedValue({} as never);
+      mockedReach.mockResolvedValue(ranking({ nom: 'Cadí', millorHora: { valor: 79 } }));
       const { result } = await editViewModel();
 
       await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
@@ -313,11 +493,39 @@ describe('useNewAlertViewModel', () => {
       expect(result.current.cta.disabled).toBe(false);
       await act(() => result.current.cta.onPress());
 
-      await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+      // L'alerta és activa: el full ho comprova amb les condicions noves (HU48).
+      await waitFor(() =>
+        expect(result.current.reachSheet.message).toBe(
+          "Ara mateix encara cap punt hi arriba. T'avisarem quan n'hi hagi.",
+        ),
+      );
+      expect(result.current.reachSheet.title).toBe('Alerta desada');
+      expect(mockedReach).toHaveBeenCalledWith({
+        objectiu: 'via_lactia',
+        origen: { lat: 42.1, lon: 1.845 },
+        tempsMaxim: 151,
+        limit: 100,
+      });
+      expect(back).not.toHaveBeenCalled();
+      await act(() => result.current.reachSheet.onClose());
+      expect(back).toHaveBeenCalledTimes(1);
       expect(mockedCreate).not.toHaveBeenCalled();
       expect(mockedUpdate).toHaveBeenCalledWith('a1', { objectiu: 'via_lactia', indexMinim: 80 });
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['alertes'] });
       invalidate.mockRestore();
+    });
+
+    it('en desar una alerta editada, no demana el permís', async () => {
+      withPermission('undetermined');
+      mockedUpdate.mockResolvedValue({} as never);
+      const { result } = await editViewModel();
+
+      await act(() => result.current.minIndex.onChange(80));
+      await act(() => result.current.cta.onPress());
+
+      // Desada: surt el full de HU48.
+      await waitFor(() => expect(result.current.reachSheet.visible).toBe(true));
+      expect(requestPermission).not.toHaveBeenCalled();
     });
 
     it('canviar a la meva ubicació i a una hora també es desa', async () => {
