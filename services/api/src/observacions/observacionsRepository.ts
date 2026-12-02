@@ -58,6 +58,8 @@ export type ObservacionsRepository = {
    * a la mateixa `dataHora` (un doble toc).
    */
   create(perfilId: string, registre: RegistreACrear): Promise<CreateRegistreResult>;
+  /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
+  exists(perfilId: string, id: string): Promise<boolean>;
   /**
    * Afegeix una foto a la primera posició lliure (0–4) d'un registre propi. Abans, allibera les
    * posicions de les fotos que no s'han pujat i són d'abans de `pendentsAbansDe`. El camí el
@@ -201,6 +203,16 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         const fotos = await fotosDe(trx, [registre.id]);
         return { ok: true, registre: toRegistre(fila, fotos) } as const;
       });
+    },
+
+    async exists(perfilId, id) {
+      const fila = await db
+        .selectFrom('registresObservacio')
+        .select('id')
+        .where('id', '=', id)
+        .where('perfilId', '=', perfilId)
+        .executeTakeFirst();
+      return fila !== undefined;
     },
 
     async addFoto(perfilId, registreId, foto, pendentsAbansDe) {

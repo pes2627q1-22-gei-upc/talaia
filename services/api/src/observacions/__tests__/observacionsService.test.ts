@@ -26,6 +26,7 @@ function setup() {
       },
     })),
     addFoto: jest.fn(),
+    exists: jest.fn(async (_perfilId: string, _id: string) => true),
     list: jest.fn(),
     findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
   };
@@ -121,6 +122,50 @@ describe('createObservacionsService.create: errors del repositori', () => {
       .catch((e: unknown) => e);
     expect(error).toMatchObject({ status, code });
     expect((error as Error).message).toContain(missatge);
+  });
+});
+
+describe('createObservacionsService.addFoto', () => {
+  it('404 sense cridar Storage ni desar res si el registre no existeix o no és seu', async () => {
+    const { repository, storage, service } = setup();
+    repository.exists.mockResolvedValueOnce(false);
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/jpeg' })).rejects.toMatchObject({
+      status: 404,
+      code: 'observation_not_found',
+    });
+    expect(repository.exists).toHaveBeenCalledWith(PERFIL, 'r1');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(repository.addFoto).not.toHaveBeenCalled();
+  });
+
+  it('si existeix, signa la pujada i després la desa', async () => {
+    const { repository, storage, service } = setup();
+    repository.addFoto.mockResolvedValueOnce({
+      ok: true,
+      foto: { id: 'id-1', ordre: 2, path: `${PERFIL}/r1/id-1.png` },
+    });
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/png' })).resolves.toEqual({
+      fotoId: 'id-1',
+      ordre: 2,
+      path: `${PERFIL}/r1/id-1.png`,
+      token: 't',
+    });
+    expect(storage.signedUploadUrls).toHaveBeenCalledWith([`${PERFIL}/r1/id-1.png`]);
+    expect(storage.signedUploadUrls.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.addFoto.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it.each([
+    ['not_found', 404, 'observation_not_found'],
+    ['limit', 409, 'photo_limit_reached'],
+  ] as const)('%s del repositori → %i %s', async (reason, status, code) => {
+    const { repository, service } = setup();
+    repository.addFoto.mockResolvedValueOnce({ ok: false, reason });
+    await expect(service.addFoto(PERFIL, 'r1', { tipus: 'image/jpeg' })).rejects.toMatchObject({
+      status,
+      code,
+    });
   });
 });
 

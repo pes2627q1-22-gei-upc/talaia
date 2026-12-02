@@ -135,6 +135,19 @@ describe('createObservacionsRepository', () => {
     expect(insert?.parameters).toEqual(['foto-1', REGISTRE, 2, `${PERFIL}/${REGISTRE}/foto-1.jpg`]);
   });
 
+  it.each([
+    [[{ id: REGISTRE }], true],
+    [[], false],
+  ])('exists: només llegeix, filtrat pel perfil (%j → %s)', async (files, esperat) => {
+    const { db, queries } = fakeDb(files);
+    await expect(createObservacionsRepository(db).exists(PERFIL, REGISTRE)).resolves.toBe(esperat);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]?.sql).toBe(
+      'select "id" from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
+    );
+    expect(queries[0]?.parameters).toEqual([REGISTRE, PERFIL]);
+  });
+
   it('addFoto respon not_found si el registre no és del perfil, sense tocar res més', async () => {
     const { db, queries } = fakeDb([[]]);
     await expect(

@@ -181,6 +181,8 @@ export function createObservacionsService(
     },
 
     async addFoto(perfilId, registreId, foto) {
+      // Abans de signar: un registre que no existeix o no és seu és un 404 sense tocar Storage.
+      if (!(await repository.exists(perfilId, registreId))) throw notFound();
       const fotoId = newId();
       const path = fotoPath(perfilId, registreId, fotoId, foto.tipus);
       // Primer la pujada, com a `create`: si Storage falla, cap posició no queda ocupada.
@@ -192,6 +194,7 @@ export function createObservacionsService(
         pendentsAbansDe(),
       );
       if (!result.ok) {
+        // Esborrat entre la comprovació i el desat (o d'un altre perfil): també 404.
         if (result.reason === 'not_found') throw notFound();
         throw new ApiError(409, 'photo_limit_reached', 'Aquesta observació ja té 5 fotos');
       }

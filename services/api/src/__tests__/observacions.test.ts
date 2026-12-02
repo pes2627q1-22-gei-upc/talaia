@@ -106,6 +106,7 @@ function memoryRepository(objectes: Set<string>) {
         .map((f) => ambPujades(f.registre))
         .sort((a, b) => b.dataHora.localeCompare(a.dataHora)),
     ),
+    exists: jest.fn(async (perfilId, id) => delPerfil(perfilId, id) !== undefined),
     findById: jest.fn(async (perfilId, id, abansDe) => {
       const fila = delPerfil(perfilId, id);
       if (!fila) return undefined;
@@ -489,6 +490,15 @@ describe('POST /api/v1/observacions/{id}/fotos', () => {
     const res = await afegeixFoto(PERE.auth, creat.body.id);
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('observation_not_found');
+    expect(storage.signedUploadUrls).toHaveBeenCalledTimes(1); // només el de la creació
+  });
+
+  it('404 amb un id que no existeix, sense cridar Storage', async () => {
+    const res = await afegeixFoto(MARIA.auth, NO_EXISTEIX);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('observation_not_found');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(memory.repo.addFoto).not.toHaveBeenCalled();
   });
 
   it('400 amb un tipus que el bucket no accepta', async () => {
