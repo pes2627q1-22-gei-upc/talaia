@@ -95,7 +95,7 @@ function createError(
       return new ApiError(
         409,
         'observation_already_exists',
-        'Ja tens una observació en aquest punt aquesta nit',
+        'Ja tens una observació en aquest punt a aquesta hora',
       );
   }
 }

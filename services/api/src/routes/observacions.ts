@@ -174,7 +174,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Registra una observació de l’usuari autenticat (HU21)',
   description:
-    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. Una observació per punt i nit (de les 12:00 locals al migdia de l’endemà), com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
+    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. N’hi pot haver diverses al mateix punt i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
   request: {
     headers: AcceptLanguageHeaders,
     body: {
@@ -192,7 +192,7 @@ registry.registerPath({
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(
-      '`observation_already_exists`: ja té una observació en aquest punt aquesta nit; `observation_limit_reached`: ja en té 500',
+      '`observation_already_exists`: ja té una observació en aquest punt amb la mateixa `dataHora` (un doble toc); `observation_limit_reached`: ja en té 500',
     ),
     422: errorResponse(
       '`punt_not_found`: cap punt publicat amb aquest id; `event_not_found`: cap esdeveniment públic amb aquest id',

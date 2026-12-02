@@ -182,7 +182,7 @@ describe('createObservacionsRepository.create', () => {
     expect(queries[1]?.parameters).toEqual([PUNT, 'PUBLICAT']);
     const insert = queries[3]!;
     expect(insert.sql).toMatch(/^insert into "registres_observacio"/);
-    expect(insert.sql).toContain('on conflict ("perfil_id", "punt_id", "nit") do nothing');
+    expect(insert.sql).toContain('on conflict ("perfil_id", "punt_id", "data_hora") do nothing');
     expect(queries[4]?.sql).toMatch(/^insert into "fotos_registre"/);
     expect(queries[4]?.parameters).toEqual([
       'foto-1',

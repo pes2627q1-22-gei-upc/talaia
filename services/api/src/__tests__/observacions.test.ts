@@ -70,7 +70,9 @@ function memoryRepository(objectes: Set<string>) {
       }
       const propis = files.filter((f) => f.perfilId === perfilId);
       if (propis.length >= MAX_REGISTRES) return { ok: false, reason: 'limit' } as const;
-      if (propis.some((f) => f.registre.punt.id === nou.puntId && f.registre.nit === nou.nit)) {
+      const mateixaHora = (f: Fila) =>
+        f.registre.punt.id === nou.puntId && f.registre.dataHora === nou.dataHora.toISOString();
+      if (propis.some(mateixaHora)) {
         return { ok: false, reason: 'duplicate' } as const;
       }
       const registre: RegistreDesat = {
@@ -281,9 +283,17 @@ describe('POST /api/v1/observacions', () => {
     expect(res.body.error.code).toBe('profile_not_found');
   });
 
-  it('409 observation_already_exists al mateix punt i nit (també de matinada)', async () => {
+  it('al mateix punt i nit, una posta (17:30) i una sortida de sol (07:30) es desen totes dues', async () => {
+    const posta = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-28T16:30:00Z' });
+    const sortida = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-29T06:30:00Z' });
+    expect([posta.status, sortida.status]).toEqual([201, 201]);
+    expect([posta.body.nit, sortida.body.nit]).toEqual(['2026-11-28', '2026-11-28']);
+  });
+
+  it('409 observation_already_exists al mateix punt i la mateixa dataHora (doble toc)', async () => {
     expect((await crea(MARIA.auth, NOU)).status).toBe(201);
-    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-29T02:00:00Z' });
+    // La mateixa hora escrita amb una altra zona és el mateix instant.
+    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-28T22:00:00+01:00' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('observation_already_exists');
     // Un altre usuari sí que hi pot registrar la seva.

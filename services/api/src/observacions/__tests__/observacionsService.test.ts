@@ -102,6 +102,28 @@ describe('createObservacionsService.create', () => {
   });
 });
 
+describe('createObservacionsService.create: errors del repositori', () => {
+  it.each([
+    ['duplicate', 409, 'observation_already_exists', 'a aquesta hora'],
+    ['limit', 409, 'observation_limit_reached', '500'],
+    ['punt_not_found', 422, 'punt_not_found', PUNT],
+    ['event_not_found', 422, 'event_not_found', 'geminides-2026'],
+  ] as const)('%s → %i %s', async (reason, status, code, missatge) => {
+    const { repository, service } = setup();
+    repository.create.mockResolvedValueOnce({ ok: false, reason });
+    const error = await service
+      .create(PERFIL, {
+        puntId: PUNT,
+        dataHora: '2026-11-28T21:00:00Z',
+        valoracio: 3,
+        esdevenimentId: 'geminides-2026',
+      })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ status, code });
+    expect((error as Error).message).toContain(missatge);
+  });
+});
+
 describe('createObservacionsService.get', () => {
   it('demana esborrar les fotos pendents de fa més de 2 h', async () => {
     const { repository, service } = setup();

@@ -14,15 +14,17 @@ create table public.registres_observacio (
   -- (TG-206).
   esdeveniment_id text references public.esdeveniments_astronomics(codi) on delete set null,
   data_hora timestamptz not null,
-  -- La nit de `data_hora` (`defaultNight` de packages/shared/src/nit.ts), calculada per l'API.
+  -- La nit de `data_hora` (`defaultNight` de packages/shared/src/nit.ts), calculada per l'API. La
+  -- fa servir el trofeu de «nits diferents» (TG-206).
   nit date not null,
   valoracio smallint not null check (valoracio between 1 and 5),
   notes text check (notes is null or char_length(notes) between 1 and 2000),
   data_creacio timestamptz not null default now(),
   data_actualitzacio timestamptz not null default now(),
-  -- Una observació per punt i nit: un doble toc a «Desa» no en crea dues (409
-  -- `observation_already_exists`).
-  constraint registres_observacio_perfil_punt_nit_key unique (perfil_id, punt_id, nit)
+  -- Protegeix del doble toc a «Desa»: les dues peticions porten la mateixa `data_hora`, i la segona
+  -- és un 409 `observation_already_exists`. No limita a una observació per nit: una posta i una
+  -- sortida de sol al mateix punt són de la mateixa `nit` i totes dues s'han de poder desar.
+  constraint registres_observacio_perfil_punt_hora_key unique (perfil_id, punt_id, data_hora)
 );
 
 -- L'historial (TG-203): sempre el d'un perfil, del més recent al més antic.
