@@ -246,6 +246,23 @@ describe('POST /api/v1/observacions', () => {
     expect((await crea(MARIA.auth, { ...NOU, dataHora: futur(HORA) })).status).toBe(201);
   });
 
+  it('400 amb una dataHora d’abans del 2000, sense signar cap pujada; el 2000 sí', async () => {
+    const vella = await crea(MARIA.auth, {
+      ...NOU,
+      dataHora: '1850-01-01T00:00:00Z',
+      fotos: [{ tipus: 'image/jpeg' }],
+    });
+    expect(vella.status).toBe(400);
+    expect(vella.body.error).toMatchObject({ code: 'validation_error' });
+    expect(vella.body.error.message).toContain('entre el 2000 i el 2100');
+    expect(storage.signedUploadUrls).not.toHaveBeenCalled();
+    expect(memory.repo.create).not.toHaveBeenCalled();
+
+    const res = await crea(MARIA.auth, { ...NOU, dataHora: '2000-01-01T00:00:00Z' });
+    expect(res.status).toBe(201);
+    expect(res.body.nit).toBe('1999-12-31');
+  });
+
   it('401 sense JWT', async () => {
     const res = await request(app).post('/api/v1/observacions').send(NOU);
     expect(res.status).toBe(401);

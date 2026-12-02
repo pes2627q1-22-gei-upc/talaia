@@ -1,5 +1,7 @@
 import {
   MAX_FOTOS_REGISTRE,
+  NIGHT_YEAR_MAX,
+  NIGHT_YEAR_MIN,
   TIPUS_FOTO,
   type FotoNova,
   type FotoRegistre,
@@ -25,6 +27,8 @@ export type ObservacionsRouterOptions = {
   service?: ObservacionsService;
 };
 
+const isYearInRange = (year: number) => year >= NIGHT_YEAR_MIN && year <= NIGHT_YEAR_MAX;
+
 const FotoNovaSchema: z.ZodType<FotoNova> = z
   .strictObject({
     tipus: z
@@ -44,7 +48,14 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
       .meta({ description: 'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa)' }),
     dataHora: z.iso
       .datetime({ offset: true, error: 'dataHora ha de ser una data ISO 8601 amb zona' })
-      .meta({ description: 'Com a molt 1 h en el futur', example: '2026-11-28T21:00:00Z' }),
+      // Fora d'aquests anys, `defaultNight` no pot calcular la nit (`NightSchema`).
+      .refine((dataHora) => isYearInRange(new Date(dataHora).getUTCFullYear()), {
+        error: `dataHora ha de ser entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}`,
+      })
+      .meta({
+        description: `Entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}, i com a molt 1 h en el futur`,
+        example: '2026-11-28T21:00:00Z',
+      }),
     valoracio: z
       .number({ error: 'valoracio ha de ser un enter de 1 a 5' })
       .int({ error: 'valoracio ha de ser un enter de 1 a 5' })
@@ -177,7 +188,7 @@ registry.registerPath({
       content: { 'application/json': { schema: RegistreObservacioCreatSchema } },
     },
     400: errorResponse(
-      '`validation_error`: el cos no és vàlid (valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur…)',
+      '`validation_error`: el cos no és vàlid (valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(
