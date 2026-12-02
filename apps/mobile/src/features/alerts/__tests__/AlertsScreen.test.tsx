@@ -216,8 +216,8 @@ describe('AlertsScreen', () => {
     mockedSetActive.mockResolvedValue(alert({ activa: true }));
     jest.mocked(fetchRecommendations).mockResolvedValue({
       punts: [
-        { nom: 'Montsec', millorHora: { valor: 90 } },
-        { nom: 'Cadí', millorHora: { valor: 80 } },
+        { nom: 'Montsec', distanciaKm: 10, millorHora: { valor: 90 } },
+        { nom: 'Cadí', distanciaKm: 10, millorHora: { valor: 80 } },
       ],
     } as never);
     await renderScreen();

@@ -222,7 +222,7 @@ describe('NewAlertScreen', () => {
   it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; «Enrere» hi torna sense desar', async () => {
     mockedCreate.mockResolvedValue({} as never);
     jest.mocked(fetchRecommendations).mockResolvedValue({
-      punts: [{ nom: 'Rocacorba', millorHora: { valor: 81 } }],
+      punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
     } as never);
     await renderScreen();
     await ready();

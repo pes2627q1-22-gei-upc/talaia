@@ -591,6 +591,7 @@
       "some_one": "Ara mateix 1 punt ja hi arriba: {{name}}, amb índex {{index}}.",
       "some_other": "Ara mateix {{count}} punts ja hi arriben. El millor: {{name}}, amb índex {{index}}.",
       "none": "Ara mateix encara cap punt hi arriba. T'avisarem quan n'hi hagi.",
+      "noPoints": "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
       "noForecast": "Encara no hi ha previsió per a aquesta nit. T'avisarem quan n'hi hagi.",
       "error": "No hem pogut mirar si ja es compleix, però l'alerta està desada.",
       "note": "Ho comprovem cada hora.",

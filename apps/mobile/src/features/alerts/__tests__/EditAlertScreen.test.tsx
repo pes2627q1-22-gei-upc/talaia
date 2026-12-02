@@ -139,7 +139,7 @@ describe('EditAlertScreen', () => {
     mockedList.mockResolvedValue([SAVED]);
     mockedUpdate.mockResolvedValue({ ...SAVED, objectiu: 'via_lactia' });
     jest.mocked(fetchRecommendations).mockResolvedValue({
-      punts: [{ nom: 'Rocacorba', millorHora: { valor: 81 } }],
+      punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
     } as never);
     await renderScreen();
 

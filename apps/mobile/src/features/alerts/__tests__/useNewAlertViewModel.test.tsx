@@ -63,8 +63,12 @@ const withPermission = (permission: PushRegistrationState['permission']) =>
   });
 const mockedReach = jest.mocked(fetchRecommendations);
 /** El rànquing de `/recomanacions`: només el que en llegeix el full (HU48). */
-function ranking(...punts: { nom: string; millorHora: { valor: number } | null }[]) {
-  return { punts } as unknown as Awaited<ReturnType<typeof fetchRecommendations>>;
+type RankedPoint = { nom: string; millorHora: { valor: number } | null; distanciaKm?: number };
+function ranking(...punts: RankedPoint[]) {
+  // Per defecte, a prop: dins del radi de qualsevol alerta.
+  return {
+    punts: punts.map((punt) => ({ distanciaKm: 10, ...punt })),
+  } as unknown as Awaited<ReturnType<typeof fetchRecommendations>>;
 }
 const BARCELONA = {
   status: 'ready',
@@ -163,12 +167,12 @@ describe('useNewAlertViewModel', () => {
       note: 'Ho comprovem cada hora.',
     });
     expect(result.current.cta.disabled).toBe(true);
-    // Les mateixes condicions que l'alerta; la nit la tria l'API.
-    // Les mateixes condicions que l'alerta: els 185 km desats tornen a ser minuts (185 × 1,3).
+    // Les mateixes condicions que l'alerta; la nit la tria l'API. Els 185 km desats, en minuts
+    // (185 × 1,3 = 240,5 → 241) i un de més: el radi de l'API sempre els cobreix.
     expect(mockedReach).toHaveBeenCalledWith({
       objectiu: 'via_lactia',
       origen: { lat: 41.387, lon: 2.169 },
-      tempsMaxim: 241,
+      tempsMaxim: 242,
       limit: 100,
     });
     expect(back).not.toHaveBeenCalled();
@@ -366,7 +370,20 @@ describe('useNewAlertViewModel', () => {
     [
       'cap punt dins del radi',
       ranking(),
-      "Encara no hi ha previsió per a aquesta nit. T'avisarem quan n'hi hagi.",
+      "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
+    ],
+    [
+      'un punt al límit del radi (115 km) i un de just a fora',
+      ranking(
+        { nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 },
+        { nom: 'Prades', millorHora: { valor: 80 }, distanciaKm: 115 },
+      ),
+      'Ara mateix 1 punt ja hi arriba: Prades, amb índex 80.',
+    ],
+    [
+      'només punts més enllà del radi',
+      ranking({ nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 }),
+      "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
     ],
   ])('en crear-la, el full ho diu quan hi ha %s', async (_case, response, message) => {
     mockedCreate.mockResolvedValue({} as never);
@@ -486,7 +503,7 @@ describe('useNewAlertViewModel', () => {
       expect(mockedReach).toHaveBeenCalledWith({
         objectiu: 'via_lactia',
         origen: { lat: 42.1, lon: 1.845 },
-        tempsMaxim: 150,
+        tempsMaxim: 151,
         limit: 100,
       });
       expect(back).not.toHaveBeenCalled();

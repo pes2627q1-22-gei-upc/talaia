@@ -89,16 +89,25 @@ export function notifyTypeOf(alert: Pick<Alerta, 'avisaEnArribar'>): NotifyType 
 /**
  * Què diu el full en desar una alerta (HU48, TG-276): quants punts del rànquing de
  * `/recomanacions` ja arriben a l'índex mínim, i el millor. És el criteri del worker
- * (`services/worker/src/alertes/avaluacio.ts`): algun punt dins del radi amb una hora de la nit,
- * de les que queden, amb índex ≥ mínim. `withForecast` és `false` si cap punt té índex.
+ * (`services/worker/src/alertes/avaluacio.ts`): algun punt a `distanciaMaxKm` o menys en línia
+ * recta amb una hora de la nit, de les que queden, amb índex ≥ mínim. La consulta porta un radi
+ * una mica més gran (`reachQuery`) i aquí es retallen els punts al de l'alerta.
+ *
+ * `inRadius` és `false` si no hi ha cap punt dins del radi, i `withForecast`, si n'hi ha però
+ * cap té índex.
  */
-export function reachingPoints(punts: Recomanacio[], minIndex: number) {
+export function reachingPoints(
+  punts: Recomanacio[],
+  alert: Pick<AlertaNova, 'distanciaMaxKm' | 'indexMinim'>,
+) {
+  const inRadius = punts.filter((punt) => punt.distanciaKm <= alert.distanciaMaxKm);
   // El rànquing va de millor a pitjor hora: el primer que hi arriba és el millor.
-  const reaching = punts.filter((punt) => (punt.millorHora?.valor ?? -1) >= minIndex);
+  const reaching = inRadius.filter((punt) => (punt.millorHora?.valor ?? -1) >= alert.indexMinim);
   return {
     count: reaching.length,
     best: reaching[0] ?? null,
-    withForecast: punts.some((punt) => punt.millorHora !== null),
+    inRadius: inRadius.length > 0,
+    withForecast: inRadius.some((punt) => punt.millorHora !== null),
   };
 }
 
@@ -107,8 +116,11 @@ const REACH_LIMIT = 100;
 
 /**
  * La consulta de `/recomanacions` amb les condicions d'una alerta (HU48). La nit i la franja, les
- * que tria l'API: la nit que toca, des de l'hora en curs. `tempsMaxim` torna a fer minuts dels km
- * desats (el contrari de `travelToKm`), i l'API en treu el mateix radi.
+ * que tria l'API: la nit que toca, des de l'hora en curs.
+ *
+ * L'API només admet minuts enters i en treu el radi arrodonit a 100 m (`rutesEnLiniaRecta`), així
+ * que els km desats no hi tornen exactes (1 km → 1 min → 0,8 km). Per això es demana un minut més
+ * del que cal, que sempre cobreix el radi de l'alerta, i `reachingPoints` retalla la resta.
  */
 export function reachQuery(
   alert: Pick<AlertaNova, 'objectiu' | 'origen' | 'distanciaMaxKm'>,
@@ -116,7 +128,7 @@ export function reachQuery(
   return {
     objectiu: alert.objectiu,
     origen: alert.origen,
-    tempsMaxim: Math.round(alert.distanciaMaxKm * 1.3),
+    tempsMaxim: Math.ceil(alert.distanciaMaxKm * 1.3) + 1,
     limit: REACH_LIMIT,
   };
 }

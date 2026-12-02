@@ -591,6 +591,7 @@
       "some_one": "Ahora mismo 1 punto ya llega: {{name}}, con índice {{index}}.",
       "some_other": "Ahora mismo {{count}} puntos ya llegan. El mejor: {{name}}, con índice {{index}}.",
       "none": "Ahora mismo ningún punto llega todavía. Te avisaremos cuando haya alguno.",
+      "noPoints": "No hay ningún punto de observación dentro de esta distancia. Prueba a ampliarla para que la alerta pueda avisar.",
       "noForecast": "Todavía no hay previsión para esta noche. Te avisaremos cuando haya alguno.",
       "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
       "note": "Lo comprobamos cada hora.",

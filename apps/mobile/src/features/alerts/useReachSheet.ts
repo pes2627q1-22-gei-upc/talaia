@@ -21,8 +21,7 @@ export function useReachSheet(onDone: () => void = () => undefined) {
   const [check, setCheck] = useState<{ alert: Conditions; moment: ReachMoment } | null>(null);
   const reach = useRecommendationsQuery(check ? reachQuery(check.alert) : null);
 
-  const reached =
-    reach.data && check ? reachingPoints(reach.data.punts, check.alert.indexMinim) : null;
+  const reached = reach.data && check ? reachingPoints(reach.data.punts, check.alert) : null;
   // Si la consulta falla, l'alerta ja està desada: només no se sap si ja es compleix.
   const message = reach.isError
     ? t('alerts.reach.error')
@@ -34,9 +33,11 @@ export function useReachSheet(onDone: () => void = () => undefined) {
             name: reached.best.nom,
             index: reached.best.millorHora?.valor,
           })
-        : reached.withForecast
-          ? t('alerts.reach.none')
-          : t('alerts.reach.noForecast');
+        : !reached.inRadius
+          ? t('alerts.reach.noPoints')
+          : reached.withForecast
+            ? t('alerts.reach.none')
+            : t('alerts.reach.noForecast');
 
   return {
     isOpen: check !== null,

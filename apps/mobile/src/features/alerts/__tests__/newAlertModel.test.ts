@@ -11,53 +11,83 @@ import {
 } from '../newAlertModel';
 
 describe('newAlertModel', () => {
+  const alertOrigin = { lat: 42.1, lon: 1.8 };
+
   it('reachQuery: les condicions de l’alerta, amb els km desats tornats a minuts', () => {
     const alert = {
       objectiu: 'via_lactia',
-      origen: { lat: 42.1, lon: 1.8 },
+      origen: alertOrigin,
       distanciaMaxKm: 115,
     } as const;
     expect(reachQuery(alert)).toEqual({
       objectiu: 'via_lactia',
       origen: { lat: 42.1, lon: 1.8 },
-      tempsMaxim: 150,
+      // 115 × 1,3 = 149,5 → 150, i un minut més.
+      tempsMaxim: 151,
       limit: 100,
     });
-    // Tots els passos de la barra tornen a donar el mateix temps, o un minut més per l’arrodoniment.
-    for (const minutes of [30, 45, 90, 150, 240]) {
-      const { tempsMaxim } = reachQuery({ ...alert, distanciaMaxKm: travelToKm(minutes) });
-      expect(Math.abs((tempsMaxim ?? 0) - minutes)).toBeLessThanOrEqual(1);
+  });
+
+  it('reachQuery: el radi que en treu l’API (minuts / 1,3, a 100 m) sempre cobreix el de l’alerta', () => {
+    // La mateixa conversió que `rutesEnLiniaRecta` de l'API.
+    const apiRadius = (minutes: number) => Math.round((minutes / 1.3) * 10) / 10;
+    for (let km = 1; km <= 200; km += 1) {
+      const { tempsMaxim } = reachQuery({
+        objectiu: 'cel_estrellat',
+        origen: alertOrigin,
+        distanciaMaxKm: km,
+      });
+      expect(apiRadius(tempsMaxim ?? 0)).toBeGreaterThanOrEqual(km);
     }
   });
 
   describe('reachingPoints (HU48)', () => {
-    const punt = (nom: string, valor: number | null) =>
-      ({ nom, millorHora: valor === null ? null : { valor } }) as unknown as Recomanacio;
+    const punt = (nom: string, valor: number | null, distanciaKm = 10) =>
+      ({
+        nom,
+        distanciaKm,
+        millorHora: valor === null ? null : { valor },
+      }) as unknown as Recomanacio;
+    const alert = { distanciaMaxKm: 115, indexMinim: 75 };
 
-    it('compta els punts amb la millor hora ≥ el mínim; el millor és el primer del rànquing', () => {
+    it('compta els punts dins del radi amb la millor hora ≥ el mínim; el millor és el primer', () => {
       const punts = [
         punt('Montsec', 90),
         punt('Cadí', 75),
         punt('Garraf', 74),
         punt('Prades', null),
       ];
-      const result = reachingPoints(punts, 75);
-      expect(result).toMatchObject({ count: 2, withForecast: true });
+      const result = reachingPoints(punts, alert);
+      expect(result).toMatchObject({ count: 2, inRadius: true, withForecast: true });
       expect(result.best?.nom).toBe('Montsec');
     });
 
-    it('sense cap punt al mínim, no n’hi ha cap de millor; sense índex, tampoc hi ha previsió', () => {
-      expect(reachingPoints([punt('Garraf', 40)], 75)).toEqual({
+    it('el radi és el de l’alerta, com al worker: el límit hi entra i el que el passa, no', () => {
+      const result = reachingPoints([punt('Vallter', 100, 115.1), punt('Cadí', 80, 115)], alert);
+      expect(result).toMatchObject({ count: 1, inRadius: true });
+      expect(result.best?.nom).toBe('Cadí');
+      expect(reachingPoints([punt('Vallter', 100, 115.1)], alert)).toEqual({
         count: 0,
         best: null,
-        withForecast: true,
-      });
-      expect(reachingPoints([punt('Prades', null)], 0)).toEqual({
-        count: 0,
-        best: null,
+        inRadius: false,
         withForecast: false,
       });
-      expect(reachingPoints([], 0)).toMatchObject({ count: 0, withForecast: false });
+    });
+
+    it('distingeix cap punt al mínim, cap punt amb previsió i cap punt dins del radi', () => {
+      expect(reachingPoints([punt('Garraf', 40)], alert)).toEqual({
+        count: 0,
+        best: null,
+        inRadius: true,
+        withForecast: true,
+      });
+      expect(reachingPoints([punt('Prades', null)], alert)).toEqual({
+        count: 0,
+        best: null,
+        inRadius: true,
+        withForecast: false,
+      });
+      expect(reachingPoints([], alert)).toMatchObject({ count: 0, inRadius: false });
     });
   });
 
