@@ -1,6 +1,6 @@
 import type { Pla } from '@talaia/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
+import { router, useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -16,7 +16,10 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
   apiDelete: jest.fn(),
 }));
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+}));
 jest.mock('expo-haptics');
 
 const get = jest.mocked(apiGet);
@@ -63,8 +66,8 @@ beforeEach(async () => {
 it('porta el seu botó enrere, fix sobre el títol, que torna al perfil', async () => {
   serve({ futurs: [plan()], passats: [] });
   await renderScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Torna al perfil' }));
-  expect(back).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Perfil' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
 });
 
 it('ensenya els propers amb esquelets mentre carreguen i obre el pla en tocar-ne un', async () => {
@@ -83,7 +86,7 @@ it('ensenya els propers amb esquelets mentre carreguen i obre el pla en tocar-ne
   expect(screen.queryByTestId('plans-loading')).toBeNull();
   await fireEvent.press(row);
   // HU14 (TG-161): la fila obre l'edició del pla; la fitxa hi és amb «Veure el punt».
-  expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p1' } });
+  expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p1', des: 'plans' } });
 });
 
 it('mostra el nom i l’estat de l’ocurrència retirada', async () => {
@@ -116,7 +119,7 @@ it("les pastilles canvien a «Passats»; un pla d'un punt retirat s'obre per tri
   const row = screen.getByTestId('plan-row-p0');
   expect(row).toBeEnabled();
   await fireEvent.press(row);
-  expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p0' } });
+  expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p0', des: 'plans' } });
 });
 
 it('sense plans, el buit amb el botó cap a Explora (els passats, sense botó)', async () => {

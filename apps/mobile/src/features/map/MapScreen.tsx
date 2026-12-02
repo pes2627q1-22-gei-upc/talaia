@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
+import { BackButton } from '@/shared/ui/BackButton';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
 import { IndexLegend, RecommendationsSummary } from '../recommendations/RecommendationsHeader';
@@ -55,16 +56,6 @@ const retryIcon = {
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M11 19.7A7.7 7.7 0 1 1 18.7 12V14.7"/>
       <path d="M16.6 12.6L18.7 14.7L20.8 12.6"/>
-    </svg>
-  `)}`,
-};
-
-const backIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-      fill="none" stroke="#000" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14.5 6L8.5 12L14.5 18"/>
     </svg>
   `)}`,
 };
@@ -178,20 +169,7 @@ export function MapScreen() {
       />
       <View style={[styles.top, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
         <View style={styles.topRow}>
-          {vm.back && (
-            <PressableScale
-              onPress={vm.back.onPress}
-              accessibilityLabel={vm.back.label}
-              style={styles.back}
-            >
-              <Image
-                source={backIcon}
-                tintColor={theme.lluna}
-                style={styles.backIcon}
-                accessible={false}
-              />
-            </PressableScale>
-          )}
+          {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
           {vm.hint && (
             <RecommendationsSummary header={{ ...vm.hint, eventDate: null, legend: [] }} />
@@ -366,17 +344,6 @@ const useStyles = makeStyles(({ colors }) => ({
   rankingViewport: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.ms },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  back: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.sheet,
-  },
-  backIcon: { width: sizes.icon, height: sizes.icon },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   noticeText: { flex: 1, gap: spacing.xs },
   retryContainer: {

@@ -121,7 +121,7 @@ export function useAlertsViewModel() {
     },
     create: { label: t('alerts.create'), onPress: () => router.push('/nova-alerta') },
     // S'obre des del Perfil (TG-278): ja no és una pestanya.
-    back: { label: t('alerts.back'), onPress: () => router.back() },
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     pushNotice,
     deleteSheet: deletion.sheet,
   };

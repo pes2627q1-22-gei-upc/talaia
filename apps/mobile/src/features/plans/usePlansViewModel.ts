@@ -179,7 +179,7 @@ export function usePlansViewModel() {
 
   return {
     title: t('plans.list.title'),
-    back: { label: t('plans.list.back'), onPress: () => router.back() },
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     tab,
     tabs: (['futurs', 'passats'] as const).map((key) => ({
       key,
@@ -202,7 +202,7 @@ export function usePlansViewModel() {
     /** Obre el pla per editar-lo (TG-161); des d'allà, «Veure el punt» porta a la fitxa. */
     onOpen: (row: Pick<PlanListRow, 'id'>) => {
       if (!rowsById.has(row.id)) return;
-      router.push({ pathname: '/pla/[id]', params: { id: row.id } });
+      router.push({ pathname: '/pla/[id]', params: { id: row.id, des: 'plans' } });
     },
     onDelete: (row: Pick<PlanListRow, 'id'>) => {
       setDeleteFailed(false);

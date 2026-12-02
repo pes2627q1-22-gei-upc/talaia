@@ -9,6 +9,15 @@
     "calendar": "Calendari",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Enrere",
+    "backTo": "Enrere, {{to}}",
+    "origins": {
+      "results": "Resultats",
+      "plan": "El pla",
+      "event": "Fenomen"
+    }
+  },
   "map": {
     "userLocation": "La teva ubicació",
     "a11y": "Mapa nocturn de Catalunya amb el relleu",
@@ -17,7 +26,6 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "back": "Enrere",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre. Fins aleshores, els punts surten en gris.",
     "origin": "Punt de sortida",
@@ -114,7 +122,6 @@
   },
   "event": {
     "title": "Esdeveniment",
-    "back": "Torna al calendari",
     "when": "Quan",
     "whatYouWillSee": "Què veuràs",
     "particularity": "Aquesta vegada",
@@ -166,7 +173,6 @@
     "deletedMessage": "Les dades del compte ja s'han esborrat. Tanca la sessió per continuar.",
     "title": "Perfil",
     "myProfile": "El meu perfil",
-    "back": "Torna al perfil",
     "myProfileHint": "Consulta les dades del compte",
     "name": "Nom",
     "addName": "Afegeix el teu nom",
@@ -212,7 +218,6 @@
     "retry": "Torna-ho a provar"
   },
   "point": {
-    "back": "Enrere",
     "title": "Punt d'observació",
     "currentIndex": "Índex actual de visibilitat",
     "checkLater": "Consulta-ho més endavant.",
@@ -491,7 +496,6 @@
   },
   "alerts": {
     "title": "Alertes",
-    "back": "Torna al perfil",
     "create": "Nova alerta",
     "new": {
       "title": "Nova alerta",
@@ -796,7 +800,6 @@
       }
     },
     "list": {
-      "back": "Torna al perfil",
       "header": "Els meus plans",
       "title": "Els meus plans",
       "upcoming": "Propers",

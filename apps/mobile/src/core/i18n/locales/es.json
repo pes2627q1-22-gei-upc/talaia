@@ -9,6 +9,15 @@
     "calendar": "Calendario",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Atrás",
+    "backTo": "Atrás, {{to}}",
+    "origins": {
+      "results": "Resultados",
+      "plan": "El plan",
+      "event": "Fenómeno"
+    }
+  },
   "map": {
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
@@ -17,7 +26,6 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "back": "Atrás",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer. Hasta entonces, los puntos salen en gris.",
     "origin": "Punto de salida",
@@ -114,7 +122,6 @@
   },
   "event": {
     "title": "Evento",
-    "back": "Volver al calendario",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
     "particularity": "Esta vez",
@@ -166,7 +173,6 @@
     "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
     "myProfile": "Mi perfil",
-    "back": "Volver al perfil",
     "myProfileHint": "Consulta los datos de la cuenta",
     "name": "Nombre",
     "addName": "Añade tu nombre",
@@ -212,7 +218,6 @@
     "retry": "Reintentar"
   },
   "point": {
-    "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
     "checkLater": "Consúltalo más adelante.",
@@ -491,7 +496,6 @@
   },
   "alerts": {
     "title": "Alertas",
-    "back": "Volver al perfil",
     "create": "Nueva alerta",
     "new": {
       "title": "Nueva alerta",
@@ -796,7 +800,6 @@
       }
     },
     "list": {
-      "back": "Volver al perfil",
       "header": "Mis planes",
       "title": "Mis planes",
       "upcoming": "Próximos",

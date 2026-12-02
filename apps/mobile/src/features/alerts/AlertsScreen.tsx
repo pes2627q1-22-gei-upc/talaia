@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -140,7 +141,12 @@ export function AlertsScreen() {
   );
 
   return (
-    <Screen title={vm.title} subtitle={vm.subtitle} back={vm.back}>
+    <Screen
+      title={vm.title}
+      subtitle={vm.subtitle}
+      back={vm.back}
+      footer={<StackTabBar fallback="perfil" />}
+    >
       {vm.pushNotice ? (
         <Card style={styles.notice}>
           <AppText variant="small" color="boira">

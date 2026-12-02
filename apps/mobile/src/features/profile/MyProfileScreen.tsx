@@ -9,6 +9,7 @@ import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { Screen } from '@/shared/ui/Screen';
 import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -38,7 +39,7 @@ export function MyProfileScreen() {
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <Screen title={vm.myProfileLabel} back={vm.back}>
+      <Screen title={vm.myProfileLabel} back={vm.back} footer={<StackTabBar fallback="perfil" />}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           {vm.profileError ? (
             <StateMessage

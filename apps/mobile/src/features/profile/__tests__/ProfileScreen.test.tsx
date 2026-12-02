@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { usePreventRemove, useRouter } from 'expo-router';
+import { router, usePreventRemove, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Perfil } from '@talaia/shared';
 
@@ -22,7 +22,11 @@ jest.mock('@/core/api/httpClient', () => ({
 }));
 // La targeta de l'estat de l'API té la seva pròpia prova i necessita TanStack Query.
 jest.mock('@/features/apiStatus/ApiStatusCard', () => ({ ApiStatusCard: () => null }));
-jest.mock('expo-router', () => ({ useRouter: jest.fn(), usePreventRemove: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  usePreventRemove: jest.fn(),
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+}));
 const mockSetNightMode = jest.fn();
 jest.mock('@/features/nightMode/NightModeProvider', () => ({
   useNightMode: () => ({ on: false, setOn: mockSetNightMode }),
@@ -208,10 +212,10 @@ describe('ProfileScreen · sessió (HU35)', () => {
     );
   });
 
-  it('porta el seu botó enrere i torna al perfil', async () => {
+  it('porta el seu botó enrere, que diu que torna al Perfil (ADR-0043)', async () => {
     await renderProfile(auth(), true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Torna al perfil' }));
-    expect(back).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Perfil' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it('mostra l’eliminació al detall i requereix una confirmació explícita', async () => {

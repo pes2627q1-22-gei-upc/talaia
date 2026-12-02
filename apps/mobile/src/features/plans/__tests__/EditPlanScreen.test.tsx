@@ -130,7 +130,10 @@ it('carrega el pla i mostra «Edita el pla» amb «Desa els canvis»', async () 
   expect(screen.getByRole('header', { name: 'Edita el pla' })).toBeOnTheScreen();
   expect(screen.getByDisplayValue('Portar el trípode')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Veure el punt' }));
-  expect(push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/punt/[id]',
+    params: { id: 'montsec', des: 'pla' },
+  });
 });
 
 it('mostra que l’ocurrència vinculada està retirada', async () => {

@@ -27,7 +27,7 @@ jest.mock('expo-brightness', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -127,7 +127,12 @@ describe('MapScreen', () => {
       await render(<MapScreen />, { wrapper: GestureHandlerRootView });
       expect(screen.getByText(i18n.t('recommendations.pastWindow'))).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: i18n.t('map.retry') })).toBeNull();
-      await fireEvent.press(screen.getByRole('button', { name: i18n.t('map.back') }));
+      // Els resultats d'un fenomen tornen al Calendari (ADR-0043).
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: i18n.t('nav.backTo', { to: i18n.t('nav.origins.event') }),
+        }),
+      );
       expect(router.back).toHaveBeenCalledTimes(1);
     },
   );
@@ -157,7 +162,11 @@ describe('MapScreen', () => {
         }),
       }),
     );
-    expect(screen.getByRole('button', { name: i18n.t('map.back') })).toHaveStyle({
+    expect(
+      screen.getByRole('button', {
+        name: i18n.t('nav.backTo', { to: i18n.t('nav.origins.event') }),
+      }),
+    ).toHaveStyle({
       backgroundColor: colorsVermell.sheet,
     });
     // expo-image rep el color ja processat (ARGB).
@@ -187,7 +196,7 @@ describe('MapScreen', () => {
     await props.onPointPress('punt-real');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'punt-real' },
+      params: { id: 'punt-real', des: 'mapa' },
     });
   });
 
@@ -589,7 +598,10 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     ).toBeOnTheScreen();
 
     await fireEvent.press(montsec);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'resultats' },
+    });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('recommendations.showLess') }));
     expect(screen.queryByRole('button', { name: /^4t: Serra del Cadí/ })).toBeNull();
     expect(screen.getByRole('button', { name: /^1r: Serra del Montsec/ })).toBeOnTheScreen();
@@ -700,7 +712,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(row);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', senseIndexData: '2027-02-20' },
+      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-02-20' },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
     await fireEvent(screen.getByTestId('ranking-sheet'), 'layout', {

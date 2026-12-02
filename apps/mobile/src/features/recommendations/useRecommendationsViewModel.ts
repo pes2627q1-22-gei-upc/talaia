@@ -104,7 +104,11 @@ export function useRecommendationsViewModel() {
     const punt = punts.find((item) => item.id === id);
     router.push({
       pathname: '/punt/[id]',
-      params: { id, ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}) },
+      params: {
+        id,
+        des: 'resultats',
+        ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}),
+      },
     });
   };
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {

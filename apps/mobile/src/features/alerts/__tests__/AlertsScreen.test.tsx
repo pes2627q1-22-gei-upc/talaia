@@ -1,6 +1,6 @@
 import type { Alerta } from '@talaia/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
+import { router, useRouter } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -16,7 +16,10 @@ import { alertsRepository } from '../alertsRepository';
 import { AlertsScreen } from '../AlertsScreen';
 import { NOTIFY_ICONS } from '../goalIcons';
 
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+}));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),
 }));
@@ -121,8 +124,8 @@ describe('AlertsScreen', () => {
   it('té un botó enrere que torna al Perfil (TG-278)', async () => {
     mockedList.mockResolvedValue([]);
     await renderScreen();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Torna al perfil' }));
-    expect(back).toHaveBeenCalledTimes(1);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enrere, Perfil' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it('mentre carrega, esquelets en lloc de la llista', async () => {

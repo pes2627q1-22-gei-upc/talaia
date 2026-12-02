@@ -250,7 +250,8 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
           ? null
           : {
               label: t('plans.edit.viewPoint'),
-              onPress: () => router.push({ pathname: '/punt/[id]', params: { id: point.id } }),
+              onPress: () =>
+                router.push({ pathname: '/punt/[id]', params: { id: point.id, des: 'pla' } }),
             },
     },
     day: form.day,

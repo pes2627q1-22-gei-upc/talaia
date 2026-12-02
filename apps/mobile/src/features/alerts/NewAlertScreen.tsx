@@ -1,18 +1,17 @@
 import type { Alerta } from '@talaia/shared';
-import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useNightTint } from '@/core/theme/theme';
-import { type ColorToken, motion, radii, sizes, spacing } from '@/core/theme/tokens';
+import { makeStyles } from '@/core/theme/theme';
+import { type ColorToken, motion, spacing } from '@/core/theme/tokens';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { GoalCard } from '@/features/explore/GoalCard';
 import { AppText } from '@/shared/ui/AppText';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
-import { PressableScale } from '@/shared/ui/PressableScale';
 import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Slider } from '@/shared/ui/Slider';
 
@@ -23,7 +22,6 @@ import { ZoneSheet } from './ZoneSheet';
 
 const locationIcon = require('@/assets/images/explora/ubicacio.svg');
 // Un fitxer, com les icones d'Explora: una `data:` URI amb l'SVG no es pintava a Android.
-const backIcon = require('@/assets/images/alerts/enrere.svg');
 
 /** Entrada en cascada, com a Explora: fosa i 6 pt, com a molt 6 blocs. */
 function Enter({ index, children }: PropsWithChildren<{ index: number }>) {
@@ -86,7 +84,6 @@ function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: Sli
  */
 export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
   const styles = useStyles();
-  const nightTint = useNightTint();
   const vm = useNewAlertViewModel(alert);
   const [firstRow, secondRow] = [vm.goals.slice(0, 3), vm.goals.slice(3)];
 
@@ -106,18 +103,7 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
         >
           <Enter index={0}>
             <View style={styles.header}>
-              <PressableScale
-                onPress={vm.back.onPress}
-                accessibilityLabel={vm.back.label}
-                style={styles.back}
-              >
-                <Image
-                  tintColor={nightTint}
-                  source={backIcon}
-                  style={styles.backIcon}
-                  accessible={false}
-                />
-              </PressableScale>
+              <BackButton onPress={vm.back.onPress} label={vm.back.label} />
               <AppText variant="display" accessibilityRole="header" style={styles.shrink}>
                 {vm.title}
               </AppText>
@@ -246,17 +232,6 @@ const useStyles = makeStyles(({ colors }) => ({
   safeArea: { flex: 1 },
   content: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
-  back: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.sheet,
-  },
-  backIcon: { width: sizes.icon, height: sizes.icon },
   // El títol i els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
   shrink: { flexShrink: 1 },
   sectionTitle: { marginTop: spacing.ml, marginBottom: spacing.sm },
