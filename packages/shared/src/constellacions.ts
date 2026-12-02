@@ -17,10 +17,22 @@ export type ConstellacioVisible = {
   azimut: number;
   /** Quan és més alta, dins de la foscor (al minut). */
   horaMaxima: string;
-  /** Primer i últim instant de la foscor en què el centre és prou alt (`alcadaMinima`). */
+  /**
+   * La franja contínua que conté `horaMaxima`: entre aquests dos instants el centre no baixa
+   * d'`alcadaMinima`. És la que s'ha d'ensenyar com a «visible de… a…».
+   */
   visibleDes: string;
   visibleFins: string;
+  /**
+   * Totes les franges contínues de la foscor en què el centre és prou alt, en ordre. N'hi ha més
+   * d'una quan la constel·lació es pon i torna a sortir dins de la mateixa nit (la Lira o
+   * l'Hèrcules a l'hivern: altes al vespre i a la matinada, sota l'horitzó a mitja nit).
+   */
+  franges: FranjaVisible[];
 };
+
+/** Un tram continu de la foscor en què el centre d'una constel·lació és prou alt. */
+export type FranjaVisible = { des: string; fins: string };
 
 /** Resposta de `GET /api/v1/constellacions/visibles`. */
 export type ConstellacionsVisibles = {

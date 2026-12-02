@@ -125,8 +125,8 @@ src/
 
 Quines constel·lacions es veuen una nit des de la ubicació de l'usuari, amb l'hora en què són més altes (tipus `ConstellacionsVisibles` a `@talaia/shared`). És un càlcul pur amb Astronomy Engine (`constellacionsVisibles` de `@talaia/index`): no cal `DATABASE_URL` ni cap servei extern.
 
-- **Paràmetres:** `lat` i `lon` obligatoris, dins de Catalunya (el mateix contorn que `/visibilitat`; fora, 422 `fora_de_catalunya`), i `nit` (`YYYY-MM-DD`, el dia del vespre) opcional: per defecte, la que toca (`upcomingNight`: a partir de les 06:00, la que ve).
-- **Què és visible:** cada una de les 88 constel·lacions de la IAU es representa pel seu centre (la mitjana de la seva àrea segons els límits oficials) i compta com a visible si el centre arriba a **12°** d'alçada durant la **foscor**: del final del crepuscle nàutic (Sol a −12°) al començament del de l'endemà. Per a cadascuna: `alcadaMaxima`, `azimut` i `horaMaxima` (quan és més alta i cap on cal mirar) i `visibleDes`/`visibleFins` (la franja en què el centre és sobre els 12°). Ordenades de la més alta a la més baixa.
+- **Paràmetres:** `lat` i `lon` obligatoris, dins de Catalunya (el mateix contorn que `/visibilitat`; fora, 422 `fora_de_catalunya`), i `nit` (`YYYY-MM-DD`, el dia del vespre) opcional: per defecte, la que toca (`upcomingNight`: a partir de les 06:00, la que ve). Només s'accepten de la nit anterior a la que toca fins a un any vista (366 nits); fora d'aquest marge, 400 `validation_error`. Així ningú no pot forçar càlculs nous a cada petició amb nits del 2000 al 2100.
+- **Què és visible:** cada una de les 88 constel·lacions de la IAU es representa pel seu centre (la mitjana de la seva àrea segons els límits oficials) i compta com a visible si el centre arriba a **12°** d'alçada durant la **foscor**: del final del crepuscle nàutic (Sol a −12°) al començament del de l'endemà. Per a cadascuna: `alcadaMaxima`, `azimut` i `horaMaxima` (quan és més alta i cap on cal mirar) `visibleDes`/`visibleFins` (la franja contínua que conté `horaMaxima`: entre aquests dos instants el centre no baixa dels 12°) i `franges`, totes les franges contínues en ordre. Una constel·lació a prop del pol pot tenir-ne dues: la Lira, al Montsec el 15/12, és alta de 17:33 a 20:23 UTC, es pon i torna a passar dels 12° a les 06:03. Ordenades de la més alta a la més baixa.
 - **El catàleg** (TG-208: nom en ca/es/en, mite i curiositats) s'hi uneix pel `codi`, l'abreviatura de la IAU (`Ori`, `UMa`…). Mentrestant, la resposta porta el nom oficial en llatí (`nomLlati`).
 - **Memòria cau:** el resultat d'una cel·la de 0,01° (la mateixa de `/visibilitat`) i una nit no canvia, i se'n guarden 1.000 combinacions durant un dia. Cada càlcul nou triga uns 35 ms. `Cache-Control: private, max-age=3600`, perquè la URL porta la ubicació.
 
@@ -134,7 +134,8 @@ Quines constel·lacions es veuen una nit des de la ubicació de l'usuari, amb l'
 curl 'http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74&nit=2026-11-30'
 # {"nit":"2026-11-30","lat":42.02,"lon":0.74,"foscor":{"inici":"2026-11-30T17:33:00.000Z","fi":"2026-12-01T06:00:00.000Z"},
 #  "alcadaMinima":12,"constellacions":[{"codi":"Aur","nomLlati":"Auriga","alcadaMaxima":88.9,"azimut":146.4,
-#  "horaMaxima":"2026-12-01T01:13:00.000Z","visibleDes":"2026-11-30T17:43:00.000Z","visibleFins":"2026-12-01T06:00:00.000Z"}, …]}
+#  "horaMaxima":"2026-12-01T01:13:00.000Z","visibleDes":"2026-11-30T17:43:00.000Z","visibleFins":"2026-12-01T06:00:00.000Z",
+#  "franges":[{"des":"2026-11-30T17:43:00.000Z","fins":"2026-12-01T06:00:00.000Z"}]}, …]}
 ```
 
 ## `GET /esdeveniments/{id}` (HU10, TG-138)

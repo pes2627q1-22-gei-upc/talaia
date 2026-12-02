@@ -148,7 +148,8 @@ function vectorDe({ ra, dec }: Pick<CentreConstellacio, 'ra' | 'dec'>, data: Dat
  * Les constel·lacions que es veuen la nit que comença el vespre de `nit` (`YYYY-MM-DD`) des d'un
  * lloc: les que tenen el centre a `alcadaMinima` graus o més en algun moment de la foscor (del
  * final del crepuscle nàutic al començament del de l'endemà), amb l'alçada més gran, l'azimut i
- * l'hora d'aquell moment, i la franja en què són prou altes. De la més alta a la més baixa.
+ * l'hora d'aquell moment, i les franges en què són prou altes (`visibleDes`/`visibleFins` és la que
+ * conté l'hora de la màxima). De la més alta a la més baixa.
  *
  * L'alçada és geomètrica (sense refracció), com la del Sol i la Lluna d'`astronomia.ts`. Si el Sol
  * no arriba a −12° (a latituds altes a l'estiu), la foscor és de la posta a la sortida del Sol.
@@ -170,27 +171,26 @@ export function constellacionsVisibles(
   instants.push(new Date(fi));
 
   const observer = new Observer(lloc.lat, lloc.lon, lloc.altitud ?? 0);
-  const rotacions = instants.map((data) => Rotation_EQJ_HOR(MakeTime(data), observer));
+  const mostres = instants.map((data) => ({
+    data,
+    rotacio: Rotation_EQJ_HOR(MakeTime(data), observer),
+  }));
 
   const constellacions: ConstellacioVisible[] = [];
   for (const centre of centres) {
     let millor = { alcada: -90, azimut: 0, i: 0 };
-    let primer = -1;
-    let ultim = -1;
-    instants.forEach((data, i) => {
-      const rotacio = rotacions[i];
-      if (!rotacio) return;
+    const alcades = mostres.map(({ data, rotacio }, i) => {
       const { lat: alcada, lon: azimut } = HorizonFromVector(
         RotateVector(rotacio, vectorDe(centre, data)),
         SENSE_REFRACCIO,
       );
       if (alcada > millor.alcada) millor = { alcada, azimut, i };
-      if (alcada >= alcadaMinima) {
-        if (primer < 0) primer = i;
-        ultim = i;
-      }
+      return alcada;
     });
-    if (primer < 0) continue;
+    const trams = tramsPerSobre(alcades, alcadaMinima);
+    // La màxima passa del llindar si n'hi ha cap que en passi, i per tant és dins d'un tram.
+    const principal = trams.find(([des, fins]) => des <= millor.i && millor.i <= fins);
+    if (!principal) continue;
     const iso = (i: number) => arrodoneixAlMinut(instants[i] ?? new Date(fi));
     constellacions.push({
       codi: centre.codi,
@@ -198,8 +198,9 @@ export function constellacionsVisibles(
       alcadaMaxima: arrodoneix(millor.alcada, 1),
       azimut: arrodoneix(millor.azimut, 1),
       horaMaxima: iso(millor.i),
-      visibleDes: iso(primer),
-      visibleFins: iso(ultim),
+      visibleDes: iso(principal[0]),
+      visibleFins: iso(principal[1]),
+      franges: trams.map(([des, fins]) => ({ des: iso(des), fins: iso(fins) })),
     });
   }
   constellacions.sort((a, b) => b.alcadaMaxima - a.alcadaMaxima || a.codi.localeCompare(b.codi));
@@ -210,6 +211,27 @@ export function constellacionsVisibles(
     alcadaMinima,
     constellacions,
   };
+}
+
+/**
+ * Els trams continus (índexs del primer i de l'últim instant) en què l'alçada és `minima` o més.
+ * Una constel·lació a prop del pol pot pondre's a mitja nit i tornar a sortir abans de l'alba: la
+ * Lira, al Montsec el desembre, és alta al vespre i a la matinada, però a la 01:13 UTC és sota
+ * l'horitzó.
+ */
+export function tramsPerSobre(alcades: readonly number[], minima: number): [number, number][] {
+  const trams: [number, number][] = [];
+  let inici = -1;
+  alcades.forEach((alcada, i) => {
+    if (alcada >= minima) {
+      if (inici < 0) inici = i;
+    } else if (inici >= 0) {
+      trams.push([inici, i - 1]);
+      inici = -1;
+    }
+  });
+  if (inici >= 0) trams.push([inici, alcades.length - 1]);
+  return trams;
 }
 
 function arrodoneixAlMinut(data: Date): string {

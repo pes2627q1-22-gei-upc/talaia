@@ -3,11 +3,12 @@ import type { ConstellacioVisible, ConstellacionsVisibles } from '@talaia/shared
 import { Router } from 'express';
 import { z } from 'zod';
 
-import type {
-  ConsultaConstellacions,
-  ConstellacionsService,
+import {
+  NITS_ENDAVANT,
+  type ConsultaConstellacions,
+  type ConstellacionsService,
 } from '../constellacions/constellacionsService';
-import { NIGHT_YEAR_MAX, NIGHT_YEAR_MIN, NightSchema } from '../index/night';
+import { NightSchema } from '../index/night';
 import { ErrorSchema, registry } from '../openapi';
 import { numeroAmb, senseBuits, type Numero } from './query';
 
@@ -23,7 +24,7 @@ const queryShape = (numero: Numero) =>
       example: 0.7364,
     }),
     nit: NightSchema.optional().meta({
-      description: `La nit, \`YYYY-MM-DD\` (el dia del vespre), entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}. Per defecte, la que toca: a partir de les 06:00 locals, la que ve; abans, la que s'acaba.`,
+      description: `La nit, \`YYYY-MM-DD\` (el dia del vespre), de la nit anterior a la que toca fins a ${NITS_ENDAVANT} nits vista (fora d'aquest marge, 400). Per defecte, la que toca: a partir de les 06:00 locals, la que ve; abans, la que s'acaba.`,
       example: '2026-11-30',
     }),
   });
@@ -57,10 +58,15 @@ const ConstellacioVisibleSchema: z.ZodType<ConstellacioVisible> = z
     }),
     horaMaxima: Instant.meta({ description: 'Quan és més alta (UTC, al minut)' }),
     visibleDes: Instant.meta({
-      description: 'Primer instant de la foscor en què el centre és prou alt',
+      description:
+        'Inici de la franja contínua que conté `horaMaxima`: fins a `visibleFins`, el centre no baixa de `alcadaMinima`',
     }),
     visibleFins: Instant.meta({
-      description: 'Últim instant de la foscor en què el centre és prou alt',
+      description: 'Fi de la franja contínua que conté `horaMaxima`',
+    }),
+    franges: z.array(z.object({ des: Instant, fins: Instant })).meta({
+      description:
+        'Totes les franges contínues en què el centre és prou alt, en ordre. N’hi ha dues quan es pon a mitja nit i torna a sortir abans de l’alba',
     }),
   })
   .meta({ id: 'ConstellacioVisible' });

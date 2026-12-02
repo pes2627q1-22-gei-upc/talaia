@@ -1,9 +1,19 @@
+import {
+  HorizonFromVector,
+  MakeTime,
+  Observer,
+  RotateVector,
+  Rotation_EQJ_HOR,
+  Vector,
+} from 'astronomy-engine';
+
 import { nitAstronomica } from '../astronomia';
 import { CENTRES_CONSTELLACIONS } from '../centresConstellacions';
 import {
   ALCADA_MINIMA_VISIBLE,
   centresConstellacions,
   constellacionsVisibles,
+  tramsPerSobre,
   type CentreConstellacio,
 } from '../constellacions';
 
@@ -24,6 +34,20 @@ function separacio(a: CentreConstellacio, b: CentreConstellacio): number {
   const [d1, d2] = [a.dec * rad, b.dec * rad];
   const cos = Math.sin(d1) * Math.sin(d2) + Math.cos(d1) * Math.cos(d2) * Math.cos(ra1 - ra2);
   return Math.acos(Math.min(1, cos)) / rad;
+}
+
+/** Alçada geomètrica del centre d'una constel·lació en un instant, calculada pel test. */
+function alcadaDe({ ra, dec }: CentreConstellacio, iso: string): number {
+  const rad = Math.PI / 180;
+  const temps = MakeTime(new Date(iso));
+  const vector = new Vector(
+    Math.cos(dec * rad) * Math.cos(ra * 15 * rad),
+    Math.cos(dec * rad) * Math.sin(ra * 15 * rad),
+    Math.sin(dec * rad),
+    temps,
+  );
+  const observer = new Observer(MONTSEC.lat, MONTSEC.lon, MONTSEC.altitud);
+  return HorizonFromVector(RotateVector(Rotation_EQJ_HOR(temps, observer), vector), '').lat;
 }
 
 describe('centres de les constel·lacions', () => {
@@ -129,6 +153,48 @@ describe('constellacionsVisibles', () => {
     }
   });
 
+  it('la Lira es pon a mitja nit el desembre: dues franges, i la principal és contínua', () => {
+    const desembre = constellacionsVisibles(MONTSEC, '2026-12-15');
+    const lyr = desembre.constellacions.find((c) => c.codi === 'Lyr');
+    expect(lyr?.franges).toHaveLength(2);
+    const [vespre, matinada] = lyr?.franges ?? [];
+    // Entre les dues franges el centre és sota l'horitzó (a la 01:13 UTC, a uns −11°).
+    expect(alcadaDe(centre('Lyr'), '2026-12-16T01:13:00Z')).toBeLessThan(0);
+    expect(Date.parse(vespre?.fins ?? '')).toBeLessThan(Date.parse('2026-12-16T01:13:00Z'));
+    expect(Date.parse(matinada?.des ?? '')).toBeGreaterThan(Date.parse('2026-12-16T01:13:00Z'));
+    // visibleDes/visibleFins és la franja que conté la màxima, no del primer instant a l'últim.
+    expect(lyr?.franges).toContainEqual({ des: lyr?.visibleDes, fins: lyr?.visibleFins });
+    expect(lyr?.visibleDes.localeCompare(lyr.horaMaxima)).toBeLessThanOrEqual(0);
+    expect(lyr?.horaMaxima.localeCompare(lyr.visibleFins)).toBeLessThanOrEqual(0);
+  });
+
+  it('dins de cada franja el centre no baixa del llindar (mostrejat cada 5 minuts)', () => {
+    for (const nit of ['2026-11-30', '2026-12-15', '2027-02-15']) {
+      for (const c of constellacionsVisibles(MONTSEC, nit).constellacions) {
+        for (const { des, fins } of c.franges) {
+          for (let t = Date.parse(des); t <= Date.parse(fins); t += 5 * 60_000) {
+            // Marge de 0,3°: les vores s'arrodoneixen al minut i la mostra és cada 10 minuts.
+            expect(alcadaDe(centre(c.codi), new Date(t).toISOString())).toBeGreaterThan(
+              ALCADA_MINIMA_VISIBLE - 0.3,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('les franges no se solapen i visibleDes/visibleFins n’és una', () => {
+    for (const c of hivern.constellacions) {
+      expect(c.franges.length).toBeGreaterThanOrEqual(1);
+      c.franges.forEach((f, i) => {
+        expect(Date.parse(f.des)).toBeLessThanOrEqual(Date.parse(f.fins));
+        const seguent = c.franges[i + 1];
+        if (seguent) expect(Date.parse(f.fins)).toBeLessThan(Date.parse(seguent.des));
+      });
+      expect(c.franges).toContainEqual({ des: c.visibleDes, fins: c.visibleFins });
+    }
+  });
+
   it('les ordena de la més alta a la més baixa i totes passen del llindar', () => {
     const alcades = hivern.constellacions.map((c) => c.alcadaMaxima);
     expect(alcades).toEqual([...alcades].sort((a, b) => b - a));
@@ -149,5 +215,20 @@ describe('constellacionsVisibles', () => {
   it('valida la nit i el lloc com nitAstronomica', () => {
     expect(() => constellacionsVisibles(MONTSEC, '2026-02-30')).toThrow(RangeError);
     expect(() => constellacionsVisibles({ lat: 91, lon: 0 }, '2026-11-30')).toThrow(RangeError);
+  });
+});
+
+describe('tramsPerSobre', () => {
+  it('separa els trams continus per sobre del mínim', () => {
+    expect(tramsPerSobre([5, 15, 20, 8, 3, 13, 14], 12)).toEqual([
+      [1, 2],
+      [5, 6],
+    ]);
+  });
+
+  it('el llindar exacte hi compta, i sense cap valor per sobre no hi ha cap tram', () => {
+    expect(tramsPerSobre([12, 12, 11], 12)).toEqual([[0, 1]]);
+    expect(tramsPerSobre([1, 2, 3], 12)).toEqual([]);
+    expect(tramsPerSobre([], 12)).toEqual([]);
   });
 });

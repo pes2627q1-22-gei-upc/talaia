@@ -7,8 +7,11 @@ import { createConstellacionsService } from '../constellacions/constellacionsSer
 /** Observatori del Montsec (Àger). */
 const MONTSEC = { lat: '42.0244', lon: '0.7364' };
 
+/** El rellotge fix de les proves: la nit que toca és la del 30/11/2026. */
+const ARA = new Date('2026-11-30T20:00:00Z');
+
 describe('GET /api/v1/constellacions/visibles', () => {
-  const app = createApp();
+  const app = createApp({ constellacions: createConstellacionsService({ now: () => ARA }) });
 
   it('respon 200 amb les visibles de la nit, a la cel·la de 0,01°', async () => {
     const res = await request(app)
@@ -30,6 +33,7 @@ describe('GET /api/v1/constellacions/visibles', () => {
       horaMaxima: expect.stringMatching(/Z$/),
       visibleDes: expect.stringMatching(/Z$/),
       visibleFins: expect.stringMatching(/Z$/),
+      franges: expect.arrayContaining([{ des: expect.any(String), fins: expect.any(String) }]),
     });
   });
 
@@ -37,7 +41,31 @@ describe('GET /api/v1/constellacions/visibles', () => {
     const res = await request(app).get('/api/v1/constellacions/visibles').query(MONTSEC);
 
     expect(res.status).toBe(200);
-    expect((res.body as ConstellacionsVisibles).nit).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((res.body as ConstellacionsVisibles).nit).toBe('2026-11-30');
+  });
+
+  it.each(['2026-11-28', '2027-12-02', '2100-12-31'])(
+    'respon 400 si la nit %s és fora del marge (de la nit anterior a un any vista)',
+    async (nit) => {
+      const res = await request(app)
+        .get('/api/v1/constellacions/visibles')
+        .query({ ...MONTSEC, nit });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toEqual({
+        code: 'validation_error',
+        message:
+          'nit ha de ser entre el 2026-11-29 i el 2027-12-01 (de la nit anterior a un any vista)',
+      });
+    },
+  );
+
+  it.each(['2026-11-29', '2027-12-01'])('accepta la nit %s, a les vores del marge', async (nit) => {
+    const res = await request(app)
+      .get('/api/v1/constellacions/visibles')
+      .query({ ...MONTSEC, nit });
+
+    expect(res.status).toBe(200);
   });
 
   it.each([
@@ -82,7 +110,7 @@ describe('createConstellacionsService', () => {
   });
 
   it('dues consultes de la mateixa cel·la i nit tornen el mateix resultat desat', async () => {
-    const service = createConstellacionsService();
+    const service = createConstellacionsService({ now: () => ARA });
     const a = await service.getVisibles({ lat: 42.0244, lon: 0.7364, nit: '2026-11-30' });
     const b = await service.getVisibles({ lat: 42.0211, lon: 0.7391, nit: '2026-11-30' });
     expect(b).toBe(a);
