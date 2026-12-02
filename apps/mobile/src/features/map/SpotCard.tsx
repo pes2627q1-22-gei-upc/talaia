@@ -21,7 +21,7 @@ export type SpotCardModel = {
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
-  /** Sota l'acció principal, en tots els estats. TG-311 hi afegirà «Desa com a mirador». */
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
   actions: SpotCardAction[];
 };
 
