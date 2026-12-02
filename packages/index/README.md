@@ -7,6 +7,8 @@ El càlcul de l'índex de visibilitat que comparteixen el **worker** (els punts 
 | `src/openMeteo.ts` | Client HTTP d'Open-Meteo: construeix la petició, valida la resposta (zod) i la converteix a `PrevisioMeteoHora[]` per lloc | TG-95, TG-114 |
 | `src/astronomia.ts` | Càlcul pur amb Astronomy Engine: posició del Sol i de la Lluna, fase, franja de crepuscle, efemèrides per hora i esdeveniments d'una nit | TG-96 |
 | `src/objectius.ts` | Índex per fenomen ([ADR-0041](../../docs/decisions/0041-index-per-fenomen.md)): `calculaIndexObjectiu(objectiu, entrada)` amb `100 × N × C × Q × H` per a cada `ObjectiuObservacio`; el cel estrellat és la v2 | TG-272 |
+| `src/constellacions.ts` | Centres de les 88 constel·lacions (límits de la IAU) i les que es veuen una nit des d'un lloc | TG-209 |
+| `src/centresConstellacions.ts` | Fitxer generat per `scripts/genera-centres-constellacions.ts`: no s'edita a mà | TG-209 |
 | `src/formula.ts` | Fórmula de l'índex v1, codi pur: factors, índex de 0 a 100 i franja ([ADR-0018](../../docs/decisions/0018-formula-index-v1.md)) | TG-98 |
 
 Els tipus de domini (`PrevisioMeteoHora`, `EfemeridesHora`, `IndexHora`, `FactorsIndex`…) continuen a `@talaia/shared`. Aquí només hi ha el codi que els calcula.
@@ -78,3 +80,13 @@ Canviar un pes vol dir canviar `FORMULA_V1` i els tests que el fixen, a la matei
 - El client d'Open-Meteo es prova amb un `fetch` fals: URL construïda, resposta d'un lloc i de diversos, lots i un lot que falla, `null`, unitats inesperades, timeout, errors de xarxa i HTTP, cossos inesperats.
 - El càlcul astronòmic es contrasta amb fets independents de la llibreria: l'alçada del Sol al migdia del solstici (90° − latitud + 23,44°), la Lluna nova durant l'eclipsi solar del 12/08/2026 i la plena durant l'eclipsi lunar del 03/03/2026, les hores de l'USNO i de JPL Horizons a Barcelona (posta, crepuscles, Lluna i la nit del canvi d'hora), l'ordre i la durada dels crepuscles i el Sol just al llindar en cada esdeveniment.
 - La fórmula de l'índex es prova factor a factor, amb l'exemple de l'ADR-0018 i les franges.
+
+## Constel·lacions visibles (TG-209)
+
+`constellacionsVisibles(lloc, 'YYYY-MM-DD')` diu quines constel·lacions es veuen la nit que comença aquell vespre, amb l'alçada més gran, l'azimut i l'hora d'aquell moment, i la franja en què són prou altes (`ConstellacionsVisibles` a `@talaia/shared`; la fa servir `GET /constellacions/visibles`).
+
+- **El centre.** Cada constel·lació es representa per la mitjana dels vectors unitaris de la seva àrea, segons els límits oficials de la IAU que porta Astronomy Engine (`Constellation`). `centresConstellacions(mostres)` mostreja l'esfera amb una espiral de Fibonacci (mostres d'igual àrea) i en dona el centre J2000, la declinació mínima i màxima i l'àrea. Amb 200.000 mostres, el centre es desvia menys de 0,1° i l'àrea menys del 0,5 % de l'oficial. El resultat és a `centresConstellacions.ts`, generat per `npx tsx packages/index/scripts/genera-centres-constellacions.ts`; un test comprova que coincideix amb un càlcul de menys resolució. Els noms en llatí són els oficials de la IAU: Astronomy Engine n'escriu quatre diferent (`Antila`, `Bootes`, `Camelopardis`, `Pisces Austrinus`) i es corregeixen. Serpens és partida en dues i el centre cau entre les dues parts.
+- **Visible.** El centre ha d'arribar a `ALCADA_MINIMA_VISIBLE` (12°) durant la foscor: del final del crepuscle nàutic (Sol a −12°, ja es veuen les estrelles principals) al començament del de l'endemà. El llindar deixa dins l'Escorpió i el Sagitari a l'estiu des de tot Catalunya (els centres hi arriben a 15–16°). La foscor es mostreja cada 10 minuts (`PAS_MOSTREIG_MIN`): `Rotation_EQJ_HOR` passa el centre J2000 a l'horitzó de cada instant amb la precessió i la nutació de la data. L'alçada és geomètrica, com la del Sol i la Lluna.
+- **Franges.** `franges` són els trams continus en què el centre és sobre el llindar (`tramsPerSobre`), i `visibleDes`/`visibleFins` és el que conté l'hora de la màxima. Una constel·lació a prop del pol es pot pondre a mitja nit i tornar a sortir abans de l'alba (la Lira i l'Hèrcules el desembre): per això no es pot prendre el primer i l'últim instant per sobre del llindar com una sola franja.
+- **Cost.** Uns 35 ms per lloc i nit (88 constel·lacions × ~80 instants). L'API ho desa per cel·la i nit.
+
