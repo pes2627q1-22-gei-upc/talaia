@@ -139,7 +139,7 @@ it('els passats es demanen en obrir-los; el pla d’un punt retirat també s’o
   result.current.onOpen(row);
   expect(push).toHaveBeenCalledWith({
     pathname: '/pla/[id]',
-    params: { id: row.id, des: 'plans' },
+    params: { id: row.id },
   });
 });
 
@@ -150,7 +150,7 @@ it('obrir un pla porta a la seva edició (TG-161)', async () => {
   result.current.onOpen(row);
   expect(push).toHaveBeenCalledWith({
     pathname: '/pla/[id]',
-    params: { id: row.id, des: 'plans' },
+    params: { id: row.id },
   });
   // Una fila que ja no és a cap llista no obre res.
   push.mockClear();

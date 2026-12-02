@@ -66,7 +66,9 @@ function openNearby(origin: NearbyOrigin, lat: number, lon: number, place = '') 
  * d'Explora. El nom del fenomen ja és sencer a la capçalera: l'enrere diu «Fenomen».
  */
 function resultsBack(params: RecommendationParams, t: TFunction) {
-  if (params.esdevenimentId) return { to: t('nav.origins.event'), fallback: '/calendari' as const };
+  if (params.esdevenimentId) {
+    return { to: t('nav.origins.event'), fallback: `/calendari/${params.esdevenimentId}` as const };
+  }
   if (params.aprop) return { to: t('tabs.map'), fallback: '/mapa' as const };
   return { to: t('tabs.explore'), fallback: '/' as const };
 }

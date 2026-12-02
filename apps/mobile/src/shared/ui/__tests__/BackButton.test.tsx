@@ -9,7 +9,7 @@ import { colorsVermell } from '@/core/theme/tokens';
 import { BackButton } from '../BackButton';
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
 }));
 jest.mock('expo-brightness', () => ({
   getBrightnessAsync: jest.fn().mockResolvedValue(0.5),
@@ -37,7 +37,7 @@ describe('BackButton', () => {
   });
 
   it('sense historial (una notificació, un enllaç), va al `fallback`', async () => {
-    jest.mocked(router.canGoBack).mockReturnValueOnce(false);
+    jest.mocked(router.canDismiss).mockReturnValueOnce(false);
     await render(<BackButton to="Calendari" fallback="/calendari" />);
     await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Calendari' }));
     expect(router.back).not.toHaveBeenCalled();

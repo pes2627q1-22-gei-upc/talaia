@@ -202,7 +202,7 @@ export function usePlansViewModel() {
     /** Obre el pla per editar-lo (TG-161); des d'allà, «Veure el punt» porta a la fitxa. */
     onOpen: (row: Pick<PlanListRow, 'id'>) => {
       if (!rowsById.has(row.id)) return;
-      router.push({ pathname: '/pla/[id]', params: { id: row.id, des: 'plans' } });
+      router.push({ pathname: '/pla/[id]', params: { id: row.id } });
     },
     onDelete: (row: Pick<PlanListRow, 'id'>) => {
       setDeleteFailed(false);

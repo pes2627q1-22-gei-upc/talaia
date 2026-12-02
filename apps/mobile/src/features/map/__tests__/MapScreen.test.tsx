@@ -27,7 +27,7 @@ jest.mock('expo-brightness', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));

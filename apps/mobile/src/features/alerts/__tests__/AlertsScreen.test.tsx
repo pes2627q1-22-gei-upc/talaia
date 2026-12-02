@@ -18,7 +18,7 @@ import { NOTIFY_ICONS } from '../goalIcons';
 
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
 }));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),

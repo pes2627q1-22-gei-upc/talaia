@@ -36,6 +36,7 @@ const routes = {
   '(tabs)/mapa/index': () => <Text>Pantalla Mapa</Text>,
   '(tabs)/calendari/_layout': () => <Stack screenOptions={{ headerShown: false }} />,
   '(tabs)/calendari/index': Calendar,
+  '(tabs)/calendari/[id]': () => <Text>Fitxa del fenomen</Text>,
   '(tabs)/perfil': () => <Text>Pantalla Perfil</Text>,
   'punt/[id]': () => (
     <>
@@ -75,6 +76,22 @@ it('marca la pestanya d’on s’ha obert la fitxa, i en tocar-ne una altra hi v
   // La fitxa s'ha tancat i no s'ha apilat cap altre `(tabs)`.
   const rootStack = seenRootStack.mock.lastCall?.[0] as { routes: { name: string }[] };
   expect(rootStack.routes.map((route) => route.name)).toEqual(['(tabs)']);
+});
+
+it('torna a la pestanya amb el que hi havia dins, com la barra de les pestanyes', async () => {
+  await renderRouter(routes, { initialUrl: '/calendari', wrapper });
+  await act(async () => router.push('/calendari/ev1'));
+  expect(await screen.findByText('Fitxa del fenomen')).toBeOnTheScreen();
+  await act(async () => router.navigate('/mapa'));
+  await act(async () => router.push('/punt/montsec'));
+  expect(await screen.findByText('Fitxa del punt')).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Mapa' })).toBeSelected();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Calendari' }));
+
+  expect(await screen.findByText('Fitxa del fenomen')).toBeOnTheScreen();
+  expect(screen).toHavePathname('/calendari/ev1');
+  expect(screen.queryByText('Fitxa del punt')).toBeNull();
 });
 
 it('si s’hi ha arribat sense pestanyes a sota (un enllaç), marca la de per defecte', async () => {

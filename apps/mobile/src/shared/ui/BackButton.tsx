@@ -31,7 +31,9 @@ export function BackButton({ to, fallback, label, onPress, style }: BackButtonPr
   const styles = useStyles();
   const tint = useNightTint();
   const goBack = () => {
-    if (router.canGoBack()) router.back();
+    // `canDismiss` i no `canGoBack`: les pestanyes sempre poden tornar a la primera, i això no és
+    // historial. Només compta una pila amb alguna pantalla a sota.
+    if (router.canDismiss()) router.back();
     else router.replace(fallback ?? '/');
   };
   return (

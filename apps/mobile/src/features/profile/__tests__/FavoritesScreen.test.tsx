@@ -20,7 +20,7 @@ jest.mock('@/core/api/httpClient', () => ({
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
 }));
 
 const get = jest.mocked(apiGet);

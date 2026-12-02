@@ -9,7 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { fonts, motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
-import { type OriginKey } from '@/core/navigation/origin';
+import { originTab, type OriginKey } from '@/core/navigation/origin';
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -321,7 +321,7 @@ export function PointDetailScreen({
         onClose={vm.closeRouteOptions}
         onOpenMaps={vm.openMaps}
       />
-      <StackTabBar fallback="(explora)" />
+      <StackTabBar fallback={originTab(origin ?? 'explora')} />
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}
       <BackButton {...vm.back} style={[styles.back, { top: insets.top + spacing.sm }]} />
     </SafeAreaView>

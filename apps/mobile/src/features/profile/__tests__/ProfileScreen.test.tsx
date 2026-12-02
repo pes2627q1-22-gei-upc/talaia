@@ -25,7 +25,7 @@ jest.mock('@/features/apiStatus/ApiStatusCard', () => ({ ApiStatusCard: () => nu
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
   usePreventRemove: jest.fn(),
-  router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() },
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
 }));
 const mockSetNightMode = jest.fn();
 jest.mock('@/features/nightMode/NightModeProvider', () => ({

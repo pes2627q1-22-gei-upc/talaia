@@ -1,25 +1,29 @@
 import i18n from '@/core/i18n';
 
-import { backLabel, type OriginKey, parseOrigin } from '../origin';
+import { originBack, originTab, type OriginKey, parseOrigin } from '../origin';
 
-const EXPECTED: Record<OriginKey, string> = {
-  resultats: 'Resultats',
-  mapa: 'Mapa',
-  miradors: 'Punts favorits',
-  plans: 'Els meus plans',
-  explora: 'Explora',
-  pla: 'El pla',
+/** «Enrere, to»; sense historial va a `fallback`, i la barra marca `tab`. */
+const EXPECTED: Record<OriginKey, [to: string, fallback: string, tab: string]> = {
+  resultats: ['Resultats', '/', '(explora)'],
+  mapa: ['Mapa', '/mapa', 'mapa'],
+  miradors: ['Punts favorits', '/favorits', 'perfil'],
+  explora: ['Explora', '/', '(explora)'],
+  pla: ['El pla', '/plans', 'perfil'],
   // Una notificació obre la fitxa sobre Explora (`useOpenNotifiedPoint`), i l'enrere hi torna.
-  avis: 'Explora',
+  avis: ['Explora', '/', '(explora)'],
 };
 
 beforeAll(async () => {
   await i18n.changeLanguage('ca');
 });
 
-it.each(Object.entries(EXPECTED))('«%s» torna a «%s»', (origin, label) => {
-  expect(backLabel(origin as OriginKey, i18n.t)).toBe(label);
-});
+it.each(Object.entries(EXPECTED))(
+  '«%s» torna a «%s»; sense historial, a %s, i la barra marca %s',
+  (origin, [to, fallback, tab]) => {
+    expect(originBack(origin as OriginKey, i18n.t)).toEqual({ to, fallback });
+    expect(originTab(origin as OriginKey)).toBe(tab);
+  },
+);
 
 it('només accepta els orígens coneguts: un valor estrany és com no tenir-ne', () => {
   for (const origin of Object.keys(EXPECTED)) expect(parseOrigin(origin)).toBe(origin);
@@ -31,9 +35,9 @@ it('només accepta els orígens coneguts: un valor estrany és com no tenir-ne',
 it.each(['es', 'en'])('en %s, cap origen no queda sense text', async (language) => {
   await i18n.changeLanguage(language);
   for (const origin of Object.keys(EXPECTED) as OriginKey[]) {
-    const label = backLabel(origin, i18n.t);
-    expect(label).not.toBe('');
-    expect(label).not.toContain('.');
+    const { to } = originBack(origin, i18n.t);
+    expect(to).not.toBe('');
+    expect(to).not.toContain('.');
   }
   await i18n.changeLanguage('ca');
 });

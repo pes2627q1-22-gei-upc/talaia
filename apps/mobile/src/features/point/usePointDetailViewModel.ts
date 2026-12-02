@@ -6,7 +6,7 @@ import type { DireccioHoritzo, IndexHora } from '@talaia/shared';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ApiError } from '@/core/api/httpClient';
-import { backLabel, type OriginKey } from '@/core/navigation/origin';
+import { originBack, type OriginKey } from '@/core/navigation/origin';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
@@ -323,7 +323,7 @@ export function usePointDetailViewModel(
     coordinates: point ? { lat: point.lat, lon: point.lon } : undefined,
     mapLabel: t('point.mapA11y', { name: point?.nom }),
     mapCreditsLabel: t('point.mapCredits'),
-    back: { to: backLabel(from, t), fallback: '/' as const },
+    back: originBack(from, t),
     mapStyle: nightStyle,
     mapUnavailable: t('point.mapUnavailable'),
     daytime,
