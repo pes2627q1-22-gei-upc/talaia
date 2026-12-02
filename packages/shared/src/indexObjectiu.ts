@@ -30,6 +30,10 @@ export type FactorsObjectiu = {
   centreGalactic?: number;
   /** Pluja d'estels: sinus de l'alçada del radiant (la taxa visible hi és proporcional). */
   radiant?: number;
+  /** Pluja d'estels: activitat respecte del màxim (1 la nit del màxim, la meitat per cada dia més). */
+  activitat?: number;
+  /** Pluja d'estels: la ZHR del màxim respecte de 100 (1 per a les grans). */
+  zhr?: number;
   /** Posta i sortida: 1 amb l'horitzó pla, 0,5 amb una carena de 10° o més on es pon o surt el Sol. */
   horitzo?: number;
   /** Eclipsi solar: part del disc tapada; lunar, 1. */

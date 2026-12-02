@@ -6,6 +6,7 @@ import { GRAUS_PERFIL } from '../horitzo';
 import {
   FORMULA_OBJECTIUS,
   OBJECTIUS,
+  activitatPluja,
   calculaIndexObjectiu,
   posicioJ2000,
   type EntradaIndexObjectiu,
@@ -58,12 +59,15 @@ const entrada = (
 const index = (objectiu: ObjectiuObservacio, e: EntradaIndexObjectiu) =>
   calculaIndexObjectiu(objectiu, e);
 
-/** Geminides: radiant (RA 112°, Dec +33°), activa del 4 al 17 de desembre, màxim el 14. */
+/** Gemínides 2026, com al calendari (`geminids-2026`): màxim el 14/12 a les 14:00 UTC, ZHR 150. */
 const GEMINIDES = {
   inici: '2026-12-04T00:00:00Z',
-  fi: '2026-12-17T23:59:59Z',
+  fi: '2026-12-20T23:59:59Z',
+  maxim: '2026-12-14T14:00:00Z',
+  zhr: 150,
   radiant: { ra: 112, dec: 33 },
 };
+const DIA_MS = 86_400_000;
 
 describe('calculaIndexObjectiu', () => {
   it('té un càlcul per a cada objectiu i el retorna amb el seu nom', () => {
@@ -162,7 +166,7 @@ describe('calculaIndexObjectiu', () => {
       expect(index('pluja_estels', entrada('2026-12-14T01:00:00.000Z')).valor).toBe(0);
     });
 
-    it('les Geminides a la nit del màxim, amb el radiant alt: gairebé tot', () => {
+    it('les Gemínides a la nit del màxim, amb el radiant alt: gairebé tot', () => {
       const e = entrada('2026-12-14T01:00:00.000Z', { pluges: [GEMINIDES] });
       const alcada = posicioJ2000(MONTSEC, e.efemerides.hora, GEMINIDES.radiant).alcada;
       expect(alcada).toBeGreaterThan(70);
@@ -184,8 +188,65 @@ describe('calculaIndexObjectiu', () => {
       expect(baix.valor).toBeLessThan(alt.valor);
     });
 
+    it('lluny del màxim, gairebé res encara que la pluja sigui activa i el radiant alt', () => {
+      // Abans, el 05/12 i el 08/12 donaven el mateix que la nit del màxim (98).
+      const maxim = index(
+        'pluja_estels',
+        entrada('2026-12-14T01:00:00.000Z', { pluges: [GEMINIDES] }),
+      );
+      const dia5 = index(
+        'pluja_estels',
+        entrada('2026-12-05T01:00:00.000Z', { pluges: [GEMINIDES] }),
+      );
+      const dia8 = index(
+        'pluja_estels',
+        entrada('2026-12-08T01:00:00.000Z', { pluges: [GEMINIDES] }),
+      );
+      expect(dia5.factors.radiant).toBeGreaterThan(0.9);
+      expect(dia5.valor).toBeLessThan(5);
+      expect(dia8.valor).toBeLessThan(20);
+      expect(maxim.valor).toBeGreaterThan(90);
+      expect(maxim.factors.activitat).toBeGreaterThan(0.95);
+    });
+
+    it('creix nit a nit fins al màxim i baixa després', () => {
+      // El màxim és el 14/12 a les 14:00 UTC, entre dues nits: la del 13 al 14 i la del 14 al 15
+      // són totes dues «la nit del màxim», com diu el consell del calendari.
+      const valor = (dia: string) =>
+        index('pluja_estels', entrada(`2026-12-${dia}T01:00:00.000Z`, { pluges: [GEMINIDES] }))
+          .valor;
+      const [d11, d12, d14, d15, d16, d17] = ['11', '12', '14', '15', '16', '17'].map(valor);
+      expect(d11).toBeLessThan(d12 ?? 0);
+      expect(d12).toBeLessThan(d14 ?? 0);
+      expect(d15).toBeGreaterThan(90);
+      expect(d16).toBeLessThan(d15 ?? 0);
+      expect(d17).toBeLessThan(d16 ?? 0);
+    });
+
+    it('una pluja menor (ZHR 5) al seu màxim, amb el radiant alt, no passa de 5', () => {
+      const menor = { ...GEMINIDES, zhr: 5, maxim: '2026-12-14T01:00:00Z' };
+      const i = index('pluja_estels', entrada('2026-12-14T01:00:00.000Z', { pluges: [menor] }));
+      expect(i.factors.zhr).toBe(0.05);
+      expect(i.valor).toBeLessThanOrEqual(5);
+    });
+
+    it('amb dues pluges actives, compta la de la taxa més alta', () => {
+      const menor = { ...GEMINIDES, zhr: 10, maxim: '2026-12-14T01:00:00Z' };
+      const e = entrada('2026-12-14T01:00:00.000Z', { pluges: [menor, GEMINIDES] });
+      const nomesGemínides = entrada('2026-12-14T01:00:00.000Z', { pluges: [GEMINIDES] });
+      expect(index('pluja_estels', e)).toEqual(index('pluja_estels', nomesGemínides));
+    });
+
+    it("l'activitat és 1 la nit del màxim i es divideix per 2 cada dia més", () => {
+      const maxim = Date.parse(GEMINIDES.maxim);
+      expect(activitatPluja(GEMINIDES, maxim)).toBe(1);
+      expect(activitatPluja(GEMINIDES, maxim - 0.5 * DIA_MS)).toBe(1);
+      expect(activitatPluja(GEMINIDES, maxim + 1.5 * DIA_MS)).toBeCloseTo(0.5, 2);
+      expect(activitatPluja(GEMINIDES, maxim - 2.5 * DIA_MS)).toBeCloseTo(0.25, 2);
+    });
+
     it('fora de les dates de la pluja, 0', () => {
-      const e = entrada('2026-12-20T01:00:00.000Z', { pluges: [GEMINIDES] });
+      const e = entrada('2026-12-21T01:00:00.000Z', { pluges: [GEMINIDES] });
       expect(index('pluja_estels', e).valor).toBe(0);
     });
 
@@ -281,6 +342,22 @@ describe('calculaIndexObjectiu', () => {
         40,
       );
       expect(index('posta_sol', entrada(horaPosta, { meteo: { precipitacio: 2 } })).valor).toBe(0);
+    });
+
+    it('una carena alta al sud que tapa el Sol al migdia no és cap posta ni cap sortida', () => {
+      // Rasos de Peguera: el 20/12 el Sol no passa dels 25° i una carena de 31° entre el SE i el
+      // SO l'amaga i el destapa cap a les 12 UTC. Sense el límit de 15°, la posta donava 50.
+      const rasos = { lat: 42.1303, lon: 1.7486, altitud: 2000 };
+      const perfil = pla(0).map((v, az) => (az >= 150 && az <= 210 ? 31 : v));
+      for (let h = 9; h <= 15; h++) {
+        const hora = `2026-12-20T${String(h).padStart(2, '0')}:00:00.000Z`;
+        const e = entrada(hora, { lloc: rasos, horitzo: perfil });
+        expect(index('posta_sol', e).valor).toBe(0);
+        expect(index('sortida_sol', e).valor).toBe(0);
+      }
+      // I la posta de veritat, a ponent amb l'horitzó pla, hi continua.
+      const posta = horaEnPunt(nitAstronomica(rasos, '2026-12-20').postaSol);
+      expect(index('posta_sol', entrada(posta, { lloc: rasos, horitzo: perfil })).valor).toBe(100);
     });
 
     it('la humitat no hi resta', () => {

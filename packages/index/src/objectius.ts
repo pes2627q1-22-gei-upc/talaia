@@ -54,7 +54,18 @@ export const FORMULA_OBJECTIUS = {
     /** Centre galàctic (Sagitari A*), J2000, en graus. */
     centre: { ra: 266.4168, dec: -29.0078 },
   },
-  pluja: { pesFoscor: 0.6, pesLluna: 0.4 },
+  pluja: {
+    pesFoscor: 0.6,
+    pesLluna: 0.4,
+    /**
+     * Activitat: `10^(−pendent · dies)`, on `dies` és la distància al màxim menys `marge`. La nit
+     * del màxim compta sencera (molts màxims del calendari tenen precisió de dia i el pic dura
+     * hores); cada dia més enllà la taxa es divideix per 2 (10^0,3).
+     */
+    activitat: { pendent: 0.3, margeDies: 0.5 },
+    /** ZHR a partir de la qual la pluja val del tot: les grans (Gemínides, Perseides, Quadràntides). */
+    zhrPlena: 100,
+  },
   posta: {
     /** Semidiàmetre del Sol: la posta és quan la vora de dalt toca l'horitzó. */
     semidiametreSol: 0.2666,
@@ -63,12 +74,27 @@ export const FORMULA_OBJECTIUS = {
     minimHoritzo: 0.5,
     /** Cada quants minuts es mira on és el Sol dins de l'hora. */
     pasMin: 5,
+    /**
+     * Alçada geomètrica del Sol per sobre de la qual no hi ha posta ni sortida: una carena alta
+     * al sud (Rasos de Peguera, ~31°) pot tapar el Sol al migdia de l'hivern, i això no és una
+     * posta.
+     */
+    solMaxim: 15,
   },
   eclipsi: { pasMin: 10 },
 } as const;
 
-/** Una pluja d'estels activa del calendari (`radiant_maxim`, en graus J2000). */
-export type PlujaActiva = { inici: string; fi: string; radiant: { ra: number; dec: number } };
+/**
+ * Una pluja d'estels del calendari: la finestra d'activitat (`inici`–`fi`), el `maxim`, la `zhr`
+ * del màxim i el `radiant_maxim` (graus J2000).
+ */
+export type PlujaActiva = {
+  inici: string;
+  fi: string;
+  maxim: string;
+  zhr: number;
+  radiant: { ra: number; dec: number };
+};
 
 /** Un eclipsi del calendari. `obscuracio` (0–1): la part del Sol tapada al lloc (només solar). */
 export type EclipsiActiu = {
@@ -228,6 +254,13 @@ function viaLactia(entrada: EntradaIndexObjectiu): IndexObjectiuHora {
   });
 }
 
+/** Activitat d'una pluja en un instant respecte del màxim (0–1): vegeu `FORMULA_OBJECTIUS.pluja`. */
+export function activitatPluja(pluja: Pick<PlujaActiva, 'maxim'>, instant: number): number {
+  const { pendent, margeDies } = FORMULA_OBJECTIUS.pluja.activitat;
+  const dies = Math.abs(instant - Date.parse(pluja.maxim)) / (24 * HORA_MS);
+  return 10 ** (-pendent * Math.max(0, dies - margeDies));
+}
+
 function plujaEstels(entrada: EntradaIndexObjectiu): IndexObjectiuHora {
   const {
     meteo,
@@ -239,25 +272,33 @@ function plujaEstels(entrada: EntradaIndexObjectiu): IndexObjectiuHora {
     pluges = [],
   } = entrada;
   const instant = Date.parse(efemerides.hora);
-  const actives = pluges.filter(
-    (p) => Date.parse(p.inici) <= instant && instant <= Date.parse(p.fi),
-  );
-  // Amb dues pluges actives alhora, la que té el radiant més alt.
-  const radiant = Math.max(
-    0,
-    ...actives.map((p) => Math.sin(posicioJ2000(lloc, efemerides.hora, p.radiant).alcada * RAD)),
+  const { pesFoscor, pesLluna, zhrPlena } = FORMULA_OBJECTIUS.pluja;
+  // La taxa visible relativa: el radiant (sinus de l'alçada), l'activitat respecte del màxim i la
+  // ZHR. Amb dues pluges actives alhora, la que dona la taxa més alta.
+  const actives = pluges
+    .filter((p) => Date.parse(p.inici) <= instant && instant <= Date.parse(p.fi))
+    .map((p) => {
+      const alcada = posicioJ2000(lloc, efemerides.hora, p.radiant).alcada;
+      const radiant = Math.max(0, Math.sin(alcada * RAD));
+      const activitat = activitatPluja(p, instant);
+      const zhr = clamp01(p.zhr / zhrPlena);
+      return { taxa: radiant * activitat * zhr, radiant, activitat, zhr };
+    });
+  const millor = actives.reduce<(typeof actives)[number] | undefined>(
+    (a, b) => (a && a.taxa >= b.taxa ? a : b),
+    undefined,
   );
   const sol = factorSol(efemerides);
   const foscor = factorFoscor(sqm);
   const lluna = factorLluna(efemerides, horitzo);
-  const { pesFoscor, pesLluna } = FORMULA_OBJECTIUS.pluja;
+  const { taxa, ...detallsPluja } = millor ?? { taxa: 0, radiant: 0, activitat: 0, zhr: 0 };
   return resultat('pluja_estels', meteo.hora, {
     nuvols: factorNuvols(meteo),
-    condicio: actives.length > 0 ? sol : 0,
-    qualitat: radiant * (pesFoscor * foscor.valor + pesLluna * lluna),
+    condicio: millor ? sol : 0,
+    qualitat: taxa * (pesFoscor * foscor.valor + pesLluna * lluna),
     humitat: factorHumitat(humitatAmbBiaix(meteo.humitat, biaixHumitat)),
     foscorEstimada: foscor.estimada,
-    detalls: { sol, radiant, foscor: foscor.valor, lluna },
+    detalls: { sol, ...detallsPluja, foscor: foscor.valor, lluna },
   });
 }
 
@@ -295,7 +336,8 @@ function nuvolsPosta(entrada: EntradaIndexObjectiu): number {
 
 /**
  * Posta o sortida de sol: C = 1 si dins de l'hora la vora de dalt del Sol travessa el perfil
- * d'horitzó del punt (de baixada o de pujada), i Q baixa amb l'alçada de la carena on ho fa.
+ * d'horitzó del punt (de baixada o de pujada) amb el Sol a `solMaxim` o menys, i Q baixa amb
+ * l'alçada de la carena on ho fa.
  */
 function postaOSortida(
   objectiu: 'posta_sol' | 'sortida_sol',
@@ -307,7 +349,7 @@ function postaOSortida(
     const sol = posicioSol(lloc, iso(t));
     const vora = alcadaAparent(sol.alcada) + p.semidiametreSol;
     const carena = horitzo === null ? 0 : horitzoA(horitzo, sol.azimut);
-    return { marge: vora - carena, carena };
+    return { marge: vora - carena, carena, baix: sol.alcada <= p.solMaxim };
   });
   let carena: number | null = null;
   for (let i = 1; i < mostres.length && carena === null; i++) {
@@ -317,7 +359,7 @@ function postaOSortida(
       objectiu === 'posta_sol'
         ? abans.marge > 0 && despres.marge <= 0
         : abans.marge <= 0 && despres.marge > 0;
-    if (creua) carena = despres.carena;
+    if (creua && abans.baix && despres.baix) carena = despres.carena;
   }
   const qualitat =
     carena === null
