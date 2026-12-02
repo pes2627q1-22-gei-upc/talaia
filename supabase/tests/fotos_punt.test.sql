@@ -27,7 +27,7 @@ values (
 select lives_ok(
   $$ insert into public.fotos_punt (punt_id, perfil_id, path, ordre)
      select 'c0000000-0000-4000-8000-000000000216', 'b7777777-7777-4888-9999-aaaaaaaaaaaa',
-            'b7777777-7777-4888-9999-aaaaaaaaaaaa/c0000000-0000-4000-8000-000000000216/' || n || '.jpg', n
+            'c0000000-0000-4000-8000-000000000216/' || n || '.jpg', n
      from generate_series(0, 4) n $$,
   'cinc fotos (ordre 0–4) entren'
 );
@@ -66,8 +66,8 @@ select is(
 );
 select is(
   (select allowed_mime_types from storage.buckets where id = 'fotos-punts'),
-  array['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
-  'el bucket només accepta els tipus que valida l''API'
+  array['image/jpeg', 'image/png', 'image/webp'],
+  'el bucket només accepta els tipus que valida l''API (sense HEIC)'
 );
 select is(
   (select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects'

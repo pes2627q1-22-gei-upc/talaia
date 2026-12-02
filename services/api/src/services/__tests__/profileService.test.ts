@@ -298,10 +298,10 @@ describe('createDatabaseProfileStore.deleteAccount', () => {
   });
 
   it('primer esborra la carpeta del perfil als dos buckets i després el compte', async () => {
-    const FOTOS_PUNT = ['perfil-1/punt-1/foto-3.jpg'];
+    const FOTOS_PUNT = ['punt-1/foto-3.jpg'];
     const { db, queries } = fakeDb([
       PATHS.map((name) => ({ name })),
-      FOTOS_PUNT.map((name) => ({ name })),
+      FOTOS_PUNT.map((path) => ({ path })),
       [],
     ]);
     const storage = storageFals();
@@ -316,11 +316,13 @@ describe('createDatabaseProfileStore.deleteAccount', () => {
 
     await createDatabaseProfileStore(db, { storage, fotosPuntsStorage }).deleteAccount(MARIA.id);
 
-    // Els objectes de la carpeta `<perfil>/` de cada bucket, buscats pel perfil del JWT.
+    // Els objectes de la carpeta `<perfil>/` d'`observacions` i els camins de `fotos_punt`,
+    // buscats pel perfil del JWT.
     expect(queries[0]?.sql).toContain('from storage.objects o');
     expect(queries[0]?.sql).toContain("o.name like p.id::text || '/%'");
     expect(queries[0]?.parameters).toEqual(['observacions', MARIA.id]);
-    expect(queries[1]?.parameters).toEqual(['fotos-punts', MARIA.id]);
+    expect(queries[1]?.sql).toContain('from public.fotos_punt f');
+    expect(queries[1]?.parameters).toEqual([MARIA.id]);
     expect(storage.remove).toHaveBeenCalledWith(PATHS);
     expect(fotosPuntsStorage.remove).toHaveBeenCalledWith(FOTOS_PUNT);
     expect(ordre).toEqual(['observacions (1 consultes)', 'fotos-punts (2 consultes)']);
@@ -329,11 +331,11 @@ describe('createDatabaseProfileStore.deleteAccount', () => {
 
   it.each([
     ['observacions', [PATHS.map((name) => ({ name })), [], []]],
-    ['fotos-punts', [[], PATHS.map((name) => ({ name })), []]],
+    ['fotos-punts', [[], PATHS.map((path) => ({ path })), []]],
   ] as const)(
     'si Storage falla al bucket %s, respon 503 storage_unavailable i no esborra el compte',
     async (bucket, files) => {
-      const { db, queries } = fakeDb(files.map((f) => [...f]));
+      const { db, queries } = fakeDb(files.map((f) => [...f]) as Record<string, unknown>[][]);
       const storage = storageFals();
       const fotosPuntsStorage = storageFals();
       (bucket === 'observacions' ? storage : fotosPuntsStorage).remove.mockRejectedValue(

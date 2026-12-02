@@ -5,7 +5,6 @@ import { sql } from 'kysely';
 import type { AuthenticatedUser } from '../middleware/auth';
 import { ApiError } from '../middleware/errors';
 import {
-  BUCKET_FOTOS_PUNTS,
   BUCKET_OBSERVACIONS,
   unavailableStorage,
   type StorageGateway,
@@ -69,20 +68,6 @@ export function createDatabaseProfileStore(
     fotosPuntsStorage = unavailableStorage,
   }: { storage?: StorageGateway; fotosPuntsStorage?: StorageGateway } = {},
 ): ProfileStore {
-  /** Esborra la carpeta `<perfil>/` del bucket. */
-  const esborraCarpeta = async (
-    authUserId: string,
-    bucket: string,
-    gateway: StorageGateway,
-  ): Promise<void> => {
-    const { rows: objectes } = await sql<{ name: string }>`
-      select o.name from storage.objects o
-      join public.perfils p on o.name like p.id::text || '/%'
-      where o.bucket_id = ${bucket} and p.auth_user_id = ${authUserId}
-    `.execute(db);
-    await gateway.remove(objectes.map((o) => o.name));
-  };
-
   return {
     async ensureProfile(user, hints) {
       // `user_metadata` el pot escriure l'usuari mateix (`auth.updateUser`): només un avatar
@@ -181,12 +166,25 @@ export function createDatabaseProfileStore(
 
     async deleteAccount(authUserId) {
       // El cascade no arriba a Storage: primer s'esborren els fitxers de la carpeta `<perfil>/`
-      // dels dos buckets (ADR-0039), també les fotos aprovades dels punts. Es llegeixen de
-      // `storage.objects` i no de les taules perquè no en quedi cap sense fila. Si Storage falla,
-      // no s'esborra el compte (503) i l'usuari ho pot tornar a provar: el que ja s'ha esborrat
-      // no hi tornarà a ser. Si després falla la base de dades, el compte es queda (500).
-      await esborraCarpeta(authUserId, BUCKET_OBSERVACIONS, storage);
-      await esborraCarpeta(authUserId, BUCKET_FOTOS_PUNTS, fotosPuntsStorage);
+      // del bucket privat `observacions` (ADR-0039). Es llegeixen de `storage.objects` i no de
+      // `fotos_registre` perquè no en quedi cap sense fila.
+      const { rows: objectes } = await sql<{ name: string }>`
+        select o.name from storage.objects o
+        join public.perfils p on o.name like p.id::text || '/%'
+        where o.bucket_id = ${BUCKET_OBSERVACIONS} and p.auth_user_id = ${authUserId}
+      `.execute(db);
+      await storage.remove(objectes.map((o) => o.name));
+      // Les fotos dels punts (TG-216), també les aprovades. El camí `<punt>/<foto>` no porta el
+      // perfil: es llegeixen de `fotos_punt`, on hi ha la fila des que se signa la pujada.
+      const { rows: fotosPunt } = await sql<{ path: string }>`
+        select f.path from public.fotos_punt f
+        join public.perfils p on p.id = f.perfil_id
+        where p.auth_user_id = ${authUserId}
+      `.execute(db);
+      await fotosPuntsStorage.remove(fotosPunt.map((f) => f.path));
+      // Si Storage falla, no s'esborra el compte (503) i l'usuari ho pot tornar a provar: el que ja
+      // s'ha esborrat no hi tornarà a ser. Si després falla la base de dades, el compte es queda
+      // (500).
 
       // Sense service role key a l'API: l'usuari de `DATABASE_URL` (`postgres`) pot esborrar a
       // `auth.users`. La resta cau en cascada: `auth.users` → sessions, refresh tokens i

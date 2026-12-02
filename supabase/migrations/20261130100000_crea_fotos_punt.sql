@@ -9,9 +9,11 @@ create table public.fotos_punt (
   -- files cauen però els fitxers queden al bucket (pendents.md, P23).
   punt_id uuid not null references public.punts_observacio(id) on delete cascade,
   -- Esborrar el compte (TG-167) n'esborra totes les fotos, també les aprovades. Els fitxers els
-  -- esborra l'API abans d'esborrar el compte: el cascade no arriba a Storage.
+  -- esborra l'API abans d'esborrar el compte (llegint els camins d'aquesta taula): el cascade no
+  -- arriba a Storage.
   perfil_id uuid not null references public.perfils(id) on delete cascade,
-  -- `<perfil_id>/<punt_id>/<id>.<ext>` dins del bucket `fotos-punts`.
+  -- `<punt_id>/<id>.<ext>` dins del bucket `fotos-punts`, sense el perfil: el camí surt a les URL
+  -- de la galeria i no ha de permetre lligar les fotos d'una mateixa persona.
   path text not null unique check (char_length(path) <= 255),
   estat text not null default 'PENDENT' check (estat in ('PENDENT', 'APROVADA', 'REBUTJADA')),
   -- 0–4 i única per perfil i punt: cada usuari pot tenir com a molt 5 fotos a cada punt.
@@ -23,15 +25,18 @@ create table public.fotos_punt (
 -- La galeria (TG-218) i la cua de moderació (TG-220): les fotos d'un punt o les d'un estat.
 create index fotos_punt_punt_estat_idx on public.fotos_punt (punt_id, estat);
 create index fotos_punt_estat_idx on public.fotos_punt (estat, data_creacio);
+-- El límit de fotos pendents per perfil i `DELETE /perfil`.
+create index fotos_punt_perfil_idx on public.fotos_punt (perfil_id, estat);
 
 -- RLS activat i sense polítiques (ADR-0013): només hi entra l'API amb DATABASE_URL.
 alter table public.fotos_punt enable row level security;
 
 -- Bucket privat i sense polítiques a `storage.objects` (ADR-0039): només s'hi entra amb les URL
--- signades que genera l'API amb la `service_role`. Els tipus són els mateixos que valida l'API.
+-- signades que genera l'API amb la `service_role`. Els tipus són els mateixos que valida l'API, sense
+-- HEIC: la cua de moderació és una web, i Chrome i Firefox no el mostren.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'fotos-punts', 'fotos-punts', false, 5242880,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/heic']
+  array['image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do nothing;

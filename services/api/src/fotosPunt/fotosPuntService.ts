@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { MAX_FOTOS_PUNT, type FotoNova, type PujadaFotoPunt } from '@talaia/shared';
+import {
+  MAX_FOTOS_PENDENTS,
+  MAX_FOTOS_PUNT,
+  type FotoPuntNova,
+  type PujadaFotoPunt,
+} from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
 import { EXTENSIO } from '../observacions/observacionsService';
@@ -12,8 +17,11 @@ import type { FotosPuntRepository } from './fotosPuntRepository';
  * de Storage són 503 `storage_unavailable`.
  */
 export type FotosPuntService = {
-  /** 404 `punt_not_found` si el punt no és publicat; 409 `photo_limit_reached`. */
-  addFoto(perfilId: string, puntId: string, foto: FotoNova): Promise<PujadaFotoPunt>;
+  /**
+   * 404 `punt_not_found` si el punt no és publicat; 409 `photo_limit_reached` o
+   * `pending_photo_limit_reached`.
+   */
+  addFoto(perfilId: string, puntId: string, foto: FotoPuntNova): Promise<PujadaFotoPunt>;
 };
 
 export function createFotosPuntService(
@@ -24,8 +32,8 @@ export function createFotosPuntService(
   return {
     async addFoto(perfilId, puntId, foto) {
       const fotoId = newId();
-      // `<perfil>/<punt>/<foto>.<ext>`: la carpeta del perfil és la que esborra `DELETE /perfil`.
-      const path = `${perfilId}/${puntId}/${fotoId}.${EXTENSIO[foto.tipus]}`;
+      // `<punt>/<foto>.<ext>`, sense el perfil: el camí surt a les URL de la galeria (TG-218).
+      const path = `${puntId}/${fotoId}.${EXTENSIO[foto.tipus]}`;
       // Primer la pujada, com a les observacions: si Storage falla, cap posició no queda ocupada.
       const [pujada] = await storage.signedUploadUrls([path]);
       const result = await repository.addFoto(
@@ -37,6 +45,13 @@ export function createFotosPuntService(
       if (!result.ok) {
         if (result.reason === 'punt_not_found') {
           throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${puntId}`);
+        }
+        if (result.reason === 'pending_limit') {
+          throw new ApiError(
+            409,
+            'pending_photo_limit_reached',
+            `Ja tens ${MAX_FOTOS_PENDENTS} fotos pendents de moderació`,
+          );
         }
         throw new ApiError(
           409,

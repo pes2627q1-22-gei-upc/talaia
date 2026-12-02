@@ -1,5 +1,5 @@
 import type { createDb } from '@talaia/db';
-import { MAX_FOTOS_PUNT } from '@talaia/shared';
+import { MAX_FOTOS_PENDENTS, MAX_FOTOS_PUNT } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { primeraPosicioLliure } from '../observacions/observacionsRepository';
@@ -9,7 +9,7 @@ type Db = ReturnType<typeof createDb>;
 
 export type AddFotoPuntResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
-  | { ok: false; reason: 'punt_not_found' | 'limit' };
+  | { ok: false; reason: 'punt_not_found' | 'limit' | 'pending_limit' };
 
 /**
  * Fotos que els usuaris pugen als punts (HU30, TG-216). Les consultes només s'escriuen aquí
@@ -19,7 +19,9 @@ export type FotosPuntRepository = {
   /**
    * Desa una foto `PENDENT` del perfil al punt, si és publicat, a la primera posició lliure (0–4)
    * de les fotos del perfil en aquell punt. Abans, allibera les posicions de les fotos que no s'han
-   * pujat i són d'abans de `pendentsAbansDe` (la URL de pujada ja ha caducat).
+   * pujat i són d'abans de `pendentsAbansDe` (la URL de pujada ja ha caducat). `pending_limit` si
+   * el perfil ja té `MAX_FOTOS_PENDENTS` fotos pendents entre tots els punts (sense comptar les
+   * que ja no es poden pujar).
    */
   addFoto(
     perfilId: string,
@@ -73,6 +75,17 @@ export function createFotosPuntRepository(db: Db): FotosPuntRepository {
           MAX_FOTOS_PUNT,
         );
         if (ordre === undefined) return { ok: false, reason: 'limit' } as const;
+
+        const { total } = await trx
+          .selectFrom('fotosPunt as f')
+          .select((eb) => eb.fn.countAll<string>().as('total'))
+          .where('f.perfilId', '=', perfilId)
+          .where('f.estat', '=', 'PENDENT')
+          .where((eb) => eb.or([pujada, eb('f.dataCreacio', '>=', pendentsAbansDe)]))
+          .executeTakeFirstOrThrow();
+        if (Number(total) >= MAX_FOTOS_PENDENTS) {
+          return { ok: false, reason: 'pending_limit' } as const;
+        }
 
         await trx
           .insertInto('fotosPunt')

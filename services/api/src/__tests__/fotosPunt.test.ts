@@ -1,3 +1,4 @@
+import { MAX_FOTOS_PENDENTS } from '@talaia/shared';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 
@@ -35,7 +36,10 @@ const profileStore = {
   },
 } as ProfileStore;
 
-/** Com la taula: les posicions són per perfil i punt, i només el Montsec és publicat. */
+/**
+ * Com la taula: les posicions són per perfil i punt, i només el Montsec és publicat. `pendents`
+ * simula les fotos pendents que el perfil ja té en altres punts.
+ */
 function memoryRepository() {
   const fotos: { perfilId: string; puntId: string; ordre: number }[] = [];
   const repo: jest.Mocked<FotosPuntRepository> = {
@@ -45,6 +49,10 @@ function memoryRepository() {
         fotos.filter((f) => f.perfilId === perfilId && f.puntId === puntId).map((f) => f.ordre),
       );
       if (ordre === undefined) return { ok: false, reason: 'limit' } as const;
+      const propies = fotos.filter((f) => f.perfilId === perfilId).length;
+      if (propies + (pendents.get(perfilId) ?? 0) >= MAX_FOTOS_PENDENTS) {
+        return { ok: false, reason: 'pending_limit' } as const;
+      }
       fotos.push({ perfilId, puntId, ordre });
       return { ok: true, foto: { ...foto, ordre } } as const;
     }),
@@ -58,6 +66,7 @@ let repo: ReturnType<typeof memoryRepository>;
 let storage: jest.Mocked<StorageGateway>;
 let app: ReturnType<typeof createApp>;
 let ids: number;
+let pendents: Map<string, number>;
 
 beforeAll(async () => {
   const keyPair = await generateKeyPair('ES256');
@@ -69,6 +78,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   bloquejats = new Set();
+  pendents = new Map();
   repo = memoryRepository();
   storage = {
     signedUploadUrls: jest.fn(async (paths) =>
@@ -106,11 +116,12 @@ const puja = async (com: string, puntId = MONTSEC, body: unknown = { tipus: 'ima
 
 describe('POST /api/v1/punts/{id}/fotos', () => {
   it('201 amb la pujada a la carpeta del perfil, pendent de moderació', async () => {
-    const res = await puja(MARIA.auth, MONTSEC, { tipus: 'image/heic' });
+    const res = await puja(MARIA.auth, MONTSEC, { tipus: 'image/webp' });
 
     expect(res.status).toBe(201);
     expect(res.headers['cache-control']).toBe('no-store');
-    const path = `${MARIA.perfil}/${MONTSEC}/foto-1.heic`;
+    // Sense el perfil al camí: surt a les URL de la galeria (TG-218).
+    const path = `${MONTSEC}/foto-1.webp`;
     expect(res.body).toEqual({
       fotoId: 'foto-1',
       ordre: 0,
@@ -138,6 +149,15 @@ describe('POST /api/v1/punts/{id}/fotos', () => {
     expect((await puja(PERE.auth)).status).toBe(201);
   });
 
+  it('409 pending_photo_limit_reached amb 20 fotos pendents entre tots els punts', async () => {
+    pendents.set(MARIA.perfil, MAX_FOTOS_PENDENTS - 1);
+    expect((await puja(MARIA.auth)).status).toBe(201);
+
+    const res = await puja(MARIA.auth);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('pending_photo_limit_reached');
+  });
+
   it('404 punt_not_found si el punt no és publicat', async () => {
     const res = await puja(MARIA.auth, RETIRAT);
     expect(res.status).toBe(404);
@@ -146,6 +166,8 @@ describe('POST /api/v1/punts/{id}/fotos', () => {
 
   it('400 validation_error amb un tipus que el bucket no accepta o un id que no és UUID', async () => {
     expect((await puja(MARIA.auth, MONTSEC, { tipus: 'application/pdf' })).status).toBe(400);
+    // HEIC no: la web de moderació no el pot mostrar.
+    expect((await puja(MARIA.auth, MONTSEC, { tipus: 'image/heic' })).status).toBe(400);
     expect((await puja(MARIA.auth, 'montsec')).status).toBe(400);
     // Estricte: el perfil surt del JWT, mai del cos.
     expect(
@@ -206,6 +228,11 @@ describe('/punts/{id}/fotos a l’OpenAPI', () => {
     expect(Object.keys(ruta.post.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409', '503']),
     );
+    expect(res.body.components.schemas.FotoPuntNova.properties.tipus.enum).toEqual([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]);
     expect(res.body.components.schemas.PujadaFotoPunt.properties.estat.enum).toEqual([
       'PENDENT',
       'APROVADA',

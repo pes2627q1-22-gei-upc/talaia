@@ -146,8 +146,8 @@ describe('DELETE /api/v1/perfil amb fotos privades (TG-200)', () => {
     // L'esborrat d'Auth (el que fa caure el perfil en cascada) ha fallat: el compte no s'ha tocat.
     expect(queries.map((q) => q.sql)).toEqual([
       expect.stringContaining('from storage.objects'),
-      // El bucket `fotos-punts` (TG-216): sense fotos, no cal Storage.
-      expect.stringContaining('from storage.objects'),
+      // Les fotos dels punts (TG-216): sense fotos, no cal Storage.
+      expect.stringContaining('from public.fotos_punt'),
       'delete from auth.users where id = $1',
     ]);
     errorLog.mockRestore();
