@@ -270,4 +270,13 @@ describe('useExploreViewModel', () => {
     await act(() => result.current.cta.onPress());
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('«Crea una alerta» obre «Nova alerta», també sense ubicació (TG-278)', async () => {
+    mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    const { result } = await renderViewModel();
+    await waitFor(() => expect(result.current.origin.state).toBe('denied'));
+    expect(result.current.createAlert.label).toBe('Crea una alerta');
+    result.current.createAlert.onPress();
+    expect(push).toHaveBeenCalledWith('/nova-alerta');
+  });
 });

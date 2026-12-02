@@ -62,7 +62,8 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 });
 
 const push = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+const back = jest.fn();
+jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedSetActive = jest.mocked(alertsRepository.setActive);
 
@@ -115,6 +116,13 @@ describe('AlertsScreen', () => {
     mockedSetActive.mockReset();
     withPermission('granted');
     await i18n.changeLanguage('ca');
+  });
+
+  it('té un botó enrere que torna al Perfil (TG-278)', async () => {
+    mockedList.mockResolvedValue([]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Torna al perfil' }));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('mentre carrega, esquelets en lloc de la llista', async () => {

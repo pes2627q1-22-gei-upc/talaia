@@ -3,6 +3,7 @@ import type { Pla, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
 import { defaultNight, nightWindow } from '../index/night';
 import { ApiError } from '../middleware/errors';
 import { puntLocalitzat } from '../punts/localitzacio';
+import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { MAX_PLANS_FUTURS, type PlaAmbTextos, type PlansRepository } from './plansRepository';
 
 /**
@@ -115,8 +116,20 @@ export function validaCanvis(
   return undefined;
 }
 
-function localitzat({ punt, ...pla }: PlaAmbTextos, acceptLanguage?: string): Pla {
-  return { ...pla, punt: puntLocalitzat(punt, acceptLanguage) };
+function localitzat({ punt, esdeveniment, ...pla }: PlaAmbTextos, acceptLanguage?: string): Pla {
+  const nom =
+    esdeveniment &&
+    localized(
+      esdeveniment.textos as Partial<Record<Idioma, { nom?: string }>>,
+      idiomesPreferits(acceptLanguage),
+    )?.nom;
+  return {
+    ...pla,
+    punt: puntLocalitzat(punt, acceptLanguage),
+    ...(esdeveniment
+      ? { esdeveniment: { nom: nom || pla.esdevenimentId || '', publicat: esdeveniment.publicat } }
+      : {}),
+  };
 }
 
 export function createPlansService(

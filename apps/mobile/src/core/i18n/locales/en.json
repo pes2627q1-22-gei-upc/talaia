@@ -5,8 +5,8 @@
   },
   "tabs": {
     "explore": "Explore",
+    "map": "Map",
     "calendar": "Calendar",
-    "alerts": "Alerts",
     "profile": "Profile"
   },
   "map": {
@@ -43,7 +43,7 @@
       "fromHere": "{{travel}} from where you are",
       "calculate": "Calculate the index here",
       "loading": "Calculating the index…",
-      "at": "Index for the current hour ({{time}})",
+      "at": "Visibility index for the current hour ({{time}})",
       "daytime": "It's daytime: the index counts from dusk onwards.",
       "estimated": "Sky darkness is estimated: there's no measured spot nearby.",
       "outside": {
@@ -185,6 +185,8 @@
     },
     "plans": "My plans",
     "plansHint": "View your observation plans",
+    "alerts": "Alerts",
+    "alertsHint": "Choose when we notify you",
     "savedPoints": "Favorite spots",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
@@ -213,6 +215,7 @@
     "back": "Back",
     "title": "Observation spot",
     "currentIndex": "Current visibility index",
+    "checkLater": "Check back later.",
     "noIndex": "Index not available yet",
     "bestHour": "Tonight's best time: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
     "altitudeTag": "Altitude: {{value}}",
@@ -321,8 +324,8 @@
     "mapA11y": "Location of {{name}}",
     "mapCredits": "Map credits",
     "mapUnavailable": "Could not load the map.",
-    "indexNow": "Index now · {{time}}",
-    "indexAt": "Index for {{time}}",
+    "indexNow": "Visibility index now · {{time}}",
+    "indexAt": "Visibility index for {{time}}",
     "indexExplanation": "The index goes from 0 to 100: the higher it is, the better you'll see the sky. It takes into account clouds, the darkness of the place, the Moon, humidity and the Sun.",
     "hoursTapHint": "Tap an hour to see its breakdown.",
     "hourA11yHint": "Shows the index breakdown for this hour",
@@ -353,17 +356,21 @@
     },
     "factorsAt": "Why the index is {{value}} at {{time}}",
     "factorsAt_oneOClock": "Why the index is {{value}} at {{time}}",
+    "hourNow": "Now · {{time}}",
+    "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
   },
   "index": {
+    "unavailable": "Not available",
     "level": {
       "ras": "Clear",
       "jus": "Fair",
       "tap": "Overcast"
     },
-    "a11y": "Visibility index: {{value}} out of 100, {{level}}"
+    "a11y": "Visibility index: {{value}} out of 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",
@@ -480,10 +487,11 @@
       "max": "4 h"
     },
     "cta": "Find the best spot",
-    "browse": "See all spots on the map"
+    "createAlert": "Create an alert"
   },
   "alerts": {
     "title": "Alerts",
+    "back": "Back to profile",
     "create": "New alert",
     "new": {
       "title": "New alert",
@@ -710,6 +718,8 @@
       "event": "Sky event",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Nothing in particular",
+      "retiredEvent": "{{name}} (event withdrawn)",
+      "unknownEvent": "Event unavailable",
       "eventSheet": "What are you going to see?",
       "noEvents": "There are no calendar events around this day.",
       "eventsError": "We couldn't load the sky events",
@@ -792,6 +802,8 @@
       "upcoming": "Upcoming",
       "past": "Past",
       "starrySky": "Starry sky",
+      "eventUnknown": "Event unavailable",
+      "eventRetired": "{{name}} (withdrawn)",
       "rowTitle": "{{phenomenon}} in {{place}}",
       "rowTitle_el": "{{phenomenon}} in el {{place}}",
       "rowTitle_els": "{{phenomenon}} in els {{place}}",

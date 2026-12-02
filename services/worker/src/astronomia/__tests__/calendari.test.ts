@@ -104,11 +104,8 @@ describe('calendari astronòmic calculat (TG-107)', () => {
     expect(dades.esdeveniments.every((e) => e.metode_calcul === METODE_CALCUL)).toBe(true);
     expect(generarSql(dades)).toContain('metode_calcul');
     expect(generarSql(dades)).not.toContain("'NASA'");
-    expect(generarSql(dades)).toContain('delete from public.esdeveniments_astronomics');
-    expect(generarSql(dades)).toContain(`where metode_calcul = '${METODE_CALCUL}'`);
-    expect(generarSql(dades)).toContain(
-      'excluded.rellevant_catalunya, excluded.rellevancia, excluded.dificultat_observacio',
-    );
+    expect(generarSql(dades)).not.toContain('delete from public.esdeveniments_astronomics');
+    expect(generarSql(dades).match(/on conflict \(codi\) do nothing/g)).toHaveLength(2);
   });
 
   test('període reduït i dates invàlides', () => {

@@ -2,11 +2,13 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 136 story points en 18 històries (17 d'usuari + la tècnica [TEC]) · 54 tasques · 136 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 183 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 73 tasques · 183 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
 Fites: les tasques comencen el 28/11 · planning 30/11 · *no hi ha classe 07/12* · fi del desenvolupament 12/12 · testing 13–15/12 · release 1.0.0 15/12 · retrospectiva i presentació tècnica final 16/12 · lliurament final 18/12. La Martina i el Mohamed no tenen tasques del 3 al 6/12.
+
+**Canvi d'abast (30/11, a la planning):** el professor ens demana que prioritzem avançar el producte per sobre de quadrar les hores. S'hi afegeixen 47 SP sense treure'n a ningú: les correccions de les proves d'usabilitat del Sprint 2 (troballes 16 i 19–23, a la [TEC]), la HU49 (tutorial per a usuaris nous, troballa 24; complementa les millores d'interfície, no les substitueix) la HU50 (xat d'un pla) i, a partir de proves de l'app de la Martina, la HU51 (miradors personals) la HU52 (previsió i explicació de l'índex d'un lloc qualsevol) i la revisió de la navegació de l'app (troballa 28 de les proves d'usabilitat, ADR-0043, TG-313–315). Abans del canvi hi havia 136 SP, 18 històries en total (inclosa la tècnica [TEC]) i 54 tasques.
 
 Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/taskboard/sprint-3-357). Si aquest fitxer i Taiga no coincideixen, mana Taiga.
 
@@ -191,12 +193,12 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-216 | Pujar fotos a un punt (Storage públic, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
+| TG-216 | Pujar fotos a un punt (Storage privat amb URL signades, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
 | TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 09/12 | 2 |
 
-## HU31 · Consultar les valoracions i fotografies d'un punt · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
+## HU31 · Consultar les fotografies d'un punt d'observació · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
 Èpica E08 · Aportacions de la comunitat · **3 SP**  
-*Com a usuari, vull veure les valoracions i fotos d'un punt, de manera que conegui l'experiència d'altres.*
+*Com a usuari, vull veure les fotografies aprovades d'un punt, de manera que conegui què s'hi pot fotografiar.*
 
 **Criteris d'acceptació**
 - [ ] La fitxa del punt mostra una galeria amb les fotos aprovades.
@@ -209,7 +211,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 ## HU40 · Moderar el contingut aportat pels usuaris · [TG-53](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/53)
 Èpica E11 · Administració i moderació · **5 SP**  
-*Com a moderador, vull revisar i retirar contingut (punts proposats, valoracions, fotos), de manera que la comunitat sigui fiable.*
+*Com a moderador, vull revisar els punts proposats i les fotografies aportades pels usuaris, de manera que només es publiqui contingut adequat.*
 
 **Criteris d'acceptació**
 - [ ] La web d'administració té una cua amb els punts proposats i les fotos pendents.
@@ -233,16 +235,91 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | TG-276 | En crear una alerta, mostrar quants punts ja la compleixen | Martina | 01/12 | 02/12 | 2 |
 | TG-277 | (Opcional) Enviar la notificació en crear l'alerta si ja es compleix | Mohamed | 11/12 | 12/12 | 3 |
 
+## HU49 · Fer un tutorial guiat la primera vegada que obro l'app · [TG-293](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/293)
+Èpica E10 · Compte i perfil d'usuari · **6 SP**  
+*Com a usuari nou, vull un tutorial curt la primera vegada que obro l'app, de manera que sàpiga on és cada cosa i què vol dir l'índex de visibilitat.*
+
+**Criteris d'acceptació**
+- [ ] La primera vegada que s'obre l'app (amb sessió) surt un tour guiat pas a pas: mapa, índex de visibilitat, Explora, calendari, plans i alertes.
+- [ ] Es pot saltar en qualsevol moment i no torna a sortir.
+- [ ] Es pot tornar a veure des de Perfil.
+- [ ] Funciona a Expo Go (sense mòduls natius nous) i en ca/es/en.
+
+Origen: proves d'usabilitat del Sprint 2, troballes 21, 22 i 24 (resposta 3).
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-299 | Guió del tutorial: passos, textos (ca/es/en) i on apunta cada pas | Joan | 10/12 | 10/12 | 1 |
+| TG-300 | Tour guiat la primera vegada, amb «Salta» i «Torna a veure el tutorial» a Perfil | Joan | 11/12 | 12/12 | 4 |
+| TG-301 | Tests del tutorial (ViewModel i que no torna a sortir) | Joan | 14/12 | 14/12 | 1 |
+
+## HU50 · Xatejar amb els participants d'un pla · [TG-294](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/294)
+Èpica E04 · Plans personals d'observació · **11 SP**  
+*Com a usuari, vull convidar altres persones a un pla i xatejar-hi, de manera que puguem organitzar la sortida junts.*
+
+**Criteris d'acceptació**
+- [ ] El creador d'un pla en pot compartir un codi d'invitació; qui el té s'hi uneix i veu el pla i els participants.
+- [ ] Els participants d'un pla poden enviar i llegir missatges; es guarda l'historial.
+- [ ] La pantalla del xat es refresca sola cada pocs segons (sense temps real ni notificacions).
+- [ ] Només els participants veuen el pla i el xat; un compte bloquejat no hi pot escriure.
+
+Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302). Cobreix el criteri «Xat amb històric» de la graella d'aspectes transversals.
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-302 | ADR, BD i API del xat d'un pla: participants, codi d'invitació i missatges (GET/POST) | Joan | 04/12 | 07/12 | 4 |
+| TG-303 | App: compartir el codi d'un pla, unir-s'hi i veure'n els participants | Joan | 08/12 | 09/12 | 3 |
+| TG-304 | App: pantalla del xat d'un pla amb l'historial i refresc periòdic | Joan | 10/12 | 12/12 | 4 |
+
+## HU51 · Desar miradors personals al mapa · [TG-306](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/306)
+Èpica E07 · Punts favorits · **10 SP**  
+*Com a usuari, vull desar com a mirador personal un lloc on he calculat l'índex o un punt que ja existeix, de manera que el tingui sempre al mapa.*
+
+**Criteris d'acceptació**
+- [ ] Al full de «Calcula l'índex aquí», «Desa com a mirador» demana un nom i el desa; és privat (només el veu qui l'ha creat).
+- [ ] Els miradors personals i els punts desats (favorits) surten sempre al mapa, també quan el mapa mostra un rànquing de recomanacions, amb una icona pròpia.
+- [ ] A Perfil, «Els meus miradors» llista els miradors personals i els punts desats; es poden reanomenar, esborrar i obrir al mapa.
+- [ ] Un mirador personal no passa per moderació ni surt a ningú més (proposar-lo a la comunitat és la HU28).
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 08/12 | 10/12 | 4 |
+| TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
+
+## HU52 · Veure la previsió i l'explicació de l'índex d'un lloc qualsevol · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307)
+Èpica E01 · Recomanacions d'observació · **5 SP**  
+*Com a usuari, quan calculo l'índex en un lloc del mapa, vull veure'n la previsió de les pròximes hores i l'explicació, de manera que el pugui valorar igual que un mirador del catàleg.*
+
+**Criteris d'acceptació**
+- [ ] El full del lloc mostra l'índex hora a hora de la nit i de les següents (fins a 48 h), com la fitxa d'un punt.
+- [ ] En triar una hora es veu el desglossament dels factors (núvols, Sol, foscor, Lluna, humitat) i l'explicació de l'índex.
+- [ ] No mostra descripció ni dades del punt, perquè el lloc no en té.
+- [ ] Una sola consulta a l'API per a totes les hores, respectant la memòria cau i els límits de `/visibilitat`.
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-308 | GET /visibilitat amb ?hores=: previsió de diverses hores en una sola consulta | Hugo | 05/12 | 05/12 | 2 |
+| TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
+
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
-Història tècnica (sense èpica de producte) · **38 SP**  
-Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova i testing final de cada membre.
+Història tècnica (sense èpica de producte) · **53 SP**  
+Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16, 19–23 i 28, full «Troballes i decisions» del Drive) i testing final de cada membre.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-278 | Navegació: «Mapa» al menú inferior i Alertes dins del Perfil | Martina | 28/11 | 01/12 | 3 |
+| TG-295 | Fitxa sense índex per a la data consultada: «No disponible» en lloc de les dades d'ara | Vinyet | 01/12 | 02/12 | 2 |
+| TG-298 | Índex llegible: etiqueta, escala /100 i puntuació de l'hora consultada | Martina | 01/12 | 02/12 | 2 |
+| TG-296 | Botó de favorit més gran o fix a la capçalera de la fitxa | Vinyet | 02/12 | 03/12 | 1 |
+| TG-305 | Selecció manual al mapa més clara: diferenciar els punts existents de consultar un lloc qualsevol | Vinyet | 03/12 | 04/12 | 2 |
+| TG-313 | Estudi de navegabilitat i proposta de la nova estructura de l'app (ADR-0043) | Joan | 01/12 | 02/12 | 2 |
+| TG-314 | Marc de navegació únic: un sol botó enrere amb retorn segur, capçaleres iguals i la barra inferior a les llistes del Perfil | Joan | 03/12 | 04/12 | 3 |
+| TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 2 |
+| TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
-| TG-281 | Aprop: tasca per definir | Victor | 07/12 | 11/12 | 2 |
+| TG-281 | Retornar a Aprop una ubicació recomanada per als esdeveniments propers | Victor | 07/12 | 11/12 | 2 |
 | TG-282 | Contrast WCAG AA a la web d'administració | Victor | 10/12 | 12/12 | 2 |
 | TG-224 | Mesurar els RNF i corregir els que no es compleixin | Hugo | 10/12 | 14/12 | 3 |
 | TG-223 | Dades de demo precarregades (seed) per a la presentació | Victor | 11/12 | 14/12 | 1 |
@@ -275,13 +352,13 @@ Fora del sprint backlog (sense story points, no compta al burndown). Les hores e
 
 ## Repartiment d'hores
 
-Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor.
+Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits; el Joan, la pantalla de tocar el mapa; el Mohamed, el formulari per proposar un punt des del mapa).
 
 | Persona | Backlog | [GES] | Sprint 3 | PRT al 27/11 |
 |---|---|---|---|---|
 | Victor | 36 | 4 | 40 | 69,35 |
-| Mohamed | 32 | 6 | 38 | 74,05 |
-| Hugo | 28 | 6 | 34 | 78,6 |
-| Martina | 16 | 13 | 29 | 82,3 |
-| Vinyet | 18 | — | 18 | 94,6 |
-| Joan | 6 | — | 6 | 108,05 |
+| Mohamed | 36 | 6 | 42 | 74,05 |
+| Hugo | 33 | 6 | 39 | 78,6 |
+| Martina | 18 | 13 | 31 | 82,3 |
+| Vinyet | 27 | — | 27 | 94,6 |
+| Joan | 33 | — | 33 | 108,05 |
