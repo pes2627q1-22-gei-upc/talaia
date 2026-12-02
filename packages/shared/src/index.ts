@@ -16,3 +16,4 @@ export * from './nit';
 export { MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
+export type * from './constellacions';
