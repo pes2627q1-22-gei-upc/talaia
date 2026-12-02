@@ -136,6 +136,41 @@ describe('createObservacionsService.get', () => {
   });
 });
 
+describe('lectures si Storage falla', () => {
+  const desat = {
+    id: 'r1',
+    punt: { id: PUNT, nom: 'Montsec', municipi: 'Àger', publicat: true },
+    esdevenimentId: null,
+    dataHora: '2026-11-28T21:00:00.000Z',
+    nit: '2026-11-28',
+    valoracio: 4,
+    notes: 'Cel net',
+    fotos: [
+      { id: 'f1', ordre: 0, path: 'p/r1/f1.jpg', pujada: true, dataCreacio: ARA.toISOString() },
+    ],
+    dataCreacio: ARA.toISOString(),
+    dataActualitzacio: ARA.toISOString(),
+  };
+
+  it('list i get retornen el text amb les URL a null i ho escriuen al log', async () => {
+    const { repository, storage, service } = setup();
+    repository.list.mockResolvedValue([desat]);
+    repository.findById.mockResolvedValue(desat);
+    storage.signedUrls.mockRejectedValue(new Error('Storage no respon'));
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(service.list(PERFIL)).resolves.toEqual([
+      expect.objectContaining({ id: 'r1', notes: 'Cel net', miniatura: null, nombreFotos: 1 }),
+    ]);
+    await expect(service.get(PERFIL, 'r1')).resolves.toMatchObject({
+      id: 'r1',
+      fotos: [{ id: 'f1', url: null }],
+    });
+    expect(errorLog).toHaveBeenCalledTimes(2);
+    errorLog.mockRestore();
+  });
+});
+
 describe('fotoPath', () => {
   it.each([
     ['image/jpeg', 'jpg'],

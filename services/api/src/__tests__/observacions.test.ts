@@ -410,6 +410,46 @@ describe('GET /api/v1/observacions/{id}', () => {
   });
 });
 
+describe('lectures amb Storage caigut', () => {
+  it('GET /observacions i GET /observacions/{id} responen 200 amb les URL a null', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    objectes.add(creat.body.pujades[0].path);
+    storage.signedUrls.mockRejectedValue(
+      new ApiError(503, 'storage_unavailable', 'Storage no respon'),
+    );
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const llista = await llegeix(MARIA.auth, '');
+    expect(llista.status).toBe(200);
+    expect(llista.body[0]).toMatchObject({ id: creat.body.id, notes: 'Cel net', miniatura: null });
+    expect(llista.body[0].nombreFotos).toBe(1);
+
+    const fitxa = await llegeix(MARIA.auth, `/${creat.body.id}`);
+    expect(fitxa.status).toBe(200);
+    expect(fitxa.body).toMatchObject({ id: creat.body.id, valoracio: 4 });
+    expect(fitxa.body.fotos.map((f: { url: string | null }) => f.url)).toEqual([null]);
+
+    expect(errorLog).toHaveBeenCalled();
+    errorLog.mockRestore();
+  });
+
+  it('sense SUPABASE_SERVICE_ROLE_KEY, les lectures també responen 200', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    objectes.add(creat.body.pujades[0].path);
+    app = createApp({
+      supabaseUrl,
+      jwks,
+      profileStore,
+      observacions: createObservacionsService(memory.repo, unavailableStorage, { now: () => ara }),
+    });
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fitxa = await llegeix(MARIA.auth, `/${creat.body.id}`);
+    expect(fitxa.status).toBe(200);
+    expect(fitxa.body.fotos[0].url).toBeNull();
+    errorLog.mockRestore();
+  });
+});
+
 describe('fotos que no s’han pujat mai (la URL de pujada dura 2 h)', () => {
   it('el GET esborra les de més de 2 h i el POST /fotos en reaprofita la posició', async () => {
     const creat = await crea(MARIA.auth, {

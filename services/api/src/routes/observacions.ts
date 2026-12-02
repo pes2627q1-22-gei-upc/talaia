@@ -166,6 +166,8 @@ const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `P
 const STORAGE = '`storage_unavailable`: Supabase Storage no respon o l’API no en té la clau';
 const NO_DB = '`database_unavailable`: l’API no té `DATABASE_URL`';
 const UNAVAILABLE = `No es pot validar el JWT de Supabase; ${NO_DB}; ${STORAGE}`;
+// Les lectures no depenen de Storage: si falla, les URL de les fotos surten a `null`.
+const UNAVAILABLE_LECTURA = `No es pot validar el JWT de Supabase; ${NO_DB}`;
 
 registry.registerPath({
   method: 'post',
@@ -236,7 +238,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Les observacions de l’usuari autenticat, de la més recent a la més antiga (HU22)',
   description:
-    'Amb la miniatura (URL signada d’1 h de la primera foto pujada) i el nombre de fotos pujades. També les d’un punt retirat (`punt.publicat: false`).',
+    'Amb la miniatura (URL signada d’1 h de la primera foto pujada) i el nombre de fotos pujades. També les d’un punt retirat (`punt.publicat: false`). Si Storage no respon, la llista surt igualment, amb `miniatura: null`.',
   request: { headers: AcceptLanguageHeaders },
   responses: {
     200: {
@@ -245,7 +247,7 @@ registry.registerPath({
     },
     404: errorResponse(NO_PROFILE),
     ...ERRORS_AUTH,
-    503: errorResponse(UNAVAILABLE),
+    503: errorResponse(UNAVAILABLE_LECTURA),
   },
 });
 
@@ -256,7 +258,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Una observació de l’usuari autenticat amb totes les fotos (HU21)',
   description:
-    'Les fotos porten una URL signada d’1 h, o `null` si encara no s’han pujat. Les que fa més de 2 h que s’esperen s’esborren. Una observació d’un altre usuari respon igual que una que no existeix.',
+    'Les fotos porten una URL signada d’1 h, o `null` si encara no s’han pujat o si Storage no respon. Les que fa més de 2 h que s’esperen s’esborren. Una observació d’un altre usuari respon igual que una que no existeix.',
   request: { headers: AcceptLanguageHeaders, params: RegistreParamsSchema },
   responses: {
     200: {
@@ -268,7 +270,7 @@ registry.registerPath({
       `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
-    503: errorResponse(UNAVAILABLE),
+    503: errorResponse(UNAVAILABLE_LECTURA),
   },
 });
 
