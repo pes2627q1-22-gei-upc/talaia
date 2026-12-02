@@ -9,6 +9,7 @@ import { ApiError } from '@/core/api/httpClient';
 import { colors } from '@/core/theme/tokens';
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
@@ -37,6 +38,19 @@ jest.mock('../alertsRepository', () => ({
   ...jest.requireActual('../alertsRepository'),
   alertsRepository: { create: jest.fn(), list: jest.fn() },
 }));
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
+  };
+});
 // El mapa és un WebView (DOM component): aquí n'hi ha prou amb les props que rep.
 const mockZoneMap = jest.fn();
 jest.mock('../ZonePickerMap', () => (props: unknown) => {
@@ -205,8 +219,11 @@ describe('NewAlertScreen', () => {
     expect(await screen.findByLabelText('Berga, Canvia')).toBeOnTheScreen();
   });
 
-  it('«Crea l’alerta» desa i torna a la llista; «Enrere» hi torna sense desar', async () => {
+  it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; «Enrere» hi torna sense desar', async () => {
     mockedCreate.mockResolvedValue({} as never);
+    jest.mocked(fetchRecommendations).mockResolvedValue({
+      punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
+    } as never);
     await renderScreen();
     await ready();
 
@@ -222,7 +239,14 @@ describe('NewAlertScreen', () => {
       avisaEnArribar: false,
       horaAvis: 18,
     });
-    await screen.findByRole('button', { name: "Crea l'alerta" });
+    expect(
+      await screen.findByText('Ara mateix 1 punt ja hi arriba: Rocacorba, amb índex 81.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Alerta creada')).toBeOnTheScreen();
+    expect(screen.getByText('Ho comprovem cada hora.')).toBeOnTheScreen();
+    expect(back).toHaveBeenCalledTimes(1);
+    const [done] = screen.getAllByRole('button', { name: "D'acord" }).slice(-1);
+    await fireEvent.press(done!);
     expect(back).toHaveBeenCalledTimes(2);
   });
 

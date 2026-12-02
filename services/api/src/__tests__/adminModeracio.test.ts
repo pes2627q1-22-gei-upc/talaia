@@ -99,6 +99,8 @@ function memoryCatalog() {
     indexVersion: async () => null,
     findPublished: async () => undefined,
     indexHores: async () => [],
+    findPublishedMany: async () => [],
+    indexHoresMany: async () => [],
   };
 
   // Com l'índex únic parcial `punts_propostes_pendents_nom_key`: només els `PENDENT`.
