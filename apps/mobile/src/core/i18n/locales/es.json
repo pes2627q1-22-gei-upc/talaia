@@ -304,11 +304,13 @@
       "publicTransport": "Transporte público"
     },
     "createPlan": "Crea un plan",
-    "addFavorite": "Guardar el lugar como favorito",
-    "removeFavorite": "Quitar el lugar de favoritos",
+    "addFavorite": "Guardar como mirador",
+    "removeFavorite": "Quitar de los miradores",
     "favoriteLogin": "Inicia sesión para guardar este punto.",
     "favoriteError": "No hemos podido guardar el favorito. Vuelve a intentarlo.",
+    "viewpointError": "No hemos podido guardar el mirador. Vuelve a intentarlo.",
     "favoriteRemoveError": "No hemos podido quitar el favorito. Vuelve a intentarlo.",
+    "viewpointRemoveError": "No hemos podido quitar el mirador. Vuelve a intentarlo.",
     "mapsErrorTitle": "No hemos podido abrir el mapa",
     "mapsErrorMessage": "Vuelve a intentarlo dentro de un momento.",
     "timezone": "Hora local de Cataluña · Europe/Madrid",
@@ -581,6 +583,21 @@
       "confirm": "Eliminar",
       "errorTitle": "No hemos podido eliminar la alerta",
       "errorMessage": "Comprueba la conexión y vuelve a intentarlo."
+    },
+    "reach": {
+      "title": {
+        "created": "Alerta creada",
+        "saved": "Alerta guardada",
+        "activated": "Alerta activada"
+      },
+      "some_one": "Ahora mismo 1 punto ya llega: {{name}}, con índice {{index}}.",
+      "some_other": "Ahora mismo {{count}} puntos ya llegan. El mejor: {{name}}, con índice {{index}}.",
+      "none": "Ahora mismo ningún punto llega todavía. Te avisaremos cuando haya alguno.",
+      "noPoints": "No hay ningún punto de observación dentro de esta distancia. Prueba a ampliarla para que la alerta pueda avisar.",
+      "noForecast": "Todavía no hay previsión para esta noche. Te avisaremos cuando haya alguno.",
+      "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
+      "note": "Lo comprobamos cada hora.",
+      "done": "De acuerdo"
     }
   },
   "auth": {

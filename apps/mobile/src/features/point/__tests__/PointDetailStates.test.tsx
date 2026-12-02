@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert, Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -22,7 +22,12 @@ jest.mock('../pointRepository', () => ({
 }));
 jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
 jest.mock('../PointLocationMap', () => () => null);
-jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
+jest.mock('../FavoriteButton', () => ({
+  FavoriteButton: () => {
+    const { View } = jest.requireActual('react-native');
+    return <View testID="favorite-button" />;
+  },
+}));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -90,11 +95,14 @@ afterEach(() => jest.restoreAllMocks());
 it('espera la fitxa sense oferir accions ni errors i mostra el contingut quan arriba', async () => {
   setDetail({ data: undefined, isFetching: true });
   const view = await render(page());
+  expect(screen.queryByTestId('favorite-button')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Com arribar' })).toBeNull();
   expect(screen.queryByText('No hem pogut carregar la fitxa')).toBeNull();
   setDetail();
   await view.rerender(page());
   expect(screen.getByRole('header', { name: point.nom })).toBeOnTheScreen();
+  expect(screen.getByTestId('favorite-button')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('point-scroll')).queryByTestId('favorite-button')).toBeNull();
   expect(screen.getByRole('button', { name: 'Com arribar' })).toBeEnabled();
 });
 
@@ -220,4 +228,10 @@ it('torna a la millor hora si la seleccionada desapareix en actualitzar les dade
   expect(screen.getByLabelText(/23:00.*87 de 100/)).toBeSelected();
   expect(screen.getByText("Per què a les 23:00 l'índex és 87")).toBeOnTheScreen();
   expect(screen.queryByText("Per què a les 00:00 l'índex és 35")).toBeNull();
+});
+
+it('no mostra el cor si falla la fitxa', async () => {
+  setDetail({ data: undefined, isError: true, error: new Error('offline') });
+  await render(page());
+  expect(screen.queryByTestId('favorite-button')).toBeNull();
 });

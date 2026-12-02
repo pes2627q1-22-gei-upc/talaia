@@ -18,6 +18,7 @@ import { Slider } from '@/shared/ui/Slider';
 
 import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
 import { NotifyHourSheet } from './NotifyHourSheet';
+import { ReachSheet } from './ReachSheet';
 import { useNewAlertViewModel } from './useNewAlertViewModel';
 import { ZoneSheet } from './ZoneSheet';
 
@@ -237,6 +238,7 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
       <ZoneSheet {...vm.zoneSheet} />
       <NotifyHourSheet {...vm.hourSheet} />
       <ConfirmationSheet {...vm.deleteSheet} />
+      <ReachSheet {...vm.reachSheet} />
     </View>
   );
 }

@@ -35,6 +35,16 @@ jest.mock('@/features/explore/locationRepository', () => {
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
   };
 });
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  return {
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? async () => ({ punts: [] }) : skipToken,
+      }),
+  };
+});
 jest.mock('../alertsRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const actual = jest.requireActual('../alertsRepository');
@@ -107,7 +117,8 @@ describe('permís de notificacions amb Alertes i «Nova alerta» muntades', () =
 
     await act(() => result.current.form.cta.onPress());
 
-    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    // Desada: surt el full de HU48 (TG-276).
+    await waitFor(() => expect(result.current.form.reachSheet.visible).toBe(true));
     await waitFor(() => expect(result.current.list.state).toBe('list'));
     expect(result.current.list.items[0]?.active).toBe(true);
     expect(pushRepository.requestPermission).toHaveBeenCalledTimes(1);
