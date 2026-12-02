@@ -11,8 +11,10 @@ import { z } from 'zod';
 import { requireAdmin, type AuthenticatedRequest } from '../middleware/auth';
 import { ApiError } from '../middleware/errors';
 import { registry } from '../openapi';
+import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { ProfileRecord, ProfileStore } from '../services/profileService';
+import { createAdminModeracioRouter } from './adminModeracio';
 import { createAdminPuntsRouter } from './adminPunts';
 import { createAdminEsdevenimentsRouter } from './adminEsdeveniments';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
@@ -25,6 +27,8 @@ export type AdminRouterOptions = {
   /** `/admin/punts` (TG-174). Sense `DATABASE_URL` no n'hi ha, i les rutes responen 503. */
   puntsAdmin?: PuntsAdminService;
   esdevenimentsAdmin?: EsdevenimentsAdminService;
+  /** `/admin/moderacio` (TG-220). Sense `DATABASE_URL` no n'hi ha, i les rutes responen 503. */
+  moderacio?: ModeracioService;
 };
 
 const UsuariAdminSchema: z.ZodType<UsuariAdmin> = z
@@ -123,6 +127,7 @@ export function createAdminRouter({
   profileStore,
   puntsAdmin,
   esdevenimentsAdmin,
+  moderacio,
 }: AdminRouterOptions): Router {
   const router = Router();
   router.use(requireUser, requireAdmin);
@@ -169,6 +174,7 @@ export function createAdminRouter({
   // Després de `requireUser` i `requireAdmin`, com la resta de /admin.
   router.use('/punts', createAdminPuntsRouter(puntsAdmin));
   router.use('/esdeveniments', createAdminEsdevenimentsRouter(esdevenimentsAdmin));
+  router.use('/moderacio', createAdminModeracioRouter(moderacio));
 
   return router;
 }
