@@ -12,6 +12,7 @@ export type * from './perfil';
 export type * from './plans';
 export type * from './punts';
 export type * from './recomanacions';
+export * from './catalunya';
 export * from './nit';
 export { MODES_RUTA } from './rutes';
 export type * from './rutes';
