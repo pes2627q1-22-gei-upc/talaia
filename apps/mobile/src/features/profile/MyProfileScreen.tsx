@@ -39,7 +39,7 @@ export function MyProfileScreen() {
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <Screen title={vm.myProfileLabel} back={vm.back} footer={<StackTabBar fallback="perfil" />}>
+      <Screen title={vm.accountLabel} back={vm.back} footer={<StackTabBar fallback="perfil" />}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           {vm.profileError ? (
             <StateMessage

@@ -64,7 +64,7 @@ it('mostra les files sense tapar el text i obre la fitxa tocada', async () => {
     { id: 'pirineu', nom: 'Mirador del Pirineu', municipi: 'Sort' },
   ]);
   await show();
-  expect(screen.getByRole('header', { name: 'Punts favorits' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Els meus miradors' })).toBeOnTheScreen();
   expect(await screen.findByText('2 llocs desats per tornar-hi')).toBeOnTheScreen();
   expect(screen.getByText('Toca el cor per treure un punt dels favorits.')).toBeOnTheScreen();
   const row = await screen.findByRole('button', { name: 'Parc Astronòmic del Montsec, Àger' });

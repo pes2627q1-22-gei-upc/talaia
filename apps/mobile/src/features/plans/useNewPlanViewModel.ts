@@ -136,9 +136,9 @@ export function useNewPlanViewModel({ puntId, inici, fi, esdevenimentId }: NewPl
   const calendarFields = usePlanCalendarFields(calendar, form, create.isPending);
 
   return {
-    header: t('plans.new.header'),
     title: t('plans.new.title'),
-    back: { label: t('plans.new.back'), onPress: () => router.back() },
+    /** Una tasca: la ✕ tanca sense desar (ADR-0043). */
+    close: { onPress: () => router.back() },
     busy: create.isPending || calendar.syncing,
     readOnly: false as boolean,
     readOnlyMessage: null as string | null,

@@ -12,6 +12,7 @@
   "nav": {
     "back": "Atrás",
     "backTo": "Atrás, {{to}}",
+    "close": "Cerrar",
     "origins": {
       "results": "Resultados",
       "plan": "El plan",
@@ -172,8 +173,18 @@
     "deletedTitle": "La cuenta se ha eliminado",
     "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
-    "myProfile": "Mi perfil",
-    "myProfileHint": "Consulta los datos de la cuenta",
+    "subtitle": "Lo que has guardado y tu cuenta",
+    "groups": {
+      "saved": "Lo que has guardado",
+      "account": "Cuenta y preferencias"
+    },
+    "rows": {
+      "account": "Datos de la cuenta",
+      "plansDetail_one": "1 próximo",
+      "plansDetail_other": "{{count}} próximos",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} activas"
+    },
     "name": "Nombre",
     "addName": "Añade tu nombre",
     "editName": "Editar el nombre",
@@ -190,13 +201,10 @@
       "en": "Inglés"
     },
     "plans": "Mis planes",
-    "plansHint": "Consulta tus planes de observación",
     "alerts": "Alertas",
-    "alertsHint": "Elige cuándo te avisamos",
-    "savedPoints": "Puntos favoritos",
+    "savedPoints": "Mis miradores",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
-    "savedPointsHint": "Consulta los puntos que has guardado",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",
     "savedPointsError": "No se han podido cargar los puntos favoritos.",
     "savedPointsHelp": "Toca el corazón para quitar un punto de favoritos.",
@@ -207,8 +215,7 @@
     "removeSavedPoint": "Quitar {{name}} de favoritos",
     "retry": "Volver a intentar",
     "comingSoon": "Próximamente",
-    "nightModeLabel": "Modo noche",
-    "nightModeHint": "Rojo sobre negro. Se activa solo en el punto de un plan, a su hora."
+    "nightModeLabel": "Modo noche"
   },
   "apiStatus": {
     "title": "Estado del servidor",
@@ -711,8 +718,7 @@
   "plans": {
     "new": {
       "back": "Atrás",
-      "header": "Nuevo plan",
-      "title": "Plan de observación",
+      "title": "Nuevo plan",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -761,7 +767,6 @@
       }
     },
     "edit": {
-      "header": "Plan de observación",
       "title": "Edita el plan",
       "readOnlyTitle": "Plan hecho",
       "readOnly": "Este plan ya ha terminado: puedes consultarlo, pero no modificarlo.",

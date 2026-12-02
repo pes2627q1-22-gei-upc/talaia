@@ -9,9 +9,9 @@ import { type ColorToken, motion, spacing } from '@/core/theme/tokens';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { GoalCard } from '@/features/explore/GoalCard';
 import { AppText } from '@/shared/ui/AppText';
-import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Slider } from '@/shared/ui/Slider';
 
@@ -96,21 +96,18 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
         Android no fa res: la barra ja queda fora de la pantalla.
       */}
       <SafeAreaView edges={['top']} style={styles.safeArea} testID="new-alert-safe-area">
+        {/* Fora del ScrollView, com al pla: la ✕ no marxa en baixar pel formulari. */}
+        <Enter index={0}>
+          <View style={styles.header}>
+            <ScreenHeader title={vm.title} close={vm.close} />
+          </View>
+        </Enter>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           testID="new-alert-scroll"
         >
-          <Enter index={0}>
-            <View style={styles.header}>
-              <BackButton onPress={vm.back.onPress} label={vm.back.label} />
-              <AppText variant="display" accessibilityRole="header" style={styles.shrink}>
-                {vm.title}
-              </AppText>
-            </View>
-          </Enter>
-
           <Enter index={1}>
             <AppText variant="link" color="boira" style={styles.sectionTitle}>
               {vm.goalTitle}
@@ -233,8 +230,8 @@ const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   safeArea: { flex: 1 },
   content: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm, paddingBottom: spacing.xl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
-  // El títol i els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
+  header: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
+  // Els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
   shrink: { flexShrink: 1 },
   sectionTitle: { marginTop: spacing.ml, marginBottom: spacing.sm },
   goals: { gap: spacing.sm },

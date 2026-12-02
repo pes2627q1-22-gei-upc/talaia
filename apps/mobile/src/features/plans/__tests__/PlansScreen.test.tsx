@@ -63,9 +63,10 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-it('porta el seu botó enrere, fix sobre el títol, que torna al perfil', async () => {
+it('la capçalera porta l’enrere, que torna al perfil, i el títol al costat (TG-314)', async () => {
   serve({ futurs: [plan()], passats: [] });
   await renderScreen();
+  expect(screen.getByRole('header', { name: 'Els meus plans' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Perfil' }));
   expect(router.back).toHaveBeenCalledTimes(1);
 });

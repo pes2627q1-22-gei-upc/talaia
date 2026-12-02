@@ -51,7 +51,7 @@ export function usePlanLoader(planId: string) {
     state,
     plan,
     title: t('plans.edit.title'),
-    back: { label: t('plans.new.back'), onPress: () => router.back() },
+    close: { onPress: () => router.back() },
     error: {
       title: t('plans.edit.errorTitle'),
       action: { label: t('plans.new.retry'), onPress: () => void query.refetch() },
@@ -228,9 +228,8 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
   const working = busy || update.isPending || calendar.syncing;
 
   return {
-    header: t('plans.edit.header'),
     title: readOnly ? t('plans.edit.readOnlyTitle') : t('plans.edit.title'),
-    back: { label: t('plans.new.back'), onPress: () => router.back() },
+    close: { onPress: () => router.back() },
     busy: working,
     readOnly,
     readOnlyMessage: readOnly ? t('plans.edit.readOnly') : null,

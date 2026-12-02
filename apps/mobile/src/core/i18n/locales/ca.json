@@ -12,6 +12,7 @@
   "nav": {
     "back": "Enrere",
     "backTo": "Enrere, {{to}}",
+    "close": "Tanca",
     "origins": {
       "results": "Resultats",
       "plan": "El pla",
@@ -172,8 +173,18 @@
     "deletedTitle": "El compte s'ha eliminat",
     "deletedMessage": "Les dades del compte ja s'han esborrat. Tanca la sessió per continuar.",
     "title": "Perfil",
-    "myProfile": "El meu perfil",
-    "myProfileHint": "Consulta les dades del compte",
+    "subtitle": "El que has desat i el teu compte",
+    "groups": {
+      "saved": "El que has desat",
+      "account": "Compte i preferències"
+    },
+    "rows": {
+      "account": "Dades del compte",
+      "plansDetail_one": "1 proper",
+      "plansDetail_other": "{{count}} propers",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} actives"
+    },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
     "editName": "Edita el nom",
@@ -190,13 +201,10 @@
       "en": "Anglès"
     },
     "plans": "Els meus plans",
-    "plansHint": "Consulta els plans d'observació",
     "alerts": "Alertes",
-    "alertsHint": "Tria quan t'avisem",
-    "savedPoints": "Punts favorits",
+    "savedPoints": "Els meus miradors",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
-    "savedPointsHint": "Consulta els punts que has desat",
     "savedPointsEmpty": "Encara no tens cap punt favorit.",
     "savedPointsError": "No s'han pogut carregar els punts favorits.",
     "savedPointsHelp": "Toca el cor per treure un punt dels favorits.",
@@ -207,8 +215,7 @@
     "removeSavedPoint": "Treu {{name}} dels favorits",
     "retry": "Torna-ho a provar",
     "comingSoon": "Properament",
-    "nightModeLabel": "Mode nit",
-    "nightModeHint": "Vermell sobre negre. S'activa sol al punt d'un pla, a la seva hora."
+    "nightModeLabel": "Mode nit"
   },
   "apiStatus": {
     "title": "Estat del servidor",
@@ -711,8 +718,7 @@
   "plans": {
     "new": {
       "back": "Enrere",
-      "header": "Nou pla",
-      "title": "Pla d'observació",
+      "title": "Nou pla",
       "point": "Punt d'observació",
       "pointA11y": "Punt d'observació: {{name}}, {{municipality}}",
       "pointUnavailable": "No hem pogut carregar el punt",
@@ -761,7 +767,6 @@
       }
     },
     "edit": {
-      "header": "Pla d'observació",
       "title": "Edita el pla",
       "readOnlyTitle": "Pla fet",
       "readOnly": "Aquest pla ja s'ha acabat: el pots consultar, però no modificar.",

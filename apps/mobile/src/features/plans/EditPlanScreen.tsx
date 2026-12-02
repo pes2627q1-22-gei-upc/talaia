@@ -23,7 +23,7 @@ export function EditPlanScreen({ planId }: { planId: string }) {
   if (vm.plan) return <EditPlanForm plan={vm.plan} />;
 
   return (
-    <Screen title={vm.title} back={vm.back} edges={['top', 'bottom']}>
+    <Screen title={vm.title} close={vm.close} edges={['top', 'bottom']}>
       {vm.state === 'loading' ? (
         <View style={styles.loading} testID="edit-plan-loading">
           {SKELETON_BLOCKS.map((height, index) => (

@@ -53,6 +53,6 @@ export const alertsRepository = {
 };
 
 /** Les alertes de l'usuari, la més nova primer (com les retorna l'API). */
-export function useAlertsQuery() {
-  return useQuery({ queryKey: ALERTS_KEY, queryFn: alertsRepository.list });
+export function useAlertsQuery(enabled = true) {
+  return useQuery({ queryKey: ALERTS_KEY, queryFn: alertsRepository.list, enabled });
 }

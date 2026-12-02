@@ -155,8 +155,7 @@ it('arrenca amb el punt de la fitxa i la millor franja com a hora de sortida', a
   expect(result.current.point.loading).toBe(true);
   await act(async () => resolvePoint(asPointResponse()));
   await waitFor(() => expect(result.current.point.name).toBe('Serra del Montsec'));
-  expect(result.current.header).toBe('Nou pla');
-  expect(result.current.title).toBe("Pla d'observació");
+  expect(result.current.title).toBe('Nou pla');
   expect(result.current.point.accessibilityLabel).toBe(
     "Punt d'observació: Serra del Montsec, Àger",
   );

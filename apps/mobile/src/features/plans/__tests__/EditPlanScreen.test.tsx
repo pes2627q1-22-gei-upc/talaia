@@ -127,6 +127,8 @@ afterEach(() => {
 it('carrega el pla i mostra «Edita el pla» amb «Desa els canvis»', async () => {
   await renderScreen();
   expect(await screen.findByRole('button', { name: 'Desa els canvis' })).toBeDisabled();
+  // Un sol títol, a la capçalera de la tasca, i la ✕ que la tanca (TG-314).
+  expect(screen.getAllByRole('header')).toHaveLength(1);
   expect(screen.getByRole('header', { name: 'Edita el pla' })).toBeOnTheScreen();
   expect(screen.getByDisplayValue('Portar el trípode')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Veure el punt' }));
@@ -178,6 +180,8 @@ it('un pla passat s’obre en mode lectura', async () => {
 it('un pla que ja no existeix ho diu i permet tornar enrere', async () => {
   await renderScreen(new ApiError(404, 'plan_not_found', 'x'));
   expect(await screen.findByText('Aquest pla ja no existeix')).toBeOnTheScreen();
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Enrere' }).at(-1)!);
-  expect(back).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
+  expect(back).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+  expect(back).toHaveBeenCalledTimes(2);
 });

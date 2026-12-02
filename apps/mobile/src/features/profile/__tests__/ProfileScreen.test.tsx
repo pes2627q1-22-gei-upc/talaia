@@ -57,6 +57,29 @@ const profile: Perfil = {
   dataActualitzacio: '2026-11-01T00:00:00Z',
 };
 
+/** Les respostes de `GET` per ruta: el perfil i les tres llistes del que has desat (pantalla 18). */
+const RESPONSES: Record<string, unknown> = {
+  '/perfil': profile,
+  '/plans': [{ id: 'pla-1' }, { id: 'pla-2' }],
+  '/alertes': [
+    { id: 'a1', activa: true },
+    { id: 'a2', activa: true },
+    { id: 'a3', activa: false },
+  ],
+  '/favorits': ['f1', 'f2', 'f3', 'f4', 'f5'].map((id) => ({ id, nom: id, municipi: 'Àger' })),
+};
+const pending = () => new Promise<never>(() => undefined);
+
+/** Cada ruta respon el que diu `RESPONSES`; amb `overrides`, una `Error` falla i `pending` no acaba. */
+function serve(overrides: Record<string, unknown> = {}) {
+  const responses = { ...RESPONSES, ...overrides };
+  get.mockImplementation(((path: string) => {
+    const value = responses[path];
+    if (value === pending) return pending();
+    return value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
+  }) as typeof apiGet);
+}
+
 /** L'estat de la sessió tal com el dona `useAuthViewModel`, amb els textos en català. */
 function auth(overrides: Partial<Auth> = {}): Auth {
   const base = {
@@ -97,7 +120,7 @@ async function renderProfile(state: Auth, detail = false, theme: ThemeName = 'no
 describe('ProfileScreen · sessió (HU35)', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
-    get.mockResolvedValue(profile);
+    serve();
     patch.mockResolvedValue(profile);
     remove.mockResolvedValue(undefined);
     await i18n.changeLanguage('ca');
@@ -131,14 +154,69 @@ describe('ProfileScreen · sessió (HU35)', () => {
     },
   );
 
-  it('l’opció del menú obre «El meu perfil»', async () => {
+  it('té els dos grups de la pantalla 18, amb el comptador de cada llista (TG-314)', async () => {
     await renderProfile(auth());
-    expect(screen.getByText('Consulta les dades del compte')).toBeOnTheScreen();
-    const myProfile = screen.getByRole('button', { name: 'El meu perfil' });
-    expect(myProfile).toHaveProp('accessibilityHint', 'Consulta les dades del compte');
-    await fireEvent.press(myProfile);
-    expect(push).toHaveBeenCalledWith('/el-meu-perfil');
-    expect(screen.getByRole('button', { name: 'Tanca la sessió' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Perfil' })).toBeOnTheScreen();
+    expect(screen.getByText('El que has desat i el teu compte')).toBeOnTheScreen();
+    const headers = screen.getAllByRole('header').map((header) => header.props.children);
+    expect(headers).toEqual(['Perfil', 'El que has desat', 'Compte i preferències']);
+    const labels = () =>
+      screen.getAllByRole('button').map((button) => button.props.accessibilityLabel as string);
+    await waitFor(() =>
+      expect(labels()).toEqual([
+        'Els meus plans, 2 propers',
+        'Alertes, 2 actives',
+        'Els meus miradors, 5',
+        'Dades del compte, Laia Puig',
+        'Idioma, Català',
+        'Tanca la sessió',
+      ]),
+    );
+    expect(screen.getByRole('switch', { name: 'Mode nit' })).toBeOnTheScreen();
+    // Les files que depenen de tasques que encara no hi són no surten (TG-203, TG-207 i TG-300).
+    expect(screen.queryByText('Observacions i trofeus')).toBeNull();
+    expect(screen.queryByText('Tutorial')).toBeNull();
+    expect(get).toHaveBeenCalledWith('/plans', { quan: 'futurs' }, expect.anything());
+  });
+
+  it('amb un sol pla i una sola alerta activa, el detall va en singular', async () => {
+    serve({ '/plans': [{ id: 'pla-1' }], '/alertes': [{ id: 'a1', activa: true }] });
+    await renderProfile(auth());
+    expect(
+      await screen.findByRole('button', { name: 'Els meus plans, 1 proper' }),
+    ).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Alertes, 1 activa' })).toBeOnTheScreen();
+  });
+
+  it('si una consulta no ha acabat o ha fallat, la seva fila no porta detall', async () => {
+    serve({
+      '/perfil': new Error('offline'),
+      '/plans': pending,
+      '/alertes': new Error('offline'),
+      '/favorits': new Error('offline'),
+    });
+    await renderProfile(auth());
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/favorits', undefined, expect.anything()),
+    );
+    await act(async () => {});
+    for (const name of ['Els meus plans', 'Alertes', 'Els meus miradors', 'Dades del compte']) {
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    }
+  });
+
+  it('cada fila obre la seva pantalla', async () => {
+    await renderProfile(auth());
+    const rows = [
+      [/^Els meus plans/, '/plans'],
+      [/^Alertes/, '/alertes'],
+      [/^Els meus miradors/, '/favorits'],
+      [/^Dades del compte/, '/el-meu-perfil'],
+    ] as const;
+    for (const [name, route] of rows) {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      expect(push).toHaveBeenLastCalledWith(route);
+    }
   });
 
   it('demana confirmació i només tanca la sessió si es confirma', async () => {
@@ -154,8 +232,9 @@ describe('ProfileScreen · sessió (HU35)', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('mostra el nom, el correu i les inicials del perfil, amb una sola fila d’Alertes', async () => {
-    await renderProfile(auth());
+  it('les dades del compte mostren el nom, el correu i les inicials', async () => {
+    await renderProfile(auth(), true);
+    expect(screen.getByRole('header', { name: 'Dades del compte' })).toBeOnTheScreen();
     expect(await screen.findByText('Laia Puig')).toBeOnTheScreen();
     expect(screen.getByText('laia@example.cat')).toBeOnTheScreen();
     expect(screen.getByText('LP', { includeHiddenElements: true })).toBeOnTheScreen();
@@ -167,42 +246,26 @@ describe('ProfileScreen · sessió (HU35)', () => {
       'importantForAccessibility',
       'no-hide-descendants',
     );
-    expect(screen.getByText('Punts favorits')).toBeOnTheScreen();
-    const favorites = screen.getByRole('button', { name: 'Punts favorits' });
-    expect(favorites).toHaveProp('accessibilityHint', 'Consulta els punts que has desat');
-    await fireEvent.press(favorites);
-    expect(push).toHaveBeenCalledWith('/favorits');
-    expect(screen.getAllByRole('button', { name: 'Alertes' })).toHaveLength(1);
     expect(get).toHaveBeenCalledWith('/perfil', undefined, { signal: expect.any(AbortSignal) });
-    const language = screen.getByRole('button', { name: 'Idioma, Català' });
-    expect(language).toBeOnTheScreen();
-    expect(language.props.accessibilityHint).toBeUndefined();
   });
 
   it('si falla la càrrega, mostra l’error sense suggerir que falta el nom', async () => {
-    get.mockRejectedValue(new Error('offline'));
-    await renderProfile(auth());
+    serve({ '/perfil': new Error('offline') });
+    await renderProfile(auth(), true);
     expect(await screen.findByText("No s'ha pogut carregar el perfil.")).toBeOnTheScreen();
     expect(screen.queryByText('Afegeix el teu nom')).toBeNull();
   });
 
-  it('amaga la foto en mode nit i mostra les inicials', async () => {
-    get.mockResolvedValue({ ...profile, avatarUrl: 'https://example.cat/avatar.jpg' });
-    await renderProfile(auth(), false, 'vermell');
-    expect(await screen.findByText('LP', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.queryByTestId('profile-avatar-image')).toBeNull();
-  });
-
   it('mostra la foto en el tema normal', async () => {
-    get.mockResolvedValue({ ...profile, avatarUrl: 'https://example.cat/avatar.jpg' });
-    await renderProfile(auth());
+    serve({ '/perfil': { ...profile, avatarUrl: 'https://example.cat/avatar.jpg' } });
+    await renderProfile(auth(), true);
     expect(
       await screen.findByTestId('profile-avatar-image', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
   });
 
   it('mostra les inicials en el detall en mode nit', async () => {
-    get.mockResolvedValue({ ...profile, avatarUrl: 'https://example.cat/avatar.jpg' });
+    serve({ '/perfil': { ...profile, avatarUrl: 'https://example.cat/avatar.jpg' } });
     await renderProfile(auth(), true, 'vermell');
     expect(await screen.findByText('LP', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.queryByTestId('profile-avatar-image')).toBeNull();
@@ -380,35 +443,22 @@ describe('ProfileScreen · sessió (HU35)', () => {
 
     await renderProfile(auth());
     expect(screen.getByRole('switch', { name: 'Mode nit' })).toBeOnTheScreen();
-    expect(
-      screen.getByText("Vermell sobre negre. S'activa sol al punt d'un pla, a la seva hora."),
-    ).toBeOnTheScreen();
   });
 
-  it('sense sessió no hi ha res a tancar', async () => {
+  it('sense sessió no hi ha res a tancar ni res desat, i no es demanen les llistes', async () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }));
     expect(screen.queryByRole('button', { name: 'Tanca la sessió' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Els meus plans' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Alertes' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'El que has desat' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Els meus plans/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Dades del compte/ })).toBeNull();
+    expect(screen.getByRole('header', { name: 'Compte i preferències' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Idioma, Català' })).toBeOnTheScreen();
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('sense sessió, el detall no ofereix eliminar el compte', async () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }), true);
     expect(screen.queryByRole('button', { name: 'Eliminar el compte' })).toBeNull();
-  });
-
-  it('amb sessió, «Alertes» és sota «Els meus plans» i obre la llista d’alertes (TG-278)', async () => {
-    await renderProfile(auth());
-    const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(labels.indexOf('Alertes')).toBe(labels.indexOf('Els meus plans') + 1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Alertes' }));
-    expect(push).toHaveBeenCalledWith('/alertes');
-  });
-
-  it('amb sessió, «Els meus plans» obre la llista de plans (TG-160)', async () => {
-    await renderProfile(auth());
-    await fireEvent.press(screen.getByRole('button', { name: 'Els meus plans' }));
-    expect(push).toHaveBeenCalledWith('/plans');
   });
 
   it('mentre es tanca, el botó ho diu i no es pot tornar a prémer', async () => {

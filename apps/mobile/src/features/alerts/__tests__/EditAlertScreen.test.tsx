@@ -122,7 +122,7 @@ describe('EditAlertScreen', () => {
     // El títol ja surt mentre carrega: el formulari és a punt quan hi ha el botó de desar.
     await screen.findByRole('button', { name: 'Desa els canvis' });
     expect(screen.getByRole('header', { name: "Edita l'alerta" })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
     expect(await screen.findByText('Berga')).toBeOnTheScreen();
@@ -213,7 +213,10 @@ describe('EditAlertScreen', () => {
     mockedList.mockReturnValue(new Promise(() => undefined));
     await renderScreen();
     expect(screen.getByTestId('edit-alert-loading')).toBeOnTheScreen();
-    expect(screen.getByText("Edita l'alerta")).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: "Edita l'alerta" })).toBeOnTheScreen();
+    // Mentre carrega, la tasca ja es pot tancar (TG-314).
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('si l’alerta ja no hi és, ho diu i deixa tornar enrere', async () => {

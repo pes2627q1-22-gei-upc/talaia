@@ -32,6 +32,7 @@ export function useEditAlertViewModel(alertId: string) {
     state,
     alert,
     title: t('alerts.edit.title'),
+    close: { onPress: () => router.back() },
     error: {
       title: t('alerts.errorTitle'),
       action: { label: t('alerts.retry'), onPress: () => void alerts.refetch() },
