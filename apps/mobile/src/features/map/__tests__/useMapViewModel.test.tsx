@@ -18,10 +18,26 @@ let mockLocation: {
   refetch?: jest.Mock;
 };
 let mockParams: RecommendationParams = {};
+/** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
+const mockRefocus = new Set<() => void>();
+const refocus = () => [...mockRefocus].forEach((focus) => focus());
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+  // Com un efecte, i `refocus()` el torna a córrer sense desmuntar la pantalla.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(() => {
+      let cleanup = effect();
+      const focus = () => {
+        cleanup?.();
+        cleanup = effect();
+      };
+      mockRefocus.add(focus);
+      return () => {
+        mockRefocus.delete(focus);
+        cleanup?.();
+      };
+    }, [effect]),
 }));
 jest.mock('../useDeviceHeading', () => ({
   useDeviceHeading: () => ({ heading: null, active: true }),
@@ -381,8 +397,14 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const os = Platform.OS;
     Platform.OS = 'ios';
-    proposalConfirmation.notify();
     const { result } = await renderHook(() => useMapViewModel());
+    // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa aquest lloc».
+    await act(async () => result.current.onMapPress?.(42.01, 1.31));
+    expect(result.current.spot).toMatchObject({ title: 'Punt triat al mapa' });
+
+    // El formulari envia la proposta i el mapa, que no s'ha desmuntat, recupera el focus.
+    proposalConfirmation.notify();
+    await act(async () => refocus());
 
     expect(result.current.notice).toEqual({
       kind: 'confirmation',
