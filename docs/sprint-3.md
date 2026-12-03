@@ -333,6 +333,14 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-222 | Release final: build de l'app amb EAS i desplegament a prod | Mohamed | 14/12 | 15/12 | 3 |
 | TG-225 | Informe final de proves i cobertura | Vinyet | 14/12 | 15/12 | 2 |
 
+### TG-305 · Ajust de l'especificació
+
+Acord amb la sprint master: al mapa, «Llista» queda agrupada amb «Llegenda» a baix a l'esquerra. El control d'informació queda a la dreta i, quan s'obre, el text apareix per damunt dels controls. «Llegenda» es pot plegar.
+
+En tocar un punt del catàleg, s'obre directament la fitxa, tal com permet l'especificació. En tocar un altre lloc, l'agulla amb anell discontinu i la targeta «Lloc triat» el distingeixen del catàleg. Es manté la targeta provisional `SpotCard` fins al full de la TG-310. Els tres criteris funcionals de la TG-305 es mantenen.
+
+Vinyet ha verificat el flux a Expo Go en un iPhone 14 amb iOS 27.2.1.
+
 ## [GES] Gestió i cerimònies del Sprint 3 · [TG-121](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/121)
 Fora del sprint backlog (sense story points, no compta al burndown). Les hores es registren a la PRT.
 

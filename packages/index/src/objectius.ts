@@ -114,7 +114,8 @@ export type EntradaIndexObjectiu = EntradaIndex & {
 
 const HORA_MS = 3_600_000;
 const RAD = Math.PI / 180;
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+/** A [0, 1]; un valor que no és finit (`NaN` d'una data invàlida) compta com a 0. */
+const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 const dues = (x: number): number => Math.round(x * 100) / 100;
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -258,6 +259,8 @@ function viaLactia(entrada: EntradaIndexObjectiu): IndexObjectiuHora {
 export function activitatPluja(pluja: Pick<PlujaActiva, 'maxim'>, instant: number): number {
   const { pendent, margeDies } = FORMULA_OBJECTIUS.pluja.activitat;
   const dies = Math.abs(instant - Date.parse(pluja.maxim)) / (24 * HORA_MS);
+  // Sense un màxim vàlid no se sap quan és activa: la pluja no compta (ADR-0041).
+  if (!Number.isFinite(dies)) return 0;
   return 10 ** (-pendent * Math.max(0, dies - margeDies));
 }
 
@@ -315,7 +318,7 @@ function eclipsi(entrada: EntradaIndexObjectiu): IndexObjectiuHora {
       .some((t) =>
         sobreHoritzo(e.tipus === 'solar' ? posicioSol(lloc, t) : estatLluna(lloc, t), horitzo),
       );
-    if (visible) millor = Math.max(millor, e.tipus === 'solar' ? (e.obscuracio ?? 1) : 1);
+    if (visible) millor = Math.max(millor, e.tipus === 'solar' ? clamp01(e.obscuracio ?? 1) : 1);
   }
   return resultat('eclipsi', meteo.hora, {
     nuvols: factorNuvols(meteo),
@@ -349,16 +352,18 @@ function postaOSortida(
     const sol = posicioSol(lloc, iso(t));
     const vora = alcadaAparent(sol.alcada) + p.semidiametreSol;
     const carena = horitzo === null ? 0 : horitzoA(horitzo, sol.azimut);
-    return { marge: vora - carena, carena, baix: sol.alcada <= p.solMaxim };
+    return { marge: vora - carena, carena, alcada: sol.alcada, baix: sol.alcada <= p.solMaxim };
   });
   let carena: number | null = null;
   for (let i = 1; i < mostres.length && carena === null; i++) {
     const [abans, despres] = [mostres[i - 1], mostres[i]];
     if (!abans || !despres) continue;
+    // El Sol ha de baixar per a la posta i pujar per a la sortida: si no, quan una carena és més
+    // alta que el Sol, el Sol que puja s'hi amaga darrere i aquella hora també seria una «posta».
     const creua =
       objectiu === 'posta_sol'
-        ? abans.marge > 0 && despres.marge <= 0
-        : abans.marge <= 0 && despres.marge > 0;
+        ? abans.marge > 0 && despres.marge <= 0 && despres.alcada < abans.alcada
+        : abans.marge <= 0 && despres.marge > 0 && despres.alcada > abans.alcada;
     if (creua && abans.baix && despres.baix) carena = despres.carena;
   }
   const qualitat =

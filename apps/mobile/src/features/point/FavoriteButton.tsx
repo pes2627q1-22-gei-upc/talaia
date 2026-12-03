@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { sizes, spacing } from '@/core/theme/tokens';
+import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
@@ -11,10 +12,19 @@ import { useFavoriteViewModel } from './useFavoriteViewModel';
 const outline = require('@/assets/images/point/heart-outline.svg');
 const filled = require('@/assets/images/point/heart-filled.svg');
 
-export function FavoriteButton({ pointId }: { pointId: string }) {
+export function FavoriteButton({
+  pointId,
+  onErrorChange,
+}: {
+  pointId: string;
+  onErrorChange?: (error: string | undefined) => void;
+}) {
   const vm = useFavoriteViewModel(pointId);
   const styles = useStyles();
   const { colors } = useTheme();
+  useEffect(() => {
+    onErrorChange?.(vm.error);
+  }, [onErrorChange, vm.error]);
   return (
     <View style={styles.container}>
       <PressableScale
@@ -29,15 +39,12 @@ export function FavoriteButton({ pointId }: { pointId: string }) {
       >
         <Image
           source={vm.saved ? filled : outline}
-          tintColor={colors.boira}
+          tintColor={vm.saved ? colors.far : colors.lluna}
           style={styles.icon}
           accessible={false}
         />
-        <AppText variant="small" color="boira">
-          {vm.label}
-        </AppText>
       </PressableScale>
-      {vm.error ? (
+      {vm.error && !onErrorChange ? (
         <AppText variant="small" color="tap" accessibilityRole="alert" style={styles.error}>
           {vm.error}
         </AppText>
@@ -47,13 +54,17 @@ export function FavoriteButton({ pointId }: { pointId: string }) {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  container: { alignItems: 'flex-start', gap: spacing.xs },
+  container: { alignItems: 'flex-end', gap: spacing.xs },
   button: {
-    minHeight: sizes.touch,
-    flexDirection: 'row',
+    width: sizes.touch,
+    height: sizes.touch,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
   },
-  icon: { width: sizes.icon - spacing.xs, height: sizes.icon - spacing.xs },
+  icon: { width: sizes.icon, height: sizes.icon },
   error: { backgroundColor: colors.nit, paddingHorizontal: spacing.sm },
 }));

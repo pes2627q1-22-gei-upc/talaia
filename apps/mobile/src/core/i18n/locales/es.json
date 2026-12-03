@@ -10,6 +10,12 @@
     "profile": "Perfil"
   },
   "map": {
+    "list": "Lista",
+    "listOrderName": "Ordenados alfabéticamente",
+    "listOrderIndex": "Ordenados por índice",
+    "legend": "Leyenda",
+    "listTitle": "Puntos del mapa",
+    "listBack": "Volver al mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
     "pointsLoading": "Cargando lugares de observación…",
@@ -24,19 +30,22 @@
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
       "title": "Toca el mapa para elegir desde dónde sales",
-      "denied": "No tenemos tu ubicación: buscaremos los mejores puntos cerca del lugar que toques.",
-      "error": "No hemos encontrado dónde estás: buscaremos los mejores puntos cerca del lugar que toques.",
+      "denied": "No tenemos tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "error": "No hemos encontrado tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "confirm": "Salir desde aquí",
       "allow": "Permitir la ubicación",
       "settings": "Abrir Ajustes",
       "close": "Cerrar"
     },
     "spot": {
       "hint": {
-        "title": "Elige un punto en el mapa",
+        "title": "Toca cualquier lugar del mapa",
         "subtitle": "Toca donde quieras para ver su índice"
       },
-      "title": "Punto elegido en el mapa",
-      "marker": "Punto elegido",
+      "title": "Lugar elegido",
+      "marker": "Lugar elegido",
+      "nearCatalog": "A {{km}} km de {{name}} · no es un punto del catálogo",
+      "notCatalog": "No es un punto del catálogo",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} de {{place}}",
@@ -304,11 +313,13 @@
       "publicTransport": "Transporte público"
     },
     "createPlan": "Crea un plan",
-    "addFavorite": "Guardar el lugar como favorito",
-    "removeFavorite": "Quitar el lugar de favoritos",
+    "addFavorite": "Guardar como mirador",
+    "removeFavorite": "Quitar de los miradores",
     "favoriteLogin": "Inicia sesión para guardar este punto.",
     "favoriteError": "No hemos podido guardar el favorito. Vuelve a intentarlo.",
+    "viewpointError": "No hemos podido guardar el mirador. Vuelve a intentarlo.",
     "favoriteRemoveError": "No hemos podido quitar el favorito. Vuelve a intentarlo.",
+    "viewpointRemoveError": "No hemos podido quitar el mirador. Vuelve a intentarlo.",
     "mapsErrorTitle": "No hemos podido abrir el mapa",
     "mapsErrorMessage": "Vuelve a intentarlo dentro de un momento.",
     "timezone": "Hora local de Cataluña · Europe/Madrid",

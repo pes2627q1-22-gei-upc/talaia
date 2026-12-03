@@ -14,7 +14,7 @@ P12: [ADR-0018](0018-formula-index-v1.md). P13: [ADR-0017](0017-cataleg-inicial-
 
 | # | Decisió | Notes |
 |---|---|---|
-| P23 | Plans d'un punt esborrat | `plans.punt_id` té `on delete cascade` (TG-156): retirar un punt és una baixa lògica i el pla es conserva (`punt.publicat: false`), però si un punt s'esborra de debò, els seus plans desapareixen i l'esdeveniment del calendari del mòbil (`calendari_event_id`, TG-158) queda orfe. Cal decidir si s'avisa l'usuari, si l'app l'esborra del calendari en sincronitzar, o si s'impedeix esborrar punts amb plans. |
+| P23 | Plans d'un punt esborrat | `plans.punt_id` té `on delete cascade` (TG-156): retirar un punt és una baixa lògica i el pla es conserva (`punt.publicat: false`), però si un punt s'esborra de debò, els seus plans desapareixen i l'esdeveniment del calendari del mòbil (`calendari_event_id`, TG-158) queda orfe. Cal decidir si s'avisa l'usuari, si l'app l'esborra del calendari en sincronitzar, o si s'impedeix esborrar punts amb plans. El mateix passa amb els registres d'observació (TG-200, ADR-0039): `registres_observacio.punt_id` també és `on delete cascade`, i esborrar un punt de debò n'esborra els registres però deixa les seves fotos al bucket `observacions` sense cap fila que hi apunti. |
 
 ## Infraestructura i organització
 
