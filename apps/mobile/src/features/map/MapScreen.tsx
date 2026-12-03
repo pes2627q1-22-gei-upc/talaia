@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
+import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 
 import { IndexLegend, RecommendationsSummary } from '../recommendations/RecommendationsHeader';
 import { RecommendationsSheet } from '../recommendations/RecommendationsSheet';
@@ -113,6 +115,8 @@ const exitDown = FadeOutDown.duration(motion.fast).easing(motion.exit);
  */
 export function MapScreen() {
   const vm = useMapViewModel();
+  const [legendVisible, setLegendVisible] = useState(true);
+  const [mapActionsHeight, setMapActionsHeight] = useState(0);
   const styles = useStyles();
   const { name, colors: theme } = useTheme();
   const night = name === 'vermell';
@@ -125,6 +129,7 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
+  const showMapActions = !recommendations && !vm.spot && !vm.picker;
   const bounds = recommendations?.bounds ?? null;
   const collapsed = recommendations?.sheet.collapsed ?? false;
   // Amb un rànquing, la càmera s'enquadra als punts i a l'origen, sense que els tapin la capçalera
@@ -145,6 +150,61 @@ export function MapScreen() {
     [bounds, insets.top, collapsed],
   );
 
+  if (vm.catalogList) {
+    const entries = vm.points.features
+      .map(({ properties }) => ({
+        properties,
+        index: properties.index?.deDia ? null : properties.index,
+      }))
+      .sort(
+        (a, b) =>
+          (b.index?.valor ?? -1) - (a.index?.valor ?? -1) ||
+          a.properties.nom.localeCompare(b.properties.nom),
+      );
+    return (
+      <Screen
+        title={vm.listTitle}
+        subtitle={vm.listOrder}
+        back={{ label: vm.listBack, onPress: vm.closeList }}
+        edges={['top']}
+      >
+        {vm.notice && vm.notice.kind !== 'daytime' && (
+          <View style={styles.noticeRow}>
+            <AppText variant="small">{vm.notice.title}</AppText>
+            {canRetry && (
+              <PressableScale onPress={vm.retry}>
+                <AppText variant="link" color="far">
+                  {vm.retryLabel}
+                </AppText>
+              </PressableScale>
+            )}
+          </View>
+        )}
+        <ScrollView contentContainerStyle={styles.catalogList} showsVerticalScrollIndicator={false}>
+          {entries.map(({ properties, index }, position) => {
+            return (
+              <PressableScale
+                key={properties.id}
+                onPress={() => void vm.openPoint(properties.id)}
+                style={styles.catalogRow}
+              >
+                <View style={styles.noticeText}>
+                  <AppText variant="label">
+                    {position + 1}. {properties.nom}
+                  </AppText>
+                  <AppText variant="small" color="boira">
+                    {properties.municipi}
+                  </AppText>
+                </View>
+                {index && <IndexIndicator index={index} />}
+              </PressableScale>
+            );
+          })}
+        </ScrollView>
+      </Screen>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <NightMap
@@ -152,6 +212,7 @@ export function MapScreen() {
         mapStyle={vm.mapStyle}
         camera={vm.camera}
         chrome={chrome}
+        expandedAttributionClearance={showMapActions ? mapActionsHeight + spacing.md : 0}
         accessibilityLabel={vm.accessibilityLabel}
         userLocation={vm.userLocation}
         userHeading={vm.userHeading}
@@ -177,7 +238,7 @@ export function MapScreen() {
         }}
       />
       <View style={[styles.top, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <View style={styles.topRow}>
+        <View style={[styles.topRow, vm.nearby && styles.topRowWithNearby]}>
           {vm.back && (
             <PressableScale
               onPress={vm.back.onPress}
@@ -265,11 +326,53 @@ export function MapScreen() {
           </View>
         </View>
       )}
+      {showMapActions && (
+        <View
+          style={styles.mapActions}
+          pointerEvents="box-none"
+          onLayout={(event) => setMapActionsHeight(event.nativeEvent.layout.height)}
+        >
+          <View style={styles.mapLegend}>
+            <PressableScale
+              onPress={() => setLegendVisible((visible) => !visible)}
+              accessibilityState={{ expanded: legendVisible }}
+              style={styles.legendHeader}
+            >
+              <AppText variant="label">{vm.legendLabel}</AppText>
+              <View
+                style={styles.legendSymbol}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              >
+                <View style={[styles.legendDot, { backgroundColor: theme.ras }]} />
+                <View style={styles.legendDotRow}>
+                  <View style={[styles.legendDot, { backgroundColor: theme.jus }]} />
+                  <View style={[styles.legendDot, { backgroundColor: theme.tap }]} />
+                </View>
+              </View>
+              <Image
+                source={require('@/assets/images/alerts/enrere.svg')}
+                tintColor={theme.boira}
+                style={[styles.legendChevron, legendVisible && styles.legendChevronOpen]}
+                accessible={false}
+              />
+            </PressableScale>
+            {legendVisible && <IndexLegend items={vm.legend} vertical />}
+          </View>
+          <PressableScale
+            onPress={vm.openList}
+            accessibilityLabel={vm.listLabel}
+            style={styles.mapAction}
+          >
+            <AppText variant="label">☰ {vm.listLabel}</AppText>
+          </PressableScale>
+        </View>
+      )}
       {vm.nearby && (
         <Animated.View
           entering={enterUp}
           exiting={exitDown}
-          style={[styles.nearbyDock, { bottom: spacing.md }]}
+          style={[styles.nearbyDock, { top: insets.top + spacing.md, right: spacing.md }]}
           pointerEvents="box-none"
         >
           <PressableScale
@@ -331,6 +434,13 @@ export function MapScreen() {
               <AppText variant="small" color="boira">
                 {vm.picker.description}
               </AppText>
+              {vm.picker.confirm && (
+                <PressableScale onPress={vm.picker.confirm.onPress} style={styles.pickerAction}>
+                  <AppText variant="link" color="far">
+                    {vm.picker.confirm.label}
+                  </AppText>
+                </PressableScale>
+              )}
               <PressableScale
                 onPress={vm.picker.action.onPress}
                 hitSlop={spacing.ms}
@@ -363,9 +473,64 @@ export function MapScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   container: { flex: 1, backgroundColor: colors.nit, overflow: 'hidden' },
+  catalogList: { gap: spacing.ms, paddingBottom: spacing.xl },
+  catalogRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.linia,
+    backgroundColor: colors.card,
+  },
+  mapActions: {
+    position: 'absolute',
+    bottom: spacing.md,
+    left: spacing.md,
+    right: sizes.touch + spacing.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+  },
+  mapLegend: {
+    maxWidth: '60%',
+    paddingHorizontal: spacing.ms,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+  },
+  legendHeader: {
+    minHeight: sizes.touch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  legendSymbol: { alignItems: 'center', gap: spacing.xxs },
+  legendDotRow: { flexDirection: 'row', gap: spacing.xxs },
+  legendDot: { width: spacing.xs, height: spacing.xs, borderRadius: radii.pill },
+  legendChevron: {
+    width: sizes.iconSmall,
+    height: sizes.iconSmall,
+    transform: [{ rotate: '-90deg' }],
+  },
+  legendChevronOpen: { transform: [{ rotate: '90deg' }] },
+  mapAction: {
+    minHeight: sizes.touch + 2,
+    justifyContent: 'center',
+    backgroundColor: colors.sheet,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.ms,
+  },
   rankingViewport: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.ms },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  topRowWithNearby: { marginRight: sizes.touch * 3 + spacing.md },
   back: {
     width: sizes.touch,
     height: sizes.touch,
@@ -394,7 +559,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   retryIcon: { width: sizes.icon, height: sizes.icon },
   // El botó flota sobre el mapa, centrat a baix, on arriba el polze.
-  nearbyDock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  nearbyDock: { position: 'absolute', alignItems: 'flex-end' },
   nearby: {
     flexDirection: 'row',
     alignItems: 'center',
