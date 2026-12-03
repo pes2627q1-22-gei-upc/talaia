@@ -37,6 +37,7 @@ export function useRecommendationsViewModel() {
   const [expanded, setExpanded] = useState(false);
   // Plegat, el full només ensenya el títol: el mapa queda gairebé sencer.
   const [collapsed, setCollapsed] = useState(false);
+  const [fullList, setFullList] = useState(false);
   const data = result.data;
   const points = useMemo(() => (data ? toMapPoints(data.punts) : EMPTY_MAP_POINTS), [data]);
   const originLat = query?.origen.lat;
@@ -202,6 +203,13 @@ export function useRecommendationsViewModel() {
             : 'recommendations.emptyHint',
       ),
       collapsed,
+      listLabel: t('map.list'),
+      fullList,
+      onShowList: () => {
+        setCollapsed(false);
+        setExpanded(true);
+        setFullList(true);
+      },
       collapseLabel: t(
         eventSearch
           ? collapsed
@@ -212,7 +220,10 @@ export function useRecommendationsViewModel() {
             : 'recommendations.collapseSheet',
       ),
       onSetCollapsed: setCollapsed,
-      onToggleCollapsed: () => setCollapsed((value) => !value),
+      onToggleCollapsed: () => {
+        setFullList(false);
+        setCollapsed((value) => !value);
+      },
       toggle:
         punts.length > VISIBLE_ROWS
           ? {

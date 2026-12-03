@@ -20,6 +20,12 @@
     }
   },
   "map": {
+    "list": "List",
+    "listOrderName": "Sorted alphabetically",
+    "listOrderIndex": "Sorted by index",
+    "legend": "Legend",
+    "listTitle": "Map points",
+    "listBack": "Back to map",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
     "pointsLoading": "Loading observing locations…",
@@ -32,20 +38,23 @@
     "origin": "Starting point",
     "nearby": "Show the best spots near you",
     "pick": {
-      "title": "Tap the map to choose where you start from",
-      "denied": "We don't have your location: we'll find the best spots near the place you tap.",
-      "error": "We couldn't find where you are: we'll find the best spots near the place you tap.",
+      "title": "Tap the map to choose your starting point",
+      "denied": "We do not have your location. Tap a place and confirm it as your starting point.",
+      "error": "We could not find you. Tap a place and confirm it as your starting point.",
+      "confirm": "Start from here",
       "allow": "Allow location",
       "settings": "Open Settings",
       "close": "Close"
     },
     "spot": {
       "hint": {
-        "title": "Pick a spot on the map",
+        "title": "Tap anywhere on the map",
         "subtitle": "Tap anywhere to see its index"
       },
-      "title": "Spot picked on the map",
+      "title": "Selected location",
       "marker": "Picked spot",
+      "nearCatalog": "{{km}} km from {{name}} · not a catalogue point",
+      "notCatalog": "This is not a catalogue point",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "{{travel}} from {{place}}",
       "from_vowel": "{{travel}} from {{place}}",
