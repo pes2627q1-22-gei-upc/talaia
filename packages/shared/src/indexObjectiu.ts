@@ -28,7 +28,7 @@ export type FactorsObjectiu = {
   lluna?: number;
   /** Via Làctia: 1 si el centre galàctic és sobre l'horitzó del punt, 0,5 si no. */
   centreGalactic?: number;
-  /** Pluja d'estels: sinus de l'alçada del radiant (la taxa visible hi és proporcional). */
+  /** Pluja d'estels: sinus de l'alçada del radiant (R). La taxa visible és R × A × Z. */
   radiant?: number;
   /** Pluja d'estels: activitat respecte del màxim (1 la nit del màxim, la meitat per cada dia més). */
   activitat?: number;
