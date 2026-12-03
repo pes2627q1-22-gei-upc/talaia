@@ -1,5 +1,17 @@
 # Dades astronòmiques normalitzades
 
+## Catàleg de constel·lacions (TG-208)
+
+`constellacions.json` conté els 88 codis UAI i els noms en català, castellà i anglès;
+`constellacions-fonts.md` en documenta la procedència. El catàleg no implica que totes
+siguin visibles des de Catalunya. Vint-i-una fitxes inclouen textos de catasterisme
+en els tres idiomes, amb atribució a la font i a la llicència.
+
+`node data/scripts/build-seed-constellacions.mjs` genera el seed local i les dades inicials
+de la migració des del mateix JSON. Amb `--check` comprova que estan actualitzats. Les dues
+càrregues insereixen els codis absents i conserven les files existents; les correccions a
+registres ja carregats s'han d'aplicar explícitament. No s'edita el SQL generat a mà.
+
 Aquesta carpeta conté les dades estàtiques que TG-106 extreu dels calendaris oficials de
 l'International Meteor Organization (IMO) i de la NASA. Els documents originals o altres
 fitxers grans es descarreguen a `data/raw/` i no es versionen; al repositori només hi entra el

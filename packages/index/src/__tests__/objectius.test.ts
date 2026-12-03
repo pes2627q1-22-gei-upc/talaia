@@ -366,4 +366,44 @@ describe('calculaIndexObjectiu', () => {
       expect(i.valor).toBe(100);
     });
   });
+
+  describe('casos de la revisió (#204)', () => {
+    it('el Sol que puja i s’amaga darrere una carena no és una posta', () => {
+      // Montsec, 01/12/2026 a les 08:00 UTC: el Sol surt i, en girar cap al sud, passa darrere un
+      // pic de 14° entre els azimuts 133° i 160°.
+      const perfil = Array.from({ length: GRAUS_PERFIL }, (_, az) =>
+        az >= 133 && az <= 160 ? 14 : 0,
+      );
+      const e = entrada('2026-12-01T08:00:00.000Z', { horitzo: perfil });
+      expect(index('posta_sol', e).valor).toBe(0);
+    });
+
+    it('una pluja amb un màxim invàlid no compta, sense NaN', () => {
+      expect(activitatPluja({ maxim: 'no és una data' }, Date.parse('2026-12-14T01:00:00Z'))).toBe(
+        0,
+      );
+      const e = entrada('2026-12-14T01:00:00.000Z', {
+        pluges: [{ ...GEMINIDES, maxim: 'no és una data' }],
+      });
+      const i = index('pluja_estels', e);
+      expect(i.valor).toBe(0);
+      expect(Number.isNaN(i.factors.qualitat)).toBe(false);
+    });
+
+    it("l'obscuració d'un eclipsi es retalla a 1", () => {
+      const e = entrada('2026-08-12T18:00:00.000Z', {
+        eclipsis: [
+          {
+            tipus: 'solar',
+            inici: '2026-08-12T17:30:00Z',
+            fi: '2026-08-12T19:30:00Z',
+            obscuracio: 1.4,
+          },
+        ],
+      });
+      const i = index('eclipsi', e);
+      expect(i.factors.qualitat).toBe(1);
+      expect(i.factors.obscuracio).toBe(1);
+    });
+  });
 });

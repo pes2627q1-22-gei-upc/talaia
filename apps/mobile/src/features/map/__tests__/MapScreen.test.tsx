@@ -187,7 +187,62 @@ describe('MapScreen', () => {
     await props.onPointPress('punt-real');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'punt-real' },
+      params: { id: 'punt-real', des: 'mapa' },
+    });
+  });
+
+  it('obre la llista del catàleg i els seus punts sense un gest al mapa', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [1, 41] },
+            properties: {
+              id: 'baix',
+              nom: 'Baix',
+              municipi: 'Àger',
+              index: { valor: 45, franja: 'jus' },
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [2, 42] },
+            properties: {
+              id: 'alt',
+              nom: 'Alt',
+              municipi: 'Girona',
+              index: { valor: 85, franja: 'ras' },
+            },
+          },
+        ],
+      },
+    };
+    const view = await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
+    const legend = screen.getByRole('button', { name: 'Llegenda' });
+    await fireEvent.press(legend);
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
+    await fireEvent.press(legend);
+    expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Llista' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/mapa/recomanacions',
+      params: { catalog: '1' },
+    });
+    mockParams = { catalog: '1' };
+    await view.rerender(<MapScreen />);
+    expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
+    expect(screen.getByText('Ordenats per índex')).toBeOnTheScreen();
+    expect(screen.getByText('2. Baix')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('1. Alt'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'alt', des: 'mapa' },
     });
   });
 
@@ -293,6 +348,8 @@ describe('MapScreen', () => {
       onMapPress: (lat: number, lon: number) => Promise<void>;
     };
     await act(() => props.onMapPress(41.5, 1.9));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Surt des d’aquí' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.5', lon: '1.9' },
@@ -348,19 +405,21 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
 
   it('convida a tocar el mapa, i el toc ensenya el lloc, el marca i ofereix calcular-ne l’índex', async () => {
     await render(<MapScreen />);
-    expect(screen.getByText('Tria un punt al mapa')).toBeOnTheScreen();
-    expect(screen.getByText("Toca on vulguis per veure'n l'índex")).toBeOnTheScreen();
+    expect(screen.getByText('Toca qualsevol lloc del mapa')).toBeOnTheScreen();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
 
     await tapMap(42.0112, 1.3089);
-    expect(screen.getByText('Punt triat al mapa')).toBeOnTheScreen();
+    expect(screen.getByText('Lloc triat')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^A .+ km de Serra del Montsec · no és un punt del catàleg$/),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Lat 42,01 · Lon 1,31')).toBeOnTheScreen();
     expect(screen.getByText("Calcula l'índex aquí")).toBeOnTheScreen();
     // La targeta ocupa el lloc del botó: no s'hi superposen.
     expect(screen.queryByLabelText('A prop meu')).toBeNull();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        origin: expect.objectContaining({ lat: 42.0112, lon: 1.3089, label: 'Punt triat' }),
+        origin: expect.objectContaining({ lat: 42.0112, lon: 1.3089, label: 'Lloc triat' }),
       }),
     );
 
@@ -419,7 +478,7 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
     await render(<MapScreen />);
     await tapMap(41.9, 2.1);
     await act(async () => fireEvent.press(screen.getByLabelText('Tanca')));
-    expect(screen.queryByText('Punt triat al mapa')).toBeNull();
+    expect(screen.queryByText('Lloc triat')).toBeNull();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
   });
 });
