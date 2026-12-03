@@ -11,6 +11,9 @@ import { nitAstronomica } from '../astronomia';
 import { CENTRES_CONSTELLACIONS } from '../centresConstellacions';
 import {
   ALCADA_MINIMA_VISIBLE,
+  ALCADA_PLENA_RECOMANACIO,
+  centreConstellacio,
+  factorAlcadaConstellacio,
   centresConstellacions,
   constellacionsVisibles,
   tramsPerSobre,
@@ -230,5 +233,21 @@ describe('tramsPerSobre', () => {
     expect(tramsPerSobre([12, 12, 11], 12)).toEqual([[0, 1]]);
     expect(tramsPerSobre([1, 2, 3], 12)).toEqual([]);
     expect(tramsPerSobre([], 12)).toEqual([]);
+  });
+});
+
+describe('recomanacions per a una constel·lació (TG-212)', () => {
+  it('el factor d’alçada és 0 sota 12°, 1 a partir de 30° i en línia recta entremig', () => {
+    expect(factorAlcadaConstellacio(-5)).toBe(0);
+    expect(factorAlcadaConstellacio(ALCADA_MINIMA_VISIBLE)).toBe(0);
+    expect(factorAlcadaConstellacio(21)).toBeCloseTo(0.5, 5);
+    expect(factorAlcadaConstellacio(ALCADA_PLENA_RECOMANACIO)).toBe(1);
+    expect(factorAlcadaConstellacio(80)).toBe(1);
+  });
+
+  it('troba el centre pel codi de la IAU, amb majúscules i minúscules', () => {
+    expect(centreConstellacio('UMa')?.nomLlati).toBe('Ursa Major');
+    expect(centreConstellacio('uma')).toBeUndefined();
+    expect(centreConstellacio('Xyz')).toBeUndefined();
   });
 });
