@@ -1,9 +1,7 @@
 import type { createDb } from '@talaia/db';
+import type { RolAlPla } from '@talaia/shared';
 
 type Db = ReturnType<typeof createDb>;
-
-/** Què és un perfil per a un pla compartit (HU50, ADR-0044). */
-export type RolAlPla = 'creador' | 'participant';
 
 /**
  * Les regles d'accés del xat d'un pla (ADR-0044): el creador i els participants hi entren, i per a

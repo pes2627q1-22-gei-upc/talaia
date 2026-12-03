@@ -64,3 +64,15 @@ export type QuanPlans = 'futurs' | 'passats';
 
 /** Vincle amb l’esdeveniment creat al calendari del mòbil (PUT /plans/{id}/calendari, TG-158). */
 export type CalendariPla = { calendariEventId: string };
+
+/**
+ * Què és el perfil del JWT per a un pla compartit (HU50, ADR-0044): qui l'ha creat o qui s'hi ha
+ * unit amb el codi. Per a qualsevol altre, el pla no existeix (404).
+ */
+export type RolAlPla = 'creador' | 'participant';
+
+/**
+ * `GET /api/v1/plans/{id}`: el pla amb el rol de qui el demana (TG-302). Un participant només el pot
+ * llegir, i hi rep `calendariEventId: null`: el del creador només val al seu mòbil.
+ */
+export type PlaAmbRol = Pla & { rol: RolAlPla };
