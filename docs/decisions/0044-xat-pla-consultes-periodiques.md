@@ -41,7 +41,7 @@ directament per a dades d'usuari: tot passa per `services/api`.
   VM, amb un sol procés d'API, i resoldre les reconnexions al mòbil. Per a un xat de poques
   persones que planifiquen una sortida, un retard de 5 segons no es nota.
 
-**Dades** (migració `20261202150000_crea_xat_plans.sql`):
+**Dades** (migració `20261203190000_crea_xat_plans.sql`):
 
 - **`plans.codi_invitacio`:**
   - 8 caràcters, sense els que es confonen en dictar-los (0/O, 1/I/L);
