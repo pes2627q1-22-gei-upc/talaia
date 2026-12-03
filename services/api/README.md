@@ -12,6 +12,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Salut: <http://localhost:3000/api/v1/health>
 - Punts del mapa: <http://localhost:3000/api/v1/punts> (cal `DATABASE_URL`)
 - Fitxa d'un punt: `http://localhost:3000/api/v1/punts/<id>?hores=24`
+- Comparar punts: `http://localhost:3000/api/v1/punts/comparacio?ids=<id>,<id>&hores=24` (de 2 a 4 punts)
 - Rutes fins a un punt: `GET /api/v1/punts/{id}/rutes?lat=41.3851&lon=2.1734` (cal `DATABASE_URL`)
 - Calendari: `GET /api/v1/esdeveniments?des_de=2026-10-01&fins_a=2026-10-31` (JWT de Talaia o `X-API-Key` d'Aprop)
 - Detall del fenomen: `GET /api/v1/esdeveniments/{id}` (mateixa autenticació; `Accept-Language: ca|es|en`, amb fallback al català)
@@ -24,6 +25,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
+- Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
 - Documentació (Swagger UI): <http://localhost:3000/api/v1/docs>
 - OpenAPI: <http://localhost:3000/api/v1/openapi.json>
 
@@ -43,7 +45,7 @@ Es llegeixen del `.env` de l'**arrel** del repo (`dev` i `start` el carreguen am
 | Variable | Per defecte | Què és |
 |---|---|---|
 | `API_PORT` | `3000` | Port on escolta l'API |
-| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/favorits` i `/plans` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/favorits` i `/plans` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | URL del projecte de Supabase. `requireAuth` hi valida els JWT amb el JWKS (`/auth/v1/.well-known/jwks.json`, ADR-0023): 401 si el token és dolent, 503 si Supabase no respon. Al compose de la VM és obligatòria |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1` | URL base d'Open-Meteo, la mateixa que fa servir el worker: `GET /visibilitat` hi demana la previsió de les ubicacions que no són al catàleg |
 | `MOBILICAT_ROUTES_BASE_URL` | `https://api.mobili.cat` | URL base del servei de rutes de Mobilicat. La petició de Talaia a Mobilicat no requereix autenticació. L'API hi afegeix `GET /routes` |
@@ -62,7 +64,7 @@ src/
   routes/
     index.ts            Router de /api/v1: munta un router per recurs, /openapi.json i /docs
     health.ts           GET /health
-    punts.ts            GET /punts (bbox, ETag, Cache-Control i 304) i GET /punts/{id}
+    punts.ts            GET /punts (bbox, ETag, Cache-Control i 304), GET /punts/comparacio i GET /punts/{id}
     propostes.ts        POST /punts: proposar un punt de la comunitat, que queda PENDENT (HU28)
     esdeveniments.ts    GET /esdeveniments, autenticació API key o JWT
     auth.ts             GET, POST, PATCH i DELETE /perfil (JWT de Supabase, ADR-0023)
@@ -75,17 +77,22 @@ src/
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
     adminPunts.ts       /admin/punts: crear, editar i retirar punts (HU39), muntat a admin.ts
+    adminModeracio.ts   /admin/moderacio/punts: cua i aprovar o rebutjar punts proposats (HU40), muntat a admin.ts
     visibilitat.ts      GET /visibilitat: índex d'una ubicació qualsevol (X-Cache i OpenAPI)
+    constellacionsVisibles.ts  GET /constellacions/visibles: constel·lacions visibles una nit (OpenAPI)
     query.ts            Helpers de query compartits: números amb missatge en català i paràmetres buits
   punts/
     puntsRepository.ts  Consultes dels punts publicats i del seu índex amb @talaia/db (ADR-0013)
     mapDocument.ts      GeoJSON del mapa i retall per bbox
     documentCache.ts    Document en memòria amb ETag del contingut (MapDocumentCache), amb invalidate()
-    puntsService.ts     Memòria cau i bbox del mapa, i fitxa amb l'índex per hores; errors de la base de dades → 503
+    puntsService.ts     Memòria cau i bbox del mapa, fitxa i comparació amb l'índex per hores; errors de la base de dades → 503
     puntsAdminRepository.ts  Consultes de l'administració: tots els punts, crear i editar (HU39)
     puntsAdminService.ts     Regles de l'estat, 409 si l'slug existeix, 404, 503, i descarta el document del mapa a cada canvi
     propostesRepository.ts   Inserció de les propostes (COMUNITAT/PENDENT): límit, duplicats i slug en una transacció (HU28)
     propostesService.ts      Contorn de Catalunya (422) i errors 409 de les propostes
+  moderacio/
+    moderacioRepository.ts  Cua de punts pendents amb el creador i update atòmic (només PENDENT i COMUNITAT)
+    moderacioService.ts     404 o 409 already_moderated quan l'update no canvia res, i descarta el document del mapa en aprovar
   mobilicat/
     routesClient.ts     Client HTTP de GET /routes: validació, timeout i errors tipats
     rutesService.ts     Punt publicat + origen → resum de rutes o resposta parcial
@@ -111,6 +118,8 @@ src/
     rutes.ts            Estimació del temps en cotxe per al radi de /recomanacions
     recomanacionsRepository.ts  Punts dins del radi (PostGIS) i índex de la franja
     recomanacionsService.ts     Rànquing: millor hora, mitjana i distància; errors de la base de dades → 503
+  constellacions/
+    constellacionsService.ts  Catalunya, nit que toca i memòria cau del càlcul de @talaia/index
   visibilitat/
     catalunya.ts        `isInCatalonia`: dins del contorn o a 1,5 km o menys (codi pur)
     contornCatalunya.ts Contorn oficial de l'ICGC simplificat (MultiPolygon). Generat: data/README.md
@@ -118,6 +127,23 @@ src/
     sqmRepository.ts    El punt publicat amb SQM més proper i la seva posició (PostGIS)
     visibilitatService.ts  Cel·la, previsió i SQM en memòria cau, límits d'Open-Meteo, efemèrides i fórmula
   middleware/errors.ts  ApiError, 404 i handler central d'errors
+```
+
+## `GET /constellacions/visibles` (HU32, TG-209)
+
+Quines constel·lacions es veuen una nit des de la ubicació de l'usuari, amb l'hora en què són més altes (tipus `ConstellacionsVisibles` a `@talaia/shared`). És un càlcul pur amb Astronomy Engine (`constellacionsVisibles` de `@talaia/index`): no cal `DATABASE_URL` ni cap servei extern.
+
+- **Paràmetres:** `lat` i `lon` obligatoris, dins de Catalunya (el mateix contorn que `/visibilitat`; fora, 422 `fora_de_catalunya`), i `nit` (`YYYY-MM-DD`, el dia del vespre) opcional: per defecte, la que toca (`upcomingNight`: a partir de les 06:00, la que ve). Només s'accepten de la nit anterior a la que toca fins a un any vista (366 nits); fora d'aquest marge, 400 `validation_error`. Així ningú no pot forçar càlculs nous a cada petició amb nits del 2000 al 2100.
+- **Què és visible:** cada una de les 88 constel·lacions de la IAU es representa pel seu centre (la mitjana de la seva àrea segons els límits oficials) i compta com a visible si el centre arriba a **12°** d'alçada durant la **foscor**: del final del crepuscle nàutic (Sol a −12°) al començament del de l'endemà. Per a cadascuna: `alcadaMaxima`, `azimut` i `horaMaxima` (quan és més alta i cap on cal mirar), `visibleDes`/`visibleFins` (la franja contínua que conté `horaMaxima`: entre aquests dos instants el centre no baixa dels 12°) i `franges`, totes les franges contínues en ordre. Una constel·lació a prop del pol pot tenir-ne dues: la Lira, al Montsec el 15/12, és alta de 17:33 a 20:23 UTC, es pon i torna a passar dels 12° a les 06:03. Ordenades de la més alta a la més baixa.
+- **El catàleg** (TG-208: nom en ca/es/en, mite i curiositats) s'hi uneix pel `codi`, l'abreviatura de la IAU (`Ori`, `UMa`…). Mentrestant, la resposta porta el nom oficial en llatí (`nomLlati`).
+- **Memòria cau:** el resultat d'una cel·la de 0,01° (la mateixa de `/visibilitat`) i una nit no canvia, i se'n guarden 1.000 combinacions durant un dia. Cada càlcul nou triga uns 35 ms. `Cache-Control: private, max-age=3600`, perquè la URL porta la ubicació.
+
+```bash
+curl 'http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74&nit=2026-11-30'
+# {"nit":"2026-11-30","lat":42.02,"lon":0.74,"foscor":{"inici":"2026-11-30T17:33:00.000Z","fi":"2026-12-01T06:00:00.000Z"},
+#  "alcadaMinima":12,"constellacions":[{"codi":"Aur","nomLlati":"Auriga","alcadaMaxima":88.9,"azimut":146.4,
+#  "horaMaxima":"2026-12-01T01:13:00.000Z","visibleDes":"2026-11-30T17:43:00.000Z","visibleFins":"2026-12-01T06:00:00.000Z",
+#  "franges":[{"des":"2026-11-30T17:43:00.000Z","fins":"2026-12-01T06:00:00.000Z"}]}, …]}
 ```
 
 ## Administració del calendari (HU42, TG-198)
@@ -236,6 +262,50 @@ La fitxa d'un punt `PUBLICAT` (tipus `PuntFitxa` a `@talaia/shared`): metadades 
 - `properesHores`: les `?hores=` següents (1–48, per defecte 24), en ordre. Si el worker n'ha calculat menys, només hi ha les que hi ha.
 
 Errors: `id` que no és un UUID o `hores` fora de rang → 400 `validation_error`; punt inexistent o no publicat → 404 `punt_not_found` (l'app tracta el 400 i el 404 igual: «aquest punt no existeix»); sense base de dades → 503. `Cache-Control` fins a la propera hora.
+
+## `GET /punts/comparacio` (HU03, TG-196)
+
+L'índex per hores de **2 a 4 punts** publicats en una mateixa vista (tipus `ComparacioPunts` a `@talaia/shared`), per a la pantalla de comparació (TG-197). Llegeix el mateix que la fitxa (`index_visibilitat`: l'hora en curs i les `?hores=` següents, 1–48, per defecte 24), però amb **una sola consulta per taula** per a tots els punts (`findPublishedMany` i `indexHoresMany` del repositori).
+
+```
+GET /api/v1/punts/comparacio?ids=7d3f2c1a-5b4e-4f6a-9c8d-1e2f3a4b5c6d,0b8e6f5a-1c2d-4e3f-8a9b-0c1d2e3f4a5b&hores=2
+```
+
+```json
+{
+  "hores": ["2026-12-01T21:00:00.000Z", "2026-12-01T22:00:00.000Z", "2026-12-01T23:00:00.000Z"],
+  "punts": [
+    {
+      "id": "7d3f2c1a-5b4e-4f6a-9c8d-1e2f3a4b5c6d",
+      "nom": "Observatori del Montsec",
+      "municipi": "Àger",
+      "lat": 42.0244,
+      "lon": 0.7364,
+      "sqm": 21.4,
+      "index": [
+        { "hora": "2026-12-01T21:00:00.000Z", "valor": 84, "franja": "ras", "factors": { "nuvols": 1, "sol": 1, "foscor": 0.9, "lluna": 0.7 }, "foscorEstimada": false, "versio": 2 },
+        { "hora": "2026-12-01T22:00:00.000Z", "…": "…" },
+        { "hora": "2026-12-01T23:00:00.000Z", "…": "…" }
+      ]
+    },
+    {
+      "id": "0b8e6f5a-1c2d-4e3f-8a9b-0c1d2e3f4a5b",
+      "nom": "Cap de Creus",
+      "municipi": "Cadaqués",
+      "lat": 42.3189,
+      "lon": 3.3159,
+      "sqm": null,
+      "index": [null, { "hora": "2026-12-01T22:00:00.000Z", "…": "…" }, { "hora": "2026-12-01T23:00:00.000Z", "…": "…" }]
+    }
+  ]
+}
+```
+
+- **`ids`:** de 2 a 4 UUID diferents separats per comes (també val `?ids=a&ids=b`). No distingeix majúscules; la resposta els dona en minúscules. Els punts surten **en l'ordre d'`ids`**.
+- **Eix comú:** `hores` és sempre l'hora en curs (UTC, a l'hora en punt) i les `hores` següents, és a dir, `hores + 1` instants, encara que no hi hagi índex. `index[k]` de cada punt és el de `hores[k]` (un `IndexHora`, com a la fitxa), o `null` si el worker no l'ha calculat per a aquell punt i hora.
+- **Idioma:** el `nom` segueix `Accept-Language`, com a la fitxa (`Vary: Accept-Language`).
+- **Errors:** `ids` que falta, amb menys de 2 o més de 4 punts, repetits o que no són UUID, o `hores` fora de rang → 400 `validation_error`; algun id que no és de cap punt `PUBLICAT` → 404 `punt_not_found` (el missatge diu quins); sense base de dades o amb la base de dades caiguda → 503 `database_unavailable`. `Cache-Control` fins a la propera hora.
+- **Ruta:** és al router de la fitxa (`routes/punts.ts`), abans de `/:id`, perquè `comparacio` no s'interpreti com un id.
 
 ## `GET /punts/{id}/index` (HU04, TG-104)
 
@@ -455,7 +525,7 @@ Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `
 
 ## Rol d'administrador i comptes bloquejats (TG-177, HU41)
 
-`perfils.rol` (`usuari` o `admin`) i `perfils.bloquejat` (ADR-0029). `routes/index.ts` crea un sol `requireUser` (`requireAuth` amb `accountStatus`): valida el JWT i llegeix el perfil, i si el compte està bloquejat respon **403 `account_blocked`**. Totes les rutes d'usuari l'han de fer servir; les rutes públiques (`/health`, `/punts`, `/punts/{id}`, `/punts/{id}/index`, `/recomanacions`, `/visibilitat`, `/esdeveniments`) no hi miren. `GET /punts/{id}/rutes` també fa servir `requireUser` per protegir la quota compartida de Mobilicat. `requireAdmin`, posat al darrere, només deixa passar els administradors: si no, 403 `forbidden`.
+`perfils.rol` (`usuari` o `admin`) i `perfils.bloquejat` (ADR-0029). `routes/index.ts` crea un sol `requireUser` (`requireAuth` amb `accountStatus`): valida el JWT i llegeix el perfil, i si el compte està bloquejat respon **403 `account_blocked`**. Totes les rutes d'usuari l'han de fer servir; les rutes públiques (`/health`, `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/recomanacions`, `/visibilitat`, `/esdeveniments`) no hi miren. `GET /punts/{id}/rutes` també fa servir `requireUser` per protegir la quota compartida de Mobilicat. `requireAdmin`, posat al darrere, només deixa passar els administradors: si no, 403 `forbidden`.
 
 Per fer administrador algú, al SQL Editor de Supabase:
 
@@ -499,6 +569,24 @@ El punt de referència de `/esdeveniments` (`centre-observacio-univers`, ADR-002
 **Punts del seed.** Els 32 punts del catàleg inicial surten de `data/punts_observacio.geojson` (ADR-0017). El seed insereix només els slugs que encara no existeixen (`on conflict (slug) do nothing`): si el slug ja hi és, no modifica cap camp, tant si la fila és oficial com comunitària. Per això, tornar a executar `db push --include-seed` no sobreescriu canvis fets des de l'administració, i corregir el GeoJSON no actualitza files d'una base existent. `supabase db reset` esborra la base i torna a carregar els valors del GeoJSON; abans de fer-lo, cal preservar els punts creats o editats des de l'administració i les dades relacionades que s'hagin de conservar. Si es volen incloure punts oficials nous o metadades editades al catàleg inicial després del reset, actualitza el GeoJSON i regenera el seed. No s'ha d'utilitzar `db reset` com a actualització ordinària.
 
 Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error`; 404 `punt_not_found`; 409 `slug_already_exists` (`POST`), o `moderation_required` o `reference_point_required` (`PATCH`); 503 `database_unavailable`.
+
+## Moderació (TG-220, HU40)
+
+Rutes de `/admin/moderacio` per a la cua de moderació de la web d'administració (TG-221). Van darrere de `requireUser` i `requireAdmin` com la resta de `/admin` i responen amb `Cache-Control: no-store`. Codi a `src/moderacio/`. Tipus `PuntPendent` i `DecisioModeracioPunt` a `@talaia/shared`.
+
+- `GET /admin/moderacio/punts`: la cua, és a dir, els punts `COMUNITAT` en estat `PENDENT` (proposats amb `POST /punts`, HU28), del més antic al més nou. Cada element és un `PuntAdmin` amb `creador: { id, nom } | null`; `null` si aquella persona ha eliminat el compte (TG-167).
+- `PATCH /admin/moderacio/punts/{id}` amb `{ "estat": "PUBLICAT" | "REBUTJAT" }`: aprova o rebutja la proposta i respon 200 amb el `PuntAdmin`.
+
+**Atomicitat.** El canvi és un sol `update … where id = $1 and estat = 'PENDENT' and origen = 'COMUNITAT' returning …`, sense llegir abans. Si no canvia cap fila, un `select` decideix entre 404 i 409: dos moderadors que decideixen alhora no poden guanyar tots dos, i el segon rep 409 `already_moderated`.
+
+- **Aprovar** (`PUBLICAT`) descarta el document del mapa (`invalidateMapDocument()`, com l'administració de punts): el punt surt a `/punts` a la petició següent, amb l'índex a `null` (gris) fins que el worker el calcula a la propera hora i amb la foscor estimada (`sqm` és `null`). També passa a sortir a la fitxa i a `/recomanacions`.
+- **Rebutjar** (`REBUTJAT`) no descarta res, perquè el punt no ha sortit mai a l'app, i no l'esborra. L'índex únic `punts_propostes_pendents_nom_key` només mira els `PENDENT`: el nom torna a quedar lliure i l'usuari pot tornar a proposar un punt amb el mateix nom.
+
+L'estat d'un punt `PENDENT` o `REBUTJAT` no es canvia amb `PATCH /admin/punts/{id}` (409 `moderation_required`): només amb aquesta ruta, i un punt `REBUTJAT` no es pot tornar a moderar. El motiu del rebuig i l'avís a l'usuari no formen part de l'HU40.
+
+Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error` (l'`id` no és un UUID, o l'`estat` no és `PUBLICAT` ni `REBUTJAT`, o hi ha camps de més); 404 `punt_not_found`; 409 `already_moderated` (el punt ja s'ha moderat o és `OFICIAL`); 503 `database_unavailable`.
+
+Les fotos (TG-216) s'hi afegiran en una segona PR, quan la seva migració sigui a `snapshot`.
 
 ## `/perfil/dispositius` (HU17, TG-152, ADR-0028)
 
@@ -555,7 +643,7 @@ Tota resposta d'error té el format `{ error: { code, message } }`:
 | 409 | `moderation_required` | `PATCH /admin/punts/{id}`: es vol canviar l'estat d'un punt `PENDENT` o `REBUTJAT`, que es fa des de la moderació |
 | 409 | `reference_point_required` | `PATCH /admin/punts/{id}`: es vol retirar el punt de referència de `/esdeveniments` (ADR-0026) |
 | 404 | `profile_not_found` | `/perfil` (`GET` i `PATCH`) i `/favorits`: l'usuari encara no ha fet `POST /perfil` |
-| 422 | `fora_de_catalunya` | `GET /visibilitat`: la ubicació és fora de Catalunya |
+| 422 | `fora_de_catalunya` | `GET /visibilitat` i `GET /constellacions/visibles`: la ubicació és fora de Catalunya |
 | 422 | `hora_sense_previsio` | `GET /visibilitat`: l'hora no és entre l'hora en curs i 72 hores endavant (o Open-Meteo no l'ha tornat) |
 | 429 | `too_many_requests` | `GET /visibilitat`: el client ja ha fet 20 consultes noves aquesta hora. Porta `Retry-After` |
 | 503 | `database_unavailable` | No hi ha `DATABASE_URL` o no es pot llegir la base de dades |

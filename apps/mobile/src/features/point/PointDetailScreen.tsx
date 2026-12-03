@@ -37,7 +37,13 @@ const sunIcon = require('@/assets/images/point/sun.svg');
 const planIcon = require('@/assets/images/point/plan.svg');
 
 /** TG-93 / mockup 05, amb el desglossament d'aquesta nit (TG-105) i la ruta (TG-136). */
-export function PointDetailScreen({ pointId }: { pointId: string }) {
+export function PointDetailScreen({
+  pointId,
+  unavailableDate,
+}: {
+  pointId: string;
+  unavailableDate?: string;
+}) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
   const styles = useStyles();
@@ -52,7 +58,8 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
     }),
     [colors, pointMapColors],
   );
-  const vm = usePointDetailViewModel(pointId);
+  const vm = usePointDetailViewModel(pointId, unavailableDate);
+  const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
   // la part que es veu sota la capçalera continuï sent la del mockup.
@@ -89,7 +96,11 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
           fill
         />
       ) : (
-        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.scroll}>
+        <ScrollView
+          testID="point-scroll"
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={styles.scroll}
+        >
           {vm.coordinates ? (
             <View style={mapStyle}>
               <PointLocationMap
@@ -134,8 +145,12 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
                     {vm.altitudeTag}
                   </AppText>
                 </View>
-                <FavoriteButton key={pointId} pointId={pointId} />
               </View>
+              {favoriteError ? (
+                <AppText variant="small" color="tap" accessibilityRole="alert">
+                  {favoriteError}
+                </AppText>
+              ) : null}
               {vm.staleMessage ? (
                 <View accessibilityLiveRegion="polite" style={styles.staleMessage}>
                   <AppText variant="small" color="jus">
@@ -165,12 +180,16 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
                   </View>
                 ) : null}
                 <View style={styles.indexCopy}>
-                  <AppText
-                    variant="heading"
-                    color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
-                  >
-                    {vm.currentLevel ?? vm.noIndex}
-                  </AppText>
+                  {unavailableDate ? (
+                    <IndexIndicator index={null} />
+                  ) : (
+                    <AppText
+                      variant="heading"
+                      color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
+                    >
+                      {vm.currentLevel ?? vm.noIndex}
+                    </AppText>
+                  )}
                   <AppText variant="small" color="boira">
                     {vm.currentLabel}
                   </AppText>
@@ -190,20 +209,22 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
                 </View>
               </Card>
             </View>
-            <IndexBreakdown
-              hours={vm.hours}
-              defaultHourId={vm.defaultHourId}
-              hoursLabel={vm.hoursLabel}
-              timezoneLabel={vm.timezoneLabel}
-              noHours={vm.noHours}
-              indexExplanation={vm.indexExplanation}
-              hoursTapHint={vm.hoursTapHint}
-              hourA11yHint={vm.hourA11yHint}
-              hoursLoading={vm.hoursLoading}
-              hoursError={vm.hoursError}
-              retryLabel={vm.retryLabel}
-              retry={vm.retry}
-            />
+            {!unavailableDate && (
+              <IndexBreakdown
+                hours={vm.hours}
+                defaultHourId={vm.defaultHourId}
+                hoursLabel={vm.hoursLabel}
+                timezoneLabel={vm.timezoneLabel}
+                noHours={vm.noHours}
+                indexExplanation={vm.indexExplanation}
+                hoursTapHint={vm.hoursTapHint}
+                hourA11yHint={vm.hourA11yHint}
+                hoursLoading={vm.hoursLoading}
+                hoursError={vm.hoursError}
+                retryLabel={vm.retryLabel}
+                retry={vm.retry}
+              />
+            )}
             {vm.description || vm.accessibility || vm.horizon || vm.skyDarkness ? (
               <View style={styles.pointInfo}>
                 <AppText variant="heading" accessibilityRole="header">
@@ -304,6 +325,11 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
         onClose={vm.closeRouteOptions}
         onOpenMaps={vm.openMaps}
       />
+      {vm.status === 'ok' ? (
+        <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
+          <FavoriteButton key={pointId} pointId={pointId} onErrorChange={setFavoriteError} />
+        </View>
+      ) : null}
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}
       <BackButton label={vm.backLabel} style={[styles.back, { top: insets.top + spacing.sm }]} />
     </SafeAreaView>
@@ -313,6 +339,7 @@ export function PointDetailScreen({ pointId }: { pointId: string }) {
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   back: { position: 'absolute', left: spacing.md },
+  favorite: { position: 'absolute', right: spacing.md, maxWidth: '75%' },
   scroll: { paddingBottom: spacing.lg },
   actions: {
     flexDirection: 'row',

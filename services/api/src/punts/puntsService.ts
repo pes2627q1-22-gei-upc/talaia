@@ -1,4 +1,4 @@
-import type { IndexHora, PuntFitxa } from '@talaia/shared';
+import type { ComparacioPunts, IndexHora, PuntFitxa } from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
 import { idiomesPreferits } from '../idioma';
@@ -19,6 +19,16 @@ export type PuntsService = {
   /** La fitxa d'un punt publicat amb l'índex de l'hora en curs i de les `hores` següents. */
   getFitxa(id: string, hores: number, now?: Date, acceptLanguage?: string): Promise<PuntFitxa>;
   /**
+   * L'índex de l'hora en curs i de les `hores` següents de diversos punts publicats, sobre un eix
+   * d'hores comú i en l'ordre d'`ids` (HU03, TG-196). Qualsevol id no publicat és un 404.
+   */
+  getComparacio(
+    ids: readonly string[],
+    hores: number,
+    now?: Date,
+    acceptLanguage?: string,
+  ): Promise<ComparacioPunts>;
+  /**
    * El catàleg ha canviat (administració, TG-174): la petició següent a `/punts` regenera el
    * document. La fitxa i les recomanacions no en tenen cap còpia: ja llegeixen la base de dades.
    */
@@ -37,6 +47,13 @@ export function splitIndexHores(files: IndexHora[], horaActual: Date): PuntFitxa
     actual: files.find((f) => Date.parse(f.hora) === actual) ?? null,
     properesHores: files.filter((f) => Date.parse(f.hora) > actual),
   };
+}
+
+/** L'eix d'hores de la comparació: l'hora en curs i les `hores` següents, en ISO 8601 (UTC). */
+export function eixHores(horaActual: Date, hores: number): string[] {
+  return Array.from({ length: hores + 1 }, (_, k) =>
+    new Date(horaActual.getTime() + k * HORA_MS).toISOString(),
+  );
 }
 
 /** Un error de la base de dades arriba al client com a 503, i el detall queda al log. */
@@ -75,6 +92,44 @@ export function createPuntsService(
         throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${id}`);
       }
       return { ...puntLocalitzat(punt, acceptLanguage), index: splitIndexHores(files, horaActual) };
+    },
+
+    async getComparacio(ids, hores, now = new Date(), acceptLanguage) {
+      const horaActual = iniciHora(now);
+      const finsA = new Date(horaActual.getTime() + (hores + 1) * HORA_MS);
+      const [punts, files] = await fromDatabase("no s'han pogut llegir els punts a comparar", () =>
+        Promise.all([
+          repository.findPublishedMany(ids),
+          repository.indexHoresMany(ids, horaActual, finsA),
+        ]),
+      );
+      const perId = new Map(punts.map((punt) => [punt.id, punt]));
+      const absents = ids.filter((id) => !perId.has(id));
+      if (absents.length > 0) {
+        throw new ApiError(
+          404,
+          'punt_not_found',
+          `No hi ha cap punt publicat amb id ${absents.join(', ')}`,
+        );
+      }
+      const eix = eixHores(horaActual, hores);
+      const perPuntIHora = new Map(
+        files.map(({ puntId, index }) => [`${puntId}/${index.hora}`, index]),
+      );
+      return {
+        hores: eix,
+        // Després del 404, tots els ids hi són: `flatMap` només evita l'asserció de no nul.
+        punts: ids.flatMap((id) => {
+          const punt = perId.get(id);
+          if (!punt) return [];
+          return [
+            {
+              ...puntLocalitzat(punt, acceptLanguage),
+              index: eix.map((hora) => perPuntIHora.get(`${id}/${hora}`) ?? null),
+            },
+          ];
+        }),
+      };
     },
 
     invalidateMapDocument() {

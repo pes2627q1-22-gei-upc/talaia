@@ -16,6 +16,8 @@ import { createBreakdownService } from './index/breakdownService';
 import { createMobilicatRoutesClient, MOBILICAT_ROUTES_TIMEOUT_MS } from './mobilicat/routesClient';
 import { createRutesService } from './mobilicat/rutesService';
 import type { RutesService } from './mobilicat/rutesService';
+import { createModeracioRepository } from './moderacio/moderacioRepository';
+import { createModeracioService } from './moderacio/moderacioService';
 import { createPropostesRepository } from './punts/propostesRepository';
 import { createPropostesService } from './punts/propostesService';
 import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
@@ -47,6 +49,7 @@ let favorits;
 let rutes: RutesService | undefined;
 let plans;
 let propostes;
+let moderacio;
 let sqm;
 if (env.DATABASE_URL) {
   // Un sol pool per a tota l'API.
@@ -84,6 +87,8 @@ if (env.DATABASE_URL) {
   plans = createPlansService(createPlansRepository(db));
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
+  // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
+  moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
   sqm = createSqmRepository(db);
 } else {
   console.warn(
@@ -115,6 +120,7 @@ createApp({
   rutes,
   plans,
   propostes,
+  moderacio,
 }).listen(env.API_PORT, (error) => {
   if (error) throw error;
   console.log(`Talaia API a http://localhost:${env.API_PORT}/api/v1 (docs: /api/v1/docs)`);

@@ -7,7 +7,7 @@ import { spacing } from '@/core/theme/tokens';
 import { AppText } from './AppText';
 
 type IndexIndicatorProps = {
-  index: IndexVisibilitat;
+  index: IndexVisibilitat | null;
   /** `md`: xifra amb la franja a sota (llistes). `lg`: només la xifra (detall del punt). */
   size?: 'md' | 'lg';
   /**
@@ -23,6 +23,12 @@ type IndexIndicatorProps = {
  */
 export function IndexIndicator({ index, size = 'md', withScale = false }: IndexIndicatorProps) {
   const { t } = useTranslation();
+  if (!index)
+    return (
+      <AppText variant="heading" color="boira">
+        {t('index.unavailable')}
+      </AppText>
+    );
   const value = Math.round(Math.min(100, Math.max(0, index.valor)));
   const level = t(`index.level.${index.franja}`);
 
