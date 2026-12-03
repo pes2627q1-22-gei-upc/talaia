@@ -4,7 +4,7 @@ import type { CodiPla, MissatgePla, ParticipantPla, UnioPla } from '@talaia/shar
 
 import { ApiError } from '../middleware/errors';
 import { createQuota } from './quota';
-import { MAX_PARTICIPANTS, type XatPlaRepository } from './xatPlaRepository';
+import { type CursorMissatges, MAX_PARTICIPANTS, type XatPlaRepository } from './xatPlaRepository';
 
 /** Les lletres i xifres del codi: sense 0/O ni 1/I/L, com el `check` de la migració. */
 export const ALFABET_CODI = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -41,7 +41,7 @@ export type XatPlaService = {
    */
   unirSe(perfilId: string, codi: string): Promise<{ nou: boolean; unio: UnioPla }>;
   participants(perfilId: string, plaId: string): Promise<ParticipantPla[]>;
-  missatges(perfilId: string, plaId: string, des?: Date): Promise<MissatgePla[]>;
+  missatges(perfilId: string, plaId: string, cursor?: CursorMissatges): Promise<MissatgePla[]>;
   /** 429 `too_many_requests` si el perfil ja n'ha enviat `MAX_MISSATGES_PER_MINUT` aquest minut. */
   envia(perfilId: string, plaId: string, text: string): Promise<MissatgePla>;
 };
@@ -134,10 +134,10 @@ export function createXatPlaService(
       return participants;
     },
 
-    async missatges(perfilId, plaId, des) {
+    async missatges(perfilId, plaId, cursor) {
       await rolAlPla(perfilId, plaId);
       return fromDatabase(`no s'han pogut llegir els missatges del pla ${plaId}`, () =>
-        repository.missatges(plaId, des),
+        repository.missatges(plaId, cursor),
       );
     },
 

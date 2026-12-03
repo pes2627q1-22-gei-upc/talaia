@@ -29,6 +29,11 @@ directament per a dades d'usuari: tot passa per `services/api`.
     Llavors una consulta entre els dos commits avançaria el cursor més enllà d'aquest missatge, i
     no arribaria mai.
   - Un `insert` dura mil·lisegons: amb 10 s n'hi ha de sobres.
+  - Els missatges del marge van tots, i el límit de 200 per resposta només compta els
+    posteriors al cursor. Així, la consulta següent sempre avança, encara que en 10 s se n'hagin
+    escrit més de 200. Les quotes fiten quants n'hi pot haver al marge.
+- L'historial es llegeix cap enrere: la primera vegada, els 200 darrers, i amb `abans` (l'`id`
+  del missatge més antic que ja té l'app), els 200 anteriors.
 - Cada consulta es torna a programar quan acaba l'anterior, amb un `setTimeout` i no amb
   `setInterval`. Així, una resposta lenta no apila peticions.
 

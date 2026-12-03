@@ -4,6 +4,7 @@ import request from 'supertest';
 
 import { createApp } from '../app';
 import {
+  type CursorMissatges,
   MARGE_CURSOR_MS,
   MAX_PARTICIPANTS,
   type XatPlaRepository,
@@ -108,12 +109,18 @@ function memoryRepository() {
         ...(unions.get(plaId) ?? []).map((u) => persona(u.perfilId, 'participant', u.dataUnio)),
       ];
     }),
-    missatges: jest.fn(async (plaId: string, des?: Date) =>
-      missatges
-        .filter((m) => m.plaId === plaId)
-        .filter((m) => !des || Date.parse(m.dataCreacio) > +des - MARGE_CURSOR_MS)
-        .map(({ plaId: _pla, ...m }) => m),
-    ),
+    missatges: jest.fn(async (plaId: string, cursor?: CursorMissatges) => {
+      const delPla = missatges.filter((m) => m.plaId === plaId);
+      const abans =
+        cursor && 'abans' in cursor ? delPla.findIndex((m) => m.id === cursor.abans) : -1;
+      return (
+        cursor && 'des' in cursor
+          ? delPla.filter((m) => Date.parse(m.dataCreacio) > +cursor.des - MARGE_CURSOR_MS)
+          : cursor
+            ? delPla.slice(0, Math.max(0, abans))
+            : delPla
+      ).map(({ plaId: _pla, ...m }) => m);
+    }),
     creaMissatge: jest.fn(async (perfilId: string, plaId: string, text: string) => {
       if (!plans.has(plaId)) return undefined;
       const missatge = {
@@ -403,7 +410,7 @@ describe('GET i POST /api/v1/plans/{id}/missatges', () => {
 
     const res = await llegeix(MARIA.auth, PLA, `?des=${encodeURIComponent(primer.dataCreacio)}`);
     expect(res.status).toBe(200);
-    expect(repo.missatges).toHaveBeenCalledWith(PLA, new Date(primer.dataCreacio));
+    expect(repo.missatges).toHaveBeenCalledWith(PLA, { des: new Date(primer.dataCreacio) });
     // El primer torna pel marge de 10 s; el segon és nou.
     expect(res.body.map((m: MissatgePla) => m.text)).toEqual(['Primer', 'Segon']);
 
@@ -420,7 +427,7 @@ describe('GET i POST /api/v1/plans/{id}/missatges', () => {
       `?des=${encodeURIComponent('2026-12-13T21:00:00+01:00')}`,
     );
     expect(res.status).toBe(200);
-    expect(repo.missatges).toHaveBeenLastCalledWith(PLA, new Date('2026-12-13T20:00:00Z'));
+    expect(repo.missatges).toHaveBeenLastCalledWith(PLA, { des: new Date('2026-12-13T20:00:00Z') });
   });
 
   it.each(['ahir', '2026-12-13T20:00:00', '2026-12-13'])(
@@ -432,6 +439,27 @@ describe('GET i POST /api/v1/plans/{id}/missatges', () => {
       expect(repo.missatges).not.toHaveBeenCalled();
     },
   );
+
+  it('amb ?abans=, l’historial anterior a aquell missatge', async () => {
+    await escriu(PERE.auth, PLA, { text: 'Primer' });
+    ara += 1_000;
+    const segon = (await escriu(MARIA.auth, PLA, { text: 'Segon' })).body as MissatgePla;
+
+    const res = await llegeix(MARIA.auth, PLA, `?abans=${segon.id}`);
+    expect(res.status).toBe(200);
+    expect(repo.missatges).toHaveBeenLastCalledWith(PLA, { abans: segon.id });
+    expect(res.body.map((m: MissatgePla) => m.text)).toEqual(['Primer']);
+  });
+
+  it.each([
+    ['?abans=no-es-un-uuid', 'abans que no és un id'],
+    [`?abans=${NO_EXISTEIX}&des=2026-12-13T20:00:00Z`, 'des i abans alhora'],
+  ])('%s (%s) respon 400 validation_error', async (query) => {
+    const res = await llegeix(PERE.auth, PLA, query);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(repo.missatges).not.toHaveBeenCalled();
+  });
 
   it('qui no és del pla rep 404 plan_not_found, en llegir i en escriure, i no es desa res', async () => {
     const llegir = await llegeix(ANNA.auth, PLA);
@@ -577,7 +605,9 @@ describe('el xat d’un pla a l’OpenAPI', () => {
     expect(unirSe.responses['429'].headers).toHaveProperty('Retry-After');
     expect(codis(participants)).toEqual(['200', '400', '401', '403', '404', '503']);
     expect(codis(missatges)).toEqual(['200', '400', '401', '403', '404', '503']);
-    expect(missatges.parameters.map((p: { name: string }) => p.name)).toContain('des');
+    expect(missatges.parameters.map((p: { name: string }) => p.name)).toEqual(
+      expect.arrayContaining(['des', 'abans']),
+    );
     expect(codis(envia)).toEqual(['201', '400', '401', '403', '404', '429', '503']);
     expect(envia.responses['429'].headers).toHaveProperty('Retry-After');
     for (const operacio of [codi, participants, missatges, envia]) {

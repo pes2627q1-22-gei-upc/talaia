@@ -97,16 +97,24 @@ const MissatgePlaSchema: z.ZodType<MissatgePla> = z
   })
   .meta({ id: 'MissatgePla' });
 
-const MissatgesQuerySchema = z.object({
-  des: z.iso
-    .datetime({ offset: true, error: 'des ha de ser una data ISO 8601 amb zona' })
-    .optional()
-    .meta({
+const MissatgesQuerySchema = z
+  .object({
+    des: z.iso
+      .datetime({ offset: true, error: 'des ha de ser una data ISO 8601 amb zona' })
+      .optional()
+      .meta({
+        description:
+          'La consulta periòdica: la `dataCreacio` de l’últim missatge que ja té l’app. Es tornen tots els del marge (de `des` menys 10 s fins a `des`, ADR-0044), que l’app descarta per `id` si ja els té, i els posteriors, com a molt 200. La consulta següent porta la `dataCreacio` de l’últim que ha rebut.',
+        example: '2026-12-13T20:15:02.123Z',
+      }),
+    abans: z.uuid({ error: 'abans ha de ser l’id d’un missatge' }).optional().meta({
       description:
-        'La `dataCreacio` de l’últim missatge que ja té l’app. Es tornen els posteriors a `des` menys 10 s (ADR-0044): els repetits es descarten per `id`. Sense, els darrers.',
-      example: '2026-12-13T20:15:02.123Z',
+        'L’historial: l’`id` del missatge més antic que ja té l’app. Es tornen els 200 anteriors; `[]` si no n’hi ha més o si el missatge no és d’aquest pla.',
     }),
-});
+  })
+  .refine(({ des, abans }) => des === undefined || abans === undefined, {
+    error: 'des i abans no van junts',
+  });
 
 const PLAN_NOT_FOUND = `\`plan_not_found\`: el pla no existeix, o l’usuari no l’ha creat ni hi participa; ${NO_PROFILE}`;
 
@@ -204,10 +212,12 @@ registry.registerPath({
   request: { params: PlaParamsSchema, query: MissatgesQuerySchema },
   responses: {
     200: {
-      description: `Els missatges, del més antic al més nou: sense \`des\`, els ${MAX_MISSATGES} darrers; amb \`des\`, els ${MAX_MISSATGES} primers des del cursor (\`[]\` si no n’hi ha cap)`,
+      description: `Els missatges, del més antic al més nou: sense cursor, els ${MAX_MISSATGES} darrers; amb \`des\`, els del marge i ${MAX_MISSATGES} dels posteriors; amb \`abans\`, els ${MAX_MISSATGES} anteriors`,
       content: { 'application/json': { schema: z.array(MissatgePlaSchema) } },
     },
-    400: errorResponse('`validation_error`: l’`id` no és un UUID o `des` no és una data amb zona'),
+    400: errorResponse(
+      '`validation_error`: l’`id` no és un UUID, `des` no és una data amb zona, `abans` no és un UUID, o hi ha `des` i `abans` alhora',
+    ),
     404: errorResponse(PLAN_NOT_FOUND),
     ...ERRORS_AUTH,
   },
@@ -284,12 +294,11 @@ export function createXatPlaRouter({ requireUser, service }: XatPlaRouterOptions
 
   router.get('/:id/missatges', requireUser, async (req, res) => {
     const { id } = PlaParamsSchema.parse(req.params);
-    const { des } = MissatgesQuerySchema.parse(senseBuits(req.query));
+    const { des, abans } = MissatgesQuerySchema.parse(senseBuits(req.query));
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
-    res
-      .set(NO_CACHE)
-      .json(await service.missatges(perfilId, id, des === undefined ? undefined : new Date(des)));
+    const cursor = des ? { des: new Date(des) } : abans ? { abans } : undefined;
+    res.set(NO_CACHE).json(await service.missatges(perfilId, id, cursor));
   });
 
   router.post('/:id/missatges', requireUser, async (req, res) => {

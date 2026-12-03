@@ -1,5 +1,6 @@
 import type { createDb } from '@talaia/db';
 import type { MissatgePla, ParticipantPla, RolAlPla } from '@talaia/shared';
+import { sql } from 'kysely';
 
 import { rolAlPla } from './accesPla';
 
@@ -18,6 +19,9 @@ export const MARGE_CURSOR_MS = 10_000;
 export const INTENTS_CODI = 5;
 
 const INDEX_CODI = 'plans_codi_invitacio_key';
+
+/** On comença una pàgina de missatges: la consulta periòdica (`des`) o l'historial (`abans`). */
+export type CursorMissatges = { des: Date } | { abans: string };
 
 /**
  * `not_found`: cap pla té aquest codi. `full`: el pla ja té `MAX_PARTICIPANTS`. `nou` diu si s'ha
@@ -45,10 +49,14 @@ export type XatPlaRepository = {
   /** El creador i després els participants, per ordre d'arribada; `[]` si el pla no existeix. */
   participants(plaId: string): Promise<ParticipantPla[]>;
   /**
-   * En ordre `(data_creacio, id)`. Amb `des`, els posteriors a `des` menys `MARGE_CURSOR_MS`; sense,
-   * els darrers. Com a molt `MAX_MISSATGES`.
+   * En ordre `(data_creacio, id)`. Sense cursor, els `MAX_MISSATGES` darrers.
+   * - `des` (la consulta periòdica): els del marge, de `des` menys `MARGE_CURSOR_MS` fins a `des`,
+   *   tots, i `MAX_MISSATGES` dels posteriors. El límit només compta els posteriors: així la
+   *   consulta següent sempre avança, encara que el marge n'ompli més de `MAX_MISSATGES`.
+   * - `abans` (l'historial): els `MAX_MISSATGES` anteriors al missatge amb aquest `id`; `[]` si no
+   *   és d'aquest pla.
    */
-  missatges(plaId: string, des?: Date): Promise<MissatgePla[]>;
+  missatges(plaId: string, cursor?: CursorMissatges): Promise<MissatgePla[]>;
   /** Desa el missatge; `undefined` si el pla s'ha esborrat mentrestant. */
   creaMissatge(perfilId: string, plaId: string, text: string): Promise<MissatgePla | undefined>;
 };
@@ -171,23 +179,36 @@ export function createXatPlaRepository(db: Db): XatPlaRepository {
       ].map(({ dataUnio, ...p }) => ({ ...p, dataUnio: iso(dataUnio) }));
     },
 
-    async missatges(plaId, des) {
+    async missatges(plaId, cursor) {
       const query = db
         .selectFrom('plansMissatges as m')
         .innerJoin('perfils as p', 'p.id', 'm.perfilId')
         .select(['m.id', 'm.perfilId', 'p.nom as autorNom', 'm.text', 'm.dataCreacio'])
         .where('m.plaId', '=', plaId);
-      if (des) {
-        const files = await query
-          .where('m.dataCreacio', '>', new Date(des.getTime() - MARGE_CURSOR_MS))
+      if (cursor && 'des' in cursor) {
+        // ponytail: el marge va sense límit, perquè el fiten les quotes (20 missatges per minut i
+        // perfil, 21 perfils per pla). Sense quotes, caldria paginar-lo.
+        const marge = await query
+          .where('m.dataCreacio', '>', new Date(cursor.des.getTime() - MARGE_CURSOR_MS))
+          .where('m.dataCreacio', '<=', cursor.des)
+          .orderBy('m.dataCreacio')
+          .orderBy('m.id')
+          .execute();
+        const nous = await query
+          .where('m.dataCreacio', '>', cursor.des)
           .orderBy('m.dataCreacio')
           .orderBy('m.id')
           .limit(MAX_MISSATGES)
           .execute();
-        return files.map(toMissatge);
+        return [...marge, ...nous].map(toMissatge);
       }
-      // Els darrers, que es tornen del més antic al més nou.
-      const files = await query
+      const anteriors = cursor
+        ? query.where(
+            sql<boolean>`(m.data_creacio, m.id) < (select a.data_creacio, a.id from plans_missatges a where a.id = ${cursor.abans} and a.pla_id = ${plaId})`,
+          )
+        : query;
+      // Els darrers (o els anteriors a `abans`), que es tornen del més antic al més nou.
+      const files = await anteriors
         .orderBy('m.dataCreacio', 'desc')
         .orderBy('m.id', 'desc')
         .limit(MAX_MISSATGES)

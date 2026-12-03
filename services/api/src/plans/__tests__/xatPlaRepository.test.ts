@@ -246,26 +246,51 @@ describe('xatPlaRepository.missatges', () => {
     data_creacio: new Date(data),
   });
 
-  it(`amb des, els posteriors a des menys ${MARGE_CURSOR_MS / 1000} s, en ordre (data_creacio, id)`, async () => {
-    const { db, queries } = fakeDb([[fila(1, '2026-12-13T20:15:00Z')]]);
+  it(`amb des, tots els del marge de ${MARGE_CURSOR_MS / 1000} s i ${MAX_MISSATGES} dels posteriors`, async () => {
+    const { db, queries } = fakeDb([
+      [fila(1, '2026-12-13T20:15:00Z')],
+      [fila(2, '2026-12-13T20:15:05Z')],
+    ]);
     const des = new Date('2026-12-13T20:15:02.123Z');
 
-    await expect(createXatPlaRepository(db).missatges(PLA, des)).resolves.toEqual([
+    await expect(createXatPlaRepository(db).missatges(PLA, { des })).resolves.toEqual([
       {
         id: 'dddddddd-0000-4000-8000-000000000001',
         autor: { perfilId: JO, nom: 'Joan' },
         text: 'Missatge 1',
         dataCreacio: '2026-12-13T20:15:00.000Z',
       },
+      {
+        id: 'dddddddd-0000-4000-8000-000000000002',
+        autor: { perfilId: JO, nom: 'Joan' },
+        text: 'Missatge 2',
+        dataCreacio: '2026-12-13T20:15:05.000Z',
+      },
     ]);
+    // El marge, sense límit: si n'ompl el límit, la consulta següent no avançaria.
     expect(queries[0]?.sql).toBe(
+      `${SELECT} and "m"."data_creacio" > $2 and "m"."data_creacio" <= $3 order by "m"."data_creacio", "m"."id"`,
+    );
+    expect(queries[0]?.parameters).toEqual([PLA, new Date('2026-12-13T20:14:52.123Z'), des]);
+    // Els posteriors, amb el límit: sempre avancen més enllà de `des`.
+    expect(queries[1]?.sql).toBe(
       `${SELECT} and "m"."data_creacio" > $2 order by "m"."data_creacio", "m"."id" limit $3`,
     );
-    expect(queries[0]?.parameters).toEqual([
-      PLA,
-      new Date('2026-12-13T20:14:52.123Z'),
-      MAX_MISSATGES,
+    expect(queries[1]?.parameters).toEqual([PLA, des, MAX_MISSATGES]);
+  });
+
+  it(`amb abans, els ${MAX_MISSATGES} anteriors a aquell missatge del mateix pla`, async () => {
+    const { db, queries } = fakeDb([
+      [fila(2, '2026-12-13T20:16:00Z'), fila(1, '2026-12-13T20:15:00Z')],
     ]);
+
+    const missatges = await createXatPlaRepository(db).missatges(PLA, { abans: MISSATGE });
+    expect(missatges.map((m) => m.text)).toEqual(['Missatge 1', 'Missatge 2']);
+    expect(queries[0]?.sql).toBe(
+      `${SELECT} and (m.data_creacio, m.id) < (select a.data_creacio, a.id from plans_missatges a where a.id = $2 and a.pla_id = $3) ` +
+        'order by "m"."data_creacio" desc, "m"."id" desc limit $4',
+    );
+    expect(queries[0]?.parameters).toEqual([PLA, MISSATGE, PLA, MAX_MISSATGES]);
   });
 
   it(`sense des, els ${MAX_MISSATGES} darrers, del més antic al més nou`, async () => {
