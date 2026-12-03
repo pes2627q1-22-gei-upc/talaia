@@ -11,6 +11,9 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 
 import type { SpotState } from './useMapSpot';
 
+/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
+export type SpotCardAction = { label: string; onPress: () => void };
+
 export type SpotCardModel = {
   title: string;
   coords: string;
@@ -18,6 +21,8 @@ export type SpotCardModel = {
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
+  actions: SpotCardAction[];
 };
 
 // El color el posa `tintColor`, perquè canvia amb el tema (mode nit).
@@ -130,6 +135,24 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
           )}
         </View>
       )}
+
+      {card.actions.length > 0 && (
+        <View style={styles.actions}>
+          {card.actions.map((action) => (
+            <PressableScale
+              key={action.label}
+              onPress={action.onPress}
+              accessibilityRole="link"
+              hitSlop={spacing.ms}
+              style={styles.action}
+            >
+              <AppText variant="link" color="far">
+                {action.label}
+              </AppText>
+            </PressableScale>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -161,4 +184,6 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  action: { minHeight: sizes.touch, justifyContent: 'center' },
 }));

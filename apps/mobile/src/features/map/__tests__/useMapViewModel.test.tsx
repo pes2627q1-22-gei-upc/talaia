@@ -1,14 +1,15 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AppState, type AppStateStatus, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, Linking, Platform } from 'react-native';
 
 import i18n from '@/core/i18n';
 
 import type { CurrentPlace } from '../../explore/locationRepository';
 import type { RecommendationParams } from '../../recommendations/recommendationsModel';
 
+import { proposalConfirmation } from '../../proposals/proposalConfirmation';
 import { nightStyle } from '../style/nightStyle';
-import { useMapViewModel } from '../useMapViewModel';
+import { CONFIRMATION_MS, useMapViewModel } from '../useMapViewModel';
 
 let mockLocation: {
   data?: CurrentPlace;
@@ -17,10 +18,26 @@ let mockLocation: {
   refetch?: jest.Mock;
 };
 let mockParams: RecommendationParams = {};
+/** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
+const mockRefocus = new Set<() => void>();
+const refocus = () => [...mockRefocus].forEach((focus) => focus());
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+  // Com un efecte, i `refocus()` el torna a córrer sense desmuntar la pantalla.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(() => {
+      let cleanup = effect();
+      const focus = () => {
+        cleanup?.();
+        cleanup = effect();
+      };
+      mockRefocus.add(focus);
+      return () => {
+        mockRefocus.delete(focus);
+        cleanup?.();
+      };
+    }, [effect]),
 }));
 jest.mock('../useDeviceHeading', () => ({
   useDeviceHeading: () => ({ heading: null, active: true }),
@@ -336,5 +353,81 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     await act(async () => arrive({ data: ready, isError: false }));
     expect(router.push).not.toHaveBeenCalled();
     expect(result.current.spot).not.toBeNull();
+  });
+});
+
+describe('confirmació d’una proposta enviada (TG-215)', () => {
+  const daytime: import('../pointMarkers').MapPoints['features'] = [
+    {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [0.75, 42.05] },
+      properties: {
+        id: 'montsec',
+        nom: 'Serra del Montsec',
+        municipi: 'Àger',
+        index: { valor: 0, franja: 'tap', deDia: true },
+      },
+    },
+  ];
+
+  beforeEach(async () => {
+    mockLocation = { data: undefined, isError: false };
+    mockParams = {};
+    mockPoints = daytime;
+    await i18n.changeLanguage('ca');
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    proposalConfirmation.reset();
+  });
+
+  it('no torna a sortir quan el mapa recupera el focus una altra vegada', async () => {
+    proposalConfirmation.notify();
+    const first = await renderHook(() => useMapViewModel());
+    expect(first.result.current.notice?.kind).toBe('confirmation');
+    await first.unmount();
+    // Amb el `useFocusEffect` dels tests (un efecte), un focus nou és tornar-lo a muntar.
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.notice?.kind).toBe('daytime');
+  });
+
+  it('en recuperar el focus: confirmació, sense targeta i, al cap de 5 s, l’avís d’abans', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const os = Platform.OS;
+    Platform.OS = 'ios';
+    const { result } = await renderHook(() => useMapViewModel());
+    // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa aquest lloc».
+    await act(async () => result.current.onMapPress?.(42.01, 1.31));
+    expect(result.current.spot).toMatchObject({ title: 'Punt triat al mapa' });
+
+    // El formulari envia la proposta i el mapa, que no s'ha desmuntat, recupera el focus.
+    proposalConfirmation.notify();
+    await act(async () => refocus());
+
+    expect(result.current.notice).toEqual({
+      kind: 'confirmation',
+      title: 'Proposta enviada',
+      description: "Quan un moderador l'aprovi, sortirà al mapa.",
+    });
+    expect(result.current.spot).toBeNull();
+    expect(announce).toHaveBeenCalledWith(
+      "Proposta enviada. Quan un moderador l'aprovi, sortirà al mapa.",
+    );
+    // Només es llegeix una vegada.
+    expect(proposalConfirmation.consume()).toBe(false);
+
+    await act(async () => jest.advanceTimersByTime(CONFIRMATION_MS - 1));
+    expect(result.current.notice?.kind).toBe('confirmation');
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(result.current.notice).toMatchObject({ kind: 'daytime', title: 'És de dia' });
+    Platform.OS = os;
+    announce.mockRestore();
+  });
+
+  it('sense cap proposta enviada, el mapa no confirma res', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.notice?.kind).toBe('daytime');
   });
 });

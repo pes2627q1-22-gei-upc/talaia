@@ -34,8 +34,8 @@ function RootStack() {
       {/* Des de la benvinguda, l'app entra amb una fosa (la benvinguda ja ha fet la seva sortida). */}
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       {/*
-        `punt/[id]`, `pla/nou`, `pla/[id]`, `plans`, `alertes`, `nova-alerta`, `alerta/[id]` i
-        `el-meu-perfil` porten el seu botó enrere (ADR-0032).
+        `punt/[id]`, `pla/nou`, `pla/[id]`, `plans`, `alertes`, `nova-alerta`, `alerta/[id]`,
+        `proposa-punt` i `el-meu-perfil` porten el seu botó enrere (ADR-0032).
       */}
       <Stack.Screen
         name="benvinguda"

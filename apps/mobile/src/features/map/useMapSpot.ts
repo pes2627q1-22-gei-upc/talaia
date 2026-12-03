@@ -1,5 +1,6 @@
-import type { IndexVisibilitat } from '@talaia/shared';
-import { useState } from 'react';
+import { type IndexVisibilitat, isInCataloniaBox } from '@talaia/shared';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
@@ -53,10 +54,11 @@ export function useMapSpot(place: Place | null) {
     setSpot({ lat, lon });
     setRequested(false);
   };
-  const clear = () => {
+  // Estable: el mapa la crida en tornar d'una proposta enviada (TG-215).
+  const clear = useCallback(() => {
     setSpot(null);
     setRequested(false);
-  };
+  }, []);
 
   if (!spot) return { spot: null, card: null, pick, clear };
 
@@ -116,6 +118,25 @@ export function useMapSpot(place: Place | null) {
     return { kind: 'loading', label: t('map.spot.loading') };
   })();
 
+  // No s'ofereix proposar un lloc que l'API rebutjaria: fora de la caixa de Catalunya (Saragossa, el
+  // mar…) o quan `/visibilitat` ja ha dit que és fora del contorn de l'ICGC (Andorra…).
+  const outside =
+    !isInCataloniaBox(spot.lat, spot.lon) ||
+    (query.error instanceof ApiError && query.error.code === 'fora_de_catalunya');
+  const actions = outside
+    ? []
+    : [
+        {
+          label: t('map.spot.propose'),
+          // Només el lloc, sense arrodonir; l'índex no es desa amb la proposta (HU28, TG-215).
+          onPress: () =>
+            router.push({
+              pathname: '/proposa-punt',
+              params: { lat: String(spot.lat), lon: String(spot.lon) },
+            }),
+        },
+      ];
+
   return {
     spot,
     card: {
@@ -129,6 +150,7 @@ export function useMapSpot(place: Place | null) {
       closeLabel: t('map.pick.close'),
       onClose: clear,
       state,
+      actions,
     },
     pick,
     clear,

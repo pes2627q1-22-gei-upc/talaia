@@ -17,13 +17,14 @@ Tipus de domini compartits per l'app, l'admin, l'API i el worker, i el codi pur 
 | `src/visibilitat.ts` | `ConsultaVisibilitat`, `VisibilitatUbicacio` (l'índex d'una ubicació qualsevol de Catalunya en una hora) | Paràmetres i resposta de `GET /visibilitat` (TG-130, ADR-0031) |
 | `src/esdeveniments.ts` | `Esdeveniment`, `TipusFenomen` | Contracte amb Aprop acordat a TG-109 |
 | `src/nit.ts` | **Codi:** `nightWindow`, `defaultNight`, `TIME_ZONE`, `NIGHT_START_HOUR`… Una nit va de les 12:00 locals d'un dia a les 12:00 de l'endemà (`Europe/Madrid`) | TG-104; la fan servir l'API i les alertes del worker (TG-153) |
+| `src/catalunya.ts` | **Codi:** `CATALUNYA`, `isInCataloniaBox`. La caixa de Catalunya amb marge, la validació barata de l'API i de l'app; el contorn de l'ICGC (`isInCatalonia`) es queda a l'API | TG-214; l'app la fa servir des de TG-215 |
 | `src/favorits.ts` | `Favorit` (un punt dels favorits amb l'índex de l'hora en curs), `FavoritNou` | Resposta i cos de `/favorits` (TG-169) |
 
 Un camp que depèn d'una decisió pendent porta un comentari que ho diu. No s'hi inventen valors: quan es decideixi, s'actualitza aquí i a l'ADR.
 
 ## Com es fa servir
 
-Ja és una dependència de l'app, de l'API i del worker (npm workspaces). Els tipus, sempre amb **`import type`**; el codi (`nit.ts`), amb un `import` normal:
+Ja és una dependència de l'app, de l'API i del worker (npm workspaces). Els tipus, sempre amb **`import type`**; el codi (`nit.ts`, `catalunya.ts`), amb un `import` normal:
 
 ```ts
 import type { PuntsMapaGeoJson } from '@talaia/shared';
