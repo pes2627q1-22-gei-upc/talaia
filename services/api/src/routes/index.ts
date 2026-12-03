@@ -7,6 +7,7 @@ import {
   type ConstellacionsService,
 } from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
+import type { CatalegConstellacionsService } from '../catalegConstellacions/constellacionsService';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
@@ -26,6 +27,7 @@ import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
+import { createConstellacionsRouter } from './constellacions';
 import { createConstellacionsVisiblesRouter } from './constellacionsVisibles';
 import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
@@ -45,6 +47,7 @@ import { createVisibilitatRouter } from './visibilitat';
  * seves rutes responen 503.
  */
 export type ApiDeps = {
+  catalegConstellacions?: CatalegConstellacionsService;
   punts?: PuntsService;
   /** `GET /punts/{id}/index` (TG-104). */
   breakdown?: BreakdownService;
@@ -79,6 +82,7 @@ export type ApiDeps = {
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
 export function createApiRouter({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,
@@ -116,6 +120,7 @@ export function createApiRouter({
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
   router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));
+  router.use('/constellacions', createConstellacionsRouter(catalegConstellacions));
   router.use(
     '/esdeveniments',
     createEsdevenimentsRouter(esdeveniments, apropApiKey, { supabaseUrl, jwks }),

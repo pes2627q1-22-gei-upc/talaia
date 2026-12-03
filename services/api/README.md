@@ -651,3 +651,16 @@ Tota resposta d'error té el format `{ error: { code, message } }`:
 | 500 | `internal_error` | Error inesperat (es registra al log i no s'envia el detall) |
 
 Per a un error controlat: `throw new ApiError(status, 'codi', 'missatge')`, i un quart paràmetre opcional amb capçaleres (`{ 'Retry-After': '60' }`). Express 5 també captura els errors de les funcions `async`.
+# Catàleg de constel·lacions (TG-208)
+
+`GET /api/v1/constellacions` retorna els 88 codis UAI i noms localitzats; el catàleg
+inclou constel·lacions no visibles des de Catalunya. `GET /api/v1/constellacions/{codi}`
+retorna `codi`, `nom` i `descripcio`, que és `null` quan no hi ha text editorial. Els
+codis distingeixen majúscules i minúscules. Les dues rutes accepten `Accept-Language`
+(ca/es/en, reserva per camp en català), responen amb `Vary: Accept-Language` i necessiten
+`DATABASE_URL`. Un codi desconegut retorna 404; sense base de dades, 503.
+
+El codi UAI permet relacionar la llista amb les constel·lacions visibles de TG-209. La
+visibilitat és un càlcul separat. Les fitxes amb catasterisme inclouen `font`, amb el
+títol, l'autoria, els enllaços a la font i a la llicència, i els canvis efectuats. Per a
+les fitxes sense text, `descripcio` i `font` són `null`.
