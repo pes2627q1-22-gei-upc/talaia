@@ -1,5 +1,6 @@
 export type * from './alertes';
 export type * from './api';
+export type * from './constellacions';
 export type * from './astronomia';
 export type * from './esdeveniments';
 export type * from './esdevenimentsAdmin';

@@ -4,6 +4,8 @@ import { createOpenMeteoClient } from '@talaia/index';
 import { createDatabaseAlertesStore } from './alertes/alertesRepository';
 import { createApp } from './app';
 import { loadEnv } from './config/env';
+import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
+import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
 import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
 import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
@@ -32,6 +34,7 @@ import { createVisibilitatService } from './visibilitat/visibilitatService';
 const env = loadEnv();
 
 let punts;
+let catalegConstellacions;
 let breakdown;
 let recomanacions;
 let puntsAdmin;
@@ -54,6 +57,7 @@ if (env.DATABASE_URL) {
     queryTimeoutMillis: 8_000,
   });
   const puntsRepository = createPuntsRepository(db);
+  catalegConstellacions = createCatalegConstellacionsService(createConstellacionsRepository(db));
   punts = createDefaultPuntsService(puntsRepository);
   // Cada canvi de l'administració descarta el document del mapa (TG-174).
   puntsAdmin = createPuntsAdminService(createPuntsAdminRepository(db), { mapa: punts });
@@ -96,6 +100,7 @@ const visibilitat = createVisibilitatService({
 });
 
 createApp({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,

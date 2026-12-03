@@ -3,6 +3,7 @@ import swaggerUi from 'swagger-ui-express';
 
 import { version } from '../config/env';
 import type { AlertesStore } from '../alertes/alertesRepository';
+import type { CatalegConstellacionsService } from '../catalegConstellacions/constellacionsService';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
@@ -21,6 +22,7 @@ import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
+import { createConstellacionsRouter } from './constellacions';
 import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
@@ -39,6 +41,7 @@ import { createVisibilitatRouter } from './visibilitat';
  * seves rutes responen 503.
  */
 export type ApiDeps = {
+  catalegConstellacions?: CatalegConstellacionsService;
   punts?: PuntsService;
   /** `GET /punts/{id}/index` (TG-104). */
   breakdown?: BreakdownService;
@@ -69,6 +72,7 @@ export type ApiDeps = {
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
 export function createApiRouter({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,
@@ -96,6 +100,7 @@ export function createApiRouter({
   });
 
   router.use('/health', healthRouter);
+  router.use('/constellacions', createConstellacionsRouter(catalegConstellacions));
   router.use('/punts', createPuntsRouter(punts));
   // Només `POST /`, amb `requireUser` a la ruta: els `GET` de `/punts` continuen sent públics.
   router.use('/punts', createPropostesRouter({ requireUser, service: propostes }));

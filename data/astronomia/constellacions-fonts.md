@@ -1,5 +1,9 @@
 # Fonts dels noms de les constel·lacions
 
+## Catasterismes
+
+Els textos de 21 fitxes provenen de l'[Anexo:Catasterismos de Viquipèdia en castellà](https://es.wikipedia.org/wiki/Anexo:Catasterismos), amb autoria dels seus col·laboradors. Són adaptacions en castellà i traduccions al català i a l'anglès, revisades per Víctor. L'article identifica Eratòstenes i Higí com a fonts antigues; la font consultada directament és Viquipèdia. Els textos s'atribueixen amb enllaç a la font, als autors i a la llicència [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), i amb indicació de l'adaptació o traducció. La mateixa atribució acompanya cada text a l'API.
+
 Aquest inventari documenta les dades bàsiques de `constellacions.json` (TG-208), consultades l'1 de desembre de 2026. El catàleg inclou les 88 constel·lacions reconegudes per la UAI; la inclusió no implica que siguin visibles des de Catalunya.
 
 ## Identificadors i noms llatins
@@ -16,4 +20,4 @@ Els articles de Wikimedia declaren habitualment la llicència [CC BY-SA 4.0](htt
 
 ## Límits
 
-El fitxer conté únicament codis, noms llatins i noms bàsics localitzats. No conté posicions, mites, curiositats ni text generat per IA. Les denominacions poden tenir variants legítimes; l'elecció és revisable. Les fonts dels futurs mites i curiositats s'hauran de documentar per separat, amb el contingut i l'idioma efectivament utilitzats.
+El catàleg no conté posicions. Les denominacions poden tenir variants legítimes; l'elecció és revisable. Els catasterismes han estat adaptats amb assistència d'IA i revisats per Víctor; la resta d'entrades no té text editorial.

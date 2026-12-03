@@ -41,6 +41,12 @@ export interface Alertes {
   perfilId: string;
 }
 
+export interface Constellacions {
+  codi: string;
+  nomLlati: string;
+  textos: Json;
+}
+
 export interface DispositiusPush {
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
@@ -208,6 +214,7 @@ export interface TipusFenomen {
 }
 
 export interface DB {
+  constellacions: Constellacions;
   alertes: Alertes;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
