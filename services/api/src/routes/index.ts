@@ -16,6 +16,7 @@ import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
 import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
+import type { ObservacionsService } from '../observacions/observacionsService';
 import type { PlansService } from '../plans/plansService';
 import type { PropostesService } from '../punts/propostesService';
 import type { PuntsService } from '../punts/puntsService';
@@ -34,6 +35,7 @@ import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
 import { healthRouter } from './health';
+import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
 import { createPuntIndexRouter } from './puntIndex';
 import { createPropostesRouter } from './propostes';
@@ -72,6 +74,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
+  observacions?: ObservacionsService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
@@ -99,6 +103,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  observacions,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
@@ -135,6 +140,7 @@ export function createApiRouter({
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
+  router.use('/observacions', createObservacionsRouter({ requireUser, service: observacions }));
 
   // Es genera quan ja s'han importat tots els routers, que són els que registren les rutes.
   const openapi = buildOpenApiDocument(version);

@@ -126,6 +126,14 @@ export interface FontsAstronomiques {
   url: string;
 }
 
+export interface FotosRegistre {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  ordre: number;
+  path: string;
+  registreId: string;
+}
+
 export interface IndexVisibilitat {
   calculatEl: Generated<Timestamp>;
   factors: Json;
@@ -208,6 +216,19 @@ export interface PuntsObservacio {
   ubicacio: string;
 }
 
+export interface RegistresObservacio {
+  dataActualitzacio: Generated<Timestamp>;
+  dataCreacio: Generated<Timestamp>;
+  dataHora: Timestamp;
+  esdevenimentId: string | null;
+  id: Generated<string>;
+  nit: Timestamp;
+  notes: string | null;
+  perfilId: string;
+  puntId: string;
+  valoracio: number;
+}
+
 export interface TipusFenomen {
   codi: string;
   nomCa: string;
@@ -223,11 +244,13 @@ export interface DB {
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
+  fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
   lecturesXema: LecturesXema;
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
   puntsObservacio: PuntsObservacio;
+  registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;
 }
