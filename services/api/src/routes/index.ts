@@ -2,6 +2,10 @@ import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 
 import { version } from '../config/env';
+import {
+  createConstellacionsService,
+  type ConstellacionsService,
+} from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
@@ -9,6 +13,7 @@ import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
+import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { PlansService } from '../plans/plansService';
 import type { PropostesService } from '../punts/propostesService';
@@ -21,6 +26,7 @@ import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
+import { createConstellacionsVisiblesRouter } from './constellacionsVisibles';
 import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
@@ -63,8 +69,12 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
+  constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
   propostes?: PropostesService;
+  /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
+  moderacio?: ModeracioService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -85,7 +95,9 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  constellacions = createConstellacionsService(),
   propostes,
+  moderacio,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -103,6 +115,7 @@ export function createApiRouter({
   router.use('/punts', createRutesRouter(rutes, requireUser));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
+  router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));
   router.use(
     '/esdeveniments',
     createEsdevenimentsRouter(esdeveniments, apropApiKey, { supabaseUrl, jwks }),
@@ -112,7 +125,7 @@ export function createApiRouter({
   router.use(createDispositiusRouter({ requireUser, store: dispositius }));
   router.use(
     '/admin',
-    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin }),
+    createAdminRouter({ requireUser, profileStore, puntsAdmin, esdevenimentsAdmin, moderacio }),
   );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
