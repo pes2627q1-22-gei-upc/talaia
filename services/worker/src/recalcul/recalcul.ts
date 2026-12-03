@@ -1,12 +1,15 @@
 import {
+  OBJECTIUS,
   OpenMeteoError,
   calculaIndexHores,
+  calculaIndexObjectiu,
   efemeridesHores,
   type OpenMeteoClient,
 } from '@talaia/index';
 import type { PuntObservacio } from '@talaia/shared';
 
-import type { IndexRepository } from '../index/repository';
+import type { CalendariIndex, EsdevenimentsIndex } from '../index/calendari';
+import { OBJECTIU_PER_DEFECTE, type FilaObjectiu, type IndexRepository } from '../index/repository';
 import { biaixAplicable, type EstacioAmbBiaix } from '../meteocat/ajust';
 
 /** El que el recàlcul necessita d'un punt: on és i quina foscor té. */
@@ -50,6 +53,11 @@ export type RecalculDeps = {
   };
   execucions: { registra(execucio: ExecucioWorker): Promise<void> };
   /**
+   * Les pluges i els eclipsis del calendari, per a l'índex per fenomen (ADR-0041). Opcional: sense,
+   * la pluja d'estels i l'eclipsi no es desen (no hi ha cap esdeveniment conegut).
+   */
+  calendari?: CalendariIndex;
+  /**
    * Les alertes (TG-153, ADR-0033): s'avaluen amb l'índex ja desat, si l'execució n'ha desat
    * algun punt. Un error aquí no fa fallar el recàlcul: queda al log i a `execucions_worker`.
    * Opcional: sense, el recàlcul no en sap res.
@@ -72,6 +80,13 @@ export const HORES_PASSADES_GUARDADES = 24;
  * lot, i la resta de punts tenen l'índex al dia.
  */
 export const PUNTS_PER_LOT = 10;
+/**
+ * Dies de calendari que es llegeixen per a l'índex per fenomen: els 4 de la previsió d'Open-Meteo i
+ * un de marge.
+ */
+export const DIES_CALENDARI = 5;
+/** Els objectius que el worker desa a part del cel estrellat (`desaIndexs`). */
+export const OBJECTIUS_NOUS = OBJECTIUS.filter((o) => o !== OBJECTIU_PER_DEFECTE);
 /** Intents per lot: el primer i un reintent si l'error és transitori. */
 export const INTENTS_PER_LOT = 2;
 export const ESPERA_REINTENT_MS = 5_000;
@@ -89,7 +104,8 @@ const missatge = (error: unknown) => (error instanceof Error ? error.message : S
 
 /**
  * Una execució del worker (ADR-0024): per lots de punts publicats, previsió d'Open-Meteo,
- * efemèrides de cada hora, índex v1 (ADR-0018) i persistència a `index_visibilitat`.
+ * efemèrides de cada hora, índex del cel estrellat (v2, ADR-0038) i de la resta d'objectius
+ * (ADR-0041), i persistència a `index_visibilitat`.
  * Un lot que falla no atura els altres. Després, amb l'índex desat, s'avaluen les alertes
  * (ADR-0033). En acabar, en deixa constància a `execucions_worker` (`ok` només si tots els lots
  * han anat bé). L'API fa servir com a versió del document del mapa l'última execució que ha desat
@@ -100,6 +116,7 @@ export async function recalculaIndex({
   meteo,
   indexs,
   execucions,
+  calendari,
   alertes,
   senyal,
   ara = () => new Date(),
@@ -130,6 +147,26 @@ export async function recalculaIndex({
     }
   };
 
+  /**
+   * Els esdeveniments de la previsió, una vegada per execució. Si no es poden llegir, l'error va a
+   * l'execució i no es desen la pluja d'estels ni l'eclipsi: millor cap fila que un 0 que sembli
+   * «no n'hi ha cap».
+   */
+  let esdeveniments: EsdevenimentsIndex | null = null;
+  if (calendari) {
+    try {
+      esdeveniments = await calendari.esdevenimentsActius(
+        new Date(desDe),
+        new Date(desDe + DIES_CALENDARI * 24 * HORA_MS),
+      );
+    } catch (error) {
+      errors.push(`calendari: ${missatge(error)}`);
+    }
+  }
+  const objectiusADesar = OBJECTIUS_NOUS.filter(
+    (o) => esdeveniments !== null || (o !== 'pluja_estels' && o !== 'eclipsi'),
+  );
+
   const recalculaLot = async (lot: PuntPerRecalcul[]) => {
     const previsions = await previsioAmbReintent(lot);
     for (const [i, punt] of lot.entries()) {
@@ -140,11 +177,34 @@ export async function recalculaIndex({
         { lat: punt.lat, lon: punt.lon, altitud: punt.altitud },
         hores.map((h) => h.hora),
       );
-      const index = calculaIndexHores(hores, efemerides, punt.sqm, {
-        horitzo: punt.horitzo ?? null,
-        biaixHumitat: biaixAplicable(punt, punt.estacio, ara()),
-      });
+      const horitzo = punt.horitzo ?? null;
+      const biaixHumitat = biaixAplicable(punt, punt.estacio, ara());
+      const index = calculaIndexHores(hores, efemerides, punt.sqm, { horitzo, biaixHumitat });
       await indexs.desaIndexs(punt.id, index);
+
+      // La resta d'objectius (ADR-0041), amb la mateixa previsió i les mateixes efemèrides.
+      const lloc = { lat: punt.lat, lon: punt.lon, altitud: punt.altitud };
+      const perHora = new Map(efemerides.map((e) => [Date.parse(e.hora), e]));
+      const files: FilaObjectiu[] = hores.flatMap((m) => {
+        const e = perHora.get(Date.parse(m.hora));
+        if (!e) return [];
+        const entrada = {
+          meteo: m,
+          efemerides: e,
+          sqm: punt.sqm,
+          horitzo,
+          biaixHumitat,
+          lloc,
+          pluges: esdeveniments?.pluges ?? [],
+          eclipsis: esdeveniments?.eclipsis ?? [],
+        };
+        const humitatCorregida = biaixHumitat !== null && m.humitat !== null;
+        return objectiusADesar.map((objectiu) => ({
+          ...calculaIndexObjectiu(objectiu, entrada),
+          humitatCorregida,
+        }));
+      });
+      await indexs.desaIndexsObjectius(punt.id, files);
       resum.punts += 1;
       resum.hores += index.length;
     }

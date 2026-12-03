@@ -3,8 +3,10 @@ import type { PrevisioMeteoHora } from '@talaia/shared';
 
 import { createInMemoryIndexRepository } from '../../index/repository';
 import {
+  DIES_CALENDARI,
   HORES_PASSADES_GUARDADES,
   INTENTS_PER_LOT,
+  OBJECTIUS_NOUS,
   PUNTS_PER_LOT,
   iniciHora,
   recalculaIndex,
@@ -331,5 +333,106 @@ describe('recalculaIndex · alertes (TG-153)', () => {
     await recalculaIndex(deps);
     expect(execucions[0]).not.toHaveProperty('notificacions');
     expect(execucions[0]).not.toHaveProperty('errorAlertes');
+  });
+
+  describe('índex per fenomen (TG-272, ADR-0041)', () => {
+    const PLUJA = {
+      inici: '2026-10-10T00:00:00.000Z',
+      fi: '2026-10-25T00:00:00.000Z',
+      maxim: '2026-10-21T00:00:00.000Z',
+      zhr: 20,
+      radiant: { ra: 95, dec: 16 },
+    };
+
+    it('desa la resta d’objectius de cada punt i hora, a part del cel estrellat', async () => {
+      const { deps, indexs } = setup();
+      const esdevenimentsActius = jest.fn(async () => ({ pluges: [PLUJA], eclipsis: [] }));
+
+      await recalculaIndex({ ...deps, calendari: { esdevenimentsActius } });
+
+      expect(OBJECTIUS_NOUS).toHaveLength(6);
+      expect(OBJECTIUS_NOUS).not.toContain('cel_estrellat');
+      for (const objectiu of OBJECTIUS_NOUS) {
+        const files = await indexs.indexsObjectiuDe('montsec', objectiu);
+        expect(files.map((f) => f.hora)).toEqual([
+          '2026-10-16T21:00:00.000Z',
+          '2026-10-16T22:00:00.000Z',
+          '2026-10-16T23:00:00.000Z',
+        ]);
+        expect(files.every((f) => f.objectiu === objectiu)).toBe(true);
+      }
+      // El calendari es llegeix una sola vegada, per als dies de la previsió.
+      expect(esdevenimentsActius).toHaveBeenCalledTimes(1);
+      expect(esdevenimentsActius).toHaveBeenCalledWith(
+        new Date('2026-10-16T21:00:00.000Z'),
+        new Date(Date.parse('2026-10-16T21:00:00.000Z') + DIES_CALENDARI * 24 * HORA_MS),
+      );
+      // Una nit sense eclipsi: l'eclipsi és 0, però hi és (no és «sense calcular»).
+      const eclipsi = await indexs.indexsObjectiuDe('montsec', 'eclipsi');
+      expect(eclipsi.every((f) => f.valor === 0)).toBe(true);
+      // De nit i amb el cel ras, les constel·lacions donen alguna cosa.
+      const constellacions = await indexs.indexsObjectiuDe('montsec', 'constellacions');
+      expect(constellacions[0]?.valor).toBeGreaterThan(0);
+    });
+
+    it('el cel estrellat no canvia: és el de calculaIndexHores', async () => {
+      const ambCalendari = setup();
+      const senseObjectius = setup();
+      await recalculaIndex({
+        ...ambCalendari.deps,
+        calendari: { esdevenimentsActius: async () => ({ pluges: [], eclipsis: [] }) },
+      });
+      await recalculaIndex(senseObjectius.deps);
+      expect(await ambCalendari.indexs.indexsDe('montsec')).toEqual(
+        await senseObjectius.indexs.indexsDe('montsec'),
+      );
+    });
+
+    it('sense calendari no desa ni la pluja d’estels ni l’eclipsi, però sí la resta', async () => {
+      const { deps, indexs } = setup();
+      await recalculaIndex(deps);
+      expect(await indexs.indexsObjectiuDe('montsec', 'pluja_estels')).toEqual([]);
+      expect(await indexs.indexsObjectiuDe('montsec', 'eclipsi')).toEqual([]);
+      expect(await indexs.indexsObjectiuDe('montsec', 'via_lactia')).toHaveLength(3);
+    });
+
+    it('si el calendari falla, registra l’error i desa la resta sense la pluja ni l’eclipsi', async () => {
+      const { deps, indexs, execucions } = setup();
+      const calendari = {
+        esdevenimentsActius: async () => {
+          throw new Error('BD caiguda');
+        },
+      };
+
+      await expect(recalculaIndex({ ...deps, calendari })).rejects.toThrow('calendari: BD caiguda');
+
+      expect(await indexs.indexsDe('montsec')).toHaveLength(3);
+      expect(await indexs.indexsObjectiuDe('montsec', 'posta_sol')).toHaveLength(3);
+      expect(await indexs.indexsObjectiuDe('montsec', 'pluja_estels')).toEqual([]);
+      expect(execucions[0]).toMatchObject({
+        estat: 'error',
+        punts: 2,
+        error: 'calendari: BD caiguda',
+      });
+    });
+
+    it('marca la humitat corregida a les files dels objectius quan el punt té biaix aplicable', async () => {
+      const punts: PuntPerRecalcul[] = [
+        {
+          ...punt('montsec', 21.6),
+          estacio: {
+            lat: 41.5,
+            lon: 1.5,
+            altitud: 500,
+            biaixHumitat: 5,
+            biaixCalculatEl: new Date('2026-10-16T06:15:00.000Z'),
+          },
+        },
+      ];
+      const { deps, indexs } = setup({ punts });
+      await recalculaIndex(deps);
+      const files = await indexs.indexsObjectiuDe('montsec', 'via_lactia');
+      expect(files.every((f) => (f as { humitatCorregida?: boolean }).humitatCorregida)).toBe(true);
+    });
   });
 });

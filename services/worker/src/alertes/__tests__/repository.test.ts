@@ -37,7 +37,7 @@ describe('createKyselyAlertesRepository.candidates', () => {
     'inner join "perfils" as "pf" on "pf"."id" = "a"."perfil_id" ' +
     'inner join "punts_observacio" as "p" on "p"."estat" = $1 ' +
     'and st_dwithin("a"."origen", "p"."ubicacio", "a"."distancia_max_km" * 1000) ' +
-    'inner join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" ';
+    `inner join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = 'cel_estrellat' `;
   const NOT_EXISTS = (n: number) =>
     'and not exists (select "n"."alerta_id" from "notificacions_alertes" as "n" ' +
     `where "n"."alerta_id" = "a"."id" and "n"."nit" = cast($${n} as date))`;

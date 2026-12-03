@@ -127,6 +127,7 @@ export interface IndexVisibilitat {
   franja: "tap" | "jus" | "ras";
   hora: Timestamp;
   humitatCorregida: Generated<boolean>;
+  objectiu: Generated<string>;
   puntId: string;
   valor: number;
   versio: Generated<number>;
