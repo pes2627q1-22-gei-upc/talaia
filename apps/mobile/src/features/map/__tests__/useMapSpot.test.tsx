@@ -64,7 +64,7 @@ describe('useMapSpot (HU05, mockup 04)', () => {
     const { result: hook } = await renderHook(() => useMapSpot(barcelona));
     await act(async () => hook.current.pick(42.0112, 1.3089));
     expect(hook.current.card).toMatchObject({
-      title: 'Punt triat al mapa',
+      title: 'Lloc triat',
       coords: 'Lat 42,01 · Lon 1,31',
       travel: expect.stringMatching(/^A \d+ h( \d+ min)? de Barcelona$/),
       state: { kind: 'idle', action: { label: "Calcula l'índex aquí" } },
