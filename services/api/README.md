@@ -23,6 +23,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
+- Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
 - Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
@@ -73,6 +74,7 @@ src/
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
+    xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
     puntIndex.ts        GET /punts/{id}/index: desglossament de l'índex per hores i factors (HU04)
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
@@ -112,6 +114,10 @@ src/
   plans/
     plansRepository.ts  Plans d'un perfil amb @talaia/db: sempre filtrats pel perfil, amb el punt (també si s'ha retirat)
     plansService.ts     Nom del punt per idioma, regles de temps de l'edició (validaCanvis), 422 si el punt o l'esdeveniment no hi són, 404 i errors de la BD → 503
+    accesPla.ts         rolAlPla: creador, participant o null (404) d'un perfil en un pla (ADR-0044)
+    xatPlaRepository.ts Codi d'invitació, unir-se (pla bloquejat mentre es compta), participants i missatges amb el cursor
+    xatPlaService.ts    Regles d'accés del xat (404/403), generació del codi, quotes i errors de la BD → 503
+    quota.ts            Quota per perfil en memòria (finestra fixa, 429 amb Retry-After)
   recomanacions/
     franja.ts           Franja horària local de Catalunya (Europe/Madrid) → UTC, amb el canvi d'hora
     finestra.ts         Finestra horària d'un esdeveniment del calendari (codi pur, TG-140)
@@ -522,6 +528,22 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 - `PATCH` (TG-161) i `DELETE` (TG-162) encara no hi són.
 
 Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos, `quan` o `id` invàlids (també `dataHoraFi` ≤ `dataHoraInici`) → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no és de l'usuari → 404 `plan_not_found`; `POST` amb un punt que no existeix o no és publicat → 422 `punt_not_found`, o amb un esdeveniment que no existeix o no és públic → 422 `event_not_found`; `POST` amb 20 plans pendents → 409 `plan_limit_reached`, o (també `PATCH`) amb un pla al mateix punt i hora → 409 `plan_already_exists`; `PATCH` d'un pla acabat → 409 `plan_finished`, d'un punt retirat (encara que no es canviï) → 422 `punt_not_found`, i amb un inici nou al passat → 400 `validation_error`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
+
+## Xat d'un pla (HU50 · TG-302, ADR-0044)
+
+El creador comparteix un codi, qui el té s'hi uneix i tots s'escriuen missatges, amb consultes periòdiques i no temps real (ADR-0044). Taules `plans.codi_invitacio`, `plans_participants` i `plans_missatges` (RLS sense polítiques: només hi entra l'API) i tipus `CodiPla`, `UnioPla`, `ParticipantPla`, `MissatgePla`, `MissatgePlaNou`, `RolAlPla` i `PlaAmbRol` a `@talaia/shared`. Totes les rutes porten `requireUser` (403 `account_blocked`: un compte bloquejat no hi pot ni llegir ni escriure) i responen amb `Cache-Control: no-store`. El router (`routes/xatPla.ts`) es munta a `/plans` **abans** del de plans, perquè aquest posa `requireUser` a tot el router i les peticions del xat el passarien dues vegades.
+
+**Accés** (`accesPla.ts` → `rolAlPla`, amb el perfil del JWT): el creador i els participants poden llegir el pla, els participants i els missatges, i escriure-hi. Per a qualsevol altre, el pla no existeix: 404 `plan_not_found`, el mateix cos que un id inventat, no un 403.
+
+- `POST /plans/{id}/codi`: només el creador (un participant, 403 `plan_creator_only`). Respon 200 `{ "codi": "K7QM4XPA" }`. La primera vegada el genera amb `crypto.randomInt` (8 caràcters de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, el format del `check` `plans_codi_invitacio_format`) i el desa amb `update … where codi_invitacio is null`: dues peticions alhora no se'l trepitgen. Si ja és d'un altre pla (23505 de `plans_codi_invitacio_key`), en prova un altre (com a molt 5). Després torna sempre el mateix.
+- `POST /plans/unir-se` amb `{ "codi": "…" }` (estricte; s'hi treuen els espais dels extrems i es passa a majúscules; un format que no quadra és un 400). Respon `{ "plaId", "rol" }`: **201** si s'hi acaba d'unir, **200** si ja hi era o és el creador (que no s'hi afegeix mai com a participant). Un codi que no és de cap pla, 404 `invite_code_not_found`. Com a molt 20 participants a part del creador (`MAX_PARTICIPANTS`, 409 `participant_limit_reached`): la transacció bloqueja la fila del pla (`select … for update`) abans de comptar-los. Qui ja hi és rep 200 encara que el pla sigui ple.
+- `GET /plans/{id}/participants`: el creador primer (`dataUnio` = quan va crear el pla) i després els participants per ordre d'arribada, amb `perfilId`, `nom`, `avatarUrl`, `rol` i `dataUnio`.
+- `GET /plans/{id}/missatges`: en ordre `(dataCreacio, id)`, amb el nom de l'autor (`autor: { perfilId, nom }`), com a molt 200 (`MAX_MISSATGES`). Sense `des`, els 200 darrers. Amb `?des=<ISO amb zona>` (la `dataCreacio` de l'últim que té l'app), els posteriors a `des` **menys 10 s** (`MARGE_CURSOR_MS`): `data_creacio` és l'hora d'inici de la transacció, i un missatge pot fer commit després d'un de posterior. L'app descarta els repetits per `id`.
+- `POST /plans/{id}/missatges` amb `{ "text": "…" }`: d'1 a 1.000 caràcters comptats com `char_length` (un emoji és un caràcter) i no només espais en blanc (espais, `\t`, `\n` i `\r`), la mateixa regla que el `check` `plans_missatges_text_valid`, comprovada abans d'arribar a la base de dades. Es desa tal com arriba. Respon 201 amb el `MissatgePla`. Si el pla s'esborra entre la comprovació i l'insert (23503), 404.
+
+**Quotes** (`quota.ts`), per perfil i en memòria: 20 missatges per minut entre tots els plans (`MAX_MISSATGES_PER_MINUT`) i 10 intents d'unir-se per hora (`MAX_UNIONS_PER_HORA`), també els que no troben cap pla, perquè els codis no es puguin endevinar. Els codis mal formats (400) no hi compten. Passat el límit, 429 `too_many_requests` amb `Retry-After`. La finestra comença amb el primer intent. Com que és en memòria, val mentre l'API sigui un sol procés (ADR-0044), i un reinici la posa a zero.
+
+Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; un participant que demana el codi → 403 `plan_creator_only`; `id`, cos, codi o `des` invàlids → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no existeix o del qual no és creador ni participant → 404 `plan_not_found`; codi desconegut → 404 `invite_code_not_found`; pla ple → 409 `participant_limit_reached`; quota → 429 `too_many_requests`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
 
 ## Rol d'administrador i comptes bloquejats (TG-177, HU41)
 
