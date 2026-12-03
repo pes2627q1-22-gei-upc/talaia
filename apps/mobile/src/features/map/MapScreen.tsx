@@ -61,6 +61,12 @@ const retryIcon = {
   `)}`,
 };
 
+const tapIcon = {
+  uri: `data:image/svg+xml;utf8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8a4 4 0 1 1 6-4M7 16l-2-2a1.5 1.5 0 0 1 2-2l3 2V7a1.5 1.5 0 0 1 3 0v5l5 1a2 2 0 0 1 1.5 2l-.5 3a3 3 0 0 1-3 3h-3a4 4 0 0 1-3-1.5Z"/></svg>',
+  )}`,
+};
+
 const backIcon = {
   uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
@@ -205,6 +211,65 @@ export function MapScreen() {
     );
   }
 
+  const noticeCard = vm.notice && (
+    <View
+      style={styles.notice}
+      accessibilityLiveRegion="polite"
+      accessibilityState={{ busy: vm.notice.kind === 'loading' }}
+    >
+      {canRetry ? (
+        <View style={styles.retryContainer}>
+          <View style={styles.noticeText}>
+            <AppText variant="label">{vm.notice.title}</AppText>
+            {vm.notice.description && (
+              <AppText variant="small" color="boira">
+                {vm.notice.description}
+              </AppText>
+            )}
+          </View>
+
+          <PressableScale
+            onPress={vm.retry}
+            accessibilityLabel={vm.retryLabel}
+            accessibilityRole="button"
+            style={styles.retryActionRow}
+            hitSlop={spacing.ms}
+          >
+            <AppText variant="label" style={styles.retryText}>
+              {vm.retryLabel}
+            </AppText>
+            <Image
+              source={retryIcon}
+              tintColor={theme.far}
+              style={styles.retryIcon}
+              accessible={false}
+            />
+          </PressableScale>
+        </View>
+      ) : (
+        <View style={styles.noticeRow}>
+          {vm.notice.kind === 'loading' && (
+            <ActivityIndicator
+              testID="map-loading-indicator"
+              size="small"
+              color={theme.far}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          )}
+          <View style={styles.noticeText}>
+            <AppText variant="label">{vm.notice.title}</AppText>
+            {vm.notice.description && (
+              <AppText variant="small" color="boira">
+                {vm.notice.description}
+              </AppText>
+            )}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <NightMap
@@ -238,7 +303,8 @@ export function MapScreen() {
         }}
       />
       <View style={[styles.top, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <View style={[styles.topRow, vm.nearby && styles.topRowWithNearby]}>
+        {vm.notice?.kind === 'daytime' && noticeCard}
+        <View style={styles.topRow}>
           {vm.back && (
             <PressableScale
               onPress={vm.back.onPress}
@@ -255,68 +321,55 @@ export function MapScreen() {
           )}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
           {vm.hint && (
-            <RecommendationsSummary header={{ ...vm.hint, eventDate: null, legend: [] }} />
+            <View style={[styles.notice, styles.mapHint]}>
+              <Image
+                source={tapIcon}
+                tintColor={theme.boira}
+                style={styles.mapHintIcon}
+                accessible={false}
+              />
+              <AppText variant="small" style={styles.mapHintText}>
+                {vm.hint.title}
+              </AppText>
+            </View>
+          )}
+          {vm.nearby && (
+            <Animated.View
+              entering={enterUp}
+              exiting={exitDown}
+              style={styles.nearbyDock}
+              pointerEvents="box-none"
+            >
+              <PressableScale
+                haptic
+                onPress={vm.nearby.onPress}
+                accessibilityLabel={vm.nearby.label}
+                accessibilityHint={vm.nearby.hint}
+                accessibilityState={{ busy: vm.nearby.loading }}
+                style={styles.nearby}
+              >
+                {vm.nearby.loading ? (
+                  <ActivityIndicator
+                    testID="nearby-loading"
+                    size="small"
+                    color={theme.ubicacio}
+                    style={styles.nearbyIcon}
+                  />
+                ) : (
+                  <Image
+                    source={nearbyIcon}
+                    tintColor={theme.ubicacio}
+                    style={styles.nearbyIcon}
+                    accessible={false}
+                  />
+                )}
+                <AppText variant="label">{vm.nearby.label}</AppText>
+              </PressableScale>
+            </Animated.View>
           )}
         </View>
         {recommendations && <IndexLegend items={recommendations.header.legend} />}
-        {vm.notice && (
-          <View
-            style={styles.notice}
-            accessibilityLiveRegion="polite"
-            accessibilityState={{ busy: vm.notice.kind === 'loading' }}
-          >
-            {canRetry ? (
-              <View style={styles.retryContainer}>
-                <View style={styles.noticeText}>
-                  <AppText variant="label">{vm.notice.title}</AppText>
-                  {vm.notice.description && (
-                    <AppText variant="small" color="boira">
-                      {vm.notice.description}
-                    </AppText>
-                  )}
-                </View>
-
-                <PressableScale
-                  onPress={vm.retry}
-                  accessibilityLabel={vm.retryLabel}
-                  accessibilityRole="button"
-                  style={styles.retryActionRow}
-                  hitSlop={spacing.ms}
-                >
-                  <AppText variant="label" style={styles.retryText}>
-                    {vm.retryLabel}
-                  </AppText>
-                  <Image
-                    source={retryIcon}
-                    tintColor={theme.far}
-                    style={styles.retryIcon}
-                    accessible={false}
-                  />
-                </PressableScale>
-              </View>
-            ) : (
-              <View style={styles.noticeRow}>
-                {vm.notice.kind === 'loading' && (
-                  <ActivityIndicator
-                    testID="map-loading-indicator"
-                    size="small"
-                    color={theme.far}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                  />
-                )}
-                <View style={styles.noticeText}>
-                  <AppText variant="label">{vm.notice.title}</AppText>
-                  {vm.notice.description && (
-                    <AppText variant="small" color="boira">
-                      {vm.notice.description}
-                    </AppText>
-                  )}
-                </View>
-              </View>
-            )}
-          </View>
-        )}
+        {vm.notice?.kind !== 'daytime' && noticeCard}
       </View>
       {recommendations && (
         // La barra de pestanyes queda sota la pantalla (ADR-0037): el full no ha de deixar-ne marge.
@@ -367,40 +420,6 @@ export function MapScreen() {
             <AppText variant="label">☰ {vm.listLabel}</AppText>
           </PressableScale>
         </View>
-      )}
-      {vm.nearby && (
-        <Animated.View
-          entering={enterUp}
-          exiting={exitDown}
-          style={[styles.nearbyDock, { top: insets.top + spacing.md, right: spacing.md }]}
-          pointerEvents="box-none"
-        >
-          <PressableScale
-            haptic
-            onPress={vm.nearby.onPress}
-            accessibilityLabel={vm.nearby.label}
-            accessibilityHint={vm.nearby.hint}
-            accessibilityState={{ busy: vm.nearby.loading }}
-            style={styles.nearby}
-          >
-            {vm.nearby.loading ? (
-              <ActivityIndicator
-                testID="nearby-loading"
-                size="small"
-                color={theme.ubicacio}
-                style={styles.nearbyIcon}
-              />
-            ) : (
-              <Image
-                source={nearbyIcon}
-                tintColor={theme.ubicacio}
-                style={styles.nearbyIcon}
-                accessible={false}
-              />
-            )}
-            <AppText variant="label">{vm.nearby.label}</AppText>
-          </PressableScale>
-        </Animated.View>
       )}
       {vm.spot && (
         <Animated.View
@@ -529,8 +548,17 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   rankingViewport: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.ms },
+  mapHint: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.ms,
+    paddingVertical: spacing.xs,
+    gap: spacing.sm,
+  },
+  mapHintText: { flexShrink: 1 },
+  mapHintIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  topRowWithNearby: { marginRight: sizes.touch * 3 + spacing.md },
   back: {
     width: sizes.touch,
     height: sizes.touch,
@@ -559,7 +587,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   retryIcon: { width: sizes.icon, height: sizes.icon },
   // El botó flota sobre el mapa, centrat a baix, on arriba el polze.
-  nearbyDock: { position: 'absolute', alignItems: 'flex-end' },
+  nearbyDock: { marginLeft: 'auto', maxWidth: '50%' },
   nearby: {
     flexDirection: 'row',
     alignItems: 'center',

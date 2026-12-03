@@ -406,7 +406,6 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
   it('convida a tocar el mapa, i el toc ensenya el lloc, el marca i ofereix calcular-ne l’índex', async () => {
     await render(<MapScreen />);
     expect(screen.getByText('Toca qualsevol lloc del mapa')).toBeOnTheScreen();
-    expect(screen.getByText("Toca on vulguis per veure'n l'índex")).toBeOnTheScreen();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
 
     await tapMap(42.0112, 1.3089);
