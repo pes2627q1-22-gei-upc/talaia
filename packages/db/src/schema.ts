@@ -41,6 +41,12 @@ export interface Alertes {
   perfilId: string;
 }
 
+export interface Constellacions {
+  codi: string;
+  nomLlati: string;
+  textos: Json;
+}
+
 export interface DispositiusPush {
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
@@ -118,6 +124,14 @@ export interface FontsAstronomiques {
   organitzacio: "IMO" | "NASA";
   titol: string;
   url: string;
+}
+
+export interface FotosRegistre {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  ordre: number;
+  path: string;
+  registreId: string;
 }
 
 export interface IndexVisibilitat {
@@ -217,6 +231,19 @@ export interface PuntsObservacio {
   ubicacio: string;
 }
 
+export interface RegistresObservacio {
+  dataActualitzacio: Generated<Timestamp>;
+  dataCreacio: Generated<Timestamp>;
+  dataHora: Timestamp;
+  esdevenimentId: string | null;
+  id: Generated<string>;
+  nit: Timestamp;
+  notes: string | null;
+  perfilId: string;
+  puntId: string;
+  valoracio: number;
+}
+
 export interface TipusFenomen {
   codi: string;
   nomCa: string;
@@ -224,6 +251,7 @@ export interface TipusFenomen {
 
 export interface DB {
   alertes: Alertes;
+  constellacions: Constellacions;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
   estacionsXema: EstacionsXema;
@@ -231,6 +259,7 @@ export interface DB {
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
+  fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
   lecturesXema: LecturesXema;
   notificacionsAlertes: NotificacionsAlertes;
@@ -239,5 +268,6 @@ export interface DB {
   plansMissatges: PlansMissatges;
   plansParticipants: PlansParticipants;
   puntsObservacio: PuntsObservacio;
+  registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;
 }

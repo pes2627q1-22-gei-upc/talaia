@@ -1,0 +1,316 @@
+import type { createDb } from '@talaia/db';
+import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
+import { sql } from 'kysely';
+
+import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
+import { BUCKET_OBSERVACIONS } from './storageGateway';
+
+type Db = ReturnType<typeof createDb>;
+
+/** Màxim de registres per perfil (HU21): 409 `observation_limit_reached`. */
+export const MAX_REGISTRES = 500;
+
+/** Una foto tal com és a la taula, amb si el fitxer ja és al bucket. */
+export type FotoDesada = {
+  id: string;
+  ordre: number;
+  path: string;
+  pujada: boolean;
+  dataCreacio: string;
+};
+
+/** Un registre amb els textos traduïts del punt i les fotos sense signar: el servei hi posa les URL. */
+export type RegistreDesat = Omit<RegistreObservacio, 'punt' | 'fotos'> & {
+  punt: RegistreObservacio['punt'] & { textos?: unknown };
+  fotos: FotoDesada[];
+};
+
+/** El que el servei ja ha validat i calculat: la nit, els identificadors i els camins. */
+export type RegistreACrear = {
+  id: string;
+  puntId: string;
+  esdevenimentId: string | null;
+  dataHora: Date;
+  nit: string;
+  valoracio: number;
+  notes: string | null;
+  fotos: { id: string; ordre: number; path: string }[];
+};
+
+export type CreateRegistreResult =
+  | { ok: true; registre: RegistreDesat }
+  | { ok: false; reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate' };
+
+export type AddFotoResult =
+  | { ok: true; foto: { id: string; ordre: number; path: string } }
+  | { ok: false; reason: 'not_found' | 'limit' };
+
+/**
+ * Registres d'observació d'un usuari (HU21, TG-200). Totes les operacions reben el perfil de
+ * l'usuari del JWT i hi filtren a l'SQL: els registres d'un altre usuari no es poden ni llegir ni
+ * tocar. Les consultes només s'escriuen aquí (ADR-0013). Un error de la base de dades es propaga i
+ * acaba en un 500.
+ */
+export type ObservacionsRepository = {
+  /**
+   * Crea el registre i les files de les seves fotos si el punt és publicat, l'esdeveniment (si n'hi
+   * ha) és públic, l'usuari no ha arribat a `MAX_REGISTRES` i no en té cap altre al mateix punt i
+   * a la mateixa `dataHora` (un doble toc).
+   */
+  create(perfilId: string, registre: RegistreACrear): Promise<CreateRegistreResult>;
+  /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
+  exists(perfilId: string, id: string): Promise<boolean>;
+  /**
+   * Afegeix una foto a la primera posició lliure (0–4) d'un registre propi. Abans, allibera les
+   * posicions de les fotos que no s'han pujat i són d'abans de `pendentsAbansDe`. El camí el
+   * construeix `path` amb la posició que toca.
+   */
+  addFoto(
+    perfilId: string,
+    registreId: string,
+    foto: { id: string; path: string },
+    pendentsAbansDe: Date,
+  ): Promise<AddFotoResult>;
+  /** Els registres del perfil, del més recent al més antic, amb les fotos. */
+  list(perfilId: string): Promise<RegistreDesat[]>;
+  /**
+   * El registre, si és del perfil. Abans, esborra les files de les fotos que no s'han pujat i són
+   * d'abans de `pendentsAbansDe` (la URL de pujada ja ha caducat).
+   */
+  findById(perfilId: string, id: string, pendentsAbansDe: Date): Promise<RegistreDesat | undefined>;
+};
+
+/** Si el fitxer de la foto `f` ja és al bucket. */
+const pujada = sql<boolean>`exists (select 1 from storage.objects o where o.bucket_id = ${BUCKET_OBSERVACIONS} and o.name = f.path)`;
+
+export function createObservacionsRepository(db: Db): ObservacionsRepository {
+  const registresDelPerfil = (conn: Db, perfilId: string) =>
+    conn
+      .selectFrom('registresObservacio as r')
+      .innerJoin('puntsObservacio as p', 'p.id', 'r.puntId')
+      .select([
+        'r.id',
+        'p.id as puntId',
+        'p.nom as puntNom',
+        'p.municipi as puntMunicipi',
+        'p.textos as puntTextos',
+        'p.estat as puntEstat',
+        'r.esdevenimentId',
+        'r.dataHora',
+        // `pg` llegeix un `date` a la mitjanit local del procés: millor com a text (ADR-0033).
+        sql<string>`r.nit::text`.as('nit'),
+        'r.valoracio',
+        'r.notes',
+        'r.dataCreacio',
+        'r.dataActualitzacio',
+      ])
+      .where('r.perfilId', '=', perfilId);
+
+  const fotosDe = async (conn: Db, registreIds: string[]) => {
+    if (registreIds.length === 0) return new Map<string, FotoDesada[]>();
+    const files = await conn
+      .selectFrom('fotosRegistre as f')
+      .select(['f.id', 'f.registreId', 'f.ordre', 'f.path', 'f.dataCreacio', pujada.as('pujada')])
+      .where('f.registreId', 'in', registreIds)
+      .orderBy('f.ordre')
+      .execute();
+    const perRegistre = new Map<string, FotoDesada[]>();
+    for (const { registreId, ...foto } of files) {
+      const llista = perRegistre.get(registreId) ?? [];
+      llista.push({ ...foto, pujada: foto.pujada === true, dataCreacio: iso(foto.dataCreacio) });
+      perRegistre.set(registreId, llista);
+    }
+    return perRegistre;
+  };
+
+  /** Esborra les fotos sense fitxer d'abans de `abansDe` d'un registre propi. */
+  const purgaPendents = (conn: Db, perfilId: string, registreId: string, abansDe: Date) =>
+    conn
+      .deleteFrom('fotosRegistre as f')
+      .where('f.registreId', '=', registreId)
+      .where('f.dataCreacio', '<', abansDe)
+      .where(({ not }) => not(pujada))
+      .where('f.registreId', 'in', (eb) =>
+        eb.selectFrom('registresObservacio').select('id').where('perfilId', '=', perfilId),
+      )
+      .execute();
+
+  return {
+    async create(perfilId, registre) {
+      return db.transaction().execute(async (trx) => {
+        // Bloqueja el perfil: dues creacions alhora no poden passar totes dues el límit.
+        await trx
+          .selectFrom('perfils')
+          .select('id')
+          .where('id', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+
+        const punt = await trx
+          .selectFrom('puntsObservacio')
+          .select('id')
+          .where('id', '=', registre.puntId)
+          .where('estat', '=', 'PUBLICAT')
+          .forShare()
+          .executeTakeFirst();
+        if (!punt) return { ok: false, reason: 'punt_not_found' } as const;
+
+        if (registre.esdevenimentId) {
+          // Els mateixos filtres que `GET /esdeveniments/{id}`.
+          const esdeveniment = await esdevenimentsPublics(trx)
+            .select('e.codi')
+            .where('e.codi', '=', registre.esdevenimentId)
+            .forShare()
+            .executeTakeFirst();
+          if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
+        }
+
+        const { total } = await trx
+          .selectFrom('registresObservacio')
+          .select((eb) => eb.fn.countAll<string>().as('total'))
+          .where('perfilId', '=', perfilId)
+          .executeTakeFirstOrThrow();
+        if (Number(total) >= MAX_REGISTRES) return { ok: false, reason: 'limit' } as const;
+
+        const inserit = await trx
+          .insertInto('registresObservacio')
+          .values({
+            id: registre.id,
+            perfilId,
+            puntId: registre.puntId,
+            esdevenimentId: registre.esdevenimentId,
+            dataHora: registre.dataHora,
+            nit: registre.nit,
+            valoracio: registre.valoracio,
+            notes: registre.notes,
+          })
+          // `registres_observacio_perfil_punt_hora_key`: un doble toc a «Desa» no en crea dues.
+          .onConflict((oc) => oc.columns(['perfilId', 'puntId', 'dataHora']).doNothing())
+          .returning('id')
+          .executeTakeFirst();
+        if (!inserit) return { ok: false, reason: 'duplicate' } as const;
+
+        if (registre.fotos.length > 0) {
+          await trx
+            .insertInto('fotosRegistre')
+            .values(registre.fotos.map((f) => ({ ...f, registreId: registre.id })))
+            .execute();
+        }
+
+        const fila = await registresDelPerfil(trx, perfilId)
+          .where('r.id', '=', registre.id)
+          .executeTakeFirstOrThrow();
+        const fotos = await fotosDe(trx, [registre.id]);
+        return { ok: true, registre: toRegistre(fila, fotos) } as const;
+      });
+    },
+
+    async exists(perfilId, id) {
+      const fila = await db
+        .selectFrom('registresObservacio')
+        .select('id')
+        .where('id', '=', id)
+        .where('perfilId', '=', perfilId)
+        .executeTakeFirst();
+      return fila !== undefined;
+    },
+
+    async addFoto(perfilId, registreId, foto, pendentsAbansDe) {
+      return db.transaction().execute(async (trx) => {
+        // Bloqueja el registre: dues fotos alhora no poden agafar la mateixa posició.
+        const registre = await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('id', '=', registreId)
+          .where('perfilId', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!registre) return { ok: false, reason: 'not_found' } as const;
+
+        await purgaPendents(trx, perfilId, registreId, pendentsAbansDe);
+        const ocupades = await trx
+          .selectFrom('fotosRegistre')
+          .select('ordre')
+          .where('registreId', '=', registreId)
+          .execute();
+        const ordre = primeraPosicioLliure(ocupades.map((f) => f.ordre));
+        if (ordre === undefined) return { ok: false, reason: 'limit' } as const;
+
+        await trx
+          .insertInto('fotosRegistre')
+          .values({ id: foto.id, registreId, ordre, path: foto.path })
+          .execute();
+        return { ok: true, foto: { id: foto.id, ordre, path: foto.path } } as const;
+      });
+    },
+
+    async list(perfilId) {
+      const files = await registresDelPerfil(db, perfilId)
+        .orderBy('r.dataHora', 'desc')
+        .orderBy('r.id')
+        .execute();
+      const fotos = await fotosDe(
+        db,
+        files.map((f) => f.id),
+      );
+      return files.map((fila) => toRegistre(fila, fotos));
+    },
+
+    async findById(perfilId, id, pendentsAbansDe) {
+      await purgaPendents(db, perfilId, id, pendentsAbansDe);
+      const fila = await registresDelPerfil(db, perfilId).where('r.id', '=', id).executeTakeFirst();
+      if (!fila) return undefined;
+      return toRegistre(fila, await fotosDe(db, [id]));
+    },
+  };
+}
+
+/** La posició més baixa (0–4) que no és a `ocupades`; `undefined` si no n'hi ha cap de lliure. */
+export function primeraPosicioLliure(ocupades: number[]): number | undefined {
+  for (let ordre = 0; ordre < MAX_FOTOS_REGISTRE; ordre++) {
+    if (!ocupades.includes(ordre)) return ordre;
+  }
+  return undefined;
+}
+
+function iso(value: unknown): string {
+  return (value instanceof Date ? value : new Date(String(value))).toISOString();
+}
+
+function toRegistre(
+  fila: {
+    id: string;
+    puntId: string;
+    puntNom: string;
+    puntMunicipi: string;
+    puntTextos: unknown;
+    puntEstat: string;
+    esdevenimentId: string | null;
+    dataHora: unknown;
+    nit: string;
+    valoracio: number;
+    notes: string | null;
+    dataCreacio: unknown;
+    dataActualitzacio: unknown;
+  },
+  fotos: Map<string, FotoDesada[]>,
+): RegistreDesat {
+  return {
+    id: fila.id,
+    punt: {
+      id: fila.puntId,
+      nom: fila.puntNom,
+      municipi: fila.puntMunicipi,
+      publicat: fila.puntEstat === 'PUBLICAT',
+      textos: fila.puntTextos,
+    },
+    esdevenimentId: fila.esdevenimentId,
+    dataHora: iso(fila.dataHora),
+    nit: fila.nit,
+    valoracio: fila.valoracio,
+    notes: fila.notes,
+    fotos: fotos.get(fila.id) ?? [],
+    dataCreacio: iso(fila.dataCreacio),
+    dataActualitzacio: iso(fila.dataActualitzacio),
+  };
+}

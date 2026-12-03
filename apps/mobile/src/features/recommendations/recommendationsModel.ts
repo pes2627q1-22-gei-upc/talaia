@@ -17,6 +17,7 @@ import { twoDigitHours } from '../point/pointModel';
  */
 export type RecommendationParams = Partial<
   Record<
+    | 'catalog'
     | 'objectiu'
     | 'lat'
     | 'lon'
