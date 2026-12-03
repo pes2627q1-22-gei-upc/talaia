@@ -214,8 +214,8 @@ export interface TipusFenomen {
 }
 
 export interface DB {
-  constellacions: Constellacions;
   alertes: Alertes;
+  constellacions: Constellacions;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
   estacionsXema: EstacionsXema;
