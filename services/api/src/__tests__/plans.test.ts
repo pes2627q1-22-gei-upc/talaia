@@ -14,8 +14,9 @@ import type { ProfileStore } from '../services/profileService';
 
 /**
  * `POST` i `GET /api/v1/plans`, i `GET` i `DELETE /api/v1/plans/{id}` (HU12, TG-156; HU15, TG-162) amb JWT locals, perfils en
- * memòria i un repositori en memòria que, com la base de dades, filtra pel perfil. L'SQL del
- * repositori (el `where perfil_id`) es prova a `plansRepository.test.ts`.
+ * memòria i un repositori en memòria que, com la base de dades, filtra pel perfil (o, al `GET` d'un
+ * pla, pels participants, TG-302). L'SQL del repositori (el `where perfil_id`) es prova a
+ * `plansRepository.test.ts`.
  */
 const supabaseUrl = 'https://example.supabase.co';
 const issuer = `${supabaseUrl}/auth/v1`;
@@ -41,6 +42,8 @@ const PUNTS: Record<string, { nom: string; municipi: string; textos?: unknown }>
   [PRADES]: { nom: 'Prades', municipi: 'Prades' },
 };
 let retirats: Set<string>;
+/** `plans_participants`: qui s'ha unit a cada pla amb el codi (HU50, TG-302). */
+let participants: Map<string, Set<string>>;
 
 let bloquejats: Set<string>;
 const profileStore = {
@@ -109,6 +112,14 @@ function memoryRepository() {
       const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
       return fila && ambPunt(fila.pla);
     }),
+    findVisible: jest.fn(async (perfilId: string, id: string) => {
+      const fila = files.find((f) => f.pla.id === id);
+      if (!fila) return undefined;
+      if (fila.perfilId === perfilId) return { ...ambPunt(fila.pla), rol: 'creador' as const };
+      return participants.get(id)?.has(perfilId)
+        ? { ...ambPunt(fila.pla), rol: 'participant' as const }
+        : undefined;
+    }),
     setCalendarEvent: jest.fn(async (perfilId: string, id: string, eventId: string) => {
       const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
       if (!fila) return false;
@@ -175,6 +186,7 @@ beforeAll(async () => {
 beforeEach(() => {
   bloquejats = new Set();
   retirats = new Set();
+  participants = new Map();
   repo = memoryRepository();
   app = createApp({
     supabaseUrl,
@@ -211,6 +223,9 @@ const llegeix = async (com: string, id: string) =>
     .set('Authorization', `Bearer ${await tokenFor(com)}`);
 
 const inicis = (res: request.Response) => (res.body as Pla[]).map((p) => p.dataHoraInici);
+
+/** El `GET /plans/{id}` del creador: el mateix `Pla` que el `POST` i el `PATCH`, amb el rol (TG-302). */
+const delCreador = (pla: Pla) => ({ ...pla, rol: 'creador' });
 
 const NOU: PlaNou = {
   puntId: MONTSEC,
@@ -253,7 +268,7 @@ describe('PATCH /api/v1/plans/{id}', () => {
     });
     // El perfil surt del JWT; al repositori només hi arriben els camps enviats.
     expect(repo.update).toHaveBeenCalledWith(MARIA.perfil, pla.id, canvis);
-    expect((await llegeix(MARIA.auth, pla.id)).body).toEqual(res.body);
+    expect((await llegeix(MARIA.auth, pla.id)).body).toEqual(delCreador(res.body));
   });
 
   it('esdevenimentId: null treu el fenomen i notes: null, les notes', async () => {
@@ -342,7 +357,7 @@ describe('PATCH /api/v1/plans/{id}', () => {
     const res = await modifica(MARIA.auth, segon.id, { puntId: MONTSEC });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('plan_already_exists');
-    expect((await llegeix(MARIA.auth, primer.id)).body).toEqual(primer);
+    expect((await llegeix(MARIA.auth, primer.id)).body).toEqual(delCreador(primer));
   });
 
   it('el mateix pla amb la mateixa hora i punt no és un duplicat (200)', async () => {
@@ -412,7 +427,7 @@ describe('PUT /api/v1/plans/{id}/calendari', () => {
     expect((await link(MARIA.auth, plan.id)).status).toBe(204);
     expect((await link(MARIA.auth, plan.id)).status).toBe(204);
     const res = await llegeix(MARIA.auth, plan.id);
-    expect(res.body).toEqual({ ...plan, calendariEventId: 'event-1' });
+    expect(res.body).toEqual(delCreador({ ...plan, calendariEventId: 'event-1' }));
     expect(repo.setCalendarEvent).toHaveBeenCalledWith(MARIA.perfil, plan.id, 'event-1');
   });
 
@@ -469,7 +484,7 @@ describe('POST /api/v1/plans', () => {
     });
     // El perfil surt del JWT (via requireUser), no de la petició.
     expect(repo.create).toHaveBeenCalledWith(MARIA.perfil, NOU, ARA);
-    expect((await llegeix(MARIA.auth, res.body.id)).body).toEqual(res.body);
+    expect((await llegeix(MARIA.auth, res.body.id)).body).toEqual(delCreador(res.body));
   });
 
   it('només amb punt i data (sense fenomen): la resta, null', async () => {
@@ -700,13 +715,13 @@ describe('GET /api/v1/plans', () => {
 });
 
 describe('GET /api/v1/plans/{id}', () => {
-  it('torna el pla de l’usuari', async () => {
+  it('torna el pla de l’usuari amb rol: creador', async () => {
     const { body: pla } = await crea(MARIA.auth, NOU);
     const res = await llegeix(MARIA.auth, pla.id);
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.body).toEqual(pla);
-    expect(repo.findById).toHaveBeenCalledWith(MARIA.perfil, pla.id);
+    expect(res.body).toEqual({ ...pla, rol: 'creador' });
+    expect(repo.findVisible).toHaveBeenCalledWith(MARIA.perfil, pla.id);
   });
 
   it('el pla d’un altre usuari respon 404 plan_not_found, igual que un que no existeix', async () => {
@@ -717,7 +732,41 @@ describe('GET /api/v1/plans/{id}', () => {
     expect(dePere.status).toBe(404);
     expect(dePere.body).toEqual(noExisteix.body);
     expect(dePere.body.error.code).toBe('plan_not_found');
-    expect(repo.findById).toHaveBeenCalledWith(PERE.perfil, pla.id);
+    expect(repo.findVisible).toHaveBeenCalledWith(PERE.perfil, pla.id);
+  });
+
+  it('un participant el llegeix amb rol: participant i sense el vincle al calendari del creador', async () => {
+    const { body: pla } = await crea(MARIA.auth, { ...NOU, calendariEventId: 'event-de-maria' });
+    participants.set(pla.id, new Set([PERE.perfil]));
+
+    const res = await llegeix(PERE.auth, pla.id);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ...pla, calendariEventId: null, rol: 'participant' });
+    // El creador continua veient el seu vincle.
+    expect((await llegeix(MARIA.auth, pla.id)).body.calendariEventId).toBe('event-de-maria');
+  });
+
+  it('un participant no el pot modificar, vincular ni esborrar: 404 com un pla aliè', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    participants.set(pla.id, new Set([PERE.perfil]));
+    const token = `Bearer ${await tokenFor(PERE.auth)}`;
+
+    const peticions = [
+      request(app)
+        .patch(`/api/v1/plans/${pla.id}`)
+        .set('Authorization', token)
+        .send({ notes: 'x' }),
+      request(app)
+        .put(`/api/v1/plans/${pla.id}/calendari`)
+        .set('Authorization', token)
+        .send({ calendariEventId: 'event-de-pere' }),
+      request(app).delete(`/api/v1/plans/${pla.id}`).set('Authorization', token),
+    ];
+    for (const res of await Promise.all(peticions)) {
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('plan_not_found');
+    }
+    expect((await llegeix(MARIA.auth, pla.id)).body).toEqual({ ...pla, rol: 'creador' });
   });
 
   it('el pla d’un punt retirat després de crear-lo respon 200 amb publicat: false', async () => {
@@ -725,14 +774,14 @@ describe('GET /api/v1/plans/{id}', () => {
     retirats.add(MONTSEC);
     const res = await llegeix(MARIA.auth, pla.id);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ...pla, punt: { ...pla.punt, publicat: false } });
+    expect(res.body).toEqual({ ...pla, punt: { ...pla.punt, publicat: false }, rol: 'creador' });
   });
 
   it('respon 400 validation_error si l’id no és un UUID', async () => {
     const res = await llegeix(MARIA.auth, 'el-meu-pla');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('validation_error');
-    expect(repo.findById).not.toHaveBeenCalled();
+    expect(repo.findVisible).not.toHaveBeenCalled();
   });
 });
 
@@ -837,6 +886,7 @@ describe('/api/v1/plans sense un usuari vàlid', () => {
       expect(repo.create).not.toHaveBeenCalled();
       expect(repo.list).not.toHaveBeenCalled();
       expect(repo.findById).not.toHaveBeenCalled();
+      expect(repo.findVisible).not.toHaveBeenCalled();
       expect(repo.setCalendarEvent).not.toHaveBeenCalled();
       expect(repo.delete).not.toHaveBeenCalled();
       expect(repo.update).not.toHaveBeenCalled();
@@ -887,6 +937,15 @@ describe('/plans a l’OpenAPI', () => {
     expect(post.responses['409'].description).toContain('plan_already_exists');
     expect(get.parameters.map((p: { name: string }) => p.name)).toContain('quan');
     expect(getId.responses['404'].description).toContain('plan_not_found');
+    expect(getId.responses['200'].content['application/json'].schema.$ref).toBe(
+      '#/components/schemas/PlaAmbRol',
+    );
+    expect(res.body.components.schemas.PlaAmbRol.properties.rol.enum).toEqual([
+      'creador',
+      'participant',
+    ]);
+    expect(res.body.components.schemas.PlaAmbRol.required).toContain('rol');
+    expect(res.body.components.schemas.Pla.properties).not.toHaveProperty('rol');
     expect(res.body.components.schemas).toHaveProperty('Pla');
     expect(res.body.components.schemas).toHaveProperty('PlaNou');
     expect(res.body.components.schemas).toHaveProperty('CalendariPla');

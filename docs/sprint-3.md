@@ -303,7 +303,7 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
 
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
-Història tècnica (sense èpica de producte) · **53 SP**  
+Història tècnica (sense èpica de producte) · **67 SP** (53 fins a l'01/12)  
 Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16, 19–23 i 28, full «Troballes i decisions» del Drive) i testing final de cada membre.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
@@ -314,8 +314,11 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-296 | Botó de favorit més gran o fix a la capçalera de la fitxa | Vinyet | 02/12 | 03/12 | 1 |
 | TG-305 | Selecció manual al mapa més clara: diferenciar els punts existents de consultar un lloc qualsevol | Vinyet | 03/12 | 04/12 | 2 |
 | TG-313 | Estudi de navegabilitat i proposta de la nova estructura de l'app (ADR-0043) | Joan | 01/12 | 02/12 | 2 |
-| TG-314 | Marc de navegació únic: un sol botó enrere amb retorn segur, capçaleres iguals i la barra inferior a les llistes del Perfil | Joan | 03/12 | 04/12 | 3 |
-| TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 2 |
+| TG-314 | Marc de navegació únic: un sol botó enrere amb retorn segur, capçaleres iguals i la barra inferior a les llistes del Perfil | Joan | 03/12 | 04/12 | 4 |
+| TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 4 |
+| TG-316 | Explora en una sola pregunta: «Què vols veure?», el millor lloc d'aquesta nit i «Ajusta la cerca» (redisseny 05A, 06 i 07B) | Martina | 07/12 | 08/12 | — |
+| TG-317 | Calendari en llista i fitxa del fenomen amb «On veure-ho» i «Apunta al cel» (redisseny 16 i 17) | Vinyet | 04/12 | 08/12 | 3 |
+| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 09/12 | 09/12 | — |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
