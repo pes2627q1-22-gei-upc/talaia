@@ -157,7 +157,7 @@ export function createKyselyIndexRepository(db: Kysely<DB>): IndexRepository {
         .orderBy('hora')
         .execute();
       return files.map((f) => ({
-        objectiu: f.objectiu as ObjectiuObservacio,
+        objectiu: f.objectiu,
         hora: f.hora.toISOString(),
         valor: f.valor,
         franja: f.franja,

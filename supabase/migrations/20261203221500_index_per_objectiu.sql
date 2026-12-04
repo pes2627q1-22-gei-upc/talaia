@@ -2,8 +2,14 @@
 -- hi ha són del cel estrellat, que és la v2 sense canvis (ADR-0038). El worker calcula els set
 -- objectius de cada punt i hora; totes les lectures d'abans filtren `objectiu = 'cel_estrellat'`.
 --
--- S'ha d'aplicar amb el codi del worker i de l'API de la mateixa PR: amb la clau nova, l'`on conflict
--- (punt_id, hora)` del worker anterior ja no troba cap restricció i falla.
+-- Desplegament (ADR-0041): l'esquema nou i el codi d'abans no són compatibles en tots dos sentits.
+-- El codi nou filtra per `objectiu`, que sense la migració no existeix; i amb la migració, l'`on
+-- conflict (punt_id, hora)` del worker d'abans ja no troba cap restricció i falla. Per això:
+-- 1. La PR (i la de la TG-212) entra a `snapshot` just abans de la release. Mentrestant, ningú no fa
+--    `supabase db push` des de `snapshot` ni hi executa el worker o l'API contra la base compartida.
+-- 2. A la release, primer aquesta migració i, en pocs minuts, el merge a `stable`. L'API d'abans
+--    funciona amb la taula migrada (totes les files són de `cel_estrellat`), i el worker d'abans perd
+--    com a molt una execució.
 
 alter table public.index_visibilitat
   add column objectiu text not null default 'cel_estrellat'
