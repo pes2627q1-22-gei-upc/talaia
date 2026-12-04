@@ -1,0 +1,226 @@
+import { randomUUID } from 'node:crypto';
+
+import type {
+  FotoNova,
+  PujadaFoto,
+  RegistreObservacio,
+  RegistreObservacioCreat,
+  RegistreObservacioNou,
+  ResumRegistreObservacio,
+  TipusFoto,
+} from '@talaia/shared';
+
+import { defaultNight } from '../index/night';
+import { ApiError } from '../middleware/errors';
+import { puntLocalitzat } from '../punts/localitzacio';
+import {
+  MAX_REGISTRES,
+  type FotoDesada,
+  type ObservacionsRepository,
+  type RegistreDesat,
+} from './observacionsRepository';
+import { UPLOAD_URL_MS, type StorageGateway } from './storageGateway';
+
+/** Una observació pot ser com a molt d'1 h en el futur (un rellotge desajustat, una zona horària). */
+export const MARGE_FUTUR_MS = 60 * 60 * 1000;
+
+/** L'extensió de cada tipus que accepta el bucket (`TIPUS_FOTO`). */
+export const EXTENSIO: Record<TipusFoto, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+};
+
+/** El camí d'una foto dins del bucket: `<perfil>/<registre>/<foto>.<ext>` (ADR-0039). */
+export function fotoPath(perfilId: string, registreId: string, fotoId: string, tipus: TipusFoto) {
+  return `${perfilId}/${registreId}/${fotoId}.${EXTENSIO[tipus]}`;
+}
+
+/**
+ * Els registres d'observació del perfil `perfilId` (HU21, TG-200). El perfil surt sempre del JWT:
+ * la ruta el pren de `requireUser`, mai de la petició. Els errors inesperats de la base de dades es
+ * propaguen (500). Si Storage falla, `create` i `addFoto` responen 503 `storage_unavailable`; les
+ * lectures (`list` i `get`) retornen igualment el text, amb les URL de les fotos a `null`.
+ */
+export type ObservacionsService = {
+  /**
+   * 400 `validation_error` si `dataHora` és a més d'1 h en el futur; 422 `punt_not_found` o
+   * `event_not_found`; 409 `observation_limit_reached` o `observation_already_exists`.
+   */
+  create(
+    perfilId: string,
+    registre: RegistreObservacioNou,
+    acceptLanguage?: string,
+  ): Promise<RegistreObservacioCreat>;
+  /** 404 `observation_not_found`; 409 `photo_limit_reached`. */
+  addFoto(perfilId: string, registreId: string, foto: FotoNova): Promise<PujadaFoto>;
+  list(perfilId: string, acceptLanguage?: string): Promise<ResumRegistreObservacio[]>;
+  /** 404 `observation_not_found` si no existeix o és d'un altre usuari. */
+  get(perfilId: string, id: string, acceptLanguage?: string): Promise<RegistreObservacio>;
+};
+
+export type ObservacionsServiceOptions = {
+  now?: () => Date;
+  /** Per fixar els identificadors als tests. */
+  newId?: () => string;
+};
+
+const notFound = () =>
+  new ApiError(404, 'observation_not_found', 'No tens cap observació amb aquest id');
+
+function createError(
+  reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate',
+  registre: RegistreObservacioNou,
+): ApiError {
+  switch (reason) {
+    case 'punt_not_found':
+      return new ApiError(
+        422,
+        'punt_not_found',
+        `No hi ha cap punt publicat amb id ${registre.puntId}`,
+      );
+    case 'event_not_found':
+      return new ApiError(
+        422,
+        'event_not_found',
+        `No hi ha cap esdeveniment amb id ${registre.esdevenimentId}`,
+      );
+    case 'limit':
+      return new ApiError(
+        409,
+        'observation_limit_reached',
+        `Com a molt pots tenir ${MAX_REGISTRES} observacions`,
+      );
+    case 'duplicate':
+      return new ApiError(
+        409,
+        'observation_already_exists',
+        'Ja tens una observació en aquest punt a aquesta hora',
+      );
+  }
+}
+
+export function createObservacionsService(
+  repository: ObservacionsRepository,
+  storage: StorageGateway,
+  { now = () => new Date(), newId = randomUUID }: ObservacionsServiceOptions = {},
+): ObservacionsService {
+  /** Abans d'aquest instant, una foto sense fitxer ja no es pot pujar: la URL ha caducat. */
+  const pendentsAbansDe = () => new Date(+now() - UPLOAD_URL_MS);
+
+  /** Les URL signades dels camins o, si Storage falla, cap: les lectures no en depenen. */
+  const urlsOBuides = async (paths: string[]) => {
+    try {
+      return await storage.signedUrls(paths);
+    } catch (error) {
+      console.error("[observacions] no s'han pogut signar les fotos; es retornen sense URL", error);
+      return new Map<string, string | null>();
+    }
+  };
+
+  const fotosAmbUrl = async (fotos: FotoDesada[]) => {
+    const urls = await urlsOBuides(fotos.filter((f) => f.pujada).map((f) => f.path));
+    return fotos.map((f) => ({
+      id: f.id,
+      ordre: f.ordre,
+      url: (f.pujada && urls.get(f.path)) || null,
+      dataCreacio: f.dataCreacio,
+    }));
+  };
+
+  const localitzat = (
+    { punt, ...registre }: RegistreDesat,
+    acceptLanguage: string | undefined,
+  ) => ({ ...registre, punt: puntLocalitzat(punt, acceptLanguage) });
+
+  return {
+    async create(perfilId, registre, acceptLanguage) {
+      const dataHora = new Date(registre.dataHora);
+      if (+dataHora > +now() + MARGE_FUTUR_MS) {
+        throw new ApiError(400, 'validation_error', 'dataHora no pot ser més d’1 h en el futur');
+      }
+      const id = newId();
+      const fotos = (registre.fotos ?? []).map((foto, ordre) => {
+        const fotoId = newId();
+        return { id: fotoId, ordre, path: fotoPath(perfilId, id, fotoId, foto.tipus) };
+      });
+
+      // Primer les pujades: si Storage falla (503), no queda cap registre desat que un reintent
+      // trobaria duplicat. Signar un camí no crea cap objecte.
+      const tokens = await storage.signedUploadUrls(fotos.map((f) => f.path));
+      const result = await repository.create(perfilId, {
+        id,
+        puntId: registre.puntId,
+        esdevenimentId: registre.esdevenimentId ?? null,
+        dataHora,
+        // La nit de l'hora d'observació, la mateixa que fan servir el desglossament i les alertes.
+        nit: defaultNight(dataHora),
+        valoracio: registre.valoracio,
+        notes: registre.notes ?? null,
+        fotos,
+      });
+      if (!result.ok) throw createError(result.reason, registre);
+
+      return {
+        ...localitzat(result.registre, acceptLanguage),
+        // Acabades de crear: cap no té fitxer encara.
+        fotos: result.registre.fotos.map((f) => ({
+          id: f.id,
+          ordre: f.ordre,
+          url: null,
+          dataCreacio: f.dataCreacio,
+        })),
+        pujades: fotos.map((f, i) => ({
+          fotoId: f.id,
+          ordre: f.ordre,
+          path: f.path,
+          token: tokens[i]!.token,
+        })),
+      };
+    },
+
+    async addFoto(perfilId, registreId, foto) {
+      // Abans de signar: un registre que no existeix o no és seu és un 404 sense tocar Storage.
+      if (!(await repository.exists(perfilId, registreId))) throw notFound();
+      const fotoId = newId();
+      const path = fotoPath(perfilId, registreId, fotoId, foto.tipus);
+      // Primer la pujada, com a `create`: si Storage falla, cap posició no queda ocupada.
+      const [pujada] = await storage.signedUploadUrls([path]);
+      const result = await repository.addFoto(
+        perfilId,
+        registreId,
+        { id: fotoId, path },
+        pendentsAbansDe(),
+      );
+      if (!result.ok) {
+        // Esborrat entre la comprovació i el desat (o d'un altre perfil): també 404.
+        if (result.reason === 'not_found') throw notFound();
+        throw new ApiError(409, 'photo_limit_reached', 'Aquesta observació ja té 5 fotos');
+      }
+      return { fotoId, ordre: result.foto.ordre, path, token: pujada!.token };
+    },
+
+    async list(perfilId, acceptLanguage) {
+      const registres = await repository.list(perfilId);
+      // La miniatura és la primera foto pujada (per `ordre`).
+      const miniatures = registres.map((r) => r.fotos.find((f) => f.pujada)?.path);
+      const urls = await urlsOBuides(miniatures.filter((p): p is string => !!p));
+      return registres.map((registre, i) => {
+        const { fotos, ...resta } = localitzat(registre, acceptLanguage);
+        const miniatura = miniatures[i];
+        return {
+          ...resta,
+          miniatura: (miniatura && urls.get(miniatura)) || null,
+          nombreFotos: fotos.filter((f) => f.pujada).length,
+        };
+      });
+    },
+
+    async get(perfilId, id, acceptLanguage) {
+      const registre = await repository.findById(perfilId, id, pendentsAbansDe());
+      if (!registre) throw notFound();
+      return { ...localitzat(registre, acceptLanguage), fotos: await fotosAmbUrl(registre.fotos) };
+    },
+  };
+}
