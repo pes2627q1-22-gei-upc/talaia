@@ -3,6 +3,8 @@ import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
+import { createTrofeusRepository, type TrofeuNou } from '../trofeus/trofeusRepository';
+import { createTrofeusService } from '../trofeus/trofeusService';
 import { observationEventFromRow, observationMatchesEvent } from './eventWindow';
 import { BUCKET_OBSERVACIONS } from './storageGateway';
 
@@ -39,7 +41,7 @@ export type RegistreACrear = {
 };
 
 export type CreateRegistreResult =
-  | { ok: true; registre: RegistreDesat }
+  | { ok: true; registre: RegistreDesat; trofeusNous: TrofeuNou[] }
   | {
       ok: false;
       reason:
@@ -217,11 +219,15 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             .execute();
         }
 
+        const trofeusNous = await createTrofeusService(createTrofeusRepository(trx)).avalua(
+          perfilId,
+        );
+
         const fila = await registresDelPerfil(trx, perfilId)
           .where('r.id', '=', registre.id)
           .executeTakeFirstOrThrow();
         const fotos = await fotosDe(trx, [registre.id]);
-        return { ok: true, registre: toRegistre(fila, fotos) } as const;
+        return { ok: true, registre: toRegistre(fila, fotos), trofeusNous } as const;
       });
     },
 

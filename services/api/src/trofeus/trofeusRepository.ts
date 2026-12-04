@@ -1,0 +1,54 @@
+import type { createDb } from '@talaia/db';
+import { sql } from 'kysely';
+
+type Db = ReturnType<typeof createDb>;
+
+export type ProgresTrofeu = { familiaCodi: string; progres: number };
+export type NivellTrofeu = { familiaCodi: string; nivell: number; objectiu: number };
+export type TrofeuNou = { familiaCodi: string; nivell: number };
+
+/** Consultes executades amb la transacció que ja ha bloquejat el perfil. */
+export function createTrofeusRepository(conn: Db) {
+  return {
+    async progres(perfilId: string): Promise<ProgresTrofeu[]> {
+      // Una ocurrència compta una sola vegada per categoria. La diversitat només inclou
+      // els codis de la col·lecció fixa, encara que el catàleg astronòmic creixi.
+      const resultat = await sql<{ familiaCodi: string; progres: string }>`
+        with observacions as (
+          select id, punt_id, esdeveniment_id
+          from public.registres_observacio where perfil_id = ${perfilId}
+        ), events as (
+          select o.esdeveniment_id, e.fenomen_codi, f.tipus_codi
+          from observacions o
+          join public.esdeveniments_astronomics e on e.codi = o.esdeveniment_id
+          join public.fenomens_astronomics f on f.codi = e.fenomen_codi
+        )
+        select f.codi as familia_codi,
+          case f.codi
+            when 'observador' then (select count(*) from observacions)
+            when 'explorador' then (select count(distinct punt_id) from observacions)
+            when 'habitual' then (select coalesce(max(total), 0) from
+              (select count(*) as total from observacions group by punt_id) per_punt)
+            when 'diversitat_fenomens' then (select count(distinct e.fenomen_codi)
+              from events e join public.colleccio_trofeus_fenomens c on c.fenomen_codi = e.fenomen_codi)
+            when 'colleccionador' then (select count(distinct tipus_codi) from events)
+            else (select count(distinct esdeveniment_id) from events where tipus_codi = f.tipus_fenomen_codi)
+          end as progres
+        from public.families_trofeus f
+      `.execute(conn);
+      return resultat.rows.map((fila) => ({ ...fila, progres: Number(fila.progres) }));
+    },
+    nivells(): Promise<NivellTrofeu[]> {
+      return conn.selectFrom('nivellsTrofeus').selectAll().execute();
+    },
+    async atorga(perfilId: string, nivells: TrofeuNou[]): Promise<TrofeuNou[]> {
+      if (nivells.length === 0) return [];
+      return conn
+        .insertInto('trofeusAssolits')
+        .values(nivells.map((nivell) => ({ perfilId, ...nivell })))
+        .onConflict((oc) => oc.columns(['perfilId', 'familiaCodi', 'nivell']).doNothing())
+        .returning(['familiaCodi', 'nivell'])
+        .execute();
+    },
+  };
+}

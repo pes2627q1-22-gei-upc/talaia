@@ -88,7 +88,7 @@ function memoryRepository(objectes: Set<string>) {
         dataActualitzacio: ARA.toISOString(),
       };
       files.push({ perfilId, registre });
-      return { ok: true, registre: ambPujades(registre) } as const;
+      return { ok: true as const, registre: ambPujades(registre), trofeusNous: [] };
     }),
     addFoto: jest.fn(async (perfilId, registreId, foto, abansDe) => {
       const fila = delPerfil(perfilId, registreId);

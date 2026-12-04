@@ -12,6 +12,7 @@ function setup() {
   const repository: jest.Mocked<ObservacionsRepository> = {
     create: jest.fn(async (_perfilId, r) => ({
       ok: true as const,
+      trofeusNous: [],
       registre: {
         id: r.id,
         punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },
