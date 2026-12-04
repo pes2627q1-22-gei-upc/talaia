@@ -129,7 +129,7 @@ Els tocs de les accions principals, des que s'obre l'app:
 | TG-298 | L'índex sempre amb l'escala i l'hora | 07, 09, 11 |
 | TG-299 a TG-301 | Tutorial: el primer cop en tres passos i pistes en context | 02–04, 08 |
 | TG-152 (correcció, #212) | Demanar el permís de notificacions | 04, 20 |
-| Sense tasca | El cercador únic | 06 |
+| TG-316 | El cercador únic: Explora en una sola pregunta | 05A, 06, 07B |
 
 A la daily del 02/12 cal decidir quines versions es fan i què entra al Sprint 3. La resta queda documentada per després de la release.
 

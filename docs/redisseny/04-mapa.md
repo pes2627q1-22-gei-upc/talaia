@@ -14,8 +14,8 @@ El Mapa ja és una pestanya (TG-278, fusionada). El redisseny posa ordre en el q
 
 - `app/(tabs)/mapa/index.tsx` pinta `features/map/MapScreen.tsx` (`useMapViewModel.ts`), amb `NightMap` com a DOM component.
 - Tocar un punt obre la fitxa directament (`useMapViewModel.ts:215`).
-- Tocar qualsevol altre lloc obre `SpotCard`, que només té «Calcula l'índex aquí».
-- Si «A prop meu» no té la ubicació, el mateix toc tria d'on surts (`useMapViewModel.ts:173-203`). Un gest té dos significats.
+- Tocar qualsevol altre lloc posa una agulla amb un anell discontinu i obre la targeta «Lloc triat», que diu que no és un punt del catàleg i en calcula l'índex. És provisional fins a la TG-310 (TG-305, #221).
+- Si «A prop meu» no té la ubicació, el mateix toc tria d'on surts, però l'app ho confirma abans de fer-lo servir com a origen (TG-305).
 
 ## Comú a totes les tasques d'aquesta pantalla
 
@@ -52,8 +52,8 @@ El xip «Miradors» del Figma no es fa: els miradors surten sempre al mapa (TG-3
      - «Millor moment: de {{inici}} a {{fi}}» i «Ara, a les {{hora}}: {{índex}}/100»;
      - «Com arribar» (secundari) i «Obre la fitxa» (principal), que porta a `punt/[id]` amb `des=mapa`.
    - **Tocar un lloc qualsevol** posa l'agulla de lloc i obre el full 10. El contingut és de la TG-310. Mentre no hi sigui, el full ensenya el que fa ara `SpotCard`, amb el títol «Lloc triat» i «No és un punt del catàleg».
-3. **Llegenda.** Una targeta petita a baix a l'esquerra amb «70–100 · Cel ras», «40–69 · Justet» i «0–39 · Tapat», cadascuna amb el punt del seu color.
-4. **«Llista».** Una càpsula a baix a la dreta (icona de llista i «Llista») que obre els mateixos punts ordenats, a `mapa/recomanacions`. Als resultats (07), «Llista» és a la capçalera del full i el desplega sencer sense haver d'arrossegar.
+3. **Llegenda.** Una targeta petita a baix a l'esquerra amb «70–100 · Cel ras», «40–69 · Justet» i «0–39 · Tapat», cadascuna amb el punt del seu color. Es pot plegar.
+4. **«Llista».** Una càpsula al costat de la llegenda, a baix a l'esquerra (així ho va decidir la sprint master a la #221), amb la icona de llista i «Llista», que obre els mateixos punts ordenats, a `mapa/recomanacions`. Als resultats (07), «Llista» és a la capçalera del full i el desplega sencer sense haver d'arrossegar.
 
 Si no hi ha temps per al full 09, tocar un punt pot continuar obrint la fitxa directament, com ara. Però punt i lloc sempre s'han de distingir.
 

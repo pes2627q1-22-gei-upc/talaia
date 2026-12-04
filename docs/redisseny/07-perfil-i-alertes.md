@@ -35,7 +35,7 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
    - **El nombre de punts** que ja compleixen l'alerta, de la TG-276. És un component d'ella: només el poses a sota de la frase.
    - **«Així et sortirà»**, amb una mostra de l'avís feta amb els valors triats, en el format dels avisos de veritat (TG-154).
    - «Crea l'alerta» (principal).
-   - El paràmetre `objectiu` de la ruta omple el primer buit. Arriba des de la fitxa del fenomen (TG-317).
+   - El paràmetre `objectiu` de la ruta omple el primer buit. Arriba des de la fitxa del fenomen (TG-317), només quan el fenomen té objectiu: les pluges d'estels, i els eclipsis quan deixin de ser «Aviat».
 4. L'edició (`alerta/[id]`) fa servir la mateixa frase, amb «Desa els canvis».
 
 **Important:** el Figma posa «les Gemínides», «2 h» i un text sobre el Montsec. Una alerta és d'un **tipus de cel** (`objectiu`) i d'una **distància en km**. La frase segueix el model, no el Figma.

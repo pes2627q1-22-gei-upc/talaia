@@ -181,16 +181,7 @@ Les troballes 25 (alertes) i 26 (favorits) no tenien tasca. Amb aquesta estructu
 
 ## Com es comprova
 
-A la prova amb usuaris del Sprint 3 (TG-283), les mateixes accions de la taula de dalt, comptant els tocs i les ajudes que calen. Objectius:
-
-| Acció | Avui | Objectiu |
-|---|---|---|
-| Veure el mapa | Explora → botó (no es troba) | 1 toc: la pestanya |
-| Crear un pla per a un fenomen | 8 tocs | 6: el fenomen ja ve triat |
-| Trobar els meus plans | 2, amb ajuda | 1 des d'Explora o 2 des del Perfil, sense ajuda |
-| Consultar un lloc qualsevol | 3, només l'hora d'ara | 3, amb la previsió de les pròximes hores |
-| Crear una alerta | 3 | 2 des d'Explora («Crea una alerta», TG-278) o 4 des del Perfil |
-| Saber on és cada cosa | R3, R4 i R5 demanen ajuda | Ningú no necessita ajuda per passar d'una pestanya a una altra |
+A la prova amb usuaris del Sprint 3 (TG-283), les mateixes accions de la taula de dalt, comptant els tocs i les ajudes que calen. Els objectius són els de [`redisseny/estudi.md`](redisseny/estudi.md#5-les-pantalles), que és on apunta el README del redisseny.
 
 Les alertes deixen de ser una pestanya i el mapa, que es fa servir més, en guanya una. Crear una alerta no costa més: Explora ja té el botó «Crea una alerta» (TG-278), i des del Perfil són 4 tocs.
 
