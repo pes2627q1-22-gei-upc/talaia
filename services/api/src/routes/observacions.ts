@@ -176,7 +176,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Registra una observació de l’usuari autenticat (HU21)',
   description:
-    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. N’hi pot haver diverses al mateix punt i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
+    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. La data de l’observació ha d’estar entre el migdia local anterior al primer dia i el migdia posterior a l’últim (inici inclòs, fi exclosa; Europe/Madrid). N’hi pot haver diverses al mateix punt i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
   request: {
     headers: AcceptLanguageHeaders,
     body: {
@@ -197,7 +197,7 @@ registry.registerPath({
       '`observation_already_exists`: ja té una observació en aquest punt amb la mateixa `dataHora` (un doble toc); `observation_limit_reached`: ja en té 500',
     ),
     422: errorResponse(
-      '`punt_not_found`: cap punt publicat amb aquest id; `event_not_found`: cap esdeveniment públic amb aquest id',
+      '`punt_not_found`: cap punt publicat amb aquest id; `event_not_found`: cap esdeveniment públic amb aquest id; `event_outside_observation_window`: observació fora de la finestra del seu esdeveniment',
     ),
     ...ERRORS_AUTH,
     503: errorResponse(UNAVAILABLE),

@@ -317,6 +317,21 @@ describe('POST /api/v1/observacions', () => {
     expect(event.body.error.code).toBe('event_not_found');
   });
 
+  it('422 si l’esdeveniment és fora de la finestra, sense desar el registre', async () => {
+    memory.repo.create.mockResolvedValueOnce({
+      ok: false,
+      reason: 'event_outside_observation_window',
+    });
+    const res = await crea(MARIA.auth, {
+      ...NOU,
+      esdevenimentId: GEMINIDES,
+      fotos: [{ tipus: 'image/png' }],
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('event_outside_observation_window');
+    expect((await llegeix(MARIA.auth, '')).body).toEqual([]);
+  });
+
   it('503 storage_unavailable si Storage falla, i no desa cap registre', async () => {
     storage.signedUploadUrls.mockRejectedValueOnce(
       new ApiError(503, 'storage_unavailable', 'Storage no respon'),

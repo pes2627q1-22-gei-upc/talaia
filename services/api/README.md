@@ -544,7 +544,9 @@ Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, 
 
 Les regles de la base de dades (valoració 1–5, una sisena foto, mateix punt i hora, bucket privat, cascada en esborrar el compte) les prova `supabase/tests/registres_observacio.test.sql` amb pgTAP: `npx supabase test db`, a mà, perquè la CI no l'executa.
 
-Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `profile_not_found` o `observation_not_found`; 409 `observation_already_exists`, `observation_limit_reached` o `photo_limit_reached`; 422 `punt_not_found` o `event_not_found`; 503 `database_unavailable` (sense `DATABASE_URL`) o `storage_unavailable` (Storage no respon o no hi ha `SUPABASE_SERVICE_ROLE_KEY`; només `POST /observacions`, `POST /observacions/{id}/fotos` i `DELETE /perfil`). Un error inesperat de la base de dades és un 500 `internal_error`.
+Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `profile_not_found` o `observation_not_found`; 409 `observation_already_exists`, `observation_limit_reached` o `photo_limit_reached`; 422 `punt_not_found`, `event_not_found` o `event_outside_observation_window`; 503 `database_unavailable` (sense `DATABASE_URL`) o `storage_unavailable` (Storage no respon o no hi ha `SUPABASE_SERVICE_ROLE_KEY`; només `POST /observacions`, `POST /observacions/{id}/fotos` i `DELETE /perfil`). Un error inesperat de la base de dades és un 500 `internal_error`.
+
+Si una observació s'associa a un esdeveniment, la seva data ha d'estar entre el migdia local del dia anterior al primer dia i el migdia local del dia posterior a l'últim (inici inclòs, fi exclosa; `Europe/Madrid`). Per als límits amb precisió de dia de pluges importades de l'IMO s'interpreta el dia UTC de la font; els altres límits s'interpreten en hora de Catalunya. Els instants es comparen en UTC. La finestra és una tolerància per al registre, no una garantia de visibilitat. Els registres anteriors no es modifiquen.
 
 ## Rol d'administrador i comptes bloquejats (TG-177, HU41)
 

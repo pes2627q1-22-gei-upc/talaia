@@ -3,6 +3,7 @@ import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
+import { observationMatchesEvent } from './eventWindow';
 import { BUCKET_OBSERVACIONS } from './storageGateway';
 
 type Db = ReturnType<typeof createDb>;
@@ -39,7 +40,15 @@ export type RegistreACrear = {
 
 export type CreateRegistreResult =
   | { ok: true; registre: RegistreDesat }
-  | { ok: false; reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate' };
+  | {
+      ok: false;
+      reason:
+        | 'punt_not_found'
+        | 'event_not_found'
+        | 'event_outside_observation_window'
+        | 'limit'
+        | 'duplicate';
+    };
 
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
@@ -158,11 +167,38 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         if (registre.esdevenimentId) {
           // Els mateixos filtres que `GET /esdeveniments/{id}`.
           const esdeveniment = await esdevenimentsPublics(trx)
-            .select('e.codi')
+            .select([
+              'e.codi',
+              'e.inici',
+              'e.fi',
+              'e.precisio',
+              sql<boolean>`(f.tipus_codi = 'pluja_estels' and exists (select 1 from public.fonts_astronomiques font where font.codi = e.font_codi and font.organitzacio = 'IMO'))`.as(
+                'diesImoUtc',
+              ),
+            ])
             .where('e.codi', '=', registre.esdevenimentId)
             .forShare()
             .executeTakeFirst();
           if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
+          const precisio = esdeveniment.precisio as { inici?: unknown; fi?: unknown } | null;
+          const validPrecision = (p: unknown): p is 'dia' | 'hora' | 'minut' | 'segon' =>
+            p === 'dia' || p === 'hora' || p === 'minut' || p === 'segon';
+          if (!validPrecision(precisio?.inici) || !validPrecision(precisio?.fi)) {
+            throw new Error(`Precisió temporal invàlida per a ${esdeveniment.codi}`);
+          }
+          if (
+            !observationMatchesEvent(
+              {
+                inici: esdeveniment.inici,
+                fi: esdeveniment.fi,
+                precisio: { inici: precisio.inici, fi: precisio.fi },
+                diesImoUtc: esdeveniment.diesImoUtc,
+              },
+              registre.dataHora,
+            )
+          ) {
+            return { ok: false, reason: 'event_outside_observation_window' } as const;
+          }
         }
 
         const { total } = await trx

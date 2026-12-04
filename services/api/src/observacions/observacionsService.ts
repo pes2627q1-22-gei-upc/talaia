@@ -70,7 +70,12 @@ const notFound = () =>
   new ApiError(404, 'observation_not_found', 'No tens cap observació amb aquest id');
 
 function createError(
-  reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate',
+  reason:
+    | 'punt_not_found'
+    | 'event_not_found'
+    | 'event_outside_observation_window'
+    | 'limit'
+    | 'duplicate',
   registre: RegistreObservacioNou,
 ): ApiError {
   switch (reason) {
@@ -85,6 +90,12 @@ function createError(
         422,
         'event_not_found',
         `No hi ha cap esdeveniment amb id ${registre.esdevenimentId}`,
+      );
+    case 'event_outside_observation_window':
+      return new ApiError(
+        422,
+        'event_outside_observation_window',
+        'La data de l’observació no correspon al període de l’esdeveniment',
       );
     case 'limit':
       return new ApiError(

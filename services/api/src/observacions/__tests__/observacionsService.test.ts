@@ -109,6 +109,7 @@ describe('createObservacionsService.create: errors del repositori', () => {
     ['limit', 409, 'observation_limit_reached', '500'],
     ['punt_not_found', 422, 'punt_not_found', PUNT],
     ['event_not_found', 422, 'event_not_found', 'geminides-2026'],
+    ['event_outside_observation_window', 422, 'event_outside_observation_window', 'període'],
   ] as const)('%s → %i %s', async (reason, status, code, missatge) => {
     const { repository, service } = setup();
     repository.create.mockResolvedValueOnce({ ok: false, reason });

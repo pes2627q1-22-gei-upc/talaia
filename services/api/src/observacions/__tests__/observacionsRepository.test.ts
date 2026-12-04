@@ -237,7 +237,15 @@ describe('createObservacionsRepository.create', () => {
     const { db } = fakeDb(
       fins(
         [{ id: PUNT }],
-        [{ codi: 'geminides-2026' }],
+        [
+          {
+            codi: 'geminides-2026',
+            inici: new Date('2026-11-28T00:00:00Z'),
+            fi: new Date('2026-11-30T23:59:59Z'),
+            precisio: { inici: 'dia', fi: 'dia' },
+            dies_imo_utc: true,
+          },
+        ],
         [{ total: '0' }],
         [{ id: REGISTRE }],
         [],
@@ -250,6 +258,27 @@ describe('createObservacionsRepository.create', () => {
       esdevenimentId: 'geminides-2026',
     });
     expect(result).toMatchObject({ ok: true, registre: { esdevenimentId: 'geminides-2026' } });
+  });
+
+  it('rebutja una observació fora de la finestra sense inserir registre ni fotos', async () => {
+    const { db, queries } = fakeDb(
+      fins(
+        [{ id: PUNT }],
+        [
+          {
+            codi: 'geminids-2026',
+            inici: new Date('2026-12-04T00:00:00Z'),
+            fi: new Date('2026-12-20T23:59:59Z'),
+            precisio: { inici: 'dia', fi: 'dia' },
+            dies_imo_utc: true,
+          },
+        ],
+      ),
+    );
+    await expect(
+      createObservacionsRepository(db).create(PERFIL, { ...NOU, esdevenimentId: 'geminids-2026' }),
+    ).resolves.toEqual({ ok: false, reason: 'event_outside_observation_window' });
+    expect(queries.some((q) => q.sql.startsWith('insert'))).toBe(false);
   });
 
   it(`limit amb ${MAX_REGISTRES} registres, sense inserir res`, async () => {
