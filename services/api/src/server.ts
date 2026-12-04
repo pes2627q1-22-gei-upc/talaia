@@ -7,7 +7,10 @@ import { loadEnv } from './config/env';
 import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
 import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
-import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
+import {
+  createEsdevenimentsService,
+  createObservationEventsService,
+} from './esdeveniments/esdevenimentsService';
 import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
 import { createEsdevenimentsAdminService } from './esdeveniments/esdevenimentsAdminService';
 import { createFavoritsRepository } from './favorits/favoritsRepository';
@@ -52,6 +55,7 @@ let favorits;
 let rutes: RutesService | undefined;
 let plans;
 let observacions;
+let observationEvents;
 let propostes;
 let moderacio;
 let sqm;
@@ -92,6 +96,7 @@ if (env.DATABASE_URL) {
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
@@ -126,6 +131,7 @@ createApp({
   alertes,
   dispositius,
   esdeveniments,
+  observationEvents,
   esdevenimentsAdmin,
   favorits,
   rutes,

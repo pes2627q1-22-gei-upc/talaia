@@ -3,7 +3,7 @@ import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
-import { observationMatchesEvent } from './eventWindow';
+import { observationEventFromRow, observationMatchesEvent } from './eventWindow';
 import { BUCKET_OBSERVACIONS } from './storageGateway';
 
 type Db = ReturnType<typeof createDb>;
@@ -180,23 +180,7 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             .forShare()
             .executeTakeFirst();
           if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
-          const precisio = esdeveniment.precisio as { inici?: unknown; fi?: unknown } | null;
-          const validPrecision = (p: unknown): p is 'dia' | 'hora' | 'minut' | 'segon' =>
-            p === 'dia' || p === 'hora' || p === 'minut' || p === 'segon';
-          if (!validPrecision(precisio?.inici) || !validPrecision(precisio?.fi)) {
-            throw new Error(`Precisió temporal invàlida per a ${esdeveniment.codi}`);
-          }
-          if (
-            !observationMatchesEvent(
-              {
-                inici: esdeveniment.inici,
-                fi: esdeveniment.fi,
-                precisio: { inici: precisio.inici, fi: precisio.fi },
-                diesImoUtc: esdeveniment.diesImoUtc,
-              },
-              registre.dataHora,
-            )
-          ) {
+          if (!observationMatchesEvent(observationEventFromRow(esdeveniment), registre.dataHora)) {
             return { ok: false, reason: 'event_outside_observation_window' } as const;
           }
         }

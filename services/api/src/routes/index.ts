@@ -8,7 +8,10 @@ import {
 } from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { CatalegConstellacionsService } from '../catalegConstellacions/constellacionsService';
-import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
+import type {
+  EsdevenimentsService,
+  ObservationEventsService,
+} from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
@@ -76,6 +79,7 @@ export type ApiDeps = {
   plans?: PlansService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
+  observationEvents?: ObservationEventsService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
@@ -104,6 +108,7 @@ export function createApiRouter({
   rutes,
   plans,
   observacions,
+  observationEvents,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
@@ -140,7 +145,10 @@ export function createApiRouter({
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
-  router.use('/observacions', createObservacionsRouter({ requireUser, service: observacions }));
+  router.use(
+    '/observacions',
+    createObservacionsRouter({ requireUser, service: observacions, observationEvents }),
+  );
 
   // Es genera quan ja s'han importat tots els routers, que són els que registren les rutes.
   const openapi = buildOpenApiDocument(version);

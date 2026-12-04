@@ -17,6 +17,8 @@ import { z } from 'zod';
 import type { AuthenticatedRequest } from '../middleware/auth';
 import { ApiError } from '../middleware/errors';
 import type { ObservacionsService } from '../observacions/observacionsService';
+import type { ObservationEventsService } from '../esdeveniments/esdevenimentsService';
+import { EsdevenimentsResponseSchema } from './esdeveniments.contract';
 import { registry } from '../openapi';
 import { ERRORS_AUTH, errorResponse, profileNotFound } from './auth';
 
@@ -25,6 +27,7 @@ export type ObservacionsRouterOptions = {
   requireUser: RequestHandler;
   /** Sense `DATABASE_URL` no n'hi ha, i les rutes responen 503 `database_unavailable`. */
   service?: ObservacionsService;
+  observationEvents?: ObservationEventsService;
 };
 
 const isYearInRange = (year: number) => year >= NIGHT_YEAR_MIN && year <= NIGHT_YEAR_MAX;
@@ -162,6 +165,35 @@ const AcceptLanguageHeaders = z.object({
   'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
 });
 
+const ObservationEventQuery = z.object({
+  dataHora: z.iso
+    .datetime({ offset: true })
+    .refine((value) => isYearInRange(new Date(value).getUTCFullYear()), {
+      error: `dataHora ha de ser entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}`,
+    })
+    .meta({ description: 'Data i hora de l’observació amb zona horària' }),
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/observacions/esdeveniments-disponibles',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Esdeveniments disponibles per a la data d’una observació',
+  description: 'Esdeveniments públics elegibles per la mateixa finestra que POST /observacions.',
+  request: { query: ObservationEventQuery, headers: AcceptLanguageHeaders },
+  responses: {
+    200: {
+      description: 'Esdeveniments elegibles',
+      content: { 'application/json': { schema: EsdevenimentsResponseSchema } },
+    },
+    400: errorResponse('`validation_error`: dataHora absent o invàlida'),
+    404: errorResponse('`profile_not_found`: l’usuari no té perfil'),
+    ...ERRORS_AUTH,
+    503: errorResponse('`database_unavailable` o `reference_point_unavailable`'),
+  },
+});
+
 const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `POST /perfil`)';
 const STORAGE = '`storage_unavailable`: Supabase Storage no respon o l’API no en té la clau';
 const NO_DB = '`database_unavailable`: l’API no té `DATABASE_URL`';
@@ -295,6 +327,7 @@ const NO_CACHE = { 'Cache-Control': 'no-store', Vary: 'Accept-Language' };
 export function createObservacionsRouter({
   requireUser,
   service,
+  observationEvents,
 }: ObservacionsRouterOptions): Router {
   const router = Router();
   router.use(requireUser);
@@ -324,6 +357,15 @@ export function createObservacionsRouter({
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
     res.set(NO_CACHE).json(await service.list(perfilId, req.get('Accept-Language')));
+  });
+
+  router.get('/esdeveniments-disponibles', async (req, res) => {
+    const { dataHora } = ObservationEventQuery.parse(req.query);
+    currentPerfilId(req);
+    if (!observationEvents) throw databaseUnavailable();
+    res
+      .set(NO_CACHE)
+      .json(await observationEvents.list(new Date(dataHora), req.get('Accept-Language')));
   });
 
   router.get('/:id', async (req, res) => {

@@ -11,6 +11,28 @@ export type ObservationEvent = {
   diesImoUtc: boolean;
 };
 
+/** Valida la precisió desada abans d'aplicar la mateixa regla a llista i registre. */
+export function observationEventFromRow(row: {
+  codi: string;
+  inici: Date;
+  fi: Date;
+  precisio: unknown;
+  diesImoUtc: boolean;
+}): ObservationEvent {
+  const precisio = row.precisio as { inici?: unknown; fi?: unknown } | null;
+  const valid = (p: unknown): p is PrecisioTemporal =>
+    p === 'dia' || p === 'hora' || p === 'minut' || p === 'segon';
+  if (!valid(precisio?.inici) || !valid(precisio?.fi)) {
+    throw new Error(`Precisió temporal invàlida per a ${row.codi}`);
+  }
+  return {
+    inici: row.inici,
+    fi: row.fi,
+    precisio: { inici: precisio.inici, fi: precisio.fi },
+    diesImoUtc: row.diesImoUtc,
+  };
+}
+
 function calendarDay(date: Date, precision: PrecisioTemporal, imoUtc: boolean): string {
   return precision === 'dia' && imoUtc ? date.toISOString().slice(0, 10) : localDate(date);
 }
