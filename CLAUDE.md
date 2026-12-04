@@ -58,6 +58,10 @@ Més context: `docs/producte.md` (abast, MVP, NOT list), `docs/arquitectura.md`,
 - **Web d'administració a la VM** (TG-176): `/admin/` (`base` de Vite), compilada a la imatge de Nginx (`deploy/nginx/Dockerfile`, multi-stage) amb `SUPABASE_URL` i `SUPABASE_ANON_KEY` (pública, obligatòria al compose) com a `VITE_*`. Fallback a l'`index.html` per a les rutes internes, 404 als recursos que no existeixen, `index.html` sense cache i `/admin/assets/` `immutable`, CSP pròpia (`connect-src 'self'` + Supabase) i capçaleres comunes a `deploy/nginx/snippets/seguretat.conf`. Vegeu `docs/desplegament.md` → «Web d'administració».
 - **Desplegament** (TG-71): `deploy/compose.yaml` (Nginx + API + acme.sh; worker horari inclòs) a la VM de la FIB, HTTPS al 8080 amb DuckDNS + Let's Encrypt DNS-01, i deploy de `stable` per pull: un cron de la VM executa `deploy/scripts/desplega.sh` cada 5 minuts i només desplega si `stable` ha canviat (una release al final del sprint o un hotfix), sense runner (ADR-0021). No és el cron del worker (índex de visibilitat, cada hora, ADR-0024). Secrets a `/opt/talaia/.env` a la VM. Si un deploy falla, `deploy/scripts/avisa.sh` envia un correu des del Gmail de l'equip (un per fallada i un quan es recupera; variables `ALERT_*`, sense elles no fa res; TG-180, ADR-0035). Vegeu `docs/desplegament.md` i ADR-0019.
 
+## Redisseny de la UI (Sprint 3)
+
+La navegació i les pantalles de l'app es redissenyen al Sprint 3 (TG-313, ADR-0043). **Abans de tocar una pantalla de l'app, llegeix [`docs/redisseny/README.md`](docs/redisseny/README.md).** Hi ha les regles comunes, l'ordre de les tasques i, per a cada pantalla, la tasca que la toca, l'especificació i el node de Figma. També hi ha les captures. Les regles de navegació són a [`docs/navegacio.md`](docs/navegacio.md).
+
 ## Stack (decidit, no reobrir sense ADR)
 
 | Capa | Tecnologia |
