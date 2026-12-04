@@ -281,4 +281,65 @@ integration('trofeus amb PostgreSQL', () => {
       await sql`delete from auth.users where id = ${user}`.execute(db);
     }
   });
+
+  it('assoleix el darrer nivell de diversitat només amb els 22 fenòmens fixos', async () => {
+    const rollback = new Error('rollback de prova');
+    await expect(
+      db.transaction().execute(async (trx) => {
+        const user = randomUUID();
+        const perfil = randomUUID();
+        await sql`insert into auth.users(id) values (${user})`.execute(trx);
+        await sql`insert into public.perfils(id, auth_user_id) values (${perfil}, ${user})`.execute(
+          trx,
+        );
+        const punt = await trx.selectFrom('puntsObservacio').select('id').executeTakeFirstOrThrow();
+        const events = await sql<{ codi: string }>`
+        select distinct on (c.fenomen_codi) e.codi
+        from public.colleccio_trofeus_fenomens c
+        join public.esdeveniments_astronomics e on e.fenomen_codi = c.fenomen_codi
+        order by c.fenomen_codi, e.codi
+      `.execute(trx);
+        expect(events.rows).toHaveLength(22);
+        const repo = createTrofeusRepository(trx);
+        const service = createTrofeusService(repo);
+        for (let i = 0; i < events.rows.length; i++) {
+          await trx
+            .insertInto('registresObservacio')
+            .values({
+              perfilId: perfil,
+              puntId: punt.id,
+              esdevenimentId: events.rows[i]!.codi,
+              dataHora: new Date(Date.UTC(2026, 0, i + 1)),
+              nit: '2026-01-01',
+              valoracio: 3,
+            })
+            .execute();
+          if (i === 20) {
+            expect(
+              (await repo.progres(perfil)).find((p) => p.familiaCodi === 'diversitat_fenomens')
+                ?.progres,
+            ).toBe(21);
+            expect(await service.avalua(perfil)).not.toContainEqual({
+              familiaCodi: 'diversitat_fenomens',
+              nivell: 5,
+            });
+          }
+        }
+        const nous = await service.avalua(perfil);
+        expect(nous).toContainEqual({ familiaCodi: 'diversitat_fenomens', nivell: 5 });
+        expect(
+          (await repo.progres(perfil)).find((p) => p.familiaCodi === 'colleccionador')?.progres,
+        ).toBe(6);
+        expect(
+          await trx
+            .selectFrom('trofeusAssolits')
+            .select('nivell')
+            .where('perfilId', '=', perfil)
+            .where('familiaCodi', '=', 'colleccionador')
+            .execute(),
+        ).toEqual([{ nivell: 1 }]);
+        throw rollback;
+      }),
+    ).rejects.toBe(rollback);
+  });
 });
