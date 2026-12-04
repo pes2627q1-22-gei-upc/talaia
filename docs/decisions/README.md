@@ -47,5 +47,6 @@ Format: **Context → Decisió → Conseqüències**. Estat: `Acceptada`, `Propo
 | [0039](0039-acces-storage.md) | Accés a Supabase Storage: bucket privat sense polítiques i URL signades per l'API amb la `service_role` (pujada i lectura d'1 h); fotos dels registres d'observació (TG-200) i, després, dels punts (TG-216) | Acceptada |
 | [0040](0040-vista-ar-expo-go.md) | Vista del cel en realitat augmentada a Expo Go (HU46): càmera amb `expo-camera`, orientació amb `DeviceMotion` i el rumb d'`expo-location`, posicions amb `astronomy-engine` a l'app i superposició amb Skia; sense ARKit ni ARCore, i fons negre sense permís de càmera | Proposada |
 | [0042](0042-traduccio-contingut-mobilicat.md) | Contingut extern de Mobilicat sense traducció automàtica: avisos no mostrats; etiquetes pròpies condicionades al format que confirmi Mobilicat | Proposada |
+| [0044](0044-xat-pla-consultes-periodiques.md) | Xat d'un pla (HU50): codi d'invitació, participants i missatges a la BD; l'app demana els missatges nous a l'API cada 5 s amb un cursor, sense Supabase Realtime ni WebSockets. Només el creador i els participants hi entren (404 per a la resta) | Proposada |
 
 Decisions encara obertes: [pendents.md](pendents.md).

@@ -21,3 +21,10 @@ create table public.plans (
   data_creacio timestamptz not null default now(), data_actualitzacio timestamptz not null default now()
 );
 create unique index plans_perfil_punt_inici_key on public.plans(perfil_id, punt_id, data_hora_inici);
+-- `GET /plans/{id}` també el poden llegir els participants del xat (TG-302): com la migració.
+create table public.plans_participants (
+  pla_id uuid not null references public.plans(id) on delete cascade,
+  perfil_id uuid not null references public.perfils(id) on delete cascade,
+  data_unio timestamptz not null default now(),
+  primary key (pla_id, perfil_id)
+);
