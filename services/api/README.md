@@ -397,7 +397,7 @@ de la seva instrucció. El desplegament actual té una sola instància d'API; si
 caldrà coordinar el limitador amb un magatzem compartit. TG-136 ha d'evitar duplicats mentre una
 consulta és en curs i respectar també `Retry-After`.
 
-## `GET /recomanacions` (HU01, TG-100; HU02, TG-133; HU11, TG-140)
+## `GET /recomanacions` (HU01, TG-100; HU02, TG-133; HU11, TG-140; HU34, TG-212)
 
 El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresRecomanacions` → `RecomanacionsResposta` a `@talaia/shared`). Només l'origen és obligatori: `lat` i `lon`. La resta és opcional, i el servei l'omple (`resolConsulta`):
 
@@ -409,6 +409,9 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 | `tempsMaxim` | minuts en cotxe, 1–600 | **60** (≈ 46,2 km); amb `esdevenimentId`, sense límit si s’omet |
 | `limit` | 1–100 | 20 |
 | `esdevenimentId` | el `id` (`codi`) de `GET /esdeveniments/{id}`; **no va amb** `data`, `desDe` ni `finsA` (→ 400) | — |
+| `constellacio` | «On veure-la» (HU34, TG-212): el codi de la IAU (`Ori`, `UMa`…, el `codi` de `/constellacions/visibles`); **no va amb** `esdevenimentId` ni amb un altre `objectiu` (→ 400); desconegut → 404 `constellation_not_found` | — |
+
+**Per a una constel·lació** (`constellacio`, TG-212): llegeix l'índex de l'objectiu `constellacions` (ADR-0041, `index_visibilitat.objectiu`) i el multiplica, hora a hora i punt a punt, pel factor de l'alçada del centre de la constel·lació (`factorAlcadaConstellacio` de `@talaia/index`: 0 sota 12°, 1 a partir de 30°, en línia recta entremig). `millorHora.factors.alcada` porta aquest factor, i la resposta, `constellacio: { codi, nomLlati }`. Si la constel·lació no arriba a 12° de nit (amb el factor Sol > 0) en cap hora de la franja des de cap punt del radi, per exemple el Sagitari al desembre, que només és amunt de dia, `avis: 'constellacio_no_visible'` (tots els índexs són 0); sense cap hora calculada, `sense_previsio`. El rànquing és l'habitual (millor hora, mitjana i distància). L'alçada és geomètrica: no té en compte el perfil d'horitzó del punt.
 
 **«A prop meu»** (HU02): amb només la ubicació de l'usuari, `?lat=41.39&lon=2.17` torna el rànquing de la nit en curs a 60 minuts en cotxe. La resposta porta la `data` i el `tempsMaxim` que s'han fet servir, perquè l'app ensenyi la consulta resolta. La mateixa definició valida i documenta la query (ADR-0011).
 
