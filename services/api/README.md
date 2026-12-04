@@ -24,6 +24,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
+- Trofeus: `GET /api/v1/trofeus` (catàleg i progrés privat del perfil autenticat)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
 - Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
@@ -530,7 +531,15 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 
 Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos, `quan` o `id` invàlids (també `dataHoraFi` ≤ `dataHoraInici`) → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no és de l'usuari → 404 `plan_not_found`; `POST` amb un punt que no existeix o no és publicat → 422 `punt_not_found`, o amb un esdeveniment que no existeix o no és públic → 422 `event_not_found`; `POST` amb 20 plans pendents → 409 `plan_limit_reached`, o (també `PATCH`) amb un pla al mateix punt i hora → 409 `plan_already_exists`; `PATCH` d'un pla acabat → 409 `plan_finished`, d'un punt retirat (encara que no es canviï) → 422 `punt_not_found`, i amb un inici nou al passat → 400 `validation_error`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
 
+## `/trofeus` (TG-206)
+
+`GET /api/v1/trofeus` requereix JWT i perfil, retorna totes les famílies privades amb `codi`, `nom`, `descripcio`, `icona`, `nivellAssolit`, `progres`, `objectiu`, `nivellSeguent` i la llista `nivells` amb els seus objectius i si s'han assolit. Els textos segueixen `Accept-Language` (ca, es, en; reserva ca); `Cache-Control: no-store`. Els noms i les icones són provisionals.
+
+`nivellAssolit` és l'ordinal històric màxim (0 si no n'hi ha). `progres` és el recompte actual, i pot disminuir si s'esborren observacions; `objectiu` i `nivellSeguent` corresponen al primer nivell posterior al màxim històric. Si la família s'ha completat, `nivellSeguent` és `null` i `objectiu` és el llindar de l'últim nivell, fins i tot si el recompte actual baixa. Els nivells assolits no es tornen a concedir. Sense sessió, compte bloquejat, perfil o base de dades: 401, 403, 404 o 503 respectivament, com les altres rutes privades.
+
 ## `/observacions` (HU21 · TG-200, ADR-0039)
+
+En crear una observació, la resposta incorpora `trofeusNous`, una llista de `{ familiaCodi, nivell }` amb els nivells acabats d'atorgar (buida si no n'hi ha). El nivell és l'ordinal, no l'objectiu. El registre i els assoliments es desen a la mateixa transacció; les URL de pujada continuen signant-se abans.
 
 Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, `RegistreObservacioNou`, `RegistreObservacioCreat`, `ResumRegistreObservacio`, `FotoRegistre`, `FotoNova` i `PujadaFoto` a `@talaia/shared`; taules `registres_observacio` i `fotos_registre`). Totes les rutes passen per `requireUser` i responen amb `Cache-Control: no-store`. El nom del punt segueix `Accept-Language`, com a `/plans`.
 

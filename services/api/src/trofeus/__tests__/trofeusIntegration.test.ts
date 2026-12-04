@@ -7,6 +7,7 @@ import {
 } from '../../observacions/observacionsRepository';
 import { createTrofeusRepository } from '../trofeusRepository';
 import { createTrofeusService } from '../trofeusService';
+import { createTrofeusConsultaService } from '../trofeusConsultaService';
 
 // Requereix una base de prova aïllada amb les migracions i els seeds carregats.
 const dbUrl = process.env.TG206_TEST_DATABASE_URL;
@@ -152,6 +153,40 @@ integration('trofeus amb PostgreSQL', () => {
       expect(
         await db.selectFrom('trofeusAssolits').selectAll().where('perfilId', '=', perfil).execute(),
       ).toHaveLength(3);
+      const consulta = createTrofeusConsultaService(db);
+      const familia = async (idioma?: string) =>
+        (await consulta.list(perfil, idioma)).find((f) => f.codi === 'observador')!;
+      expect(await familia('en')).toMatchObject({
+        nom: 'Observer',
+        nivellAssolit: 1,
+        progres: 2,
+        objectiu: 5,
+        nivellSeguent: 2,
+      });
+      await db.deleteFrom('registresObservacio').where('perfilId', '=', perfil).execute();
+      expect(await familia('es')).toMatchObject({
+        nom: 'Observador',
+        nivellAssolit: 1,
+        progres: 0,
+        objectiu: 5,
+        nivellSeguent: 2,
+      });
+      await db
+        .insertInto('trofeusAssolits')
+        .values(
+          [2, 3, 4, 5, 6].map((nivell) => ({
+            perfilId: perfil,
+            familiaCodi: 'observador',
+            nivell,
+          })),
+        )
+        .execute();
+      expect(await familia()).toMatchObject({
+        nivellAssolit: 6,
+        progres: 0,
+        objectiu: 100,
+        nivellSeguent: null,
+      });
     } finally {
       await sql`delete from auth.users where id = ${user}`.execute(db);
     }

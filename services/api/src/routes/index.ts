@@ -28,6 +28,7 @@ import type { RutesService } from '../mobilicat/rutesService';
 import type { ProfileStore } from '../services/profileService';
 import type { PushDeviceStore } from '../services/pushDeviceService';
 import type { VisibilitatService } from '../visibilitat/visibilitatService';
+import type { TrofeusConsultaService } from '../trofeus/trofeusConsultaService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
@@ -46,6 +47,7 @@ import { createPuntsRouter } from './punts';
 import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
 import { createVisibilitatRouter } from './visibilitat';
+import { createTrofeusRouter } from './trofeus';
 
 /**
  * Dependències dels routers. Sense `punts`, `breakdown`, `favorits` o `plans` (no hi ha `DATABASE_URL`), les
@@ -80,6 +82,7 @@ export type ApiDeps = {
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
   observationEvents?: ObservationEventsService;
+  trofeus?: TrofeusConsultaService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
@@ -109,6 +112,7 @@ export function createApiRouter({
   plans,
   observacions,
   observationEvents,
+  trofeus,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
@@ -145,6 +149,7 @@ export function createApiRouter({
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
+  router.use('/trofeus', createTrofeusRouter({ requireUser, service: trofeus }));
   router.use(
     '/observacions',
     createObservacionsRouter({ requireUser, service: observacions, observationEvents }),

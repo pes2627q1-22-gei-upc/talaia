@@ -12,7 +12,7 @@ function setup() {
   const repository: jest.Mocked<ObservacionsRepository> = {
     create: jest.fn(async (_perfilId, r) => ({
       ok: true as const,
-      trofeusNous: [],
+      trofeusNous: [{ familiaCodi: 'observador', nivell: 1 }],
       registre: {
         id: r.id,
         punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },
@@ -80,6 +80,7 @@ describe('createObservacionsService.create', () => {
       `${PERFIL}/id-1/id-3.webp`,
     ]);
     expect(creat.pujades.map((p) => p.fotoId)).toEqual(['id-2', 'id-3']);
+    expect(creat.trofeusNous).toEqual([{ familiaCodi: 'observador', nivell: 1 }]);
   });
 
   it('no fa servir cap dada del cos per triar el perfil', async () => {

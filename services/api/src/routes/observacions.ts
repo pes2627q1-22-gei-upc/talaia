@@ -21,6 +21,7 @@ import type { ObservationEventsService } from '../esdeveniments/esdevenimentsSer
 import { EsdevenimentsResponseSchema } from './esdeveniments.contract';
 import { registry } from '../openapi';
 import { ERRORS_AUTH, errorResponse, profileNotFound } from './auth';
+import { TrofeuNouSchema } from './trofeus.contract';
 
 export type ObservacionsRouterOptions = {
   /** `requireAuth` amb `accountStatus`: JWT vàlid i compte no bloquejat (`routes/index.ts`). */
@@ -144,6 +145,9 @@ const RegistreObservacioCreatSchema: z.ZodType<RegistreObservacioCreat> = z
     ...campsRegistre,
     fotos: z.array(FotoRegistreSchema),
     pujades: z.array(PujadaFotoSchema),
+    trofeusNous: z.array(TrofeuNouSchema).meta({
+      description: 'Nivells atorgats en crear aquest registre; pot ser una llista buida.',
+    }),
   })
   .meta({ id: 'RegistreObservacioCreat' });
 

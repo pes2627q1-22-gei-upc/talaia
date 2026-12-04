@@ -38,6 +38,7 @@ import { createDatabaseProfileStore } from './services/profileService';
 import { createDatabasePushDeviceStore } from './services/pushDeviceService';
 import { createSqmRepository } from './visibilitat/sqmRepository';
 import { createVisibilitatService } from './visibilitat/visibilitatService';
+import { createTrofeusConsultaService } from './trofeus/trofeusConsultaService';
 
 const env = loadEnv();
 
@@ -55,6 +56,7 @@ let favorits;
 let rutes: RutesService | undefined;
 let plans;
 let observacions;
+let trofeus;
 let observationEvents;
 let propostes;
 let moderacio;
@@ -105,6 +107,7 @@ if (env.DATABASE_URL) {
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
   moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
+  trofeus = createTrofeusConsultaService(db);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
@@ -137,6 +140,7 @@ createApp({
   rutes,
   plans,
   observacions,
+  trofeus,
   propostes,
   moderacio,
 }).listen(env.API_PORT, (error) => {

@@ -41,6 +41,16 @@ export function createTrofeusRepository(conn: Db) {
     nivells(): Promise<NivellTrofeu[]> {
       return conn.selectFrom('nivellsTrofeus').selectAll().execute();
     },
+    families() {
+      return conn.selectFrom('familiesTrofeus').selectAll().orderBy('codi').execute();
+    },
+    assolits(perfilId: string): Promise<TrofeuNou[]> {
+      return conn
+        .selectFrom('trofeusAssolits')
+        .select(['familiaCodi', 'nivell'])
+        .where('perfilId', '=', perfilId)
+        .execute();
+    },
     async atorga(perfilId: string, nivells: TrofeuNou[]): Promise<TrofeuNou[]> {
       if (nivells.length === 0) return [];
       return conn

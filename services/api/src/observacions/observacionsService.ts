@@ -175,6 +175,7 @@ export function createObservacionsService(
 
       return {
         ...localitzat(result.registre, acceptLanguage),
+        trofeusNous: result.trofeusNous,
         // Acabades de crear: cap no té fitxer encara.
         fotos: result.registre.fotos.map((f) => ({
           id: f.id,
