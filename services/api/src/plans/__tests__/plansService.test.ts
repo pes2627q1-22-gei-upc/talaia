@@ -42,6 +42,7 @@ function repository(overrides: Partial<PlansRepository> = {}): jest.Mocked<Plans
     create: jest.fn(async () => ({ ok: true, pla: PLA_AMB_TEXTOS }) as const),
     list: jest.fn(async () => [PLA_AMB_TEXTOS]),
     findById: jest.fn(async () => PLA_AMB_TEXTOS),
+    findVisible: jest.fn(async () => ({ ...PLA_AMB_TEXTOS, rol: 'creador' as const })),
     setCalendarEvent: jest.fn(async () => true),
     delete: jest.fn(async () => true),
     update: jest.fn(async () => ({ ok: true, pla: PLA_AMB_TEXTOS }) as const),
@@ -61,7 +62,9 @@ describe('plansService', () => {
         textos: { ca: { nom: 'Leònides' }, es: { nom: 'Leónidas' } },
       },
     };
-    const repo = repository({ findById: jest.fn(async () => pla) });
+    const repo = repository({
+      findVisible: jest.fn(async () => ({ ...pla, rol: 'creador' as const })),
+    });
     expect((await service(repo).get(PERFIL, PLA, 'es')).esdeveniment).toEqual({
       nom: 'Leónidas',
       publicat: false,
@@ -79,7 +82,7 @@ describe('plansService', () => {
 
     expect(repo.create).toHaveBeenCalledWith(PERFIL, NOU, ARA);
     expect(repo.list).toHaveBeenCalledWith(PERFIL, 'futurs', ARA);
-    expect(repo.findById).toHaveBeenCalledWith(PERFIL, PLA);
+    expect(repo.findVisible).toHaveBeenCalledWith(PERFIL, PLA);
     expect(repo.setCalendarEvent).toHaveBeenCalledWith(PERFIL, PLA, 'event-1');
     expect(repo.delete).toHaveBeenCalledWith(PERFIL, PLA);
   });
@@ -103,7 +106,22 @@ describe('plansService', () => {
     });
     // Sense traducció a l'anglès, el català.
     await expect(service(repo).list(PERFIL, undefined, 'en')).resolves.toEqual([PLA_CA]);
-    await expect(service(repo).get(PERFIL, PLA)).resolves.toEqual(PLA_CA);
+    await expect(service(repo).get(PERFIL, PLA)).resolves.toEqual({ ...PLA_CA, rol: 'creador' });
+  });
+
+  it('a un participant li torna el pla amb rol: participant i sense el vincle al calendari', async () => {
+    const repo = repository({
+      findVisible: jest.fn(async () => ({
+        ...PLA_AMB_TEXTOS,
+        calendariEventId: 'event-del-creador',
+        rol: 'participant' as const,
+      })),
+    });
+    await expect(service(repo).get(PERFIL, PLA)).resolves.toEqual({
+      ...PLA_CA,
+      calendariEventId: null,
+      rol: 'participant',
+    });
   });
 
   it.each([
@@ -124,8 +142,8 @@ describe('plansService', () => {
     await expect(service(repo).create(PERFIL, NOU)).rejects.toMatchObject({ status: 409, code });
   });
 
-  it('un pla que no és del perfil respon 404 plan_not_found', async () => {
-    const repo = repository({ findById: jest.fn(async () => undefined) });
+  it('un pla on el perfil no és ni creador ni participant respon 404 plan_not_found', async () => {
+    const repo = repository({ findVisible: jest.fn(async () => undefined) });
     await expect(service(repo).get(PERFIL, PLA)).rejects.toMatchObject({
       status: 404,
       code: 'plan_not_found',
@@ -141,6 +159,7 @@ describe('plansService', () => {
       create: falla,
       list: falla,
       findById: falla,
+      findVisible: falla,
       setCalendarEvent: falla,
       delete: falla,
     });
