@@ -60,6 +60,9 @@ export function createRecomanacionsRepository(db: Db): RecomanacionsRepository {
           'humitatCorregida',
         ])
         .where('puntId', 'in', ids)
+        // El rànquing fa servir el cel estrellat per a tots els objectius, com fins ara: llegir
+        // l'objectiu de la consulta és TG-273/TG-212 (ADR-0041).
+        .where('objectiu', '=', 'cel_estrellat')
         .where('hora', '>=', desDe)
         .where('hora', '<', finsA)
         .orderBy('puntId')
