@@ -166,9 +166,9 @@ export function useMapViewModel() {
     legendLabel: t('map.legend'),
     listTitle: t('map.listTitle'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
-    listBack: t('map.listBack'),
+    // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
+    listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
     openList: () => router.push({ pathname: '/mapa/recomanacions', params: { catalog: '1' } }),
-    closeList: () => router.back(),
     legend: (['ras', 'jus', 'tap'] as const).map((franja, i) => ({
       franja,
       label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,

@@ -1,8 +1,9 @@
 import { act, fireEvent } from '@testing-library/react-native';
-import { router, Stack, useRootNavigationState } from 'expo-router';
+import { router, Stack, usePreventRemove, useRootNavigationState } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
@@ -16,6 +17,23 @@ const seenRootStack = jest.fn();
 function Calendar() {
   seenRootStack(useRootNavigationState()?.routes[0]?.state);
   return <Text>Pantalla Calendari</Text>;
+}
+
+/** Com Dades del compte amb el nom canviat i sense desar: atura la sortida i demana confirmació. */
+function Unsaved() {
+  const [repeat, setRepeat] = useState<(() => void) | null>(null);
+  usePreventRemove(true, ({ repeat: retry }) => setRepeat(() => retry));
+  return (
+    <>
+      <Text>Canvis sense desar</Text>
+      {repeat ? (
+        <Pressable accessibilityRole="button" onPress={repeat}>
+          <Text>Descarta els canvis</Text>
+        </Pressable>
+      ) : null}
+      <StackTabBar fallback="perfil" />
+    </>
+  );
 }
 
 /** Com l'app: la pila arrel amb les pestanyes a sota i la fitxa del punt a sobre. */
@@ -38,6 +56,7 @@ const routes = {
   '(tabs)/calendari/index': Calendar,
   '(tabs)/calendari/[id]': () => <Text>Fitxa del fenomen</Text>,
   '(tabs)/perfil': () => <Text>Pantalla Perfil</Text>,
+  'el-meu-perfil': Unsaved,
   'punt/[id]': () => (
     <>
       <Text>Fitxa del punt</Text>
@@ -103,4 +122,22 @@ it('si s’hi ha arribat sense pestanyes a sota (un enllaç), marca la de per de
 
   expect(await screen.findByText('Pantalla Perfil')).toBeOnTheScreen();
   expect(screen).toHavePathname('/perfil');
+});
+
+it('amb canvis sense desar, no canvia de pestanya fins que es confirma', async () => {
+  await renderRouter(routes, { initialUrl: '/perfil', wrapper });
+  await act(async () => router.push('/el-meu-perfil'));
+  expect(await screen.findByText('Canvis sense desar')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Mapa' }));
+
+  // Aturada: continua a la pantalla, i la pestanya de sota no ha canviat.
+  expect(await screen.findByText('Descarta els canvis')).toBeOnTheScreen();
+  expect(screen).toHavePathname('/el-meu-perfil');
+  expect(screen.getByRole('tab', { name: 'Perfil' })).toBeSelected();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Descarta els canvis' }));
+
+  expect(await screen.findByText('Pantalla Mapa')).toBeOnTheScreen();
+  expect(screen).toHavePathname('/mapa');
 });

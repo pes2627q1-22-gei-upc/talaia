@@ -1,9 +1,8 @@
 import { type Href, router, useNavigation, useRootNavigationState } from 'expo-router';
 import {
+  CommonActions,
   type NavigationState,
   type PartialState,
-  StackActions,
-  TabActions,
 } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,10 +53,25 @@ export function StackTabBar({ fallback }: { fallback: TabName }) {
   const onSelect = (item: TabItem) => {
     const tab = TABS.find(({ name }) => name === item.key);
     if (!tab) return;
+    const stack = navigation.getState();
+    const at = stack?.routes.findLastIndex((route) => route.name === '(tabs)') ?? -1;
+    const tabsState = stack?.routes[at]?.state as NavigationState | undefined;
+    const index = tabsState?.routes.findIndex((route) => route.name === tab.name) ?? -1;
     // Sense pestanyes a sota (un enllaç), les crea.
-    if (!tabs?.key) return router.dismissTo(tab.href);
-    navigation.dispatch(StackActions.popTo('(tabs)'));
-    navigation.dispatch({ ...TabActions.jumpTo(tab.name), target: tabs.key });
+    if (!stack || !tabsState || index < 0) return router.dismissTo(tab.href);
+    // Una sola acció: tanca la pila fins a les pestanyes i en canvia, amb el que hi havia dins de la
+    // pestanya. Si la pantalla té canvis sense desar, `usePreventRemove` l'atura sencera i el
+    // `repeat` de la confirmació la torna a fer, sense deixar la pestanya canviada a sota.
+    navigation.dispatch(
+      CommonActions.reset({
+        ...stack,
+        index: at,
+        routes: stack.routes.slice(0, at + 1).map((route, i) =>
+          // Sense `history`: el router de les pestanyes el refà a partir de l'índex.
+          i === at ? { ...route, state: { ...tabsState, index, history: undefined } } : route,
+        ),
+      }),
+    );
   };
   return (
     <TabBarView items={items} active={active} onSelect={onSelect} bottomInset={insets.bottom} />

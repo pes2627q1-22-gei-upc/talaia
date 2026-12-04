@@ -159,12 +159,7 @@ export function MapScreen() {
           a.properties.nom.localeCompare(b.properties.nom),
       );
     return (
-      <Screen
-        title={vm.listTitle}
-        subtitle={vm.listOrder}
-        back={{ label: vm.listBack, onPress: vm.closeList }}
-        edges={['top']}
-      >
+      <Screen title={vm.listTitle} subtitle={vm.listOrder} back={vm.listBack} edges={['top']}>
         {vm.notice && vm.notice.kind !== 'daytime' && (
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
