@@ -88,6 +88,20 @@ integration('trofeus amb PostgreSQL', () => {
         );
         expect(nous).not.toContainEqual({ familiaCodi: 'pluges_estels', nivell: 2 });
         expect(await service.avalua(profiles[0]!)).toEqual([]);
+        // Eliminar físicament l'esdeveniment desvincula l'observació, no l'assoliment.
+        await trx.deleteFrom('esdevenimentsAstronomics').where('codi', '=', lluna.codi).execute();
+        expect(
+          (await repo.progres(profiles[0]!)).find((p) => p.familiaCodi === 'fases_llunars')
+            ?.progres,
+        ).toBe(0);
+        expect(
+          await trx
+            .selectFrom('trofeusAssolits')
+            .select('nivell')
+            .where('perfilId', '=', profiles[0]!)
+            .where('familiaCodi', '=', 'fases_llunars')
+            .execute(),
+        ).toEqual([{ nivell: 1 }]);
         await trx.deleteFrom('registresObservacio').where('perfilId', '=', profiles[0]!).execute();
         expect(
           (await repo.progres(profiles[0]!)).find((p) => p.familiaCodi === 'observador')?.progres,
@@ -188,6 +202,82 @@ integration('trofeus amb PostgreSQL', () => {
         nivellSeguent: null,
       });
     } finally {
+      await sql`delete from auth.users where id = ${user}`.execute(db);
+    }
+  });
+
+  it('espera un esborrat concurrent abans de comptar els registres', async () => {
+    const user = randomUUID();
+    const perfil = randomUUID();
+    await sql`insert into auth.users(id) values (${user})`.execute(db);
+    let allibera!: () => void;
+    let indicaEsborrat!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      allibera = resolve;
+    });
+    const esborratIniciat = new Promise<void>((resolve) => {
+      indicaEsborrat = resolve;
+    });
+    let esborrat: Promise<void> | undefined;
+    try {
+      await sql`insert into public.perfils(id, auth_user_id) values (${perfil}, ${user})`.execute(
+        db,
+      );
+      const punt = await db
+        .selectFrom('puntsObservacio')
+        .select('id')
+        .where('estat', '=', 'PUBLICAT')
+        .executeTakeFirstOrThrow();
+      const ids = Array.from({ length: 4 }, () => randomUUID());
+      for (let i = 0; i < ids.length; i++) {
+        await db
+          .insertInto('registresObservacio')
+          .values({
+            id: ids[i]!,
+            perfilId: perfil,
+            puntId: punt.id,
+            dataHora: new Date(Date.UTC(2026, 0, i + 1)),
+            nit: '2026-01-01',
+            valoracio: 3,
+          })
+          .execute();
+      }
+      esborrat = db.transaction().execute(async (trx) => {
+        await trx.deleteFrom('registresObservacio').where('id', '=', ids[0]!).execute();
+        indicaEsborrat();
+        await espera;
+      });
+      await esborratIniciat;
+      const creacio = createObservacionsRepository(db).create(perfil, {
+        id: randomUUID(),
+        puntId: punt.id,
+        esdevenimentId: null,
+        dataHora: new Date('2026-01-05T00:00:00Z'),
+        nit: '2026-01-01',
+        valoracio: 3,
+        notes: null,
+        fotos: [],
+      });
+      expect(
+        await Promise.race([
+          creacio.then(() => 'finalitzat'),
+          new Promise((resolve) => setTimeout(() => resolve('espera'), 100)),
+        ]),
+      ).toBe('espera');
+      allibera();
+      await esborrat;
+      const resultat = await creacio;
+      expect(resultat.ok).toBe(true);
+      if (!resultat.ok) throw new Error('Creació fallida');
+      expect(resultat.trofeusNous).not.toContainEqual({ familiaCodi: 'observador', nivell: 2 });
+      expect(
+        (await createTrofeusRepository(db).progres(perfil)).find(
+          (p) => p.familiaCodi === 'observador',
+        )?.progres,
+      ).toBe(4);
+    } finally {
+      allibera();
+      await esborrat;
       await sql`delete from auth.users where id = ${user}`.execute(db);
     }
   });

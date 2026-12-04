@@ -219,6 +219,17 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             .execute();
         }
 
+        // Un esborrat concurrent no pot eliminar una fila mentre es compta per atorgar
+        // trofeus. Si ja l'està esborrant, esperem i el recompte veu el resultat confirmat.
+        // Ordre de bloqueig compartit amb TG-205: perfil primer, després registres.
+        await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('perfilId', '=', perfilId)
+          .orderBy('id')
+          .forShare()
+          .execute();
+
         const trofeusNous = await createTrofeusService(createTrofeusRepository(trx)).avalua(
           perfilId,
         );

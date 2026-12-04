@@ -180,6 +180,7 @@ describe('createObservacionsRepository.create', () => {
         [{ total: '3' }], // registres del perfil
         [{ id: REGISTRE }], // insert del registre
         [], // insert de les fotos
+        [], // bloqueig dels registres
         [], // progrés
         [], // nivells
         [FILA], // el registre desat
@@ -206,12 +207,14 @@ describe('createObservacionsRepository.create', () => {
       `${PERFIL}/${REGISTRE}/foto-1.jpg`,
       REGISTRE,
     ]);
-    expect(queries[7]?.parameters).toEqual([PERFIL, REGISTRE]);
+    expect(queries[5]?.sql).toContain('for share');
+    expect(queries[5]?.parameters).toEqual([PERFIL]);
+    expect(queries[8]?.parameters).toEqual([PERFIL, REGISTRE]);
   });
 
   it('sense fotos no en desa cap', async () => {
     const { db, queries } = fakeDb(
-      fins([{ id: PUNT }], [{ total: '0' }], [{ id: REGISTRE }], [], [], [FILA], []),
+      fins([{ id: PUNT }], [{ total: '0' }], [{ id: REGISTRE }], [], [], [], [FILA], []),
     );
     const result = await createObservacionsRepository(db).create(PERFIL, { ...NOU, fotos: [] });
     expect(result).toMatchObject({ ok: true, registre: { fotos: [] } });
@@ -224,6 +227,7 @@ describe('createObservacionsRepository.create', () => {
         [{ id: PUNT }],
         [{ total: '0' }],
         [{ id: REGISTRE }],
+        [],
         [],
         [{ familia_codi: 'observador', progres: '1' }],
         [{ familia_codi: 'observador', nivell: 1, objectiu: 1 }],
@@ -266,6 +270,7 @@ describe('createObservacionsRepository.create', () => {
         ],
         [{ total: '0' }],
         [{ id: REGISTRE }],
+        [],
         [],
         [],
         [],
