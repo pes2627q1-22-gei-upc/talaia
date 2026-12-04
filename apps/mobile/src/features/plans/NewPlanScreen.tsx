@@ -8,10 +8,10 @@ import { makeStyles, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { AppText } from '@/shared/ui/AppText';
-import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { TextField } from '@/shared/ui/TextField';
@@ -89,15 +89,12 @@ function ValueCard({
   );
 }
 
-/** L'enrere i el nom de la pantalla, fixos a dalt en tots els estats (també en desar el calendari). */
-function TopBar({ back, title }: { back: { label: string; onPress: () => void }; title: string }) {
+/** El títol i la ✕, fixos a dalt en tots els estats (també en desar el calendari). */
+function TopBar({ vm }: { vm: PlanFormViewModel }) {
   const styles = useStyles();
   return (
     <View style={styles.topBar}>
-      <BackButton label={back.label} onPress={back.onPress} />
-      <AppText variant="label" color="boira">
-        {title}
-      </AppText>
+      <ScreenHeader title={vm.title} close={vm.close} />
     </View>
   );
 }
@@ -122,7 +119,7 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
     const saved = vm.saved;
     return (
       <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
-        <TopBar back={vm.back} title={vm.header} />
+        <TopBar vm={vm} />
         <ScrollView contentContainerStyle={styles.content}>
           <AppText variant="display" accessibilityRole="header">
             {saved.title}
@@ -148,7 +145,7 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
-      <TopBar back={vm.back} title={vm.header} />
+      <TopBar vm={vm} />
       <ScrollView
         testID="new-plan-scroll"
         contentContainerStyle={styles.content}
@@ -157,16 +154,13 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
         showsVerticalScrollIndicator={false}
         pointerEvents={vm.busy ? 'none' : 'auto'}
       >
-        <Enter index={0}>
-          <AppText variant="display" accessibilityRole="header">
-            {vm.title}
-          </AppText>
-          {vm.readOnlyMessage ? (
+        {vm.readOnlyMessage ? (
+          <Enter index={0}>
             <AppText variant="body" color="boira">
               {vm.readOnlyMessage}
             </AppText>
-          ) : null}
-        </Enter>
+          </Enter>
+        ) : null}
 
         <Enter index={1}>
           <SectionLabel>{vm.point.label}</SectionLabel>
@@ -363,14 +357,8 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   content: { padding: spacing.ml, gap: spacing.lg },
-  // Fora del ScrollView: com la capçalera nativa, l'enrere no marxa en baixar pel formulari.
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.ms,
-    paddingHorizontal: spacing.ml,
-    paddingTop: spacing.sm,
-  },
+  // Fora del ScrollView: com la capçalera nativa, la ✕ no marxa en baixar pel formulari.
+  topBar: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
   section: { gap: spacing.ms },
   icon: { width: sizes.icon, height: sizes.icon },
   cards: { flexDirection: 'row', gap: spacing.ms },

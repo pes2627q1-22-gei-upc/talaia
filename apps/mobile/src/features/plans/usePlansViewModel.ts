@@ -179,7 +179,7 @@ export function usePlansViewModel() {
 
   return {
     title: t('plans.list.title'),
-    back: { label: t('plans.list.back'), onPress: () => router.back() },
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     tab,
     tabs: (['futurs', 'passats'] as const).map((key) => ({
       key,

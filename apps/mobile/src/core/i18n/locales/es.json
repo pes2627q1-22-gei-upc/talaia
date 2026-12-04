@@ -9,13 +9,22 @@
     "calendar": "Calendario",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Atrás",
+    "backTo": "Atrás, {{to}}",
+    "close": "Cerrar",
+    "origins": {
+      "results": "Resultados",
+      "plan": "El plan",
+      "event": "Fenómeno"
+    }
+  },
   "map": {
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
     "legend": "Leyenda",
     "listTitle": "Puntos del mapa",
-    "listBack": "Volver al mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
     "pointsLoading": "Cargando lugares de observación…",
@@ -23,7 +32,6 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "back": "Atrás",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer. Hasta entonces, los puntos salen en gris.",
     "origin": "Punto de salida",
@@ -123,7 +131,6 @@
   },
   "event": {
     "title": "Evento",
-    "back": "Volver al calendario",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
     "particularity": "Esta vez",
@@ -174,9 +181,18 @@
     "deletedTitle": "La cuenta se ha eliminado",
     "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
-    "myProfile": "Mi perfil",
-    "back": "Volver al perfil",
-    "myProfileHint": "Consulta los datos de la cuenta",
+    "subtitle": "Lo que has guardado y tu cuenta",
+    "groups": {
+      "saved": "Lo que has guardado",
+      "account": "Cuenta y preferencias"
+    },
+    "rows": {
+      "account": "Datos de la cuenta",
+      "plansDetail_one": "1 próximo",
+      "plansDetail_other": "{{count}} próximos",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} activas"
+    },
     "name": "Nombre",
     "addName": "Añade tu nombre",
     "editName": "Editar el nombre",
@@ -193,13 +209,10 @@
       "en": "Inglés"
     },
     "plans": "Mis planes",
-    "plansHint": "Consulta tus planes de observación",
     "alerts": "Alertas",
-    "alertsHint": "Elige cuándo te avisamos",
-    "savedPoints": "Puntos favoritos",
+    "savedPoints": "Mis miradores",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
-    "savedPointsHint": "Consulta los puntos que has guardado",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",
     "savedPointsError": "No se han podido cargar los puntos favoritos.",
     "savedPointsHelp": "Toca el corazón para quitar un punto de favoritos.",
@@ -210,8 +223,7 @@
     "removeSavedPoint": "Quitar {{name}} de favoritos",
     "retry": "Volver a intentar",
     "comingSoon": "Próximamente",
-    "nightModeLabel": "Modo noche",
-    "nightModeHint": "Rojo sobre negro. Se activa solo en el punto de un plan, a su hora."
+    "nightModeLabel": "Modo noche"
   },
   "apiStatus": {
     "title": "Estado del servidor",
@@ -221,7 +233,6 @@
     "retry": "Reintentar"
   },
   "point": {
-    "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
     "checkLater": "Consúltalo más adelante.",
@@ -502,7 +513,6 @@
   },
   "alerts": {
     "title": "Alertas",
-    "back": "Volver al perfil",
     "create": "Nueva alerta",
     "new": {
       "title": "Nueva alerta",
@@ -716,8 +726,7 @@
   "plans": {
     "new": {
       "back": "Atrás",
-      "header": "Nuevo plan",
-      "title": "Plan de observación",
+      "title": "Nuevo plan",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -766,7 +775,6 @@
       }
     },
     "edit": {
-      "header": "Plan de observación",
       "title": "Edita el plan",
       "readOnlyTitle": "Plan hecho",
       "readOnly": "Este plan ya ha terminado: puedes consultarlo, pero no modificarlo.",
@@ -822,7 +830,6 @@
       }
     },
     "list": {
-      "back": "Volver al perfil",
       "header": "Mis planes",
       "title": "Mis planes",
       "upcoming": "Próximos",

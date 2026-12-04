@@ -5,7 +5,7 @@ import { pushRepository } from '../pushRepository';
 import { useOpenNotifiedPoint } from '../useOpenNotifiedPoint';
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn() };
+  const router = { push: jest.fn(), dismissTo: jest.fn() };
   return { router, useRouter: () => router };
 });
 jest.mock('../pushRepository', () => ({
@@ -20,13 +20,20 @@ beforeEach(() => {
   onOpened.mockReturnValue(stop);
 });
 
-it('en tocar la notificació obre la fitxa del punt', async () => {
+it('en tocar la notificació obre la fitxa del punt sobre Explora, on torna l’enrere', async () => {
   await renderHook(() => useOpenNotifiedPoint(true));
   const listener = onOpened.mock.calls[0]![0];
 
   listener('montsec');
 
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
+  expect(router.dismissTo).toHaveBeenCalledWith('/');
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/punt/[id]',
+    params: { id: 'montsec', des: 'avis' },
+  });
+  expect(jest.mocked(router.dismissTo).mock.invocationCallOrder[0]).toBeLessThan(
+    jest.mocked(router.push).mock.invocationCallOrder[0]!,
+  );
 });
 
 it('sense sessió no escolta res; quan n’hi ha, sí, i en desmuntar-se deixa d’escoltar', async () => {
