@@ -23,7 +23,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
-- Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
+- Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
@@ -550,7 +550,7 @@ El creador comparteix un codi, qui el té s'hi uneix i tots s'escriuen missatges
 
 **Quotes** (`quota.ts`), per perfil i en memòria: 20 missatges per minut entre tots els plans (`MAX_MISSATGES_PER_MINUT`) i 10 intents d'unir-se per hora (`MAX_UNIONS_PER_HORA`), també els que no troben cap pla, perquè els codis no es puguin endevinar. Els codis mal formats (400) no hi compten. Passat el límit, 429 `too_many_requests` amb `Retry-After`. La finestra comença amb el primer intent. Com que és en memòria, val mentre l'API sigui un sol procés (ADR-0044), i un reinici la posa a zero.
 
-Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; un participant que demana el codi → 403 `plan_creator_only`; `id`, cos, codi o `des` invàlids → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no existeix o del qual no és creador ni participant → 404 `plan_not_found`; codi desconegut → 404 `invite_code_not_found`; pla ple → 409 `participant_limit_reached`; quota → 429 `too_many_requests`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
+Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; un participant que demana el codi → 403 `plan_creator_only`; `id`, cos, codi, `des` o `abans` invàlids, o `des` i `abans` alhora → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no existeix o del qual no és creador ni participant → 404 `plan_not_found`; codi desconegut → 404 `invite_code_not_found`; pla ple → 409 `participant_limit_reached`; quota → 429 `too_many_requests`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
 
 ## `/observacions` (HU21 · TG-200, ADR-0039)
 

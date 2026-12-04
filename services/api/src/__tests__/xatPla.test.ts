@@ -485,6 +485,7 @@ describe('GET i POST /api/v1/plans/{id}/missatges', () => {
     ['un text buit', { text: '' }],
     ['un text només d’espais, tabuladors i salts de línia', { text: ' \t\r\n ' }],
     ['un text de 1.001 caràcters', { text: 'a'.repeat(1001) }],
+    ['un text amb el caràcter nul, que Postgres no desa', { text: 'Hola\u0000' }],
     ['un text que no és un text', { text: 42 }],
     ['un cos sense text', {}],
     ['un camp de més', { text: 'Hola', perfilId: MARIA.perfil }],

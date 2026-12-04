@@ -76,6 +76,8 @@ const MissatgePlaNouSchema: z.ZodType<MissatgePlaNou> = z
         error: `text pot tenir com a molt ${MAX_TEXT} caràcters`,
       })
       .refine((text) => /[^ \t\n\r]/.test(text), { error: 'text no pot ser buit ni només espais' })
+      // Postgres no desa el caràcter nul en un `text` (22021): sense això, seria un 503.
+      .refine((text) => !text.includes('\u0000'), { error: 'text no pot tenir el caràcter nul' })
       .meta({
         description: `D’1 a ${MAX_TEXT} caràcters, sense que pugui ser només espais. Es desa tal com arriba.`,
         example: 'Hi anem amb el meu cotxe?',
