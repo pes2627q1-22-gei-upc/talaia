@@ -97,6 +97,32 @@ describe('GET /api/v1/recomanacions?constellacio= (HU34, TG-212)', () => {
     expect(res.body.punts[0].millorHora).toMatchObject({ valor: 0, factors: { alcada: 0 } });
   });
 
+  it('el Sagitari al desembre només és amunt de dia: avisa amb constellacio_no_visible', async () => {
+    // 14:00 UTC del 15/12: el Sagitari és a uns 20° (factor d'alçada > 0), però és de dia (Sol 0).
+    const deDia: IndexHoraPunt = {
+      ...fila('a', '2099-12-15T14:00:00.000Z', 0),
+      factors: {
+        nuvols: 1,
+        condicio: 0,
+        qualitat: 0.85,
+        humitat: 1,
+        sol: 0,
+        foscor: 0.9,
+        lluna: 1,
+      } as unknown as IndexHora['factors'],
+    };
+    const { app } = setup([deDia]);
+
+    const res = await request(app)
+      .get('/api/v1/recomanacions')
+      .query({ ...QUERY, desDe: '12', finsA: '18', constellacio: 'Sgr' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.punts[0].millorHora.factors.alcada).toBeGreaterThan(0);
+    expect(res.body.punts[0].millorHora.valor).toBe(0);
+    expect(res.body.avis).toBe('constellacio_no_visible');
+  });
+
   it('sense cap hora amb índex avisa amb sense_previsio', async () => {
     const { app } = setup([]);
     const res = await request(app)

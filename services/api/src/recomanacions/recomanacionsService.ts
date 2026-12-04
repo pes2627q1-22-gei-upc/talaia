@@ -33,7 +33,10 @@ import { rutesEnLiniaRecta, type EstimadorRutes } from './rutes';
 export const LIMIT_PER_DEFECTE = 20;
 /** Temps en cotxe de «A prop meu» (HU02, TG-133) si la consulta no en porta: ≈ 46 km en línia recta. */
 export const TEMPS_MAXIM_PER_DEFECTE = 60;
-/** Objectiu si la consulta no en porta. L'índex v1 és el mateix per a tots (ADR-0018). */
+/**
+ * Objectiu si la consulta no en porta. El rànquing fa servir l'índex del cel estrellat (la v2,
+ * ADR-0038) per a tots els objectius; el de cada fenomen (ADR-0041) només amb `constellacio`.
+ */
 export const OBJECTIU_PER_DEFECTE: ObjectiuObservacio = 'cel_estrellat';
 
 export type RecomanacionsService = {
@@ -231,7 +234,10 @@ function constellacioDe(codi: string): CentreConstellacio {
  * L'índex de les constel·lacions de cada hora (ADR-0041) multiplicat pel factor de l'alçada de la
  * constel·lació triada en aquell punt i hora (`factorAlcadaConstellacio`, TG-212). Els factors
  * passen a ser els de `FactorsIndex` (els de l'objectiu més `alcada`). Torna també si la
- * constel·lació és prou alta en alguna hora des d'algun punt.
+ * constel·lació és prou alta de nit (factor Sol > 0) en alguna hora des d'algun punt.
+ *
+ * L'alçada és geomètrica: una constel·lació a 15–25° darrere d'una carena compta igual. Fer servir
+ * el perfil d'horitzó del punt (com la Lluna de la v2) quedaria per a una tasca posterior.
  */
 export function ajustaPerConstellacio(
   index: IndexHoraPunt[],
@@ -247,10 +253,11 @@ export function ajustaPerConstellacio(
     const alcada = factorAlcadaConstellacio(
       posicioJ2000({ lat: punt.lat, lon: punt.lon }, fila.hora, coordenades).alcada,
     );
-    if (alcada > 0) visible = true;
     const valor = Math.round(fila.valor * alcada);
     // Les files de l'objectiu porten `condicio` i `qualitat` a més de les peces de la v2.
     const f = fila.factors as IndexHora['factors'] & { condicio?: number };
+    // Visible vol dir prou alta **de nit**: si només és amunt de dia, el rànquing surt a 0 i cal l'avís.
+    if (alcada > 0 && (f.sol ?? f.condicio ?? 0) > 0) visible = true;
     return [
       {
         ...fila,
@@ -271,8 +278,9 @@ export function ajustaPerConstellacio(
 }
 
 /**
- * L'índex v1 (ADR-0018) és el mateix per a tots els objectius: l'adaptació per fenomen arriba en
- * sprints posteriors. Per això `objectiu` es valida però encara no canvia el rànquing.
+ * El rànquing fa servir l'índex del cel estrellat (la v2, ADR-0038) per a tots els objectius:
+ * `objectiu` es valida però encara no canvia el rànquing (llegir l'índex de cada fenomen és la
+ * TG-273). L'excepció és `constellacio`, que llegeix el de les constel·lacions (ADR-0041).
  *
  * Amb `esdevenimentId` (HU11, TG-140), el rànquing és el de la finestra de l'esdeveniment
  * (`finestraEsdeveniment`). L'índex **màxim** de la finestra

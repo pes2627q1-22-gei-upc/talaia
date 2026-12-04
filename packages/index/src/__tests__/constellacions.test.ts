@@ -245,7 +245,7 @@ describe('recomanacions per a una constel·lació (TG-212)', () => {
     expect(factorAlcadaConstellacio(80)).toBe(1);
   });
 
-  it('troba el centre pel codi de la IAU, amb majúscules i minúscules', () => {
+  it('troba el centre pel codi exacte de la IAU, que distingeix majúscules', () => {
     expect(centreConstellacio('UMa')?.nomLlati).toBe('Ursa Major');
     expect(centreConstellacio('uma')).toBeUndefined();
     expect(centreConstellacio('Xyz')).toBeUndefined();

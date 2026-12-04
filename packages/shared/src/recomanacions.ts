@@ -74,8 +74,9 @@ export type ParametresRecomanacions = Pick<ConsultaRecomanacions, 'origen'> &
  *
  * - `sense_previsio`: cap punt del radi té índex a la finestra de l'esdeveniment (és més enllà de
  *   la previsió o el worker encara no l'ha calculat): els punts surten per distància.
- * - `constellacio_no_visible`: la constel·lació no arriba a 12° en cap hora de la franja des de
- *   cap punt del radi (és de dia quan és amunt, o no surt prou a Catalunya): tots els índexs són 0.
+ * - `constellacio_no_visible`: la constel·lació no arriba a 12° **de nit** en cap hora de la franja
+ *   des de cap punt del radi (només és amunt de dia, o no surt prou a Catalunya): tots els índexs
+ *   són 0.
  */
 export type AvisRecomanacions = 'sense_previsio' | 'constellacio_no_visible';
 
