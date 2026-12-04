@@ -141,7 +141,7 @@ export interface IndexVisibilitat {
   franja: "tap" | "jus" | "ras";
   hora: Timestamp;
   humitatCorregida: Generated<boolean>;
-  objectiu: Generated<string>;
+  objectiu: Generated<"cel_estrellat" | "constellacions" | "via_lactia" | "pluja_estels" | "eclipsi" | "posta_sol" | "sortida_sol">;
   puntId: string;
   valor: number;
   versio: Generated<number>;
@@ -185,6 +185,7 @@ export interface Perfils {
 
 export interface Plans {
   calendariEventId: string | null;
+  codiInvitacio: string | null;
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
   dataHoraFi: Timestamp | null;
@@ -194,6 +195,20 @@ export interface Plans {
   notes: string | null;
   perfilId: string;
   puntId: string;
+}
+
+export interface PlansMissatges {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  perfilId: string;
+  plaId: string;
+  text: string;
+}
+
+export interface PlansParticipants {
+  dataUnio: Generated<Timestamp>;
+  perfilId: string;
+  plaId: string;
 }
 
 export interface PuntsObservacio {
@@ -251,6 +266,8 @@ export interface DB {
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
+  plansMissatges: PlansMissatges;
+  plansParticipants: PlansParticipants;
   puntsObservacio: PuntsObservacio;
   registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;

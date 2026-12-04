@@ -388,6 +388,24 @@ describe('recalculaIndex · alertes (TG-153)', () => {
       );
     });
 
+    it('passa els eclipsis solars del calendari a l’horari i l’obscuració de cada punt', async () => {
+      // Un eclipsi solar «global» que no inclou cap eclipsi visible des del punt: no se'n desa cap
+      // valor que no sigui 0 (el del 2027 és fora de la previsió d'aquest test).
+      const { deps, indexs } = setup();
+      const eclipsi = {
+        tipus: 'solar' as const,
+        inici: '2026-10-16T20:00:00.000Z',
+        fi: '2026-10-17T02:00:00.000Z',
+      };
+      await recalculaIndex({
+        ...deps,
+        calendari: { esdevenimentsActius: async () => ({ pluges: [], eclipsis: [eclipsi] }) },
+      });
+      const files = await indexs.indexsObjectiuDe('montsec', 'eclipsi');
+      expect(files).toHaveLength(3);
+      expect(files.every((f) => f.valor === 0)).toBe(true);
+    });
+
     it('sense calendari no desa ni la pluja d’estels ni l’eclipsi, però sí la resta', async () => {
       const { deps, indexs } = setup();
       await recalculaIndex(deps);
@@ -416,7 +434,7 @@ describe('recalculaIndex · alertes (TG-153)', () => {
       });
     });
 
-    it('marca la humitat corregida a les files dels objectius quan el punt té biaix aplicable', async () => {
+    it('marca la humitat corregida només als objectius on la humitat compta', async () => {
       const punts: PuntPerRecalcul[] = [
         {
           ...punt('montsec', 21.6),
@@ -431,8 +449,17 @@ describe('recalculaIndex · alertes (TG-153)', () => {
       ];
       const { deps, indexs } = setup({ punts });
       await recalculaIndex(deps);
-      const files = await indexs.indexsObjectiuDe('montsec', 'via_lactia');
-      expect(files.every((f) => (f as { humitatCorregida?: boolean }).humitatCorregida)).toBe(true);
+      const corregida = async (objectiu: Parameters<typeof indexs.indexsObjectiuDe>[1]) =>
+        (await indexs.indexsObjectiuDe('montsec', objectiu)).map(
+          (f) => (f as { humitatCorregida?: boolean }).humitatCorregida,
+        );
+      for (const objectiu of ['via_lactia', 'constellacions'] as const) {
+        expect(await corregida(objectiu)).toEqual([true, true, true]);
+      }
+      // A la posta i la sortida la humitat no hi entra (H = 1): no es cita l'SMC.
+      for (const objectiu of ['posta_sol', 'sortida_sol'] as const) {
+        expect(await corregida(objectiu)).toEqual([false, false, false]);
+      }
     });
   });
 });

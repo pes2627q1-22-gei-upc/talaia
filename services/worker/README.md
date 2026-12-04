@@ -147,6 +147,8 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run sta
 A cada execució, a més del cel estrellat (la v2, `desaIndexs`), el recàlcul desa l'índex dels altres sis objectius de cada punt i hora (`calculaIndexObjectiu` de `@talaia/index`, `desaIndexsObjectius`), amb la mateixa previsió i les mateixes efemèrides. `index_visibilitat` té la columna `objectiu` i la clau `(punt_id, objectiu, hora)`.
 
 - **Calendari** (`index/calendari.ts`): una consulta per execució amb les pluges d'estels (només les que tenen màxim, ZHR i radiant) i els eclipsis publicats i rellevants dels 5 dies de la previsió (`DIES_CALENDARI`). El `CamelCasePlugin` també passa a camelCase les claus del jsonb (`ascensioRectaGraus`): la conversió accepta totes dues formes.
+- **Eclipsis solars:** el calendari porta els contactes globals; per a cada punt es passen a la fase parcial local i a la seva obscuració (`eclipsiAlLloc` de `@talaia/index`, amb `SearchLocalSolarEclipse`).
+- **Humitat corregida:** les files dels objectius la marquen només on H entra a l'índex (cel estrellat, constel·lacions, Via Làctia i pluja d'estels), no a la posta, la sortida ni l'eclipsi.
 - **Si el calendari falla**, l'error va a `execucions_worker` i no es desen la pluja ni l'eclipsi; la resta d'objectius, sí.
 - **Cost:** unes 18.000 files més per execució (32 punts × 96 hores × 6 objectius), uns 0,6 s de càlcul.
 - **Totes les lectures d'abans** (mapa, fitxa, desglossament, comparació, favorits, recomanacions, alertes) filtren `objectiu = 'cel_estrellat'`.

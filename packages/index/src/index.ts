@@ -44,6 +44,7 @@ export {
   FORMULA_OBJECTIUS,
   OBJECTIUS,
   calculaIndexObjectiu,
+  eclipsiAlLloc,
   posicioJ2000,
   type EclipsiActiu,
   type EntradaIndexObjectiu,

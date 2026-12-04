@@ -3,6 +3,7 @@ import {
   OpenMeteoError,
   calculaIndexHores,
   calculaIndexObjectiu,
+  eclipsiAlLloc,
   efemeridesHores,
   type OpenMeteoClient,
 } from '@talaia/index';
@@ -85,6 +86,13 @@ export const PUNTS_PER_LOT = 10;
  * un de marge.
  */
 export const DIES_CALENDARI = 5;
+/** Els objectius en què la humitat de la v2 entra a l'índex (ADR-0041): els de nit. */
+export const OBJECTIUS_AMB_HUMITAT: ReadonlySet<string> = new Set([
+  'cel_estrellat',
+  'constellacions',
+  'via_lactia',
+  'pluja_estels',
+]);
 /** Els objectius que el worker desa a part del cel estrellat (`desaIndexs`). */
 export const OBJECTIUS_NOUS = OBJECTIUS.filter((o) => o !== OBJECTIU_PER_DEFECTE);
 /** Intents per lot: el primer i un reintent si l'error és transitori. */
@@ -184,6 +192,8 @@ export async function recalculaIndex({
 
       // La resta d'objectius (ADR-0041), amb la mateixa previsió i les mateixes efemèrides.
       const lloc = { lat: punt.lat, lon: punt.lon, altitud: punt.altitud };
+      // Els eclipsis solars, amb l'horari i l'obscuració d'aquest punt (els del calendari són globals).
+      const eclipsis = (esdeveniments?.eclipsis ?? []).flatMap((e) => eclipsiAlLloc(lloc, e) ?? []);
       const perHora = new Map(efemerides.map((e) => [Date.parse(e.hora), e]));
       const files: FilaObjectiu[] = hores.flatMap((m) => {
         const e = perHora.get(Date.parse(m.hora));
@@ -196,12 +206,14 @@ export async function recalculaIndex({
           biaixHumitat,
           lloc,
           pluges: esdeveniments?.pluges ?? [],
-          eclipsis: esdeveniments?.eclipsis ?? [],
+          eclipsis,
         };
         const humitatCorregida = biaixHumitat !== null && m.humitat !== null;
         return objectiusADesar.map((objectiu) => ({
           ...calculaIndexObjectiu(objectiu, entrada),
-          humitatCorregida,
+          // Només on la humitat compta: a la posta, la sortida i l'eclipsi H és 1 (ADR-0041), i
+          // l'app no hi ha de citar el Servei Meteorològic.
+          humitatCorregida: humitatCorregida && OBJECTIUS_AMB_HUMITAT.has(objectiu),
         }));
       });
       await indexs.desaIndexsObjectius(punt.id, files);

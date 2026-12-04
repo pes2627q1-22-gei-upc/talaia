@@ -1,4 +1,12 @@
-import type { CalendariPla, Pla, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
+import type {
+  CalendariPla,
+  Pla,
+  PlaAmbRol,
+  PlaCanvis,
+  PlaNou,
+  QuanPlans,
+  RolAlPla,
+} from '@talaia/shared';
 import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -106,7 +114,7 @@ const PlansQuerySchema = z.object({
     }),
 });
 
-const PlaParamsSchema = z.object({
+export const PlaParamsSchema = z.object({
   id: z.uuid({ error: 'id ha de ser un UUID' }).meta({ description: 'L’`id` del pla' }),
 });
 
@@ -116,38 +124,50 @@ const CalendariPlaSchema: z.ZodType<CalendariPla> = z
   })
   .meta({ id: 'CalendariPla' });
 
-const PlaSchema: z.ZodType<Pla> = z
-  .object({
-    id: z.string(),
-    punt: z.object({
-      id: z.string().meta({ description: 'Id del punt: el de `GET /punts/{id}`' }),
-      nom: z.string(),
-      municipi: z.string(),
-      publicat: z.boolean().meta({
-        description: '`false` si el punt s’ha retirat després de crear el pla: el pla es conserva',
-      }),
+const PlaObjectSchema = z.object({
+  id: z.string(),
+  punt: z.object({
+    id: z.string().meta({ description: 'Id del punt: el de `GET /punts/{id}`' }),
+    nom: z.string(),
+    municipi: z.string(),
+    publicat: z.boolean().meta({
+      description: '`false` si el punt s’ha retirat després de crear el pla: el pla es conserva',
     }),
-    esdevenimentId: z.string().nullable(),
-    esdeveniment: z
-      .object({ nom: z.string(), publicat: z.boolean() })
-      .nullable()
-      .optional()
-      .meta({ description: 'Nom i estat de l’ocurrència vinculada, també si està retirada' }),
-    dataHoraInici: z.iso.datetime(),
-    dataHoraFi: z.iso.datetime().nullable(),
-    calendariEventId: z.string().nullable(),
-    notes: z.string().nullable(),
-    dataCreacio: z.iso.datetime(),
-    dataActualitzacio: z.iso.datetime(),
-  })
-  .meta({ id: 'Pla' });
+  }),
+  esdevenimentId: z.string().nullable(),
+  esdeveniment: z
+    .object({ nom: z.string(), publicat: z.boolean() })
+    .nullable()
+    .optional()
+    .meta({ description: 'Nom i estat de l’ocurrència vinculada, també si està retirada' }),
+  dataHoraInici: z.iso.datetime(),
+  dataHoraFi: z.iso.datetime().nullable(),
+  calendariEventId: z.string().nullable(),
+  notes: z.string().nullable(),
+  dataCreacio: z.iso.datetime(),
+  dataActualitzacio: z.iso.datetime(),
+});
+
+const PlaSchema: z.ZodType<Pla> = PlaObjectSchema.meta({ id: 'Pla' });
+
+const ROLS = ['creador', 'participant'] as const satisfies readonly RolAlPla[];
+
+export const RolAlPlaSchema = z.enum(ROLS).meta({
+  description:
+    'Qui és el perfil del JWT per al pla (ADR-0044): `creador` o `participant`, que s’hi ha unit amb el codi i només el pot llegir',
+});
+
+/** `GET /plans/{id}` (TG-302): el pla amb el rol, perquè l'app sàpiga si el pot editar. */
+const PlaAmbRolSchema: z.ZodType<PlaAmbRol> = PlaObjectSchema.extend({ rol: RolAlPlaSchema }).meta({
+  id: 'PlaAmbRol',
+});
 
 /** El nom del punt segueix `Accept-Language`, com a `/punts` (TG-164). */
 const AcceptLanguageHeaders = z.object({
   'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
 });
 
-const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `POST /perfil`)';
+export const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `POST /perfil`)';
 
 registry.registerPath({
   method: 'post',
@@ -205,17 +225,18 @@ registry.registerPath({
   path: '/plans/{id}',
   tags: ['Plans'],
   security: [{ BearerSupabase: [] }],
-  summary: 'Un pla de l’usuari autenticat (HU12)',
-  description: 'Un pla d’un altre usuari respon igual que un que no existeix.',
+  summary: 'Un pla de l’usuari autenticat o on participa (HU12, HU50)',
+  description:
+    'El creador i els participants (els que s’hi han unit amb el codi, `POST /plans/unir-se`) el poden llegir; `rol` diu quin dels dos és. Un participant hi rep `calendariEventId: null`: el vincle és del mòbil del creador. Per a qualsevol altre usuari, respon igual que un pla que no existeix. Només el creador el pot modificar o esborrar.',
   request: { headers: AcceptLanguageHeaders, params: PlaParamsSchema },
   responses: {
     200: {
-      description: 'El pla',
-      content: { 'application/json': { schema: PlaSchema } },
+      description: 'El pla, amb el `rol` de qui el demana',
+      content: { 'application/json': { schema: PlaAmbRolSchema } },
     },
     400: errorResponse('`validation_error`: l’`id` no és un UUID'),
     404: errorResponse(
-      `\`plan_not_found\`: l’usuari no té cap pla amb aquest \`id\`; ${NO_PROFILE}`,
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` ni hi participa; ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
   },
@@ -243,7 +264,7 @@ registry.registerPath({
       '`validation_error`: l’`id` o el cos no són vàlids (cos buit, camp desconegut), el final no és posterior a l’inici del pla resultant o l’inici nou ja ha passat',
     ),
     404: errorResponse(
-      `\`plan_not_found\`: l’usuari no té cap pla amb aquest \`id\`; ${NO_PROFILE}`,
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` (un participant tampoc no el pot tocar); ${NO_PROFILE}`,
     ),
     409: errorResponse(
       '`plan_finished`: el pla ja ha acabat; `plan_already_exists`: ja té un altre pla en aquest punt a la mateixa hora d’inici',
@@ -259,7 +280,7 @@ registry.registerPath({
  * El perfil de l'usuari del JWT, que `requireUser` ha llegit per mirar si està bloquejat. Mai no
  * surt de la petició: cadascú només pot llegir els seus plans (RNF06).
  */
-function currentPerfilId(req: Request): string {
+export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
   if (!perfilId) throw profileNotFound();
   return perfilId;
@@ -290,7 +311,7 @@ registry.registerPath({
     204: { description: 'Vincle desat' },
     400: errorResponse('`validation_error`: id o cos invàlid'),
     404: errorResponse(
-      '`plan_not_found`: el pla no existeix o és d’un altre usuari; `profile_not_found`: sense perfil',
+      '`plan_not_found`: el pla no existeix o no l’ha creat l’usuari (un participant tampoc no el pot vincular); `profile_not_found`: sense perfil',
     ),
     ...ERRORS_AUTH,
   },
@@ -309,7 +330,7 @@ registry.registerPath({
     204: { description: 'Pla esborrat' },
     400: errorResponse('`validation_error`: l’`id` no és un UUID'),
     404: errorResponse(
-      `\`plan_not_found\`: l’usuari no té cap pla amb aquest \`id\`; ${NO_PROFILE}`,
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` (un participant tampoc no el pot tocar); ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
   },
