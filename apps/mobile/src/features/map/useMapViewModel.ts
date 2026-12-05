@@ -70,6 +70,7 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [nearby, setNearby] = useState<Nearby>('idle');
+  const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
   const mode = place && nearby === 'picking' ? 'idle' : nearby;
   // Cada cerca té un número: si en acabar ja no és l'última, o el mapa no es veu, no obre res.
@@ -139,10 +140,26 @@ export function useMapViewModel() {
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place);
+  const spot = useMapSpot(place, points);
   const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
 
+  const listByIndex = points.features.some(
+    ({ properties }) => properties.index && !properties.index.deDia,
+  );
+
   return {
+    catalogList: params.catalog === '1',
+    listLabel: t('map.list'),
+    legendLabel: t('map.legend'),
+    listTitle: t('map.listTitle'),
+    listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
+    listBack: t('map.listBack'),
+    openList: () => router.push({ pathname: '/mapa/recomanacions', params: { catalog: '1' } }),
+    closeList: () => router.back(),
+    legend: (['ras', 'jus', 'tap'] as const).map((franja, i) => ({
+      franja,
+      label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,
+    })),
     userLocation,
     userHeading: heading,
     locationActive,
@@ -151,10 +168,12 @@ export function useMapViewModel() {
     notice,
     recommendations,
     origin: picked
-      ? { ...picked.origen, label: t('map.origin') }
-      : spotCard && spot.spot
-        ? { ...spot.spot, label: t('map.spot.marker') }
-        : null,
+      ? { ...picked.origen, label: t('map.origin'), kind: 'origin' as const }
+      : mode === 'picking' && pickedOrigin
+        ? { ...pickedOrigin, label: t('map.origin'), kind: 'spot' as const }
+        : spotCard && spot.spot
+          ? { ...spot.spot, label: t('map.spot.marker'), kind: 'spot' as const }
+          : null,
     hint:
       recommendations || mode === 'picking'
         ? null
@@ -184,16 +203,28 @@ export function useMapViewModel() {
               : denied.canAskAgain
                 ? { label: t('map.pick.allow'), onPress: () => void findMe() }
                 : { label: t('map.pick.settings'), onPress: () => void Linking.openSettings() },
+            confirm: pickedOrigin
+              ? {
+                  label: t('map.pick.confirm'),
+                  onPress: () => {
+                    setNearby('idle');
+                    openNearby('triat', pickedOrigin.lat, pickedOrigin.lon);
+                    setPickedOrigin(null);
+                  },
+                }
+              : null,
             closeLabel: t('map.pick.close'),
-            onClose: () => setNearby('idle'),
+            onClose: () => {
+              setNearby('idle');
+              setPickedOrigin(null);
+            },
           }
         : null,
     onMapPress:
       mode === 'picking'
         ? async (lat: number, lon: number) => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setNearby('idle');
-            openNearby('triat', lat, lon);
+            setPickedOrigin({ lat, lon });
           }
         : recommendations
           ? undefined
@@ -213,7 +244,7 @@ export function useMapViewModel() {
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (recommendations) recommendations.openPoint(id);
-      else router.push({ pathname: '/punt/[id]', params: { id } });
+      else router.push({ pathname: '/punt/[id]', params: { id, des: 'mapa' } });
     },
     mapStyle: nightStyle,
     camera,

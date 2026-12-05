@@ -4,6 +4,8 @@ import { createOpenMeteoClient } from '@talaia/index';
 import { createDatabaseAlertesStore } from './alertes/alertesRepository';
 import { createApp } from './app';
 import { loadEnv } from './config/env';
+import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
+import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
 import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
 import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
@@ -22,6 +24,8 @@ import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
 import { createPuntsAdminService } from './punts/puntsAdminService';
 import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
+import { createXatPlaRepository } from './plans/xatPlaRepository';
+import { createXatPlaService } from './plans/xatPlaService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
 import { createStorageGateway } from './observacions/storageGateway';
@@ -37,6 +41,7 @@ import { createVisibilitatService } from './visibilitat/visibilitatService';
 const env = loadEnv();
 
 let punts;
+let catalegConstellacions;
 let breakdown;
 let recomanacions;
 let puntsAdmin;
@@ -48,6 +53,7 @@ let esdevenimentsAdmin;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
+let xatPla;
 let observacions;
 let propostes;
 let moderacio;
@@ -67,6 +73,7 @@ if (env.DATABASE_URL) {
     queryTimeoutMillis: 8_000,
   });
   const puntsRepository = createPuntsRepository(db);
+  catalegConstellacions = createCatalegConstellacionsService(createConstellacionsRepository(db));
   punts = createDefaultPuntsService(puntsRepository);
   // Cada canvi de l'administració descarta el document del mapa (TG-174).
   puntsAdmin = createPuntsAdminService(createPuntsAdminRepository(db), { mapa: punts });
@@ -91,6 +98,8 @@ if (env.DATABASE_URL) {
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
+  // Les quotes del xat són en memòria: un sol servei per a tota l'API (ADR-0044).
+  xatPla = createXatPlaService(createXatPlaRepository(db));
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
@@ -112,6 +121,7 @@ const visibilitat = createVisibilitatService({
 });
 
 createApp({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,
@@ -125,6 +135,7 @@ createApp({
   favorits,
   rutes,
   plans,
+  xatPla,
   observacions,
   propostes,
   moderacio,

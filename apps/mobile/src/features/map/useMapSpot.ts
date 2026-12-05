@@ -7,6 +7,7 @@ import { ApiError } from '@/core/api/httpClient';
 import type { Place } from '../explore/locationRepository';
 import { elision, formatTravel, localTime } from '../recommendations/recommendationsModel';
 
+import type { MapPoints } from './pointMarkers';
 import { type Spot, useVisibilityQuery } from './visibilityRepository';
 
 const EARTH_RADIUS_KM = 6371;
@@ -43,7 +44,7 @@ export type SpotState =
  * demana fins que l'usuari prem «Calcula l'índex aquí»: cada consulta nova compta per al límit
  * horari de l'API (20 per client).
  */
-export function useMapSpot(place: Place | null) {
+export function useMapSpot(place: Place | null, points?: MapPoints) {
   const { t, i18n } = useTranslation();
   const [spot, setSpot] = useState<Spot | null>(null);
   const [requested, setRequested] = useState(false);
@@ -64,6 +65,12 @@ export function useMapSpot(place: Place | null) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  let nearest: { name: string; km: number } | undefined;
+  for (const point of points?.features ?? []) {
+    const [lon, lat] = point.geometry.coordinates;
+    const km = distanceKm(spot, { lat, lon });
+    if (!nearest || km < nearest.km) nearest = { name: point.properties.nom, km };
+  }
   const travel = place ? formatTravel(t, travelMinutes(distanceKm(place, spot))) : null;
 
   const state: SpotState = (() => {
@@ -120,6 +127,14 @@ export function useMapSpot(place: Place | null) {
     spot,
     card: {
       title: t('map.spot.title'),
+      notCatalog: nearest
+        ? t('map.spot.nearCatalog', {
+            km: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(
+              nearest.km,
+            ),
+            name: nearest.name,
+          })
+        : t('map.spot.notCatalog'),
       coords: t('map.spot.coords', { lat: coord.format(spot.lat), lon: coord.format(spot.lon) }),
       travel: !travel
         ? null

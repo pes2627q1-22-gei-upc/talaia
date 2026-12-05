@@ -7,6 +7,7 @@ import {
   type ConstellacionsService,
 } from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
+import type { CatalegConstellacionsService } from '../catalegConstellacions/constellacionsService';
 import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
@@ -17,6 +18,7 @@ import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { ObservacionsService } from '../observacions/observacionsService';
 import type { PlansService } from '../plans/plansService';
+import type { XatPlaService } from '../plans/xatPlaService';
 import type { PropostesService } from '../punts/propostesService';
 import type { PuntsService } from '../punts/puntsService';
 import type { RecomanacionsService } from '../recomanacions/recomanacionsService';
@@ -27,6 +29,7 @@ import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
+import { createConstellacionsRouter } from './constellacions';
 import { createConstellacionsVisiblesRouter } from './constellacionsVisibles';
 import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
@@ -41,12 +44,14 @@ import { createPuntsRouter } from './punts';
 import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
 import { createVisibilitatRouter } from './visibilitat';
+import { createXatPlaRouter } from './xatPla';
 
 /**
  * Dependències dels routers. Sense `punts`, `breakdown`, `favorits` o `plans` (no hi ha `DATABASE_URL`), les
  * seves rutes responen 503.
  */
 export type ApiDeps = {
+  catalegConstellacions?: CatalegConstellacionsService;
   punts?: PuntsService;
   /** `GET /punts/{id}/index` (TG-104). */
   breakdown?: BreakdownService;
@@ -71,6 +76,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** Codi, participants i missatges d'un pla (`/plans/unir-se` i `/plans/{id}/…`, TG-302). */
+  xatPla?: XatPlaService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
@@ -83,6 +90,7 @@ export type ApiDeps = {
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
 export function createApiRouter({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,
@@ -99,6 +107,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  xatPla,
   observacions,
   constellacions = createConstellacionsService(),
   propostes,
@@ -121,6 +130,7 @@ export function createApiRouter({
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
   router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));
+  router.use('/constellacions', createConstellacionsRouter(catalegConstellacions));
   router.use(
     '/esdeveniments',
     createEsdevenimentsRouter(esdeveniments, apropApiKey, { supabaseUrl, jwks }),
@@ -134,6 +144,9 @@ export function createApiRouter({
   );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
+  // Abans del de `/plans`, que posa `requireUser` a tot el router: el xat el porta a cada ruta, i
+  // si anés després, les seves peticions validarien el JWT dues vegades.
+  router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
   router.use('/observacions', createObservacionsRouter({ requireUser, service: observacions }));
 

@@ -10,6 +10,12 @@
     "profile": "Perfil"
   },
   "map": {
+    "list": "Llista",
+    "listOrderName": "Ordenats alfabèticament",
+    "listOrderIndex": "Ordenats per índex",
+    "legend": "Llegenda",
+    "listTitle": "Punts del mapa",
+    "listBack": "Torna al mapa",
     "userLocation": "La teva ubicació",
     "a11y": "Mapa nocturn de Catalunya amb el relleu",
     "pointsLoading": "S'estan carregant els llocs d'observació…",
@@ -24,19 +30,22 @@
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
       "title": "Toca el mapa per triar d'on surts",
-      "denied": "No tenim la teva ubicació: buscarem els millors punts a prop del lloc que toquis.",
-      "error": "No hem trobat on ets: buscarem els millors punts a prop del lloc que toquis.",
+      "denied": "No tenim la teva ubicació. Toca un lloc i confirma que vols sortir-ne.",
+      "error": "No hem trobat on ets. Toca un lloc i confirma que vols sortir-ne.",
+      "confirm": "Surt des d’aquí",
       "allow": "Permet la ubicació",
       "settings": "Obre la configuració",
       "close": "Tanca"
     },
     "spot": {
       "hint": {
-        "title": "Tria un punt al mapa",
+        "title": "Toca qualsevol lloc del mapa",
         "subtitle": "Toca on vulguis per veure'n l'índex"
       },
-      "title": "Punt triat al mapa",
-      "marker": "Punt triat",
+      "title": "Lloc triat",
+      "marker": "Lloc triat",
+      "nearCatalog": "A {{km}} km de {{name}} · no és un punt del catàleg",
+      "notCatalog": "No és un punt del catàleg",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} d'{{place}}",

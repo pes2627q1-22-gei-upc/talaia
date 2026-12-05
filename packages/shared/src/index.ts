@@ -1,5 +1,6 @@
 export type * from './alertes';
 export type * from './api';
+export type * from './constellacions';
 export type * from './astronomia';
 export type * from './comparacio';
 export type * from './esdeveniments';
@@ -18,4 +19,5 @@ export type * from './observacions';
 export { MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
+export type * from './indexObjectiu';
 export type * from './constellacions';
