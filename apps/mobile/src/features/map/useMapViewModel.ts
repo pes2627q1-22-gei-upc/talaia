@@ -69,6 +69,7 @@ export function useMapViewModel() {
   const { refetch, isStale } = location;
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
+  const [hintSeen, setHintSeen] = useState(false);
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
@@ -149,8 +150,10 @@ export function useMapViewModel() {
 
   return {
     catalogList: params.catalog === '1',
+    phenomenonLabel: t('map.phenomenon'),
     listLabel: t('map.list'),
     legendLabel: t('map.legend'),
+    attributionCloseLabel: t('map.pick.close'),
     listTitle: t('map.listTitle'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
     listBack: t('map.listBack'),
@@ -175,10 +178,17 @@ export function useMapViewModel() {
           ? { ...spot.spot, label: t('map.spot.marker'), kind: 'spot' as const }
           : null,
     hint:
-      recommendations || mode === 'picking'
+      hintSeen || recommendations || mode === 'picking'
         ? null
         : { title: t('map.spot.hint.title'), subtitle: t('map.spot.hint.subtitle') },
     spot: spotCard,
+    compare:
+      recommendations || mode === 'picking'
+        ? null
+        : {
+            label: t('comparison.title'),
+            onPress: () => router.push('/mapa/comparacio'),
+          },
     nearby:
       recommendations || mode === 'picking' || spotCard
         ? null
@@ -233,6 +243,7 @@ export function useMapViewModel() {
               // Un «A prop meu» que encara busca la ubicació ja no obre el rànquing.
               search.current++;
               setNearby('idle');
+              setHintSeen(true);
               spot.pick(lat, lon);
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar.

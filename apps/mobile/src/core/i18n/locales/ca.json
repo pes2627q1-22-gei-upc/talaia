@@ -9,7 +9,36 @@
     "calendar": "Calendari",
     "profile": "Perfil"
   },
+  "comparison": {
+    "title": "Compara punts",
+    "tonight": "Aquesta nit · Cel estrellat",
+    "noNightHours": "No hi ha hores nocturnes disponibles per comparar.",
+    "availablePoints": "Punts disponibles",
+    "search": "Cerca per nom o municipi",
+    "noMatches": "No hi ha punts que coincideixin amb la cerca",
+    "selection": "{{selected}} de 4 punts · tria’n com a mínim 2",
+    "submit": "Compara la selecció",
+    "edit": "Edita la selecció",
+    "best": "Millor índex de la previsió",
+    "scale": "Índexs sobre 100",
+    "bestTie": "Empat entre aquests punts",
+    "bestRepeated": "Aquest índex també s’assoleix en altres hores.",
+    "byHour": "Compara per hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora següent",
+    "showHours": "Veure la taula d’hores",
+    "hideHours": "Amaga la taula d’hores",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sense previsió",
+    "loading": "S’està carregant la comparació…",
+    "error": "No hem pogut carregar la comparació"
+  },
   "map": {
+    "phenomenon": "Qualsevol cel ras",
     "list": "Llista",
     "listOrderName": "Ordenats alfabèticament",
     "listOrderIndex": "Ordenats per índex",
@@ -25,7 +54,7 @@
     "retry": "Torna-ho a provar",
     "back": "Enrere",
     "daytime": "És de dia",
-    "daytimeHint": "L'índex compta a partir del vespre. Fins aleshores, els punts surten en gris.",
+    "daytimeHint": "L’índex compta des del vespre.",
     "origin": "Punt de sortida",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
@@ -39,7 +68,7 @@
     },
     "spot": {
       "hint": {
-        "title": "Toca qualsevol lloc del mapa",
+        "title": "Toca el mapa per consultar qualsevol lloc",
         "subtitle": "Toca on vulguis per veure'n l'índex"
       },
       "title": "Lloc triat",
