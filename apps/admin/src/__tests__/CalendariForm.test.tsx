@@ -123,4 +123,124 @@ describe('formulari administratiu del calendari', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel·la' }));
     expect(cancel).toHaveBeenCalledOnce();
   });
+  it('permet recuperar el formulari després d’un error de càrrega', async () => {
+    const user = userEvent.setup();
+    let failed = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => (failed ? response({}, 500) : response(options))),
+    );
+    render(
+      <CalendariForm
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('No s’han pogut carregar');
+    failed = false;
+    await user.click(screen.getByRole('button', { name: 'Torna-ho a provar' }));
+    expect(await screen.findByLabelText('Fenomen')).toBeInTheDocument();
+  });
+  it('neteja les dades de pluja quan es canvia a una fase lunar', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response(options)),
+    );
+    render(
+      <CalendariForm
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    await user.selectOptions(await screen.findByLabelText('Fenomen'), 'perseids');
+    await user.type(screen.getByLabelText('ZHR'), '100');
+    await user.type(screen.getByLabelText('Ascensió recta del radiant (graus)'), '48');
+    await user.selectOptions(screen.getByLabelText('Fenomen'), 'lluna-nova');
+    expect(screen.queryByLabelText('ZHR')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('S’han netejat la ZHR i el radiant');
+    await user.selectOptions(screen.getByLabelText('Fenomen'), 'perseids');
+    expect(screen.getByLabelText('ZHR')).toHaveValue(null);
+    expect(screen.getByLabelText('Ascensió recta del radiant (graus)')).toHaveValue(null);
+  });
+  it('informa que no hi ha canvis sense enviar cap PATCH', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (url: RequestInfo | URL) =>
+      response(String(url).endsWith('/opcions') ? options : event),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <CalendariForm
+        codi="lluna-2027"
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    await screen.findByLabelText('Data inici');
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+    expect(screen.getByRole('status')).toHaveTextContent('No hi ha canvis per desar');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it('rebutja un interval incorrecte abans de fer la petició', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (url: RequestInfo | URL) =>
+      response(String(url).endsWith('/opcions') ? options : event),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <CalendariForm
+        codi="lluna-2027"
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    const end = await screen.findByLabelText('Data final');
+    await user.clear(end);
+    await user.type(end, '2027-10-27');
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Revisa les dates');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it('mostra el conflicte si ja existeix el codi en crear', async () => {
+    const user = userEvent.setup();
+    const saved = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'POST'
+          ? response({ error: { code: 'event_already_exists', message: 'Duplicat' } }, 409)
+          : response(options),
+      ),
+    );
+    render(
+      <CalendariForm
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={saved}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    await user.type(await screen.findByLabelText('Codi'), 'perseids-2027');
+    await user.selectOptions(screen.getByLabelText('Fenomen'), 'perseids');
+    await user.selectOptions(screen.getByLabelText('Font'), 'imo');
+    await user.type(screen.getByLabelText('Data inici'), '2027-08-01');
+    await user.type(screen.getByLabelText('Data final'), '2027-08-15');
+    for (const lang of ['Català', 'Castellà', 'Anglès']) {
+      await user.type(screen.getByLabelText(`Nota de visibilitat (${lang})`), 'Nota');
+      await user.type(screen.getByLabelText(`Consell d’observació (${lang})`), 'Consell');
+    }
+    await user.click(screen.getByRole('button', { name: 'Crea l’esdeveniment' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ja existeix un esdeveniment amb aquest codi',
+    );
+    expect(saved).not.toHaveBeenCalled();
+  });
 });

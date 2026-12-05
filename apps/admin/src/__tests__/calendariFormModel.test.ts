@@ -113,4 +113,37 @@ describe('model del formulari de calendari', () => {
       metodeCalcul: null,
     });
   });
+  it('valida la ZHR i les coordenades del radiant abans de guardar', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const make = (changes: Partial<typeof initial>) => ({ ...initial, ...changes });
+    expect(() => payload(make({ zhrValor: '-1' }), initial, event, 'pluja_estels')).toThrow(
+      'ZHR no pot ser negativa',
+    );
+    expect(() => payload(make({ zhrValor: 'no-numèric' }), initial, event, 'pluja_estels')).toThrow(
+      'valors numèrics',
+    );
+    expect(() => payload(make({ radiantAR: '48' }), initial, event, 'pluja_estels')).toThrow(
+      'dues coordenades',
+    );
+    expect(() =>
+      payload(make({ radiantAR: '360', radiantDec: '0' }), initial, event, 'pluja_estels'),
+    ).toThrow('límits');
+    expect(() =>
+      payload(make({ radiantAR: '48', radiantDec: '-91' }), initial, event, 'pluja_estels'),
+    ).toThrow('límits');
+    expect(() => payload(make({ zhrValor: '100' }), initial, event, 'fase_llunar')).toThrow(
+      'només corresponen',
+    );
+    expect(
+      payload(
+        make({ zhrValor: '100', radiantAR: '48', radiantDec: '58' }),
+        initial,
+        event,
+        'pluja_estels',
+      ),
+    ).toMatchObject({
+      zhr: { valor: 100, qualificador: 'estimat' },
+      radiantMaxim: { ascensioRectaGraus: 48, declinacioGraus: 58 },
+    });
+  });
 });
