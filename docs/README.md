@@ -13,5 +13,7 @@
 | [ci.md](ci.md) | Checks de CI i activació de SonarCloud |
 | [rnf.md](rnf.md) | Mesura dels requisits no funcionals (mapa, p95 de l'API, qualitat, accessibilitat) i com repetir-la |
 | [design-system.md](design-system.md) | Colors, tipografia, components, mapa |
+| [navegacio.md](navegacio.md) | Estructura de l'app: pestanyes, regles de navegació, on va cada funcionalitat i vocabulari (ADR-0043) |
+| [redisseny/](redisseny/README.md) | Redisseny de la UI i la UX: l'estudi (`estudi.md`) i com s'implementa, tasca per tasca, amb els fitxers, els textos, els criteris i les captures de Figma |
 | [serveis-externs.md](serveis-externs.md) | Contractes amb Aprop (oferim) i Mobilicat (consumim) |
 | [equip.md](equip.md) | Qui és qui |

@@ -20,4 +20,5 @@ export type * from './trofeus';
 export { MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
+export type * from './indexObjectiu';
 export type * from './constellacions';

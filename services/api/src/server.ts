@@ -27,6 +27,8 @@ import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
 import { createPuntsAdminService } from './punts/puntsAdminService';
 import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
+import { createXatPlaRepository } from './plans/xatPlaRepository';
+import { createXatPlaService } from './plans/xatPlaService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
 import { createStorageGateway } from './observacions/storageGateway';
@@ -55,6 +57,7 @@ let esdevenimentsAdmin;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
+let xatPla;
 let observacions;
 let trofeus;
 let observationEvents;
@@ -102,6 +105,8 @@ if (env.DATABASE_URL) {
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
+  // Les quotes del xat són en memòria: un sol servei per a tota l'API (ADR-0044).
+  xatPla = createXatPlaService(createXatPlaRepository(db));
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
@@ -139,6 +144,7 @@ createApp({
   favorits,
   rutes,
   plans,
+  xatPla,
   observacions,
   trofeus,
   propostes,

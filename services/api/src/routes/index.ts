@@ -21,6 +21,7 @@ import type { ModeracioService } from '../moderacio/moderacioService';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
 import type { ObservacionsService } from '../observacions/observacionsService';
 import type { PlansService } from '../plans/plansService';
+import type { XatPlaService } from '../plans/xatPlaService';
 import type { PropostesService } from '../punts/propostesService';
 import type { PuntsService } from '../punts/puntsService';
 import type { RecomanacionsService } from '../recomanacions/recomanacionsService';
@@ -48,6 +49,7 @@ import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
 import { createVisibilitatRouter } from './visibilitat';
 import { createTrofeusRouter } from './trofeus';
+import { createXatPlaRouter } from './xatPla';
 
 /**
  * Dependències dels routers. Sense `punts`, `breakdown`, `favorits` o `plans` (no hi ha `DATABASE_URL`), les
@@ -79,6 +81,8 @@ export type ApiDeps = {
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
   plans?: PlansService;
+  /** Codi, participants i missatges d'un pla (`/plans/unir-se` i `/plans/{id}/…`, TG-302). */
+  xatPla?: XatPlaService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
   observationEvents?: ObservationEventsService;
@@ -110,6 +114,7 @@ export function createApiRouter({
   favorits,
   rutes,
   plans,
+  xatPla,
   observacions,
   observationEvents,
   trofeus,
@@ -148,6 +153,9 @@ export function createApiRouter({
   );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
+  // Abans del de `/plans`, que posa `requireUser` a tot el router: el xat el porta a cada ruta, i
+  // si anés després, les seves peticions validarien el JWT dues vegades.
+  router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
   router.use('/trofeus', createTrofeusRouter({ requireUser, service: trofeus }));
   router.use(

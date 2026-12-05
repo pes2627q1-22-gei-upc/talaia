@@ -1,4 +1,4 @@
-import type { Pla, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
+import type { Pla, PlaAmbRol, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
 
 import { defaultNight, nightWindow } from '../index/night';
 import { ApiError } from '../middleware/errors';
@@ -17,8 +17,11 @@ export type PlansService = {
    */
   create(perfilId: string, pla: PlaNou, acceptLanguage?: string): Promise<Pla>;
   list(perfilId: string, quan?: QuanPlans, acceptLanguage?: string): Promise<Pla[]>;
-  /** 404 `plan_not_found` si no existeix o és d'un altre usuari (no se'n revela l'existència). */
-  get(perfilId: string, id: string, acceptLanguage?: string): Promise<Pla>;
+  /**
+   * El pla per al creador i per als participants (HU50, ADR-0044), amb el `rol`. 404
+   * `plan_not_found` per a qualsevol altre, igual que si no existís (no se'n revela l'existència).
+   */
+  get(perfilId: string, id: string, acceptLanguage?: string): Promise<PlaAmbRol>;
   /** Desa el vincle al calendari del mòbil; 404 si el pla no és del perfil. */
   setCalendarEvent(perfilId: string, id: string, eventId: string): Promise<void>;
   /**
@@ -153,11 +156,17 @@ export function createPlansService(
     },
 
     async get(perfilId, id, acceptLanguage) {
-      const pla = await fromDatabase(`no s'ha pogut llegir el pla ${id}`, () =>
-        repository.findById(perfilId, id),
+      const trobat = await fromDatabase(`no s'ha pogut llegir el pla ${id}`, () =>
+        repository.findVisible(perfilId, id),
       );
-      if (!pla) throw planNotFound();
-      return localitzat(pla, acceptLanguage);
+      if (!trobat) throw planNotFound();
+      const { rol, ...pla } = trobat;
+      return {
+        ...localitzat(pla, acceptLanguage),
+        // L'esdeveniment del calendari és del mòbil del creador: per a un participant no hi és.
+        ...(rol === 'participant' && { calendariEventId: null }),
+        rol,
+      };
     },
 
     async setCalendarEvent(perfilId, id, eventId) {

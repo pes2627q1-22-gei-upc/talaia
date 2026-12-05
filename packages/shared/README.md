@@ -8,6 +8,7 @@ Tipus de domini compartits per l'app, l'admin, l'API i el worker, i el codi pur 
 |---|---|---|
 | `src/api.ts` | `ApiErrorBody`, `HealthResponse` | Decidits |
 | `src/indexVisibilitat.ts` | `IndexVisibilitat` (valor 0–100 + franja), `FranjaIndex` (`tap`/`jus`/`ras`) | Llindars de les franges pendents de P12 (TG-98) |
+| `src/indexObjectiu.ts` | `FactorsObjectiu`, `IndexObjectiuHora` (l'índex d'un objectiu en una hora: N, C, Q, H i les peces de cada objectiu) | Índex per fenomen (TG-272, ADR-0041) |
 | `src/meteo.ts` | `PrevisioMeteoHora`, `PrevisioMeteoPunt`, `FontMeteo` (previsió d'Open-Meteo per punt) i `LecturaXema` (observacions de Meteocat) | Variables de TG-95 i TG-114; observacions de la XEMA, TG-115 |
 | `src/astronomia.ts` | `EfemeridesHora`, `NitAstronomica`, `PosicioAstre`, `EstatLluna`, `FranjaCrepuscle`, `FaseLunar` (Sol, Lluna, fase i crepuscles per punt, calculats a `@talaia/index`) | TG-96; els consumeix la fórmula de l'índex (TG-98) |
 | `src/punts.ts` | `PuntObservacio`, `PuntsMapaGeoJson` (el GeoJSON del mapa, ADR-0012), `PuntFitxa`, `DesglossamentIndex`, i els de l'administració de punts: `PuntAdmin`, `PuntAdminNou`, `PuntAdminCanvis`, `EstatPunt` (HU39, TG-174) | Metadades del punt pendents de P13 (TG-87) i del model de TG-86 |
