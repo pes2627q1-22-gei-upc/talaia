@@ -22,6 +22,16 @@ const event: EsdevenimentAdmin = {
   dataActualitzacio: '2026-12-01T00:00:00.000Z',
 };
 describe('model del formulari de calendari', () => {
+  it('no envia objectes sense canvis quan les claus arriben en un ordre diferent', () => {
+    const reordered = {
+      ...event,
+      precisio: { fi: 'dia' as const, inici: 'dia' as const, maxim: 'segon' as const },
+    };
+    const initial = fromEvent(reordered, 'fase_llunar');
+    expect(
+      payload({ ...initial, referenciaFont: 'Referència' }, initial, reordered, 'fase_llunar'),
+    ).toEqual({ referenciaFont: 'Referència' });
+  });
   it('conserva dates, precisió i traduccions històriques en editar altres dades', () => {
     const initial = fromEvent(event, 'fase_llunar');
     expect(initial.inici.data).toBe('2027-10-29');

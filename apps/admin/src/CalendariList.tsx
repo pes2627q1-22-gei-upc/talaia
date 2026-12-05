@@ -158,7 +158,7 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
   return (
     <section className="punts-list" aria-labelledby="calendari-heading">
       <div className="punts-heading-row">
-        <h2 id="calendari-heading">Calendari de fenòmens</h2>
+        <h2 id="calendari-heading">Calendari d’esdeveniments astronòmics</h2>
         <button type="button" onClick={onCreate}>
           Nou esdeveniment
         </button>

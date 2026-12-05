@@ -42,6 +42,9 @@ describe('llista administrativa del calendari', () => {
         onAccessDenied={vi.fn()}
       />,
     );
+    expect(
+      screen.getByRole('heading', { name: 'Calendari d’esdeveniments astronòmics' }),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('row', { name: /Perseids/ })).toHaveTextContent('Publicat');
     await user.type(screen.getByLabelText('Cerca per fenomen o codi'), 'perseids-2027');
     await user.selectOptions(screen.getByLabelText('Filtra per tipus'), 'pluja_estels');
