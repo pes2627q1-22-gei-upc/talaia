@@ -41,6 +41,10 @@ export interface Alertes {
   perfilId: string;
 }
 
+export interface ColleccioTrofeusFenomens {
+  fenomenCodi: string;
+}
+
 export interface Constellacions {
   codi: string;
   nomLlati: string;
@@ -101,6 +105,13 @@ export interface ExecucionsWorker {
   punts: Generated<number>;
 }
 
+export interface FamiliesTrofeus {
+  codi: string;
+  icona: string;
+  textos: Json;
+  tipusFenomenCodi: string | null;
+}
+
 export interface Favorits {
   dataCreacio: Generated<Timestamp>;
   perfilId: string;
@@ -158,6 +169,12 @@ export interface LecturesXema {
   ventVelocitat: number | null;
 }
 
+export interface NivellsTrofeus {
+  familiaCodi: string;
+  nivell: number;
+  objectiu: number;
+}
+
 export interface NotificacionsAlertes {
   alertaId: string;
   dataCreacio: Generated<Timestamp>;
@@ -184,6 +201,7 @@ export interface Perfils {
 
 export interface Plans {
   calendariEventId: string | null;
+  codiInvitacio: string | null;
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
   dataHoraFi: Timestamp | null;
@@ -193,6 +211,20 @@ export interface Plans {
   notes: string | null;
   perfilId: string;
   puntId: string;
+}
+
+export interface PlansMissatges {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  perfilId: string;
+  plaId: string;
+  text: string;
+}
+
+export interface PlansParticipants {
+  dataUnio: Generated<Timestamp>;
+  perfilId: string;
+  plaId: string;
 }
 
 export interface PuntsObservacio {
@@ -234,23 +266,36 @@ export interface TipusFenomen {
   nomCa: string;
 }
 
+export interface TrofeusAssolits {
+  assolitEl: Generated<Timestamp>;
+  familiaCodi: string;
+  nivell: number;
+  perfilId: string;
+}
+
 export interface DB {
   alertes: Alertes;
+  colleccioTrofeusFenomens: ColleccioTrofeusFenomens;
   constellacions: Constellacions;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
   estacionsXema: EstacionsXema;
   execucionsWorker: ExecucionsWorker;
+  familiesTrofeus: FamiliesTrofeus;
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
   lecturesXema: LecturesXema;
+  nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
+  plansMissatges: PlansMissatges;
+  plansParticipants: PlansParticipants;
   puntsObservacio: PuntsObservacio;
   registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;
+  trofeusAssolits: TrofeusAssolits;
 }

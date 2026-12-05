@@ -7,7 +7,10 @@ import { loadEnv } from './config/env';
 import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
 import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
-import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
+import {
+  createEsdevenimentsService,
+  createObservationEventsService,
+} from './esdeveniments/esdevenimentsService';
 import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
 import { createEsdevenimentsAdminService } from './esdeveniments/esdevenimentsAdminService';
 import { createFavoritsRepository } from './favorits/favoritsRepository';
@@ -24,6 +27,8 @@ import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
 import { createPuntsAdminService } from './punts/puntsAdminService';
 import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
+import { createXatPlaRepository } from './plans/xatPlaRepository';
+import { createXatPlaService } from './plans/xatPlaService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
 import { createStorageGateway } from './observacions/storageGateway';
@@ -35,6 +40,7 @@ import { createDatabaseProfileStore } from './services/profileService';
 import { createDatabasePushDeviceStore } from './services/pushDeviceService';
 import { createSqmRepository } from './visibilitat/sqmRepository';
 import { createVisibilitatService } from './visibilitat/visibilitatService';
+import { createTrofeusConsultaService } from './trofeus/trofeusConsultaService';
 
 const env = loadEnv();
 
@@ -51,7 +57,10 @@ let esdevenimentsAdmin;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
+let xatPla;
 let observacions;
+let trofeus;
+let observationEvents;
 let propostes;
 let moderacio;
 let sqm;
@@ -92,14 +101,18 @@ if (env.DATABASE_URL) {
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
+  // Les quotes del xat són en memòria: un sol servei per a tota l'API (ADR-0044).
+  xatPla = createXatPlaService(createXatPlaRepository(db));
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
   moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
+  trofeus = createTrofeusConsultaService(db);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
@@ -126,11 +139,14 @@ createApp({
   alertes,
   dispositius,
   esdeveniments,
+  observationEvents,
   esdevenimentsAdmin,
   favorits,
   rutes,
   plans,
+  xatPla,
   observacions,
+  trofeus,
   propostes,
   moderacio,
 }).listen(env.API_PORT, (error) => {

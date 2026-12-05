@@ -89,4 +89,7 @@ export type PujadaFoto = {
 };
 
 /** Resposta de `POST /api/v1/observacions`: el registre i una pujada per foto demanada. */
-export type RegistreObservacioCreat = RegistreObservacio & { pujades: PujadaFoto[] };
+export type RegistreObservacioCreat = RegistreObservacio & {
+  pujades: PujadaFoto[];
+  trofeusNous: import('./trofeus').TrofeuNou[];
+};
