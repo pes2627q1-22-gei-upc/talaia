@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { CalendariList } from './CalendariList';
+import { CalendariForm } from './CalendariForm';
 import { PuntForm } from './PuntForm';
 import { PuntsList } from './PuntsList';
 import { UsersList } from './UsersList';
@@ -13,8 +15,13 @@ type Props = {
 };
 
 export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: Props) {
-  const [section, setSection] = useState<'points' | 'users'>('points');
+  const [section, setSection] = useState<'points' | 'users' | 'calendar'>('points');
   const [usersVisited, setUsersVisited] = useState(false);
+  const [calendarVisited, setCalendarVisited] = useState(false);
+  const [calendarScreen, setCalendarScreen] = useState<
+    { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; codi: string }
+  >({ kind: 'list' });
+  const [calendarNotice, setCalendarNotice] = useState('');
   const [screen, setScreen] = useState<Screen>({ kind: 'list' });
   const [notice, setNotice] = useState('');
 
@@ -57,6 +64,16 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         >
           Usuaris
         </button>
+        <button
+          type="button"
+          aria-current={section === 'calendar' ? 'page' : undefined}
+          onClick={() => {
+            setCalendarVisited(true);
+            setSection('calendar');
+          }}
+        >
+          Calendari
+        </button>
       </nav>
       <div id="admin-punts" className="admin-workspace-content" hidden={section !== 'points'}>
         {notice ? (
@@ -91,6 +108,47 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
             onAccessDenied={onAccessDenied}
           />
         ) : null}
+      </div>
+      <div id="admin-calendari" className="admin-workspace-content" hidden={section !== 'calendar'}>
+        {calendarVisited && calendarScreen.kind === 'list' ? (
+          <>
+            {calendarNotice && (
+              <p className="admin-message" role="status">
+                {calendarNotice}
+              </p>
+            )}
+            <CalendariList
+              accessToken={accessToken}
+              active={section === 'calendar'}
+              onAccessDenied={onAccessDenied}
+              onCreate={() => {
+                setCalendarNotice('');
+                setCalendarScreen({ kind: 'create' });
+              }}
+              onEdit={(codi) => {
+                setCalendarNotice('');
+                setCalendarScreen({ kind: 'edit', codi });
+              }}
+            />
+          </>
+        ) : null}
+        {calendarVisited && calendarScreen.kind !== 'list' && (
+          <CalendariForm
+            key={calendarScreen.kind === 'edit' ? calendarScreen.codi : 'create'}
+            accessToken={accessToken}
+            codi={calendarScreen.kind === 'edit' ? calendarScreen.codi : undefined}
+            onAccessDenied={onAccessDenied}
+            onCancel={() => setCalendarScreen({ kind: 'list' })}
+            onSaved={(action) => {
+              setCalendarNotice(
+                action === 'created'
+                  ? 'Esdeveniment creat correctament.'
+                  : 'Canvis desats correctament.',
+              );
+              setCalendarScreen({ kind: 'list' });
+            }}
+          />
+        )}
       </div>
     </section>
   );

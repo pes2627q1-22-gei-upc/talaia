@@ -32,6 +32,32 @@ function response(body: unknown, status = 200) {
 }
 
 describe('Espai d’administració de punts', () => {
+  it('obre la secció de calendari només quan se selecciona', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/esdeveniments/opcions'))
+        return response({ fenomens: [], fonts: [], metodesCalcul: [] });
+      if (url.endsWith('/esdeveniments')) return response([]);
+      return response([PUNT]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await screen.findByRole('row', { name: /Mirador del Montsec/ });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/esdeveniments'))).toBe(
+      false,
+    );
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    expect(
+      await screen.findByText('Encara no hi ha esdeveniments al calendari.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Calendari' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
   it('carrega usuaris en obrir la secció i conserva la cerca en canviar de secció', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
