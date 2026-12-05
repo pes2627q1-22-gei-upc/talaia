@@ -29,6 +29,7 @@
     "db:types:verify": "kysely-codegen --verify",
     "supabase:correu": "node --env-file-if-exists=.env.supabase supabase/scripts/configura-correu.mjs",
     "test:supabase": "node --test \"supabase/scripts/**/*.test.mjs\"",
+    "test:storage": "node --test \"supabase/storage-tests/**/*.test.mjs\"",
     "test:sm": "node --test \"scripts/sm/**/*.test.mjs\"",
     "test:rnf": "node --test \"scripts/rnf/**/*.test.mjs\"",
     "rnf:api": "node scripts/rnf/carrega-api.mjs",
