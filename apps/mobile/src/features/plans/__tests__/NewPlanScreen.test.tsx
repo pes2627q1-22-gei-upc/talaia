@@ -1,5 +1,6 @@
 import type { Esdeveniment } from '@talaia/shared';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { Linking } from 'react-native';
@@ -8,8 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError, apiGet, apiPost, apiPut } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
-import { asPointResponse } from '@/features/point/__fixtures__/point';
-import { createQueryWrapper } from '@/test-utils/queryWrapper';
+import { asBreakdown, asPointResponse, hour, point } from '@/features/point/__fixtures__/point';
 
 import { NewPlanScreen } from '../NewPlanScreen';
 import { plan } from '../__fixtures__/plan';
@@ -57,13 +57,22 @@ const METRICS = {
   insets: { top: 59, left: 0, right: 0, bottom: 34 },
 };
 
+/** Els punts del full «On» es guarden una hora (`useMapPointsQuery`): sense buidar-los, Jest no surt. */
+const clients: QueryClient[] = [];
+
 function renderScreen() {
-  const QueryWrapper = createQueryWrapper();
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  clients.push(client);
   function Wrapper({ children }: PropsWithChildren) {
     return (
       <GestureHandlerRootView>
         <SafeAreaProvider initialMetrics={METRICS}>
-          <QueryWrapper>{children}</QueryWrapper>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
@@ -99,7 +108,11 @@ beforeEach(async () => {
   });
   get.mockReset();
   get.mockImplementation((async (path: string) =>
-    path === '/esdeveniments' ? { data: [orionides] } : asPointResponse()) as typeof apiGet);
+    path === '/esdeveniments'
+      ? { data: [orionides] }
+      : path.endsWith('/index')
+        ? asBreakdown(point, [{ ...hour, hora: '2026-10-21T21:00:00Z', valor: 87 }])
+        : asPointResponse()) as typeof apiGet);
   post.mockReset();
   jest.mocked(apiPut).mockReset();
   jest.mocked(apiPut).mockResolvedValue(undefined);
@@ -118,7 +131,9 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
+  clients.splice(0).forEach((client) => client.clear());
   jest.useRealTimers();
 });
 
@@ -132,7 +147,7 @@ it.each(['ca', 'es', 'en'])(
       .mocked(planCalendarRepository.createEvent)
       .mockRejectedValueOnce(new Error('calendar failure'));
     await renderScreen();
-    await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.calendar.label') }));
+    await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.new.calendarLabel') }));
     const target = await screen.findByRole('button', {
       name: `${i18n.t('plans.calendar.target')}: Personal · Google`,
     });
@@ -164,7 +179,7 @@ it('Continua surt de la pantalla i conserva el pla si falla el calendari', async
   post.mockResolvedValue(plan);
   jest.mocked(planCalendarRepository.createEvent).mockRejectedValue(new Error('calendar failure'));
   await renderScreen();
-  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.calendar.label') }));
+  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.new.calendarLabel') }));
   await screen.findByRole('button', { name: /Personal · Google/ });
   await fireEvent.press(screen.getByRole('button', { name: i18n.t('plans.new.save') }));
   await screen.findByText(i18n.t('plans.calendar.syncErrors.create'));
@@ -173,7 +188,7 @@ it('Continua surt de la pantalla i conserva el pla si falla el calendari', async
   expect(post).toHaveBeenCalledTimes(1);
 });
 
-it('la ✕ de la tasca queda fora del formulari desplaçable i també surt en desar el calendari', async () => {
+it('la ✕ de la tasca queda fora de la llista desplaçable i també surt en desar el calendari', async () => {
   jest.mocked(planCalendarRepository.isSupported).mockReturnValue(true);
   post.mockResolvedValue(plan);
   jest.mocked(planCalendarRepository.createEvent).mockRejectedValue(new Error('calendar failure'));
@@ -183,8 +198,12 @@ it('la ✕ de la tasca queda fora del formulari desplaçable i també surt en de
   expect(
     within(screen.getByTestId('new-plan-scroll')).queryByRole('button', { name: closeLabel }),
   ).toBeNull();
+  // «Desa el pla» queda a baix, fora de la llista, a l'abast del polze.
+  expect(
+    within(screen.getByTestId('new-plan-scroll')).queryByRole('button', { name: 'Desa el pla' }),
+  ).toBeNull();
 
-  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.calendar.label') }));
+  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.new.calendarLabel') }));
   await screen.findByRole('button', { name: /Personal · Google/ });
   await fireEvent.press(screen.getByRole('button', { name: i18n.t('plans.new.save') }));
   await screen.findByText(i18n.t('plans.calendar.syncErrors.create'));
@@ -200,7 +219,7 @@ it('Obre la configuració després de revocar el permís en desar el pla', async
     .mocked(planCalendarRepository.createEvent)
     .mockRejectedValue(new CalendarPermissionError(false));
   await renderScreen();
-  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.calendar.label') }));
+  await fireEvent.press(screen.getByRole('switch', { name: i18n.t('plans.new.calendarLabel') }));
   await screen.findByRole('button', { name: /Personal · Google/ });
   await fireEvent.press(screen.getByRole('button', { name: i18n.t('plans.new.save') }));
   await fireEvent.press(
@@ -212,97 +231,113 @@ it('Obre la configuració després de revocar el permís en desar el pla', async
 
 it('sense suport natiu mostra l’avís, desactiva l’opció i permet desar el pla', async () => {
   await renderScreen();
-  expect(screen.getByRole('switch', { name: i18n.t('plans.calendar.label') })).toBeDisabled();
+  expect(screen.getByRole('switch', { name: i18n.t('plans.new.calendarLabel') })).toBeDisabled();
   expect(screen.getByText(i18n.t('plans.calendar.unavailable'))).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: i18n.t('plans.new.save') })).toBeEnabled();
   expect(planCalendarRepository.requestCalendars).not.toHaveBeenCalled();
 });
 
-it('ensenya els blocs del mockup 06 i un esquelet mentre arriba el punt', async () => {
-  let resolvePoint: (value: unknown) => void = () => undefined;
-  get.mockImplementation(((path: string) =>
-    path === '/esdeveniments'
-      ? Promise.resolve({ data: [] })
-      : new Promise<unknown>((resolve) => {
-          resolvePoint = resolve;
-        })) as typeof apiGet);
+it('ensenya la pantalla 12A: el títol, una fila per a cada cosa i el calendari del mòbil', async () => {
+  jest.mocked(planCalendarRepository.isSupported).mockReturnValue(true);
   await renderScreen();
-
   // Un sol títol, el de la capçalera de la tasca (TG-314).
   expect(screen.getAllByRole('header')).toHaveLength(1);
-  expect(screen.getByRole('header', { name: 'Nou pla' })).toBeOnTheScreen();
-  expect(screen.getByTestId('plan-point-loading')).toBeOnTheScreen();
-  for (const label of ["Punt d'observació", 'Fenomen', 'Notes']) {
-    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-  }
-  expect(screen.getByRole('button', { name: "Dia: Dc. 21 d'oct." })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Hora de sortida: 23:15' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Fenomen: Cap en concret' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Desa el pla' })).toBeEnabled();
-  // No hi ha columna `titol`; el calendari és opcional i no demana permís en entrar.
-  expect(screen.queryByText('Títol')).toBeNull();
+  expect(screen.getByRole('header', { name: 'El teu pla' })).toBeOnTheScreen();
   expect(
-    screen.getByRole('switch', { name: 'Afegeix-lo al meu calendari', checked: false }),
+    screen.getByText("L'hem omplert amb el que miraves. Toca una fila per canviar-la."),
   ).toBeOnTheScreen();
-
-  resolvePoint(asPointResponse());
-  expect(await screen.findByText('Serra del Montsec')).toBeOnTheScreen();
-  expect(screen.queryByTestId('plan-point-loading')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'On, Serra del Montsec' })).toBeOnTheScreen();
+  for (const name of [
+    'Què veuràs, Qualsevol cel ras',
+    'Quina nit, dc. 21 · 87/100',
+    'Hores, De 23:00 a 06:00',
+    'Sortida, 23:15',
+  ]) {
+    expect(await screen.findByRole('button', { name })).toBeOnTheScreen();
+  }
+  // El calendari del mòbil fa d'avís per sortir, i no demana permís en entrar.
+  expect(
+    screen.getByRole('switch', { name: 'Afegeix-lo al calendari del mòbil', checked: false }),
+  ).toBeOnTheScreen();
+  expect(screen.getByText("Amb l'hora de sortida i el punt")).toBeOnTheScreen();
+  expect(planCalendarRepository.requestCalendars).not.toHaveBeenCalled();
+  // Ja no és un formulari: ni notes ni «Avisa'm per sortir».
+  expect(screen.queryByLabelText('Notes')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Desa el pla' })).toBeEnabled();
 });
 
-it("l'hora de sortida s'obre en un full amb les rodes d'hora i minuts", async () => {
+it('«Sortida» s’obre en un full amb les rodes d’hora i minuts', async () => {
   await renderScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Hora de sortida: 23:15' }));
-  expect(screen.getByRole('header', { name: 'Hora de sortida' })).toBeOnTheScreen();
-
+  await fireEvent.press(screen.getByRole('button', { name: 'Sortida, 23:15' }));
+  expect(screen.getByRole('header', { name: 'Sortida' })).toBeOnTheScreen();
   await fireEvent(screen.getByRole('adjustable', { name: 'Hora' }), 'accessibilityAction', {
     nativeEvent: { actionName: 'decrement' },
   });
-  expect(screen.getByRole('button', { name: 'Hora de sortida: 22:15' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sortida, 22:15' })).toBeOnTheScreen();
   expect(screen.getByRole('adjustable', { name: 'Minuts' })).toBeOnTheScreen();
+  // Les hores no es mouen.
+  expect(screen.getByRole('button', { name: 'Hores, De 23:00 a 06:00' })).toBeOnTheScreen();
+});
+
+it('«Hores» s’obre en el full de la franja, i la sortida s’hi mou igual', async () => {
+  await renderScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Hores, De 23:00 a 06:00' }));
+  expect(screen.getByRole('header', { name: 'Hores' })).toBeOnTheScreen();
+  await fireEvent(screen.getByRole('adjustable', { name: 'Des de' }), 'accessibilityAction', {
+    nativeEvent: { actionName: 'increment' },
+  });
+  expect(screen.getByRole('button', { name: 'Hores, De 00:00 a 06:00' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sortida, 00:15' })).toBeOnTheScreen();
 });
 
 it('una hora passada desactiva el botó i ho explica', async () => {
   await renderScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Hora de sortida: 23:15' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Sortida, 23:15' }));
   for (let step = 0; step < 6; step += 1) {
     await fireEvent(screen.getByRole('adjustable', { name: 'Hora' }), 'accessibilityAction', {
       nativeEvent: { actionName: 'decrement' },
     });
   }
-  expect(screen.getByRole('button', { name: 'Hora de sortida: 17:15' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sortida, 17:15' })).toBeOnTheScreen();
   expect(screen.getByRole('alert')).toHaveTextContent(
     "L'hora de sortida ja ha passat. Tria'n una de més tard.",
   );
   expect(screen.getByRole('button', { name: 'Desa el pla' })).toBeDisabled();
 });
 
-it('el fenomen es tria en un full, amb «Cap en concret» primer', async () => {
+it('«Què veuràs» es tria en un full, amb «Qualsevol cel ras» primer', async () => {
   await renderScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Fenomen: Cap en concret' }));
-  expect(screen.getByRole('header', { name: 'Què aniràs a veure?' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Què veuràs, Qualsevol cel ras' }));
+  expect(screen.getByRole('header', { name: 'Què veuràs' })).toBeOnTheScreen();
   const options = await screen.findAllByRole('radio');
   expect(options.map((option) => option.props.accessibilityLabel)).toEqual([
-    'Cap en concret',
+    'Qualsevol cel ras',
     "Pluja d'estels: Oriònides, Dc. 21 d'oct.",
   ]);
   expect(options[0]).toBeSelected();
-
   await fireEvent.press(options[1]!);
+  expect(screen.getByRole('button', { name: 'Què veuràs, Oriònides' })).toBeOnTheScreen();
+});
+
+it('«Quina nit» s’obre en el calendari i hi mou el pla', async () => {
+  await renderScreen();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Quina nit, dc. 21 · 87/100' }));
+  expect(screen.getByRole('header', { name: 'Quina nit' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText("24 d'octubre"));
   expect(
-    screen.getByRole('button', { name: "Fenomen: Pluja d'estels: Oriònides" }),
+    await screen.findByRole('button', { name: 'Quina nit, ds. 24 · 87/100' }),
   ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sortida, 23:15' })).toBeOnTheScreen();
 });
 
 it('desa el pla i torna enrere', async () => {
   post.mockResolvedValue({ id: 'p1' });
   await renderScreen();
-  await fireEvent.changeText(screen.getByLabelText('Notes'), 'Frontal vermell');
   await fireEvent.press(screen.getByRole('button', { name: 'Desa el pla' }));
   await waitFor(() => expect(back).toHaveBeenCalled());
   expect(post).toHaveBeenCalledWith(
     '/plans',
-    expect.objectContaining({ puntId: 'montsec', notes: 'Frontal vermell' }),
+    expect.objectContaining({ puntId: 'montsec', notes: null }),
   );
 });
 
@@ -316,13 +351,13 @@ it("ensenya l'error de l'API sota el botó", async () => {
   expect(back).not.toHaveBeenCalled();
 });
 
-it('en castellà, els textos més llargs surten sencers', async () => {
+it('en castellà, les files i el botó', async () => {
   await i18n.changeLanguage('es');
   await renderScreen();
-  expect(screen.getByRole('header', { name: 'Nuevo plan' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Fenómeno: Ninguno en concreto' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Hora de salida: 23:15' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Tu plan' })).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', { name: 'Qué verás, Cualquier cielo despejado' }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Salida, 23:15' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Guarda el plan' })).toBeOnTheScreen();
-  // L'etiqueta de la targeta es pot escurçar, però el valor s'ajusta a l'amplada sense tallar-se.
-  expect(screen.getByText('Mié. 21 oct.').props.adjustsFontSizeToFit).toBe(true);
 });

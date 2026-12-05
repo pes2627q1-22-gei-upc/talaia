@@ -9,13 +9,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { fonts, motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
-import { originTab, type OriginKey } from '@/core/navigation/origin';
+import { originTab } from '@/core/navigation/origin';
 import { StackTabBar } from '@/core/navigation/StackTabBar';
+import { CalendarSheet } from '@/features/explore/CalendarSheet';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
+import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
@@ -23,7 +25,7 @@ import { IndexBreakdown } from './IndexBreakdown';
 import { FavoriteButton } from './FavoriteButton';
 import PointLocationMap from './PointLocationMap';
 import { RouteOptionsModal } from './RouteOptionsModal';
-import { usePointDetailViewModel } from './usePointDetailViewModel';
+import { type PointContext, usePointDetailViewModel } from './usePointDetailViewModel';
 
 const appear = FadeIn.duration(motion.base).reduceMotion(ReduceMotion.System);
 const mapMetrics = {
@@ -37,18 +39,18 @@ const mapMetrics = {
 const directionsIcon = require('@/assets/images/point/directions.svg');
 const sunIcon = require('@/assets/images/point/sun.svg');
 const planIcon = require('@/assets/images/point/plan.svg');
+const nightIcon = require('@/assets/images/plans/calendari.svg');
 
-/** TG-93 / mockup 05, amb el desglossament d'aquesta nit (TG-105) i la ruta (TG-136). */
+/**
+ * TG-93 / mockup 05, amb el desglossament d'una nit (TG-105), la ruta (TG-136) i el fenomen i la
+ * nit d'on es ve (TG-315, pantalla 11).
+ */
 export function PointDetailScreen({
   pointId,
-  unavailableDate,
   origin,
-}: {
-  pointId: string;
-  unavailableDate?: string;
-  /** D'on s'ha obert (`des`): l'enrere ho diu i la barra marca aquella pestanya (ADR-0043). */
-  origin?: OriginKey;
-}) {
+  eventId,
+  night,
+}: { pointId: string } & PointContext) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
   const styles = useStyles();
@@ -63,7 +65,7 @@ export function PointDetailScreen({
     }),
     [colors, pointMapColors],
   );
-  const vm = usePointDetailViewModel(pointId, unavailableDate, origin);
+  const vm = usePointDetailViewModel(pointId, { origin, eventId, night });
   const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
@@ -151,6 +153,25 @@ export function PointDetailScreen({
                   </AppText>
                 </View>
               </View>
+              <PressableScale
+                onPress={vm.context.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={vm.context.accessibilityLabel}
+                style={styles.context}
+              >
+                <Image
+                  source={vm.context.icon ?? nightIcon}
+                  tintColor={colors.lluna}
+                  style={styles.contextIcon}
+                  accessible={false}
+                />
+                <AppText variant="small" numberOfLines={2} style={styles.contextLabel}>
+                  {vm.context.label}
+                </AppText>
+                <AppText variant="label" color="far">
+                  {vm.context.changeLabel}
+                </AppText>
+              </PressableScale>
               {favoriteError ? (
                 <AppText variant="small" color="tap" accessibilityRole="alert">
                   {favoriteError}
@@ -170,51 +191,63 @@ export function PointDetailScreen({
                 </View>
               ) : null}
               <Card style={styles.indexCard}>
-                {vm.currentIndex ? (
-                  <View style={styles.indexValue}>
-                    <IndexIndicator index={vm.currentIndex} size="lg" withScale />
+                {vm.indexLoading ? (
+                  <View style={styles.indexCopy} testID="point-index-loading">
+                    <Skeleton height={typography.indexLg.lineHeight} />
                   </View>
-                ) : vm.daytime ? (
-                  <View style={styles.indexValue}>
-                    <Image
-                      source={sunIcon}
-                      tintColor={colors.pedra}
-                      style={styles.daytimeIcon}
-                      accessible={false}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.indexCopy}>
-                  {unavailableDate ? (
-                    <IndexIndicator index={null} />
-                  ) : (
-                    <AppText
-                      variant="heading"
-                      color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
-                    >
-                      {vm.currentLevel ?? vm.noIndex}
-                    </AppText>
-                  )}
-                  <AppText variant="small" color="boira">
-                    {vm.currentLabel}
-                  </AppText>
-                  {vm.bestWindow ? (
-                    <AppText variant="small" color="boira">
-                      <Trans
-                        i18nKey="point.bestHour"
-                        values={vm.bestWindow}
-                        components={{
-                          strong: (
-                            <AppText variant="small" color="lluna" style={styles.bestHourStrong} />
-                          ),
-                        }}
-                      />
-                    </AppText>
-                  ) : null}
-                </View>
+                ) : (
+                  <>
+                    {vm.currentIndex ? (
+                      <View style={styles.indexValue}>
+                        <IndexIndicator index={vm.currentIndex} size="lg" withScale />
+                      </View>
+                    ) : vm.daytime ? (
+                      <View style={styles.indexValue}>
+                        <Image
+                          source={sunIcon}
+                          tintColor={colors.pedra}
+                          style={styles.daytimeIcon}
+                          accessible={false}
+                        />
+                      </View>
+                    ) : null}
+                    <View style={styles.indexCopy}>
+                      {vm.unavailable ? (
+                        <IndexIndicator index={null} />
+                      ) : (
+                        <AppText
+                          variant="heading"
+                          color={vm.daytime ? 'lluna' : (vm.currentIndex?.franja ?? 'boira')}
+                        >
+                          {vm.currentLevel ?? vm.noIndex}
+                        </AppText>
+                      )}
+                      <AppText variant="small" color="boira">
+                        {vm.currentLabel}
+                      </AppText>
+                      {vm.bestWindow ? (
+                        <AppText variant="small" color="boira">
+                          <Trans
+                            i18nKey={vm.bestWindowKey}
+                            values={vm.bestWindow}
+                            components={{
+                              strong: (
+                                <AppText
+                                  variant="small"
+                                  color="lluna"
+                                  style={styles.bestHourStrong}
+                                />
+                              ),
+                            }}
+                          />
+                        </AppText>
+                      ) : null}
+                    </View>
+                  </>
+                )}
               </Card>
             </View>
-            {!unavailableDate && (
+            {!vm.unavailable && (
               <IndexBreakdown
                 hours={vm.hours}
                 defaultHourId={vm.defaultHourId}
@@ -330,6 +363,7 @@ export function PointDetailScreen({
         onClose={vm.closeRouteOptions}
         onOpenMaps={vm.openMaps}
       />
+      <CalendarSheet {...vm.nightSheet} />
       <StackTabBar fallback={originTab(origin ?? 'explora')} />
       {vm.status === 'ok' ? (
         <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
@@ -379,6 +413,18 @@ const useStyles = makeStyles(({ colors }) => ({
   pointMeta: { gap: spacing.sm },
   staleMessage: { gap: spacing.sm },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  context: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: sizes.touch,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.crep,
+  },
+  contextIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
+  contextLabel: { flex: 1 },
   tag: {
     backgroundColor: colors.vel,
     paddingHorizontal: spacing.sm,

@@ -238,7 +238,14 @@
     "checkLater": "Consulta-ho més endavant.",
     "noIndex": "Índex encara no disponible",
     "bestHour": "Millor moment d'aquesta nit: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, amb un màxim de <strong>{{value}}</strong>.",
+    "bestHourNight": "Millor moment de la nit: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, amb un màxim de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
+    "context": {
+      "event": "{{event}} · nit de {{date}}",
+      "night": "Per a la nit de {{date}}",
+      "change": "Canvia",
+      "a11y": "{{label}}. Canvia la nit"
+    },
     "metres": "{{value}} m",
     "unavailable": "Sense dades",
     "darkness": "Foscor del cel",
@@ -274,6 +281,7 @@
     "description": "Descripció",
     "accessibility": "Accessibilitat",
     "directions": "Com arribar",
+    "planNight": "Planifica aquesta nit",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -323,7 +331,6 @@
       "car": "Cotxe",
       "publicTransport": "Transport públic"
     },
-    "createPlan": "Crea un pla",
     "addFavorite": "Desa com a mirador",
     "removeFavorite": "Treu dels miradors",
     "favoriteLogin": "Inicia la sessió per desar aquest punt.",
@@ -352,6 +359,7 @@
     "hoursTapHint": "Toca una hora per veure'n el desglossament.",
     "hourA11yHint": "Mostra el desglossament de l'índex d'aquesta hora",
     "tonight": "Aquesta nit",
+    "nightOf": "Nit de {{date}}",
     "hoursError": "No hem pogut carregar la previsió d'aquesta nit.",
     "factorHints": {
       "nuvols": {
@@ -439,7 +447,8 @@
       "pick": "Tria el dia",
       "range": "De {{from}} a {{to}}",
       "rangeHint": "Franja horària",
-      "picked": "{{weekday}} {{day}} {{month}}"
+      "picked": "{{weekday}} {{day}} {{month}}",
+      "short": "{{weekday}} {{day}}"
     },
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
     "calendar": {
@@ -726,7 +735,18 @@
   "plans": {
     "new": {
       "back": "Enrere",
-      "title": "Nou pla",
+      "title": "El teu pla",
+      "subtitle": "L'hem omplert amb el que miraves. Toca una fila per canviar-la.",
+      "rows": {
+        "event": "Què veuràs",
+        "point": "On",
+        "night": "Quina nit",
+        "hours": "Hores",
+        "departure": "Sortida"
+      },
+      "nightValue": "{{date}} · {{value}}/100",
+      "departureFrom": "{{time}} de {{place}}",
+      "departureFrom_vowel": "{{time}} d'{{place}}",
       "point": "Punt d'observació",
       "pointA11y": "Punt d'observació: {{name}}, {{municipality}}",
       "pointUnavailable": "No hem pogut carregar el punt",
@@ -750,9 +770,11 @@
       "hour": "Hora",
       "minute": "Minuts",
       "past": "L'hora de sortida ja ha passat. Tria'n una de més tard.",
+      "departsAfterEnd": "Has de sortir abans que s'acabin les hores del pla.",
       "event": "Fenomen",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Cap en concret",
+      "anySky": "Qualsevol cel ras",
       "retiredEvent": "{{name}} (esdeveniment retirat)",
       "unknownEvent": "Esdeveniment no disponible",
       "eventSheet": "Què aniràs a veure?",
@@ -762,6 +784,8 @@
       "notes": "Notes",
       "notesPlaceholder": "Roba d'abric, frontal vermell…",
       "save": "Desa el pla",
+      "calendarLabel": "Afegeix-lo al calendari del mòbil",
+      "calendarHint": "Amb l'hora de sortida i el punt",
       "saving": "Desant…",
       "dateSheet": "Tria el dia",
       "timeSheet": "Hora de sortida",

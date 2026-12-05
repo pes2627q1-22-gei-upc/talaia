@@ -1,11 +1,15 @@
+import i18n from '@/core/i18n';
+
 import {
   addDays,
   dayParts,
   formatHour,
   HOURS,
+  isNightDate,
   nightOf,
   rangeHours,
   roundCoord,
+  shortNight,
   stepHour,
   travelParts,
 } from '../exploreModel';
@@ -50,5 +54,22 @@ describe('exploreModel', () => {
     expect(roundCoord(2.168569)).toBe(2.169);
     expect(HOURS).toHaveLength(24);
     expect(HOURS[23]).toBe(23);
+  });
+
+  it('una nit es diu amb el dia de la setmana i el del mes (TG-315)', async () => {
+    await i18n.changeLanguage('ca');
+    expect(shortNight(i18n.t, '2026-12-13')).toBe('dg. 13');
+    await i18n.changeLanguage('es');
+    expect(shortNight(i18n.t, '2026-12-13')).toBe('dom. 13');
+    await i18n.changeLanguage('en');
+    expect(shortNight(i18n.t, '2026-12-13')).toBe('Sun 13');
+    await i18n.changeLanguage('ca');
+  });
+
+  it('el `data` d’una ruta només val si és una data', () => {
+    expect(isNightDate('2026-12-13')).toBe(true);
+    expect(isNightDate('demà')).toBe(false);
+    expect(isNightDate(undefined)).toBe(false);
+    expect(isNightDate(['2026-12-13'])).toBe(false);
   });
 });

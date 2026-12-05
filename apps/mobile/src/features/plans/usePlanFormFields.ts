@@ -29,7 +29,7 @@ const CALENDAR_DAYS = 365;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export type PlanSheet = 'date' | 'time' | 'event' | 'calendar' | 'point';
+export type PlanSheet = 'date' | 'time' | 'hours' | 'event' | 'calendar' | 'point';
 
 export type Action = { label: string; onPress: () => void };
 
@@ -55,8 +55,8 @@ export type PointSheetProps = {
 };
 
 /**
- * El formulari comú de «Crea un pla» (TG-157) i «Edita el pla» (TG-161): dia, hora de sortida,
- * fenomen, notes i els seus fulls. `onEdit` es crida a cada canvi (per esborrar l'error de l'enviament).
+ * El formulari d'«Edita el pla» (TG-161): dia, hora de sortida, fenomen, notes i els seus fulls. El
+ * nou pla ja no és un formulari (TG-315). `onEdit` es crida a cada canvi (per esborrar l'error).
  */
 export function usePlanFormFields(
   initial: {

@@ -1,4 +1,5 @@
 import type { ObjectiuObservacio } from '@talaia/shared';
+import type { TFunction } from 'i18next';
 
 /** Els sis de la graella (mockup 02), en ordre. Constel·lacions va a part, en una fila ampla. */
 export const GRID_GOALS = [
@@ -59,6 +60,17 @@ export function addDays(date: string, days: number): string {
 export function dayParts(date: string): { weekday: number; day: number } {
   const utc = new Date(`${date}T12:00:00Z`);
   return { weekday: utc.getUTCDay(), day: utc.getUTCDate() };
+}
+
+/** Una data `YYYY-MM-DD` ben formada: el `data` d'una ruta pot ser qualsevol text. */
+export const isNightDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/** «dg. 13»: el dia de la setmana i el del mes d'una nit (la fitxa i el nou pla, TG-315). */
+export function shortNight(t: TFunction, night: string): string {
+  const { weekday, day } = dayParts(night);
+  const weekdays = t('explore.weekdays', { returnObjects: true }) as string[];
+  return t('explore.when.short', { weekday: weekdays[weekday], day });
 }
 
 export const formatHour = (hour: number) => `${pad(hour)}:00`;

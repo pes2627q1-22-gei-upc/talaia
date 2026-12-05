@@ -238,7 +238,14 @@
     "checkLater": "Consúltalo más adelante.",
     "noIndex": "Índice aún no disponible",
     "bestHour": "Mejor momento de esta noche: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, con un máximo de <strong>{{value}}</strong>.",
+    "bestHourNight": "Mejor momento de la noche: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, con un máximo de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
+    "context": {
+      "event": "{{event}} · noche del {{date}}",
+      "night": "Para la noche del {{date}}",
+      "change": "Cambiar",
+      "a11y": "{{label}}. Cambiar la noche"
+    },
     "metres": "{{value}} m",
     "unavailable": "Sin datos",
     "darkness": "Oscuridad del cielo",
@@ -274,6 +281,7 @@
     "description": "Descripción",
     "accessibility": "Accesibilidad",
     "directions": "Cómo llegar",
+    "planNight": "Planifica esta noche",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -323,7 +331,6 @@
       "car": "Coche",
       "publicTransport": "Transporte público"
     },
-    "createPlan": "Crea un plan",
     "addFavorite": "Guardar como mirador",
     "removeFavorite": "Quitar de los miradores",
     "favoriteLogin": "Inicia sesión para guardar este punto.",
@@ -352,6 +359,7 @@
     "hoursTapHint": "Toca una hora para ver su desglose.",
     "hourA11yHint": "Muestra el desglose del índice de esta hora",
     "tonight": "Esta noche",
+    "nightOf": "Noche del {{date}}",
     "hoursError": "No hemos podido cargar la previsión de esta noche.",
     "factorHints": {
       "nuvols": {
@@ -439,7 +447,8 @@
       "pick": "Elige el día",
       "range": "De {{from}} a {{to}}",
       "rangeHint": "Franja horaria",
-      "picked": "{{weekday}} {{day}} {{month}}"
+      "picked": "{{weekday}} {{day}} {{month}}",
+      "short": "{{weekday}} {{day}}"
     },
     "weekdays": ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
     "calendar": {
@@ -726,7 +735,18 @@
   "plans": {
     "new": {
       "back": "Atrás",
-      "title": "Nuevo plan",
+      "title": "Tu plan",
+      "subtitle": "Lo hemos rellenado con lo que mirabas. Toca una fila para cambiarla.",
+      "rows": {
+        "event": "Qué verás",
+        "point": "Dónde",
+        "night": "Qué noche",
+        "hours": "Horas",
+        "departure": "Salida"
+      },
+      "nightValue": "{{date}} · {{value}}/100",
+      "departureFrom": "{{time}} desde {{place}}",
+      "departureFrom_vowel": "{{time}} desde {{place}}",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -750,9 +770,11 @@
       "hour": "Hora",
       "minute": "Minutos",
       "past": "La hora de salida ya ha pasado. Elige una más tarde.",
+      "departsAfterEnd": "Tienes que salir antes de que terminen las horas del plan.",
       "event": "Fenómeno",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Ninguno en concreto",
+      "anySky": "Cualquier cielo despejado",
       "retiredEvent": "{{name}} (evento retirado)",
       "unknownEvent": "Evento no disponible",
       "eventSheet": "¿Qué vas a ver?",
@@ -762,6 +784,8 @@
       "notes": "Notas",
       "notesPlaceholder": "Ropa de abrigo, frontal rojo…",
       "save": "Guarda el plan",
+      "calendarLabel": "Añádelo al calendario del móvil",
+      "calendarHint": "Con la hora de salida y el punto",
       "saving": "Guardando…",
       "dateSheet": "Elige el día",
       "timeSheet": "Hora de salida",

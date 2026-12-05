@@ -238,7 +238,14 @@
     "checkLater": "Check back later.",
     "noIndex": "Index not available yet",
     "bestHour": "Tonight's best time: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
+    "bestHourNight": "Best time that night: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
     "altitudeTag": "Altitude: {{value}}",
+    "context": {
+      "event": "{{event}} · night of {{date}}",
+      "night": "For the night of {{date}}",
+      "change": "Change",
+      "a11y": "{{label}}. Change the night"
+    },
     "metres": "{{value}} m",
     "unavailable": "No data",
     "darkness": "Sky darkness",
@@ -274,6 +281,7 @@
     "description": "Description",
     "accessibility": "Accessibility",
     "directions": "Get directions",
+    "planNight": "Plan this night",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -323,7 +331,6 @@
       "car": "Car",
       "publicTransport": "Public transport"
     },
-    "createPlan": "Create a plan",
     "addFavorite": "Save this spot",
     "removeFavorite": "Remove saved spot",
     "favoriteLogin": "Sign in to save this spot.",
@@ -352,6 +359,7 @@
     "hoursTapHint": "Tap an hour to see its breakdown.",
     "hourA11yHint": "Shows the index breakdown for this hour",
     "tonight": "Tonight",
+    "nightOf": "Night of {{date}}",
     "hoursError": "We couldn't load tonight's forecast.",
     "factorHints": {
       "nuvols": {
@@ -439,7 +447,8 @@
       "pick": "Pick a day",
       "range": "From {{from}} to {{to}}",
       "rangeHint": "Time range",
-      "picked": "{{weekday}}, {{month}} {{day}}"
+      "picked": "{{weekday}}, {{month}} {{day}}",
+      "short": "{{weekday}} {{day}}"
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "calendar": {
@@ -726,7 +735,18 @@
   "plans": {
     "new": {
       "back": "Back",
-      "title": "New plan",
+      "title": "Your plan",
+      "subtitle": "We've filled it in with what you were looking at. Tap a row to change it.",
+      "rows": {
+        "event": "What you'll see",
+        "point": "Where",
+        "night": "Which night",
+        "hours": "Hours",
+        "departure": "Departure"
+      },
+      "nightValue": "{{date}} · {{value}}/100",
+      "departureFrom": "{{time}} from {{place}}",
+      "departureFrom_vowel": "{{time}} from {{place}}",
       "point": "Viewpoint",
       "pointA11y": "Viewpoint: {{name}}, {{municipality}}",
       "pointUnavailable": "We couldn't load the viewpoint",
@@ -750,9 +770,11 @@
       "hour": "Hour",
       "minute": "Minutes",
       "past": "That departure time has already passed. Pick a later one.",
+      "departsAfterEnd": "You need to leave before the plan's hours end.",
       "event": "Sky event",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Nothing in particular",
+      "anySky": "Any clear sky",
       "retiredEvent": "{{name}} (event withdrawn)",
       "unknownEvent": "Event unavailable",
       "eventSheet": "What are you going to see?",
@@ -762,6 +784,8 @@
       "notes": "Notes",
       "notesPlaceholder": "Warm clothes, red headlamp…",
       "save": "Save plan",
+      "calendarLabel": "Add it to your phone's calendar",
+      "calendarHint": "With the departure time and the viewpoint",
       "saving": "Saving…",
       "dateSheet": "Pick a day",
       "timeSheet": "Departure time",

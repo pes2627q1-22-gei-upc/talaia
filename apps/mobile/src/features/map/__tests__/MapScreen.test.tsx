@@ -659,7 +659,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(montsec);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats' },
+      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
     });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('recommendations.showLess') }));
     expect(screen.queryByRole('button', { name: /^4t: Serra del Cadí/ })).toBeNull();
@@ -771,7 +771,12 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(row);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-02-20' },
+      params: {
+        id: 'montsec',
+        des: 'resultats',
+        data: '2027-02-20',
+        esdevenimentId: 'eclipsi-2027',
+      },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
     await fireEvent(screen.getByTestId('ranking-sheet'), 'layout', {

@@ -10,6 +10,7 @@ import { createQueryWrapper } from '@/test-utils/queryWrapper';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
 import { PointDetailScreen } from '../PointDetailScreen';
+import type { PointContext } from '../usePointDetailViewModel';
 import { directionsUrl } from '../pointModel';
 import { asPointResponse, hour, point, respond } from '../__fixtures__/point';
 
@@ -41,7 +42,7 @@ function mockPlace(data: typeof readyPlace | typeof deniedPlace) {
   return refetch;
 }
 
-async function renderScreen(unavailableDate?: string) {
+async function renderScreen(context: PointContext = {}) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -52,7 +53,7 @@ async function renderScreen(unavailableDate?: string) {
             insets: { top: 0, left: 0, right: 0, bottom: 34 },
           }}
         >
-          <PointDetailScreen pointId="montsec" unavailableDate={unavailableDate} />
+          <PointDetailScreen pointId="montsec" {...context} />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryWrapper>,
@@ -68,7 +69,8 @@ beforeEach(async () => {
 });
 
 it('mostra que no hi ha previsió sense ensenyar les dades actuals', async () => {
-  await renderScreen('2027-08-12');
+  get.mockImplementation(respond(point, []));
+  await renderScreen({ night: '2027-08-12' });
   expect(await screen.findByText('No disponible')).toBeOnTheScreen();
   expect(screen.getByText('Consulta-ho més endavant.')).toBeOnTheScreen();
   expect(screen.queryByText('87')).toBeNull();
