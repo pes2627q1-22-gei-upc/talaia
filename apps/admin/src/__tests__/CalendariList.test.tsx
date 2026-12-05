@@ -33,7 +33,15 @@ describe('llista administrativa del calendari', () => {
       return response([current]);
     });
     vi.stubGlobal('fetch', fetchMock);
-    render(<CalendariList active accessToken="token" onAccessDenied={vi.fn()} />);
+    render(
+      <CalendariList
+        onCreate={vi.fn()}
+        onEdit={vi.fn()}
+        active
+        accessToken="token"
+        onAccessDenied={vi.fn()}
+      />,
+    );
     expect(await screen.findByRole('row', { name: /Perseids/ })).toHaveTextContent('Publicat');
     await user.type(screen.getByLabelText('Cerca per fenomen o codi'), 'perseids-2027');
     await user.selectOptions(screen.getByLabelText('Filtra per tipus'), 'pluja_estels');
@@ -57,7 +65,15 @@ describe('llista administrativa del calendari', () => {
         fail ? response({}, 500) : response(String(url).endsWith('/opcions') ? options : []),
       ),
     );
-    render(<CalendariList active accessToken="token" onAccessDenied={vi.fn()} />);
+    render(
+      <CalendariList
+        onCreate={vi.fn()}
+        onEdit={vi.fn()}
+        active
+        accessToken="token"
+        onAccessDenied={vi.fn()}
+      />,
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent('No s’ha pogut carregar');
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Torna-ho a provar' }));
@@ -71,7 +87,15 @@ describe('llista administrativa del calendari', () => {
       'fetch',
       vi.fn(async () => response({ error: { code: 'forbidden' } }, 403)),
     );
-    render(<CalendariList active accessToken="token" onAccessDenied={denied} />);
+    render(
+      <CalendariList
+        onCreate={vi.fn()}
+        onEdit={vi.fn()}
+        active
+        accessToken="token"
+        onAccessDenied={denied}
+      />,
+    );
     await waitFor(() => expect(denied).toHaveBeenCalled());
   });
   it('demana actualitzar la llista quan no es pot confirmar una retirada', async () => {
@@ -83,7 +107,15 @@ describe('llista administrativa del calendari', () => {
         return response(String(url).endsWith('/opcions') ? options : [event]);
       }),
     );
-    render(<CalendariList active accessToken="token" onAccessDenied={vi.fn()} />);
+    render(
+      <CalendariList
+        onCreate={vi.fn()}
+        onEdit={vi.fn()}
+        active
+        accessToken="token"
+        onAccessDenied={vi.fn()}
+      />,
+    );
     await user.click(await screen.findByRole('button', { name: /Retira Perseids/ }));
     await user.click(screen.getByRole('button', { name: 'Confirma la retirada' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No s’ha pogut confirmar');

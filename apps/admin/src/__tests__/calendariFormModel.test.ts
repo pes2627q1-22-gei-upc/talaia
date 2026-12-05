@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import type { EsdevenimentAdmin } from '@talaia/shared';
+import { emptyForm, fromEvent, payload } from '../calendariFormModel';
+
+const event: EsdevenimentAdmin = {
+  codi: 'lluna-2027',
+  fenomenCodi: 'lluna-nova',
+  fontCodi: null,
+  metodeCalcul: 'Astronomy Engine',
+  referenciaFont: null,
+  inici: '2027-10-28T22:00:00.000Z',
+  fi: '2027-10-29T21:59:59.000Z',
+  maxim: '2027-10-29T13:37:05.000Z',
+  precisio: { inici: 'dia', fi: 'dia', maxim: 'segon' },
+  rellevancia: 'principal',
+  dificultatObservacio: 'baixa',
+  zhr: null,
+  radiantMaxim: null,
+  textos: { ca: { notaVisibilitat: 'Nota', consellObservacio: 'Consell' } },
+  publicat: true,
+  detallCalcul: { valor: 1 },
+  dataActualitzacio: '2026-12-01T00:00:00.000Z',
+};
+describe('model del formulari de calendari', () => {
+  it('conserva dates, precisió i traduccions històriques en editar altres dades', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    expect(initial.inici.data).toBe('2027-10-29');
+    const values = { ...structuredClone(initial), referenciaFont: 'Referència corregida' };
+    expect(payload(values, initial, event, 'fase_llunar')).toEqual({
+      referenciaFont: 'Referència corregida',
+    });
+  });
+  it('envia els textos sencers quan es modifica una llengua', () => {
+    const translated = {
+      ...event,
+      textos: {
+        ...event.textos,
+        es: { notaVisibilitat: 'Nota es', consellObservacio: 'Consejo' },
+        en: { notaVisibilitat: 'Note', consellObservacio: 'Advice' },
+      },
+    };
+    const initial = fromEvent(translated, 'fase_llunar');
+    const values = structuredClone(initial);
+    values.textos.ca.notaVisibilitat = 'Nota corregida';
+    expect(payload(values, initial, translated, 'fase_llunar')).toEqual({ textos: values.textos });
+  });
+  it('valida intervals i màxim opcional', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const without = { ...initial, maxim: null };
+    expect(payload(without, initial, event, 'fase_llunar')).toEqual({
+      maxim: null,
+      precisio: { ...event.precisio, maxim: null },
+    });
+    expect(() =>
+      payload(
+        { ...initial, fi: { ...initial.fi, data: '2027-10-27' } },
+        initial,
+        event,
+        'fase_llunar',
+      ),
+    ).toThrow('Revisa les dates');
+  });
+  it('exigeix les tres llengües en crear', () => {
+    const v = emptyForm();
+    v.codi = 'prova-2027';
+    v.fenomenCodi = 'perseids';
+    v.fontCodi = 'imo';
+    v.inici.data = '2027-08-01';
+    v.fi.data = '2027-08-02';
+    expect(() => payload(v, null, null, 'pluja_estels')).toThrow('textos obligatoris');
+  });
+  it('utilitza límits UTC per a les fonts i dia català per a fases calculades noves', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const changed = {
+      ...initial,
+      inici: { ...initial.inici, data: '2027-10-30' },
+      fi: { ...initial.fi, data: '2027-10-30' },
+      maxim: null,
+    };
+    expect(payload(changed, initial, event, 'fase_llunar')).toMatchObject({
+      inici: '2027-10-29T22:00:00.000Z',
+      fi: '2027-10-30T21:59:59.000Z',
+    });
+  });
+  it('rebutja una hora inexistent i una hora repetida en editar', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const missing = {
+      ...initial,
+      inici: { data: '2027-03-28', hora: '02:30', precisio: 'minut' as const },
+    };
+    expect(() => payload(missing, initial, event, 'fase_llunar')).toThrow('no existeix');
+    const repeated = {
+      ...initial,
+      inici: { data: '2027-10-31', hora: '02:30', precisio: 'minut' as const },
+    };
+    expect(() => payload(repeated, initial, event, 'fase_llunar')).toThrow('es repeteix');
+  });
+  it('manté el valor original en canviar la font sense editar les dates', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const values = { ...initial, provenance: 'font' as const, fontCodi: 'imo' };
+    expect(payload(values, initial, event, 'fase_llunar')).toEqual({
+      fontCodi: 'imo',
+      metodeCalcul: null,
+    });
+  });
+});

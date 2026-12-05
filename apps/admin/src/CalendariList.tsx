@@ -8,7 +8,13 @@ import {
 } from './calendariApi';
 import { ScrollableTable } from './ScrollableTable';
 
-type Props = { accessToken: string; active: boolean; onAccessDenied: () => void };
+type Props = {
+  accessToken: string;
+  active: boolean;
+  onAccessDenied: () => void;
+  onCreate: () => void;
+  onEdit: (codi: string) => void;
+};
 const labels: Record<string, string> = {
   fase_llunar: 'Fase lunar',
   pluja_estels: 'Pluja d’estels',
@@ -23,7 +29,7 @@ const normalize = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('ca');
 
-export function CalendariList({ accessToken, active, onAccessDenied }: Props) {
+export function CalendariList({ accessToken, active, onAccessDenied, onCreate, onEdit }: Props) {
   const token = useRef(accessToken);
   token.current = accessToken;
   const [events, setEvents] = useState<EsdevenimentAdmin[] | null>(null);
@@ -153,7 +159,7 @@ export function CalendariList({ accessToken, active, onAccessDenied }: Props) {
     <section className="punts-list" aria-labelledby="calendari-heading">
       <div className="punts-heading-row">
         <h2 id="calendari-heading">Calendari de fenòmens</h2>
-        <button type="button" disabled>
+        <button type="button" onClick={onCreate}>
           Nou esdeveniment
         </button>
       </div>
@@ -260,7 +266,7 @@ export function CalendariList({ accessToken, active, onAccessDenied }: Props) {
                           <button
                             type="button"
                             className="button-secondary"
-                            disabled
+                            onClick={() => onEdit(event.codi)}
                             aria-label={`Edita ${eventName(event)} ${event.codi}`}
                           >
                             Edita
