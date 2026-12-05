@@ -41,6 +41,10 @@ export interface Alertes {
   perfilId: string;
 }
 
+export interface ColleccioTrofeusFenomens {
+  fenomenCodi: string;
+}
+
 export interface Constellacions {
   codi: string;
   nomLlati: string;
@@ -101,6 +105,13 @@ export interface ExecucionsWorker {
   punts: Generated<number>;
 }
 
+export interface FamiliesTrofeus {
+  codi: string;
+  icona: string;
+  textos: Json;
+  tipusFenomenCodi: string | null;
+}
+
 export interface Favorits {
   dataCreacio: Generated<Timestamp>;
   perfilId: string;
@@ -156,6 +167,12 @@ export interface LecturesXema {
   validada: boolean;
   ventDireccio: number | null;
   ventVelocitat: number | null;
+}
+
+export interface NivellsTrofeus {
+  familiaCodi: string;
+  nivell: number;
+  objectiu: number;
 }
 
 export interface NotificacionsAlertes {
@@ -249,19 +266,29 @@ export interface TipusFenomen {
   nomCa: string;
 }
 
+export interface TrofeusAssolits {
+  assolitEl: Generated<Timestamp>;
+  familiaCodi: string;
+  nivell: number;
+  perfilId: string;
+}
+
 export interface DB {
   alertes: Alertes;
+  colleccioTrofeusFenomens: ColleccioTrofeusFenomens;
   constellacions: Constellacions;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
   estacionsXema: EstacionsXema;
   execucionsWorker: ExecucionsWorker;
+  familiesTrofeus: FamiliesTrofeus;
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
   lecturesXema: LecturesXema;
+  nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
@@ -270,4 +297,5 @@ export interface DB {
   puntsObservacio: PuntsObservacio;
   registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;
+  trofeusAssolits: TrofeusAssolits;
 }

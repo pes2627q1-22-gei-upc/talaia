@@ -8,7 +8,10 @@ import {
 } from '../constellacions/constellacionsService';
 import type { AlertesStore } from '../alertes/alertesRepository';
 import type { CatalegConstellacionsService } from '../catalegConstellacions/constellacionsService';
-import type { EsdevenimentsService } from '../esdeveniments/esdevenimentsService';
+import type {
+  EsdevenimentsService,
+  ObservationEventsService,
+} from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
@@ -26,6 +29,7 @@ import type { RutesService } from '../mobilicat/rutesService';
 import type { ProfileStore } from '../services/profileService';
 import type { PushDeviceStore } from '../services/pushDeviceService';
 import type { VisibilitatService } from '../visibilitat/visibilitatService';
+import type { TrofeusConsultaService } from '../trofeus/trofeusConsultaService';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
@@ -44,6 +48,7 @@ import { createPuntsRouter } from './punts';
 import { createRecomanacionsRouter } from './recomanacions';
 import { createRutesRouter } from './rutes';
 import { createVisibilitatRouter } from './visibilitat';
+import { createTrofeusRouter } from './trofeus';
 import { createXatPlaRouter } from './xatPla';
 
 /**
@@ -80,6 +85,8 @@ export type ApiDeps = {
   xatPla?: XatPlaService;
   /** `POST` i `GET /observacions` (TG-200): registres d'observació amb fotos privades. */
   observacions?: ObservacionsService;
+  observationEvents?: ObservationEventsService;
+  trofeus?: TrofeusConsultaService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
@@ -109,6 +116,8 @@ export function createApiRouter({
   plans,
   xatPla,
   observacions,
+  observationEvents,
+  trofeus,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
@@ -148,7 +157,11 @@ export function createApiRouter({
   // si anés després, les seves peticions validarien el JWT dues vegades.
   router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
-  router.use('/observacions', createObservacionsRouter({ requireUser, service: observacions }));
+  router.use('/trofeus', createTrofeusRouter({ requireUser, service: trofeus }));
+  router.use(
+    '/observacions',
+    createObservacionsRouter({ requireUser, service: observacions, observationEvents }),
+  );
 
   // Es genera quan ja s'han importat tots els routers, que són els que registren les rutes.
   const openapi = buildOpenApiDocument(version);
