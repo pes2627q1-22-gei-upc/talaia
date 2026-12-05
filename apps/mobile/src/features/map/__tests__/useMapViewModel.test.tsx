@@ -309,7 +309,7 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     mockLocation = { data: ready, isError: false, refetch: jest.fn() };
     const { result } = await renderHook(() => useMapViewModel());
     expect(result.current.hint).toEqual({
-      title: 'Toca qualsevol lloc del mapa',
+      title: 'Toca el mapa per consultar qualsevol lloc',
       subtitle: "Toca on vulguis per veure'n l'índex",
     });
     expect(result.current.spot).toBeNull();

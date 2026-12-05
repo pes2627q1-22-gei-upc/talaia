@@ -11,6 +11,7 @@ export default function MapLayout() {
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" />
       <Stack.Screen name="recomanacions" />
+      <Stack.Screen name="comparacio" />
     </Stack>
   );
 }
