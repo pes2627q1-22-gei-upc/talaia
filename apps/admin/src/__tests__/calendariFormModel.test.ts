@@ -105,12 +105,72 @@ describe('model del formulari de calendari', () => {
     };
     expect(() => payload(repeated, initial, event, 'fase_llunar')).toThrow('es repeteix');
   });
-  it('manté el valor original en canviar la font sense editar les dates', () => {
+  it('manté els dies visibles en canviar de mètode a font i preserva l’hora del màxim', () => {
     const initial = fromEvent(event, 'fase_llunar');
     const values = { ...initial, provenance: 'font' as const, fontCodi: 'imo' };
     expect(payload(values, initial, event, 'fase_llunar')).toEqual({
       fontCodi: 'imo',
       metodeCalcul: null,
+      inici: '2027-10-29T00:00:00.000Z',
+      fi: '2027-10-29T23:59:59.000Z',
+    });
+  });
+  it('manté els dies visibles en canviar de font a mètode i en reobrir', () => {
+    const sourced = {
+      ...event,
+      fontCodi: 'imo',
+      metodeCalcul: null,
+      inici: '2027-10-29T00:00:00.000Z',
+      fi: '2027-10-29T23:59:59.000Z',
+    };
+    const initial = fromEvent(sourced, 'fase_llunar');
+    const changes = payload(
+      { ...initial, provenance: 'metode', metodeCalcul: 'Astronomy Engine' },
+      initial,
+      sourced,
+      'fase_llunar',
+    );
+    expect(changes).toEqual({
+      fontCodi: null,
+      metodeCalcul: 'Astronomy Engine',
+      inici: '2027-10-28T22:00:00.000Z',
+      fi: '2027-10-29T21:59:59.000Z',
+    });
+    const reopened = fromEvent({ ...sourced, ...changes }, 'fase_llunar');
+    expect(reopened.inici.data).toBe('2027-10-29');
+    expect(reopened.fi.data).toBe('2027-10-29');
+    expect(reopened.maxim).toEqual(initial.maxim);
+  });
+  it('conserva el 10 d’octubre de 2026 en canviar la procedència i reobrir', () => {
+    const seed = {
+      ...event,
+      inici: '2026-10-09T22:00:00.000Z',
+      fi: '2026-10-10T21:59:59.000Z',
+      maxim: null,
+      precisio: { inici: 'dia' as const, fi: 'dia' as const, maxim: null },
+    };
+    const initial = fromEvent(seed, 'fase_llunar');
+    const changes = payload(
+      { ...initial, provenance: 'font', fontCodi: 'imo' },
+      initial,
+      seed,
+      'fase_llunar',
+    );
+    const reopened = fromEvent({ ...seed, ...changes }, 'fase_llunar');
+    expect(reopened.inici.data).toBe('2026-10-10');
+    expect(reopened.fi.data).toBe('2026-10-10');
+  });
+  it('aplica la convenció original del fenomen quan també es canvia el tipus', () => {
+    const initial = fromEvent(event, 'fase_llunar');
+    const changed = {
+      ...initial,
+      fenomenCodi: 'perseids',
+      provenance: 'font' as const,
+      fontCodi: 'imo',
+    };
+    expect(payload(changed, initial, event, 'pluja_estels', 'fase_llunar')).toMatchObject({
+      inici: '2027-10-29T00:00:00.000Z',
+      fi: '2027-10-29T23:59:59.000Z',
     });
   });
   it('valida la ZHR i les coordenades del radiant abans de guardar', () => {

@@ -42,6 +42,43 @@ const response = (body: unknown, status = 200) => new Response(JSON.stringify(bo
 afterEach(() => vi.unstubAllGlobals());
 
 describe('formulari administratiu del calendari', () => {
+  it('demana confirmació abans d’ajustar els dies en canviar la procedència', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'PATCH'
+        ? response(event)
+        : response(String(url).endsWith('/opcions') ? options : event),
+    );
+    vi.stubGlobal('confirm', confirm);
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <CalendariForm
+        codi="lluna-2027"
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    await screen.findByLabelText('Data inici');
+    await user.selectOptions(screen.getByLabelText('Procedència'), 'font');
+    await user.selectOptions(screen.getByLabelText('Font'), 'imo');
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(1),
+    );
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({
+      fontCodi: 'imo',
+      metodeCalcul: null,
+      inici: '2027-10-29T00:00:00.000Z',
+      fi: '2027-10-29T23:59:59.000Z',
+    });
+  });
   it('crea una ocurrència amb font existent, precisió i tres idiomes', async () => {
     const user = userEvent.setup();
     const saved = vi.fn();

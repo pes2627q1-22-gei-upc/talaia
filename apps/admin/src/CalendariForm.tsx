@@ -14,7 +14,7 @@ import {
   getAdminEsdeveniment,
   patchAdminEsdeveniment,
 } from './calendariApi';
-import { emptyForm, fromEvent, payload, type FormValues } from './calendariFormModel';
+import { convencio, emptyForm, fromEvent, payload, type FormValues } from './calendariFormModel';
 import type { CampTemporal, DataFormulari } from './calendariDates';
 
 type Props = {
@@ -115,8 +115,9 @@ export function CalendariForm({ accessToken, codi, onCancel, onSaved, onAccessDe
     setError('');
     setStatus('');
     let data: EsdevenimentAdminNou | EsdevenimentAdminCanvis;
+    const originalType = options?.fenomens.find((f) => f.codi === original?.fenomenCodi)?.tipus;
     try {
-      data = payload(values, initial, original, selected?.tipus);
+      data = payload(values, initial, original, selected?.tipus, originalType);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Revisa les dades.');
       return;
@@ -124,6 +125,35 @@ export function CalendariForm({ accessToken, codi, onCancel, onSaved, onAccessDe
     if (original && Object.keys(data).length === 0) {
       setStatus('No hi ha canvis per desar.');
       return;
+    }
+    if (original && initial) {
+      const newZone = convencio(
+        {
+          fontCodi: values.provenance === 'font' ? values.fontCodi : null,
+          metodeCalcul: values.provenance === 'metode' ? values.metodeCalcul : null,
+        },
+        selected?.tipus,
+      );
+      const adjusted =
+        convencio(original, originalType) !== newZone &&
+        (['inici', 'fi', 'maxim'] as const).some((key) => {
+          const value = values[key];
+          const before = initial[key];
+          return (
+            value?.precisio === 'dia' &&
+            before?.precisio === 'dia' &&
+            value.data === before.data &&
+            key in data &&
+            data[key] !== original[key]
+          );
+        });
+      if (
+        adjusted &&
+        !window.confirm(
+          'Per conservar els dies mostrats, aquest canvi ajustarà els límits horaris desats. Això pot afectar el calendari públic. Vols continuar?',
+        )
+      )
+        return;
     }
     busy.current = true;
     setSaving(true);

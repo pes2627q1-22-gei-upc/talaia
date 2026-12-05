@@ -115,6 +115,7 @@ export function payload(
   initial: FormValues | null,
   original: EsdevenimentAdmin | null,
   tipus?: string,
+  tipusOriginal = tipus,
 ): EsdevenimentAdminNou | EsdevenimentAdminCanvis {
   if (
     !values.fenomenCodi ||
@@ -135,10 +136,17 @@ export function payload(
     },
     tipus,
   );
+  const zoneOriginal = original ? convencio(original, tipusOriginal) : zone;
   const timestamp = (key: CampTemporal): string | null => {
     const value = values[key];
     if (!value) return null;
-    if (original && initial && same(value, initial[key])) return original[key];
+    if (
+      original &&
+      initial &&
+      same(value, initial[key]) &&
+      (value.precisio !== 'dia' || zone === zoneOriginal)
+    )
+      return original[key];
     return formulariAInstant(value, key, zone);
   };
   const inici = timestamp('inici')!;
