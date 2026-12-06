@@ -50,7 +50,7 @@ const queryShape = (numero: Numero) => {
       .enum(OBJECTIUS, { error: `objectiu ha de ser un de: ${OBJECTIUS.join(', ')}` })
       .optional()
       .meta({
-        description: `Què es vol veure. L'índex v1 encara és el mateix per a tots (ADR-0018). Per defecte, \`${OBJECTIU_PER_DEFECTE}\``,
+        description: `Què es vol veure. De moment, el rànquing fa servir l'índex del cel estrellat (v2, ADR-0038) per a tots; amb \`constellacio\`, el de les constel·lacions (ADR-0041). Per defecte, \`${OBJECTIU_PER_DEFECTE}\``,
       }),
     lat: numero('lat ha de ser un número entre -90 i 90', { min: -90, max: 90 }).meta({
       description: "Latitud de l'origen (WGS84)",
@@ -102,6 +102,18 @@ const queryShape = (numero: Numero) => {
           "«On veure-ho» (HU11): el `id` de `GET /esdeveniments/{id}`. El rànquing és el de la finestra de l'esdeveniment: amb hores conegudes (eclipsis, conjuncions), `[inici, fi]`; amb precisió de dia (pluges d'estels, fases), la nit del màxim (de 12:00 a 12:00 locals) o, si ja ha passat i encara dura, la nit que toca retallada a `[inici, fi]`. No va amb `data`, `desDe` ni `finsA`",
         example: 'leonids-2026',
       }),
+    constellacio: z
+      .string({ error: 'constellacio ha de ser el codi de la IAU d’una constel·lació' })
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, {
+        error: 'constellacio ha de ser el codi de la IAU d’una constel·lació (Ori, UMa…)',
+      })
+      .optional()
+      .meta({
+        description:
+          "«On veure-la» (HU34): el codi de la IAU d'una constel·lació, el `codi` de `GET /constellacions/visibles`. L'objectiu és `constellacions` (ADR-0041) i l'índex de cada hora es multiplica pel factor de l'alçada de la constel·lació en aquell punt (0 sota 12°, 1 a partir de 30°). No va amb `esdevenimentId`, ni amb un altre `objectiu`",
+        example: 'Ori',
+      }),
     limit: numero(`limit ha de ser un nombre enter de 1 a ${LIMIT_MAXIM}`, {
       min: 1,
       max: LIMIT_MAXIM,
@@ -130,6 +142,14 @@ const QuerySchema = z
       q.esdevenimentId === undefined ||
       (q.data === undefined && q.desDe === undefined && q.finsA === undefined),
     { error: "esdevenimentId no va amb data, desDe ni finsA: la finestra és la de l'esdeveniment" },
+  )
+  .refine((q) => q.constellacio === undefined || q.esdevenimentId === undefined, {
+    error: 'constellacio no va amb esdevenimentId',
+  })
+  .refine(
+    (q) =>
+      q.constellacio === undefined || q.objectiu === undefined || q.objectiu === 'constellacions',
+    { error: "constellacio només va amb l'objectiu constellacions" },
   )
   .transform(({ lat, lon, ...q }): ParametresRecomanacions => ({ ...q, origen: { lat, lon } }));
 
@@ -202,9 +222,16 @@ const RecomanacionsSchema: z.ZodType<RecomanacionsResposta> = z
         description:
           "Només amb `esdevenimentId`: l'horari complet de l'esdeveniment (UTC). `franja` i `data` són la finestra que se n'ha tret.",
       }),
-    avis: z.enum(['sense_previsio']).optional().meta({
+    constellacio: z
+      .object({
+        codi: z.string().meta({ example: 'Ori' }),
+        nomLlati: z.string().meta({ example: 'Orion' }),
+      })
+      .optional()
+      .meta({ description: 'Només amb `constellacio`: la constel·lació triada' }),
+    avis: z.enum(['sense_previsio', 'constellacio_no_visible']).optional().meta({
       description:
-        "Només amb `esdevenimentId`. `sense_previsio`: cap punt del radi té índex a la finestra (més enllà de la previsió); els punts surten per distància. S'hi poden afegir valors nous.",
+        "Només amb `esdevenimentId` o `constellacio`. `sense_previsio`: cap punt del radi té índex a la franja (més enllà de la previsió); els punts surten per distància. `constellacio_no_visible`: la constel·lació no arriba a 12° de nit en cap hora de la franja des de cap punt del radi (o només hi arriba de dia); tots els índexs són 0. S'hi poden afegir valors nous.",
     }),
   })
   .meta({ id: 'Recomanacions' });
@@ -218,9 +245,9 @@ registry.registerPath({
   description:
     "Només l'origen (`lat`, `lon`) és obligatori: amb només la ubicació de l'usuari («A prop meu», HU02) es fa el rànquing de la nit en curs des de l'hora actual, " +
     `a ${TEMPS_MAXIM_PER_DEFECTE} minuts en cotxe. ` +
-    "Ordena els punts publicats dins del radi per l'índex de visibilitat v1 de la franja horària (ADR-0018). " +
-    "L'índex és el mateix per a tots els objectius fins que s'adapti per fenomen. " +
+    "Ordena els punts publicats dins del radi per l'índex del cel estrellat de la franja horària (v2, ADR-0038), de moment per a tots els objectius. " +
     "Amb `esdevenimentId` («On veure-ho», HU11), la franja és la finestra de l'esdeveniment i el rànquing combina qualitat i proximitat: dins del mateix nivell ras/jus/tap, es resta un punt d’índex per cada 30 km, fins a 10 punts, només per ordenar. Sense `tempsMaxim` es consideren tots els punts publicats, abans d’aplicar `limit`. " +
+    "Amb `constellacio` («On veure-la», HU34), l'índex és el de les constel·lacions (ADR-0041) per l'alçada de la constel·lació triada a cada punt i hora; `millorHora.factors.alcada` en dona el factor. " +
     'El radi surt de `tempsMaxim` amb una estimació en línia recta fins que hi hagi el servei de rutes de Mobilicat. ' +
     '`Cache-Control` privat fins a la propera hora: la consulta porta la ubicació de qui la fa.',
   request: { query: QueryDoc },
@@ -236,7 +263,8 @@ registry.registerPath({
       content: { 'application/json': { schema: ErrorSchema } },
     },
     404: {
-      description: 'Cap esdeveniment publicable amb aquest `esdevenimentId` (`event_not_found`)',
+      description:
+        'Cap esdeveniment publicable amb aquest `esdevenimentId` (`event_not_found`) o cap constel·lació amb aquest `constellacio` (`constellation_not_found`)',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     503: {
