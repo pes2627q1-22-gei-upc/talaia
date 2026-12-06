@@ -40,13 +40,22 @@ function alternativaDe(route: MobilicatRoute): AlternativaRuta {
     distanciaMetres: route.distanceMeters,
     transbordaments: route.transfers,
     trams: route.stretches.map(
-      ({ sequence, mode, transitMode, lineShortName, lineLongName, agencyName }): TramRuta => ({
+      ({
+        sequence,
+        mode,
+        transitMode,
+        lineShortName,
+        lineLongName,
+        agencyName,
+        alerts,
+      }): TramRuta => ({
         sequence,
         mode,
         ...(transitMode === undefined ? {} : { transitMode }),
         ...(lineShortName === undefined ? {} : { lineShortName }),
         ...(lineLongName === undefined ? {} : { lineLongName }),
         ...(agencyName === undefined ? {} : { agencyName }),
+        ...(alerts === undefined ? {} : { efectesAvisos: alerts }),
       }),
     ),
   };

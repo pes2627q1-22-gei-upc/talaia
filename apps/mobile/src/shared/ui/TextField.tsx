@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { TextInput, type TextInputProps, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
@@ -12,6 +12,7 @@ const MULTILINE_MIN_HEIGHT = 96;
 type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   label: string;
   hideLabel?: boolean;
+  leadingIcon?: ReactElement;
   /** Text d'error sota el camp; també pinta la vora. */
   error?: string | null;
 };
@@ -22,7 +23,8 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
  */
 export function TextField({
   label,
-  hideLabel = false,
+  hideLabel,
+  leadingIcon,
   error,
   onFocus,
   onBlur,
@@ -33,32 +35,40 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.root}>
-      {!hideLabel ? (
+      {!hideLabel && (
         <AppText variant="small" color="boira">
           {label}
         </AppText>
-      ) : null}
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.boira}
-        selectionColor={colors.far}
-        keyboardAppearance="dark"
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        style={[
-          styles.input,
-          rest.multiline && styles.multiline,
-          focused && styles.focused,
-          error ? styles.invalid : null,
-        ]}
-        {...rest}
-      />
+      )}
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.boira}
+          selectionColor={colors.far}
+          keyboardAppearance="dark"
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[
+            styles.input,
+            leadingIcon && styles.inputWithIcon,
+            rest.multiline && styles.multiline,
+            focused && styles.focused,
+            error ? styles.invalid : null,
+          ]}
+          {...rest}
+        />
+        {leadingIcon && (
+          <View pointerEvents="none" style={styles.leadingIcon}>
+            {leadingIcon}
+          </View>
+        )}
+      </View>
       {error ? (
         <AppText variant="small" color="tap" accessibilityRole="alert">
           {error}
@@ -79,6 +89,14 @@ const useStyles = makeStyles(({ colors }) => ({
     borderWidth: 1,
     borderColor: colors.vora,
     backgroundColor: colors.sheet,
+  },
+  inputWithIcon: { paddingLeft: spacing.md + sizes.icon + spacing.sm },
+  leadingIcon: {
+    position: 'absolute',
+    left: spacing.md,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   /** Diverses línies (les notes d'un pla): unes tres de fondària i el text comença a dalt. */
   multiline: {

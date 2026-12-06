@@ -372,6 +372,12 @@ La resposta és `RutesPunt` (`@talaia/shared`), amb `estat`, `destacada` i `alte
 alternativa conserva els totals de Mobilicat (`distanciaMetres`, `duradaSegons`), la sortida i
 l'arribada, els transbordaments i els modes dels trams; els trams de transport públic poden incloure
 el tipus de vehicle, la línia i l'operador. `destacada` repeteix la primera alternativa de la llista.
+Cada tram pot portar `efectesAvisos`, una llista de codis d'efecte únics en l'ordre rebut, per
+exemple `["DETOUR", "UNKNOWN_EFFECT"]`. Una llista buida indica que el proveïdor ha enviat
+una llista buida; el camp s'omet quan les dades no són interpretables. Un avís identificable
+amb un efecte desconegut o invàlid es normalitza a `UNKNOWN_EFFECT`. Ni l'absència del camp ni
+una llista buida garanteixen que no hi hagi incidències. No s'exposen els textos originals,
+les causes, la severitat ni els enllaços; els avisos defectuosos no invaliden la ruta.
 No es recalculen els totals a partir dels trams. Si Mobilicat retorna una durada o una distància
 decimal, el client l'arrodoneix a l'enter més proper per mantenir el contracte de Talaia. No cal que
 la resposta inclogui `walkDistanceMeters`, perquè Talaia no l'utilitza. Cada alternativa es valida
@@ -382,7 +388,7 @@ que siguin vàlides; si cap no ho és, la resposta parcial és `no_disponible`.
 |---|---|---|
 | `disponible` | Ruta destacada i fins a cinc alternatives | Mobilicat ha retornat rutes. |
 | `sense_rutes` | `null` i `[]` | Mobilicat ha respost 200 amb `routes: []`; no s'han trobat propostes amb aquests modes i aquest horari. |
-| `no_disponible` | `null` i `[]` | Timeout, error HTTP (inclòs el 501 mentre l'endpoint del proveïdor no estigui activat), error de xarxa o resposta invàlida. La ruta de Talaia respon 200 amb aquest estat parcial. |
+| `no_disponible` | `null` i `[]` | Timeout, error HTTP (inclòs el 501), error de xarxa o resposta invàlida. La ruta de Talaia respon 200 amb aquest estat parcial. |
 
 Un JWT absent o invàlid dona 401 `unauthorized`; un compte bloquejat dona 403 `account_blocked`;
 un UUID invàlid, coordenades fora de rang o `sortida` malformada donen 400 `validation_error`; un punt no publicat dona

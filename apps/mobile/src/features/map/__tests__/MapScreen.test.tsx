@@ -113,6 +113,13 @@ describe('MapScreen', () => {
     };
   });
 
+  it('obre la comparació des de la llista del mapa', async () => {
+    mockParams = { catalog: '1' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('comparison.title') }));
+    expect(router.push).toHaveBeenCalledWith('/mapa/comparacio');
+  });
+
   it.each(['ca', 'es', 'en'])(
     'una franja passada explica el problema sense reintent (%s)',
     async (language) => {
@@ -147,6 +154,8 @@ describe('MapScreen', () => {
         night: true,
         chrome: {
           background: colorsVermell.nit,
+          surface: colorsVermell.sheet,
+          border: colorsVermell.vora,
           text: colorsVermell.boira,
           link: colorsVermell.lluna,
         },
@@ -224,12 +233,12 @@ describe('MapScreen', () => {
       },
     };
     const view = await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
     const legend = screen.getByRole('button', { name: 'Llegenda' });
     await fireEvent.press(legend);
-    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
-    await fireEvent.press(legend);
     expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
+    await fireEvent.press(legend);
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Llista' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mapa/recomanacions',
@@ -329,7 +338,8 @@ describe('MapScreen', () => {
       },
     };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    expect(screen.getByText('És de dia')).toBeOnTheScreen();
+    expect(screen.getByText('És de dia.')).toBeOnTheScreen();
+    expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
     expect(screen.getByTestId('night-map')).toBeOnTheScreen();
   });
@@ -406,11 +416,12 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
 
   it('convida a tocar el mapa, i el toc ensenya el lloc, el marca i ofereix calcular-ne l’índex', async () => {
     await render(<MapScreen />);
-    expect(screen.getByText('Toca qualsevol lloc del mapa')).toBeOnTheScreen();
+    expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
 
     await tapMap(42.0112, 1.3089);
     expect(screen.getByText('Lloc triat')).toBeOnTheScreen();
+    expect(screen.queryByText('Toca el mapa per consultar qualsevol lloc')).toBeNull();
     expect(
       screen.getByText(/^A .+ km de Serra del Montsec · no és un punt del catàleg$/),
     ).toBeOnTheScreen();

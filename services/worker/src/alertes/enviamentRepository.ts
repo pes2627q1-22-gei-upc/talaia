@@ -23,6 +23,8 @@ export function createKyselyEnviamentRepository(db: Kysely<DB>): EnviamentReposi
         .whereRef('p.id', '=', 'n.puntId')
         .whereRef('iv.puntId', '=', 'n.puntId')
         .whereRef('iv.hora', '=', 'n.hora')
+        // El mateix índex amb què s'ha avaluat l'alerta (`alertes/repository.ts`).
+        .where('iv.objectiu', '=', sql.lit('cel_estrellat'))
         .where('n.enviadaEl', 'is', null)
         .where('n.hora', '>=', desDe)
         // Si mentrestant s'ha desactivat l'alerta, s'ha bloquejat el compte, s'ha retirat el punt

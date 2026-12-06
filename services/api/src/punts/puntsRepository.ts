@@ -43,6 +43,12 @@ export type PuntsRepository = {
   indexHoresMany(ids: readonly string[], desDe: Date, finsA: Date): Promise<IndexHoraPunt[]>;
 };
 
+/**
+ * L'objectiu de l'índex que llegeixen el mapa, la fitxa, el desglossament, la comparació i els
+ * favorits: el cel estrellat, que és la v2 (ADR-0041). L'índex dels altres objectius és TG-273.
+ */
+export const OBJECTIU_MAPA = 'cel_estrellat';
+
 /** Les columnes d'`index_visibilitat` que formen un `IndexHora`. */
 const COLUMNES_INDEX_HORA = [
   'hora',
@@ -108,7 +114,10 @@ export function createPuntsRepository(db: Db): PuntsRepository {
       const files = await db
         .selectFrom('puntsObservacio as p')
         .leftJoin('indexVisibilitat as iv', (join) =>
-          join.onRef('iv.puntId', '=', 'p.id').on('iv.hora', '=', hora),
+          join
+            .onRef('iv.puntId', '=', 'p.id')
+            .on('iv.objectiu', '=', OBJECTIU_MAPA)
+            .on('iv.hora', '=', hora),
         )
         .select((eb) => [
           'p.id',
@@ -172,6 +181,7 @@ export function createPuntsRepository(db: Db): PuntsRepository {
         .selectFrom('indexVisibilitat')
         .select(COLUMNES_INDEX_HORA)
         .where('puntId', '=', id)
+        .where('objectiu', '=', OBJECTIU_MAPA)
         .where('hora', '>=', desDe)
         .where('hora', '<', finsA)
         .orderBy('hora')
@@ -202,6 +212,7 @@ export function createPuntsRepository(db: Db): PuntsRepository {
         .selectFrom('indexVisibilitat')
         .select(['puntId', ...COLUMNES_INDEX_HORA])
         .where('puntId', 'in', [...ids])
+        .where('objectiu', '=', OBJECTIU_MAPA)
         .where('hora', '>=', desDe)
         .where('hora', '<', finsA)
         .orderBy('puntId')

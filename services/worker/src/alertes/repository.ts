@@ -29,10 +29,12 @@ export function createKyselyAlertesRepository(db: Kysely<DB>): AlertesRepository
               ),
             ),
         )
-        // A la v1 l'índex és el mateix per a tots els objectius (ADR-0018). Quan
-        // `index_visibilitat` tingui la columna `objectiu` (ADR-0027, TG-184), aquí s'hi afegeix
-        // `iv.objectiu = a.objectiu` i la resta de l'avaluació no canvia.
-        .innerJoin('indexVisibilitat as iv', 'iv.puntId', 'p.id')
+        // De moment, totes les alertes amb l'índex del cel estrellat, com fins ara. Ara que
+        // `index_visibilitat` té la columna `objectiu` (ADR-0041), avaluar cada alerta amb el seu
+        // objectiu és canviar aquest filtre per `iv.objectiu = a.objectiu` (decisió pendent).
+        .innerJoin('indexVisibilitat as iv', (join) =>
+          join.onRef('iv.puntId', '=', 'p.id').on('iv.objectiu', '=', sql.lit('cel_estrellat')),
+        )
         .select((eb) => [
           'a.id as alertaId',
           'a.perfilId',
