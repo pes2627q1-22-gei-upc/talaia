@@ -1,6 +1,21 @@
 /** Un nivell acabat d'atorgar en desar una observació. */
 export type TrofeuNou = { familiaCodi: string; nivell: number };
 
+export type InsigniaNova = { codi: string; anyEdicio: number | null };
+export type InsigniaDescoberta = {
+  codi: string;
+  nom: string;
+  descripcio: string;
+  icona: string;
+  assolidaEl: string;
+  edicions: number[];
+};
+export type InsigniesResposta = {
+  total: number;
+  descobertes: number;
+  insignies: InsigniaDescoberta[];
+};
+
 /** Progrés actual i assoliments històrics d'una família privada. */
 export type FamiliaTrofeu = {
   codi: string;

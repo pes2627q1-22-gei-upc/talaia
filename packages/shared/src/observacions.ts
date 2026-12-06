@@ -92,4 +92,5 @@ export type PujadaFoto = {
 export type RegistreObservacioCreat = RegistreObservacio & {
   pujades: PujadaFoto[];
   trofeusNous: import('./trofeus').TrofeuNou[];
+  insigniesNoves: import('./trofeus').InsigniaNova[];
 };

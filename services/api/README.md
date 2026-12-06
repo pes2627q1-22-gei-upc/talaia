@@ -26,6 +26,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
 - Trofeus: `GET /api/v1/trofeus` (catàleg i progrés privat del perfil autenticat)
+- Insígnies: `GET /api/v1/insignies` (insígnies descobertes pel perfil autenticat)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
 - Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
@@ -555,6 +556,10 @@ La validació de vigència de l'esdeveniment és al `POST /observacions`: fa ser
 
 Retirar un punt o un esdeveniment no elimina les observacions ni altera els assoliments. Una eliminació física d'un punt elimina en cascada les seves observacions (i pot deixar fotos òrfenes, P23); eliminar físicament un esdeveniment deixa `esdeveniment_id` a `null`, i ja no compta per als criteris que depenen de l'esdeveniment. Canviar el fenomen o la categoria d'un esdeveniment també pot canviar el progrés calculat. En tots aquests casos els nivells històrics es conserven. La col·lecció de 22 codis és fixa i no té clau forana perquè els fenòmens es carreguen després de les migracions: cal preservar aquests codis i revisar expressament qualsevol retirada o canvi del catàleg.
 
+## `/insignies` (TG-275)
+
+`GET /api/v1/insignies` requereix JWT i perfil i retorna `total` (nombre de tipus al catàleg), `descobertes` (nombre de tipus descoberts) i `insignies`, amb les dades localitzades de les descobertes. Les pendents no revelen ni el codi ni les metadades. Les edicions anuals d'un mateix tipus s'agrupen a `edicions`, en ordre ascendent; `assolidaEl` és la data del primer assoliment. Els textos segueixen `Accept-Language` (ca, es, en; reserva ca) i la resposta inclou `Cache-Control: no-store`. Sense sessió, compte bloquejat, perfil o base de dades: 401, 403, 404 o 503, respectivament.
+
 ## Xat d'un pla (HU50 · TG-302, ADR-0044)
 
 El creador comparteix un codi, qui el té s'hi uneix i tots s'escriuen missatges, amb consultes periòdiques i no temps real (ADR-0044). Taules `plans.codi_invitacio`, `plans_participants` i `plans_missatges` (RLS sense polítiques: només hi entra l'API) i tipus `CodiPla`, `UnioPla`, `ParticipantPla`, `MissatgePla`, `MissatgePlaNou`, `RolAlPla` i `PlaAmbRol` a `@talaia/shared`. Totes les rutes porten `requireUser` (403 `account_blocked`: un compte bloquejat no hi pot ni llegir ni escriure) i responen amb `Cache-Control: no-store`. El router (`routes/xatPla.ts`) es munta a `/plans` **abans** del de plans, perquè aquest posa `requireUser` a tot el router i les peticions del xat el passarien dues vegades.
@@ -574,6 +579,8 @@ Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `
 ## `/observacions` (HU21 · TG-200, ADR-0039)
 
 En crear una observació, la resposta incorpora `trofeusNous`, una llista de `{ familiaCodi, nivell }` amb els nivells acabats d'atorgar (buida si no n'hi ha). El nivell és l'ordinal, no l'objectiu. El registre i els assoliments es desen a la mateixa transacció; les URL de pujada continuen signant-se abans.
+
+També incorpora `insigniesNoves`, una llista de `{ codi, anyEdicio }` amb les insígnies acabades d'atorgar; `anyEdicio` és `null` si no és una edició anual. Les dades de les insígnies descobertes es poden consultar a `GET /api/v1/insignies`.
 
 Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, `RegistreObservacioNou`, `RegistreObservacioCreat`, `ResumRegistreObservacio`, `FotoRegistre`, `FotoNova` i `PujadaFoto` a `@talaia/shared`; taules `registres_observacio` i `fotos_registre`). Totes les rutes passen per `requireUser` i responen amb `Cache-Control: no-store`. El nom del punt segueix `Accept-Language`, com a `/plans`.
 

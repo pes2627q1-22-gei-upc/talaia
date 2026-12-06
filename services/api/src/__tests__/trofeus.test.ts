@@ -42,6 +42,36 @@ it('retorna el catàleg privat amb el perfil del JWT, idioma i sense cache', asy
   const spec = await request(app).get('/api/v1/openapi.json');
   expect(spec.body.paths['/trofeus'].get).toBeDefined();
   expect(spec.body.components.schemas.RegistreObservacioCreat.properties.trofeusNous).toBeDefined();
+  expect(
+    spec.body.components.schemas.RegistreObservacioCreat.properties.insigniesNoves,
+  ).toBeDefined();
+  expect(spec.body.paths['/insignies'].get).toBeDefined();
+});
+
+it('insígnies exigeix autenticació, perfil, compte actiu i servei', async () => {
+  const app = createApp({ supabaseUrl, jwks, profileStore });
+  expect((await request(app).get('/api/v1/insignies')).status).toBe(401);
+  expect(
+    (
+      await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', `Bearer ${await token('blocked')}`)
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', `Bearer ${await token('missing')}`)
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', `Bearer ${await token('user')}`)
+    ).status,
+  ).toBe(503);
 });
 
 it('exigeix autenticació, compte no bloquejat, perfil i base de dades', async () => {
