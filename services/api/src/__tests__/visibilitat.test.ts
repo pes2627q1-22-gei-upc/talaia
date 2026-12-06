@@ -270,6 +270,7 @@ describe('GET /api/v1/visibilitat', () => {
 
     expect(ruta.parameters.map((p: { name: string }) => p.name).sort()).toEqual([
       'hora',
+      'hores',
       'lat',
       'lon',
     ]);
