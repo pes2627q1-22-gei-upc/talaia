@@ -34,6 +34,11 @@ export type FactorsIndex = {
    * Absent a les files de la v1.
    */
   humitat?: number;
+  /**
+   * Només a les recomanacions per a una constel·lació (HU34, TG-212): el factor de l'alçada de la
+   * constel·lació triada, 0 sota 12° i 1 a partir de 30°. Multiplica l'índex de les constel·lacions.
+   */
+  alcada?: number;
 };
 
 /** L'índex d'un lloc en una hora, amb els factors que l'expliquen. */
