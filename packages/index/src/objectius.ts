@@ -21,6 +21,7 @@ import {
   Observer,
   RotateVector,
   Rotation_EQJ_HOR,
+  SearchLocalSolarEclipse,
   Vector,
 } from 'astronomy-engine';
 
@@ -377,6 +378,31 @@ function postaOSortida(
     humitat: 1,
     detalls: carena === null ? {} : { horitzo: qualitat },
   });
+}
+
+/**
+ * Un eclipsi del calendari vist des d'un lloc. El calendari porta els contactes globals; un eclipsi
+ * solar es veu a cada lloc en una franja més curta i amb una obscuració diferent (ADR-0041). Amb
+ * `SearchLocalSolarEclipse`, en torna l'inici i el final de la fase parcial al lloc i l'obscuració,
+ * o `null` si el màxim local no cau dins dels contactes globals (des d'aquí no es veu). Un eclipsi
+ * lunar es veu igual des de tot arreu on la Lluna és amunt: es torna tal qual.
+ */
+export function eclipsiAlLloc(lloc: LlocObservacio, eclipsi: EclipsiActiu): EclipsiActiu | null {
+  if (eclipsi.tipus !== 'solar') return eclipsi;
+  const inici = Date.parse(eclipsi.inici);
+  const fi = Date.parse(eclipsi.fi);
+  const local = SearchLocalSolarEclipse(
+    MakeTime(new Date(inici - 24 * HORA_MS)),
+    new Observer(lloc.lat, lloc.lon, lloc.altitud ?? 0),
+  );
+  const maxim = local.peak.time.date.getTime();
+  if (maxim < inici || maxim > fi) return null;
+  return {
+    tipus: 'solar',
+    inici: local.partial_begin.time.date.toISOString(),
+    fi: local.partial_end.time.date.toISOString(),
+    obscuracio: Math.round(local.obscuration * 1000) / 1000,
+  };
 }
 
 /** L'índex d'un objectiu en un lloc i una hora (ADR-0041). */

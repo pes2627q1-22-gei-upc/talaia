@@ -60,6 +60,12 @@ export type ParametresRecomanacions = Pick<ConsultaRecomanacions, 'origen'> &
      * resta 1 punt per cada 30 km, fins a 10, només per ordenar.
      */
     esdevenimentId?: string;
+    /**
+     * «On veure-la» des de la fitxa d'una constel·lació (HU34, TG-212): el codi de la IAU (`Ori`,
+     * `UMa`…). L'objectiu és `constellacions` i l'índex de cada hora es multiplica pel factor de
+     * l'alçada de la constel·lació en aquell punt. No va amb `esdevenimentId`.
+     */
+    constellacio?: string;
   };
 
 /**
@@ -68,8 +74,11 @@ export type ParametresRecomanacions = Pick<ConsultaRecomanacions, 'origen'> &
  *
  * - `sense_previsio`: cap punt del radi té índex a la finestra de l'esdeveniment (és més enllà de
  *   la previsió o el worker encara no l'ha calculat): els punts surten per distància.
+ * - `constellacio_no_visible`: la constel·lació no arriba a 12° **de nit** en cap hora de la franja
+ *   des de cap punt del radi (només és amunt de dia, o no surt prou a Catalunya): tots els índexs
+ *   són 0.
  */
-export type AvisRecomanacions = 'sense_previsio';
+export type AvisRecomanacions = 'sense_previsio' | 'constellacio_no_visible';
 
 /** L'esdeveniment d'una consulta amb `esdevenimentId`: el seu horari, en ISO 8601 UTC. */
 export type EsdevenimentRecomanacions = {
@@ -124,6 +133,8 @@ export type RecomanacionsResposta = {
    * nit que toca.
    */
   esdeveniment?: EsdevenimentRecomanacions;
-  /** Només amb `esdevenimentId`, i només si cal: vegeu `AvisRecomanacions`. */
+  /** Només amb `constellacio`: la constel·lació triada (codi i nom oficial de la IAU). */
+  constellacio?: { codi: string; nomLlati: string };
+  /** Només amb `esdevenimentId` o `constellacio`, i només si cal: vegeu `AvisRecomanacions`. */
   avis?: AvisRecomanacions;
 };

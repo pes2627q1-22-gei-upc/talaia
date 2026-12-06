@@ -12,6 +12,10 @@ Client estàtic React + Vite (ADR-0030). Fa servir el mateix Supabase Auth que l
 
 L'API es consulta per ruta relativa `/api/v1`: en local la reenvia Vite, i a la VM, Nginx, que serveix la web al mateix origen. L'espai administratiu té seccions per gestionar punts i consultar, bloquejar o desbloquejar usuaris. La llista d'usuaris es pot filtrar per nom, correu i estat; un administrador no pot bloquejar el seu propi compte. Per compilar: `npm run build --workspace apps/admin`.
 
+La secció **Calendari d’esdeveniments astronòmics** permet cercar i filtrar ocurrències, crear-les i editar-les amb fenòmens i procedències existents, i retirar-les o tornar-les a publicar. Una retirada conserva els plans vinculats. Les hores s'introdueixen en hora de Catalunya (`Europe/Madrid`); la precisió indica si es coneix el dia, l'hora, el minut o el segon. Els canvis poden trigar a aparèixer en clients amb memòria cau. No es creen fenòmens ni fonts des de la web. Contracte i limitacions: `services/api/README.md` → «Administració del calendari».
+
+En editar, si un canvi de procedència o de fenomen canvia la convenció dels camps amb precisió de dia, es conserven els dies mostrats ajustant-ne els límits horaris. Abans de desar-los, el formulari demana confirmació perquè això pot afectar el calendari públic. Les hores precises que no s'han editat es conserven.
+
 ## Desplegament
 
 A la VM, la web se serveix a `https://<PUBLIC_HOST>:<PUBLIC_PORT>/admin/` (TG-176). No cal fer res a mà: `deploy/nginx/Dockerfile` la compila dins de la imatge de Nginx a cada deploy de `stable`, amb `SUPABASE_URL` i `SUPABASE_ANON_KEY` de `/opt/talaia/.env` com a `VITE_*`. Detalls (rutes, cache, CSP, redirect de Google i primer administrador): [docs/desplegament.md](../../docs/desplegament.md) → «Web d'administració».
