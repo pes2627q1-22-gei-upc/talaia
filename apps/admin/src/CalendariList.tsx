@@ -49,6 +49,7 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     setError('');
     setEvents(null);
@@ -57,8 +58,10 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
       getAdminCalendariOpcions(token.current, controller.signal),
     ])
       .then(([list, opts]) => {
+        if (controller.signal.aborted) return;
         setEvents(list);
         setOptions(opts);
+        setActionError('');
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -69,7 +72,7 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
         setError('No s’ha pogut carregar el calendari. Torna-ho a provar.');
       });
     return () => controller.abort();
-  }, [attempt, onAccessDenied]);
+  }, [active, attempt, onAccessDenied]);
 
   useEffect(() => {
     if (!active && !pendingRef.current) setTarget(null);

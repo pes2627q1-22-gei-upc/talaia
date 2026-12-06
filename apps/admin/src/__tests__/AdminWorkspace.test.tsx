@@ -32,6 +32,46 @@ function response(body: unknown, status = 200) {
 }
 
 describe('Espai d’administració de punts', () => {
+  it('actualitza el calendari en tornar a la secció i conserva la cerca', async () => {
+    const user = userEvent.setup();
+    let published = true;
+    const occurrence = {
+      codi: 'perseids-2027',
+      fenomenCodi: 'perseids',
+      fontCodi: 'imo',
+      inici: '2027-08-01T00:00:00Z',
+      maxim: null,
+      precisio: { inici: 'dia', fi: 'dia', maxim: null },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/esdeveniments/opcions'))
+        return response({
+          fenomens: [{ codi: 'perseids', nom: 'Perseids', tipus: 'pluja_estels' }],
+          fonts: [],
+          metodesCalcul: [],
+        });
+      if (url.endsWith('/esdeveniments')) return response([{ ...occurrence, publicat: published }]);
+      return response([PUNT]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    expect(await screen.findByRole('row', { name: /Perseids/ })).toHaveTextContent('Publicat');
+    await user.type(screen.getByLabelText('Cerca per fenomen o codi'), 'perseids');
+    await user.click(screen.getByRole('button', { name: 'Punts' }));
+    published = false;
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    await waitFor(() =>
+      expect(screen.getByRole('row', { name: /Perseids/ })).toHaveTextContent('Retirat'),
+    );
+    expect(screen.getByLabelText('Cerca per fenomen o codi')).toHaveValue('perseids');
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/esdeveniments')),
+    ).toHaveLength(2);
+  });
   it('obre la secció de calendari només quan se selecciona', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
