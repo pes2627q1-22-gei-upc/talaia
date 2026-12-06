@@ -1,6 +1,6 @@
 import type { ComparacioPunts, PuntsMapaGeoJson } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { apiGet } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -47,8 +47,10 @@ const result: ComparacioPunts = {
   })),
 };
 
+let client: QueryClient;
+
 function openScreen() {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   return render(
@@ -61,6 +63,11 @@ function openScreen() {
 function option(name: string) {
   return screen.getByRole('checkbox', { name: name + ', ' + name });
 }
+
+afterEach(() => {
+  cleanup();
+  client.clear();
+});
 
 beforeEach(async () => {
   await i18n.changeLanguage('ca');
