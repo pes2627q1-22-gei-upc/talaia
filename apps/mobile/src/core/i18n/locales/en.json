@@ -9,7 +9,36 @@
     "calendar": "Calendar",
     "profile": "Profile"
   },
+  "comparison": {
+    "title": "Compare spots",
+    "tonight": "Tonight · Starry sky",
+    "noNightHours": "No nighttime hours are available to compare.",
+    "availablePoints": "Available spots",
+    "search": "Search by name or town",
+    "noMatches": "No spots match your search",
+    "selection": "{{selected}} of 4 spots · choose at least 2",
+    "submit": "Compare selected spots",
+    "edit": "Edit selection",
+    "best": "Highest forecast score",
+    "scale": "Scores out of 100",
+    "bestTie": "These spots are tied",
+    "bestRepeated": "This score is also reached at other times.",
+    "byHour": "Compare by hour",
+    "previousHour": "Previous hour",
+    "nextHour": "Next hour",
+    "showHours": "Show hourly table",
+    "hideHours": "Hide hourly table",
+    "hour": "Hour",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— No forecast",
+    "loading": "Loading comparison…",
+    "error": "Could not load comparison"
+  },
   "map": {
+    "phenomenon": "Any clear sky",
     "list": "List",
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
@@ -25,7 +54,7 @@
     "retry": "Try again",
     "back": "Back",
     "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk onwards. Until then, points show in grey.",
+    "daytimeHint": "The index counts from dusk.",
     "origin": "Starting point",
     "nearby": "Show the best spots near you",
     "pick": {
@@ -39,7 +68,7 @@
     },
     "spot": {
       "hint": {
-        "title": "Tap anywhere on the map",
+        "title": "Tap the map to check any location",
         "subtitle": "Tap anywhere to see its index"
       },
       "title": "Selected location",
