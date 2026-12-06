@@ -90,7 +90,7 @@ test('una foto es pot ampliar, tancar i eliminar', async () => {
   await i18n.changeLanguage('ca');
   jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
     canceled: false,
-    assets: [{ uri: 'file://foto.jpg', mimeType: 'image/jpeg' } as never],
+    assets: [{ uri: 'file://foto.jpg', mimeType: 'image/jpeg', fileSize: 1024 } as never],
   });
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   const actionSheet = jest
@@ -109,7 +109,7 @@ test('una foto es pot ampliar, tancar i eliminar', async () => {
   actionSheet.mockRestore();
 });
 
-test('en venir d’un pla el dia és fix i es pot canviar el fenomen', async () => {
+test('en venir d’un pla es poden canviar el dia, l’hora i el fenomen', async () => {
   await i18n.changeLanguage('ca');
   jest
     .mocked(observationsRepository.events)
@@ -124,7 +124,11 @@ test('en venir d’un pla el dia és fix i es pot canviar el fenomen', async () 
     />,
   );
   await waitFor(() => expect(screen.getByText('Lluna plena')).toBeTruthy());
-  expect(screen.queryByRole('button', { name: /Dia:/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /Dia:/ })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: /Hora:/ }));
+  expect(screen.getByRole('adjustable', { name: 'Hores' })).toBeTruthy();
+  expect(screen.getByRole('adjustable', { name: 'Minuts' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Fet' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Fenomen (opcional): Lluna plena' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Cap en concret' }));
   expect(screen.getByRole('button', { name: 'Fenomen (opcional): Cap en concret' })).toBeTruthy();

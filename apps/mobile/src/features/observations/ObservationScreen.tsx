@@ -15,6 +15,7 @@ import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
+import { WheelPicker } from '@/shared/ui/WheelPicker';
 
 import { ObservationPointSheet } from './ObservationPointSheet';
 import { useObservationViewModel } from './useObservationViewModel';
@@ -23,6 +24,9 @@ const pointIcon = require('@/assets/images/explora/ubicacio.svg');
 const calendarIcon = require('@/assets/images/plans/calendari.svg');
 const addIcon = require('@/assets/images/observations/add.svg');
 const removeIcon = require('@/assets/images/observations/remove.svg');
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const formatTimePart = (value: number) => String(value).padStart(2, '0');
 const closeIcon = require('@/assets/images/profile/close.svg');
 
 export function ObservationScreen({
@@ -44,6 +48,7 @@ export function ObservationScreen({
   const styles = useStyles();
   const { colors } = useTheme();
   const [dateOpen, setDateOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const weekdays = vm.t('explore.weekdays', { returnObjects: true }) as string[];
   const months = vm.t('explore.calendar.months', { returnObjects: true }) as string[];
@@ -156,7 +161,20 @@ export function ObservationScreen({
                 dateStyle: 'medium',
               })}
               accessibilityLabel={`${vm.t('observation.day')}: ${vm.date.toLocaleDateString(vm.t('observation.locale'), { dateStyle: 'medium' })}`}
-              onPress={fromPlan || vm.saving || vm.created ? undefined : () => setDateOpen(true)}
+              onPress={vm.saving || vm.created ? undefined : () => setDateOpen(true)}
+              chevron
+            />
+          </View>
+          <View style={styles.field}>
+            <AppText variant="small" color="boira">
+              {vm.t('observation.time')}
+            </AppText>
+            <FieldRow
+              icon={calendarIcon}
+              iconTint={colors.lluna}
+              label={`${formatTimePart(vm.date.getHours())}:${formatTimePart(vm.date.getMinutes())}`}
+              accessibilityLabel={`${vm.t('observation.time')}: ${formatTimePart(vm.date.getHours())}:${formatTimePart(vm.date.getMinutes())}`}
+              onPress={vm.saving || vm.created ? undefined : () => setTimeOpen(true)}
               chevron
             />
           </View>
@@ -333,6 +351,32 @@ export function ObservationScreen({
           previousLabel={vm.t('explore.calendar.previous')}
           nextLabel={vm.t('explore.calendar.next')}
         />
+      </Sheet>
+      <Sheet
+        visible={timeOpen}
+        onClose={() => setTimeOpen(false)}
+        title={vm.t('observation.chooseTime')}
+        closeLabel={vm.t('observation.close')}
+      >
+        <View style={styles.row}>
+          <WheelPicker
+            compact
+            values={HOURS}
+            value={vm.date.getHours()}
+            onChange={(hour) => vm.changeTime(hour, vm.date.getMinutes())}
+            format={formatTimePart}
+            accessibilityLabel={vm.t('observation.hours')}
+          />
+          <WheelPicker
+            compact
+            values={MINUTES}
+            value={vm.date.getMinutes()}
+            onChange={(minute) => vm.changeTime(vm.date.getHours(), minute)}
+            format={formatTimePart}
+            accessibilityLabel={vm.t('observation.minutes')}
+          />
+        </View>
+        <Button label={vm.t('observation.done')} onPress={() => setTimeOpen(false)} />
       </Sheet>
       <EventSheet
         visible={vm.eventOpen}

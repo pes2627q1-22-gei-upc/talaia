@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { observationsRepository } from '../observationsRepository';
@@ -143,4 +144,58 @@ test('informa de la foto que s’està pujant', async () => {
     await saving;
   });
   expect(result.current.uploadProgress).toBeNull();
+});
+
+test('la data i l’hora del pla es poden canviar i invaliden el fenomen', async () => {
+  const { result } = await renderHook(() =>
+    useObservationViewModel('punt', '2026-01-15T20:00:00.000Z'),
+  );
+  await act(() => {
+    result.current.setEvent({ id: 'event' } as never);
+    result.current.changeDate('2026-01-16');
+  });
+  await act(() => result.current.changeTime(23, 45));
+  expect(result.current.event).toBeNull();
+  expect(result.current.day).toBe('2026-01-16');
+  expect(result.current.date.getHours()).toBe(23);
+  expect(result.current.date.getMinutes()).toBe(45);
+});
+
+test('rebutja fotos massa grans abans de crear el registre', async () => {
+  jest
+    .spyOn(ImagePicker, 'launchImageLibraryAsync')
+    .mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: 'file://large', mimeType: 'image/jpeg', fileSize: 5 * 1024 * 1024 + 1 } as never,
+      ],
+    });
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(async () => {
+    await result.current.pick(false);
+  });
+  expect(result.current.photos).toHaveLength(0);
+  expect(result.current.error).toBe('observation.photoTooLarge');
+});
+
+test('comprova la mida si el selector no la proporciona', async () => {
+  jest
+    .spyOn(ImagePicker, 'launchImageLibraryAsync')
+    .mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file://large', mimeType: 'image/jpeg' } as never],
+    });
+  const fetchMock = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(5 * 1024 * 1024 + 1),
+    } as Response);
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(async () => {
+    await result.current.pick(false);
+  });
+  expect(result.current.photos).toHaveLength(0);
+  expect(result.current.error).toBe('observation.photoTooLarge');
+  fetchMock.mockRestore();
 });

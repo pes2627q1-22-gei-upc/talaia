@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 
 import { observationsRepository, type SelectedPhoto } from './observationsRepository';
 
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
 export function useObservationViewModel(
   puntId: string,
   initialDate?: string,
@@ -75,14 +77,25 @@ export function useObservationViewModel(
     return () => controller.abort();
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
-  const changeDate = (value: string) => {
-    const [year, month, day] = value.split('-').map(Number);
-    const next = new Date(date);
-    next.setFullYear(year!, month! - 1, day!);
+  const changeInstant = (next: Date) => {
     setDate(next);
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(false);
+    setEventEdited(true);
+  };
+
+  const changeDate = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    const next = new Date(date);
+    next.setFullYear(year!, month! - 1, day!);
+    changeInstant(next);
+  };
+
+  const changeTime = (hour: number, minute: number) => {
+    const next = new Date(date);
+    next.setHours(hour, minute, 0, 0);
+    changeInstant(next);
   };
 
   const pick = async (camera: boolean) => {
@@ -105,6 +118,16 @@ export function useObservationViewModel(
         setError(t('observation.photoType'));
         return;
       }
+      let size = asset.fileSize;
+      if (size == null) {
+        const response = await fetch(asset.uri);
+        if (!response.ok) throw new Error('Photo unavailable');
+        size = (await response.arrayBuffer()).byteLength;
+      }
+      if (size > MAX_PHOTO_BYTES) {
+        setError(t('observation.photoTooLarge'));
+        return;
+      }
       setPhotos((previous) =>
         previous.length < MAX_FOTOS_REGISTRE
           ? [...previous, { uri: asset.uri, tipus: asset.mimeType as TipusFoto }]
@@ -116,6 +139,10 @@ export function useObservationViewModel(
   };
   const save = async () => {
     if (locked.current || !rating || !puntId || pendingEventId || initialEventError) return;
+    if (date.getTime() > Date.now()) {
+      setError(t('observation.futureDate'));
+      return;
+    }
     locked.current = true;
     setSaving(true);
     setError('');
@@ -157,6 +184,7 @@ export function useObservationViewModel(
     day: localDate(date),
     today: localDate(new Date()),
     changeDate,
+    changeTime,
     event,
     eventEdited,
     eventPending: !!pendingEventId,
