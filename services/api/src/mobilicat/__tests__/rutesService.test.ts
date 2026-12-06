@@ -106,7 +106,8 @@ describe('createRutesService', () => {
         stretches: [
           { sequence: 0, mode: 'WALK', alerts: [] },
           { sequence: 1, mode: 'PUBLIC_TRANSPORT', alerts: ['DETOUR', 'UNKNOWN_EFFECT'] },
-          { sequence: 2, mode: 'WALK' },
+          { sequence: 2, mode: 'PUBLIC_TRANSPORT', alerts: ['DETOUR'] },
+          { sequence: 3, mode: 'WALK' },
         ],
       },
     ]);
@@ -117,7 +118,8 @@ describe('createRutesService', () => {
     expect(result.destacada?.trams).toEqual([
       { sequence: 0, mode: 'WALK', efectesAvisos: [] },
       { sequence: 1, mode: 'PUBLIC_TRANSPORT', efectesAvisos: ['DETOUR', 'UNKNOWN_EFFECT'] },
-      { sequence: 2, mode: 'WALK' },
+      { sequence: 2, mode: 'PUBLIC_TRANSPORT', efectesAvisos: ['DETOUR'] },
+      { sequence: 3, mode: 'WALK' },
     ]);
   });
 
