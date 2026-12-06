@@ -301,6 +301,20 @@
     "routeDayOffset_other": "+{{count}} dies",
     "routeShowJourney": "Mostra el trajecte",
     "routeHideJourney": "Amaga el trajecte",
+    "routeHasAlerts": "Conté avisos",
+    "routeAlertOperatorDetails": "Consulta els detalls de l'avís amb l'operadora.",
+    "routeAlertEffect": {
+      "noService": "Sense servei",
+      "reducedService": "Servei reduït",
+      "significantDelays": "Retards importants",
+      "detour": "Desviament",
+      "additionalService": "Servei addicional",
+      "modifiedService": "Servei modificat",
+      "stopMoved": "Parada traslladada",
+      "accessibilityIssue": "Incidència d'accessibilitat",
+      "noEffect": "Avís informatiu",
+      "generic": "Avís de servei"
+    },
     "routeTransitMode": {
       "rail": "Tren",
       "metro": "Metro",
