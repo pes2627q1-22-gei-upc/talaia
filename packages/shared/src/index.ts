@@ -17,7 +17,7 @@ export * from './nit';
 export { MAX_FOTOS_REGISTRE, TIPUS_FOTO } from './observacions';
 export type * from './observacions';
 export type * from './trofeus';
-export { MODES_RUTA } from './rutes';
+export { EFECTES_AVIS_RUTA, MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
 export type * from './indexObjectiu';

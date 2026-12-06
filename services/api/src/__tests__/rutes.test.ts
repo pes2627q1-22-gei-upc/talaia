@@ -66,6 +66,34 @@ describe('GET /api/v1/punts/{id}/rutes', () => {
     expect(getRutes).toHaveBeenCalledWith(ID, { lat: 41.3851, lon: 2.1734 }, USUARI_ID, undefined);
   });
 
+  it('retorna els efectes del tram a la destacada i a la primera alternativa', async () => {
+    const { app, getRutes } = appWithRutes();
+    const alternativa = {
+      sortida: '2026-11-18T10:00:00.000Z',
+      arribada: '2026-11-18T10:27:00.000Z',
+      duradaSegons: 1620,
+      distanciaMetres: 9400,
+      transbordaments: 0,
+      trams: [
+        {
+          sequence: 0,
+          mode: 'PUBLIC_TRANSPORT' as const,
+          efectesAvisos: ['DETOUR' as const, 'UNKNOWN_EFFECT' as const],
+        },
+      ],
+    };
+    getRutes.mockResolvedValueOnce({
+      estat: 'disponible',
+      destacada: alternativa,
+      alternatives: [alternativa],
+    });
+
+    const response = await getAsUser(app, `/api/v1/punts/${ID}/rutes`).query({ lat: 41, lon: 2 });
+    expect(response.status).toBe(200);
+    expect(response.body.destacada).toEqual(response.body.alternatives[0]);
+    expect(response.body.destacada.trams[0].efectesAvisos).toEqual(['DETOUR', 'UNKNOWN_EFFECT']);
+  });
+
   it('respon 401 sense autenticació', async () => {
     const { app, getRutes } = appWithRutes();
 
@@ -137,5 +165,11 @@ describe('GET /api/v1/punts/{id}/rutes', () => {
       'sense_rutes',
       'no_disponible',
     ]);
+    const tram =
+      response.body.components.schemas.RutesPunt.properties.alternatives.items.properties.trams
+        .items;
+    expect(tram.properties.efectesAvisos.items.enum).toContain('UNKNOWN_EFFECT');
+    expect(tram.properties.efectesAvisos.items.enum).toContain('DETOUR');
+    expect(tram.required).not.toContain('efectesAvisos');
   });
 });
