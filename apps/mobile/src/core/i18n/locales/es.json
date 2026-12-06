@@ -19,7 +19,36 @@
       "event": "Fenómeno"
     }
   },
+  "comparison": {
+    "title": "Compara puntos",
+    "tonight": "Esta noche · Cielo estrellado",
+    "noNightHours": "No hay horas nocturnas disponibles para comparar.",
+    "availablePoints": "Puntos disponibles",
+    "search": "Busca por nombre o municipio",
+    "noMatches": "No hay puntos que coincidan con la búsqueda",
+    "selection": "{{selected}} de 4 puntos · elige al menos 2",
+    "submit": "Compara la selección",
+    "edit": "Edita la selección",
+    "best": "Mejor índice de la previsión",
+    "scale": "Índices sobre 100",
+    "bestTie": "Empate entre estos puntos",
+    "bestRepeated": "Este índice también se alcanza a otras horas.",
+    "byHour": "Compara por hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora siguiente",
+    "showHours": "Ver la tabla de horas",
+    "hideHours": "Ocultar la tabla de horas",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sin previsión",
+    "loading": "Cargando la comparación…",
+    "error": "No hemos podido cargar la comparación"
+  },
   "map": {
+    "phenomenon": "Cualquier cielo despejado",
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
@@ -33,7 +62,7 @@
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
     "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta a partir del anochecer. Hasta entonces, los puntos salen en gris.",
+    "daytimeHint": "El índice cuenta desde el anochecer.",
     "origin": "Punto de salida",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
@@ -47,7 +76,7 @@
     },
     "spot": {
       "hint": {
-        "title": "Toca cualquier lugar del mapa",
+        "title": "Toca el mapa para consultar cualquier lugar",
         "subtitle": "Toca donde quieras para ver su índice"
       },
       "title": "Lugar elegido",

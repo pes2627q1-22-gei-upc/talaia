@@ -8,6 +8,7 @@ import { makeStyles, themes, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
+import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
@@ -91,6 +92,20 @@ const pinIcon = {
   `)}`,
 };
 
+const menuIcon = (paths: string) => ({
+  uri:
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        paths +
+        '</svg>',
+    ),
+});
+const listIcon = menuIcon('<path d="M8 6h12M8 12h12M8 18h12M3 6h.1M3 12h.1M3 18h.1"/>');
+const sunIcon = menuIcon(
+  '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+);
+
 const closeIcon = {
   uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
@@ -112,14 +127,20 @@ const exitDown = FadeOutDown.duration(motion.fast).easing(motion.exit);
  */
 export function MapScreen() {
   const vm = useMapViewModel();
-  const [legendVisible, setLegendVisible] = useState(true);
-  const [mapActionsHeight, setMapActionsHeight] = useState(0);
+  const [legendVisible, setLegendVisible] = useState(false);
+  const [legendHeight, setLegendHeight] = useState(0);
   const styles = useStyles();
   const { name, colors: theme } = useTheme();
   const night = name === 'vermell';
   // Els controls i els marcadors HTML queden fora del filtre del mode nit: van amb el tema.
   const chrome = useMemo(
-    () => ({ background: theme.nit, text: theme.boira, link: theme.lluna }),
+    () => ({
+      background: theme.nit,
+      surface: theme.sheet,
+      text: theme.boira,
+      link: theme.lluna,
+      border: theme.vora,
+    }),
     [theme],
   );
   const origin = vm.origin && { ...vm.origin, color: theme.far };
@@ -171,6 +192,9 @@ export function MapScreen() {
               </PressableScale>
             )}
           </View>
+        )}
+        {vm.compare && (
+          <Button variant="secondary" label={vm.compare.label} onPress={vm.compare.onPress} />
         )}
         <ScrollView contentContainerStyle={styles.catalogList} showsVerticalScrollIndicator={false}>
           {entries.map(({ properties, index }, position) => {
@@ -263,7 +287,8 @@ export function MapScreen() {
         mapStyle={vm.mapStyle}
         camera={vm.camera}
         chrome={chrome}
-        expandedAttributionClearance={showMapActions ? mapActionsHeight + spacing.md : 0}
+        attributionCloseLabel={vm.attributionCloseLabel}
+        expandedAttributionClearance={showMapActions ? legendHeight + spacing.md : 0}
         accessibilityLabel={vm.accessibilityLabel}
         userLocation={vm.userLocation}
         userHeading={vm.userHeading}
@@ -288,61 +313,70 @@ export function MapScreen() {
           automaticallyAdjustContentInsets: false,
         }}
       />
-      <View style={[styles.top, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
-        {vm.notice?.kind === 'daytime' && noticeCard}
+      <View style={[styles.top, { top: insets.top + spacing.ms }]} pointerEvents="box-none">
+        {(!showMapActions || vm.notice?.kind !== 'daytime') && noticeCard}
         <View style={styles.topRow}>
           {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
-          {vm.hint && (
-            <View style={[styles.notice, styles.mapHint]}>
-              <Image
-                source={tapIcon}
-                tintColor={theme.boira}
-                style={styles.mapHintIcon}
-                accessible={false}
-              />
-              <AppText variant="small" style={styles.mapHintText}>
-                {vm.hint.title}
-              </AppText>
+          {showMapActions && (
+            <View style={styles.mapButtons} pointerEvents="box-none">
+              <View style={styles.dockButton}>
+                <AppText variant="label" style={styles.dockLabel}>
+                  {vm.phenomenonLabel}
+                </AppText>
+                <Image
+                  source={require('@/assets/images/alerts/enrere.svg')}
+                  tintColor={theme.boira}
+                  style={styles.legendChevron}
+                  accessible={false}
+                />
+              </View>
+              {vm.nearby && (
+                <PressableScale
+                  haptic
+                  onPress={vm.nearby.onPress}
+                  accessibilityLabel={vm.nearby.label}
+                  accessibilityHint={vm.nearby.hint}
+                  accessibilityState={{ busy: vm.nearby.loading }}
+                  style={styles.dockButton}
+                >
+                  {vm.nearby.loading ? (
+                    <ActivityIndicator
+                      testID="nearby-loading"
+                      size="small"
+                      color={theme.ubicacio}
+                      style={styles.actionIcon}
+                    />
+                  ) : (
+                    <Image
+                      source={nearbyIcon}
+                      tintColor={theme.ubicacio}
+                      style={styles.actionIcon}
+                      accessible={false}
+                    />
+                  )}
+                  <AppText variant="label" style={styles.dockLabel}>
+                    {vm.nearby.label}
+                  </AppText>
+                </PressableScale>
+              )}
             </View>
           )}
-          {vm.nearby && (
-            <Animated.View
-              entering={enterUp}
-              exiting={exitDown}
-              style={styles.nearbyDock}
-              pointerEvents="box-none"
-            >
-              <PressableScale
-                haptic
-                onPress={vm.nearby.onPress}
-                accessibilityLabel={vm.nearby.label}
-                accessibilityHint={vm.nearby.hint}
-                accessibilityState={{ busy: vm.nearby.loading }}
-                style={styles.nearby}
-              >
-                {vm.nearby.loading ? (
-                  <ActivityIndicator
-                    testID="nearby-loading"
-                    size="small"
-                    color={theme.ubicacio}
-                    style={styles.nearbyIcon}
-                  />
-                ) : (
-                  <Image
-                    source={nearbyIcon}
-                    tintColor={theme.ubicacio}
-                    style={styles.nearbyIcon}
-                    accessible={false}
-                  />
-                )}
-                <AppText variant="label">{vm.nearby.label}</AppText>
-              </PressableScale>
-            </Animated.View>
-          )}
         </View>
+        {showMapActions && vm.notice?.kind === 'daytime' && (
+          <View style={styles.daytimeChip} accessibilityLiveRegion="polite">
+            <Image
+              source={sunIcon}
+              tintColor={theme.far}
+              style={styles.mapHintIcon}
+              accessible={false}
+            />
+            <AppText variant="small" color="boira" style={styles.mapHintText}>
+              <AppText variant="label">{vm.notice.title}.</AppText> {vm.notice.description}
+            </AppText>
+          </View>
+        )}
         {recommendations && <IndexLegend items={recommendations.header.legend} />}
-        {vm.notice?.kind !== 'daytime' && noticeCard}
       </View>
       {recommendations && (
         // La barra de pestanyes queda sota la pantalla (ADR-0037): el full no ha de deixar-ne marge.
@@ -354,17 +388,34 @@ export function MapScreen() {
       )}
       {showMapActions && (
         <View
-          style={styles.mapActions}
+          style={styles.legendDock}
           pointerEvents="box-none"
-          onLayout={(event) => setMapActionsHeight(event.nativeEvent.layout.height)}
+          onLayout={(event) => setLegendHeight(event.nativeEvent.layout.height)}
         >
-          <View style={styles.mapLegend}>
+          {legendVisible && (
+            <View style={styles.legendPanel} pointerEvents="none">
+              <IndexLegend items={vm.legend} vertical />
+            </View>
+          )}
+          {vm.hint && (!vm.notice || vm.notice.kind === 'daytime') && (
+            <View style={styles.mapHint} pointerEvents="none">
+              <Image
+                source={tapIcon}
+                tintColor={theme.boira}
+                style={styles.mapHintIcon}
+                accessible={false}
+              />
+              <AppText variant="small" style={styles.mapHintText}>
+                {vm.hint.title}
+              </AppText>
+            </View>
+          )}
+          <View style={styles.bottomRow} pointerEvents="box-none">
             <PressableScale
               onPress={() => setLegendVisible((visible) => !visible)}
               accessibilityState={{ expanded: legendVisible }}
-              style={styles.legendHeader}
+              style={[styles.dockButton, legendVisible && styles.legendButtonActive]}
             >
-              <AppText variant="label">{vm.legendLabel}</AppText>
               <View
                 style={styles.legendSymbol}
                 accessible={false}
@@ -376,6 +427,7 @@ export function MapScreen() {
                   <View style={[styles.legendDot, { backgroundColor: theme.tap }]} />
                 </View>
               </View>
+              <AppText variant="label">{vm.legendLabel}</AppText>
               <Image
                 source={require('@/assets/images/alerts/enrere.svg')}
                 tintColor={theme.boira}
@@ -383,15 +435,23 @@ export function MapScreen() {
                 accessible={false}
               />
             </PressableScale>
-            {legendVisible && <IndexLegend items={vm.legend} vertical />}
+
+            <PressableScale
+              onPress={vm.openList}
+              accessibilityLabel={vm.listLabel}
+              style={styles.dockButton}
+            >
+              <Image
+                source={listIcon}
+                tintColor={theme.lluna}
+                style={styles.mapHintIcon}
+                accessible={false}
+              />
+              <AppText variant="label" style={styles.dockLabel}>
+                {vm.listLabel}
+              </AppText>
+            </PressableScale>
           </View>
-          <PressableScale
-            onPress={vm.openList}
-            accessibilityLabel={vm.listLabel}
-            style={styles.mapAction}
-          >
-            <AppText variant="label">☰ {vm.listLabel}</AppText>
-          </PressableScale>
         </View>
       )}
       {vm.spot && (
@@ -476,31 +536,29 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.card,
   },
-  mapActions: {
+  legendDock: {
     position: 'absolute',
     bottom: spacing.md,
     left: spacing.md,
-    right: sizes.touch + spacing.md,
-    flexDirection: 'row',
+    right: spacing.md,
     gap: spacing.sm,
-    flexWrap: 'wrap',
-    alignItems: 'flex-end',
   },
-  mapLegend: {
-    maxWidth: '60%',
-    paddingHorizontal: spacing.ms,
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.sm,
+    paddingRight: sizes.touch + spacing.sm,
+  },
+  legendPanel: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    padding: spacing.ms,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.vora,
     backgroundColor: colors.sheet,
   },
-  legendHeader: {
-    minHeight: sizes.touch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
+  legendButtonActive: { backgroundColor: colors.crep },
   legendSymbol: { alignItems: 'center', gap: spacing.xxs },
   legendDotRow: { flexDirection: 'row', gap: spacing.xxs },
   legendDot: { width: spacing.xs, height: spacing.xs, borderRadius: radii.pill },
@@ -510,24 +568,32 @@ const useStyles = makeStyles(({ colors }) => ({
     transform: [{ rotate: '-90deg' }],
   },
   legendChevronOpen: { transform: [{ rotate: '90deg' }] },
-  mapAction: {
-    minHeight: sizes.touch + 2,
-    justifyContent: 'center',
-    backgroundColor: colors.sheet,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.ms,
-  },
   rankingViewport: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.ms },
+  daytimeChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.ms,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+    borderRadius: radii.pill,
+  },
   mapHint: {
-    flexShrink: 1,
+    alignSelf: 'center',
+    marginBottom: spacing.sm,
+    backgroundColor: colors.sheet,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.ms,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.vora,
   },
   mapHintText: { flexShrink: 1 },
   mapHintIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
@@ -548,15 +614,15 @@ const useStyles = makeStyles(({ colors }) => ({
     color: colors.far,
   },
   retryIcon: { width: sizes.icon, height: sizes.icon },
-  // El botó flota sobre el mapa, centrat a baix, on arriba el polze.
-  nearbyDock: { marginLeft: 'auto', maxWidth: '50%' },
-  nearby: {
+  dockLabel: { flexShrink: 1 },
+  dockButton: {
+    flexShrink: 1,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: sizes.touch + spacing.xs,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.ml,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.vora,
@@ -567,7 +633,8 @@ const useStyles = makeStyles(({ colors }) => ({
     shadowRadius: 16,
     elevation: 8,
   },
-  nearbyIcon: { width: sizes.icon, height: sizes.icon },
+  mapButtons: { flexDirection: 'row', gap: spacing.sm, flexShrink: 1 },
+  actionIcon: { width: sizes.icon, height: sizes.icon },
   picker: {
     position: 'absolute',
     left: spacing.md,

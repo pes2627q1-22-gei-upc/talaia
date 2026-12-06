@@ -29,7 +29,13 @@ export type MapCamera = {
 };
 
 /** Colors dels controls de MapLibre: dins del WebView no hi ha tokens, arriben com a props. */
-export type MapChrome = { background: string; text: string; link: string };
+export type MapChrome = {
+  background: string;
+  surface: string;
+  border: string;
+  text: string;
+  link: string;
+};
 
 /** Zona que ha d'omplir la càmera (`[[oest, sud], [est, nord]]`) i els marges que tapa la interfície. */
 export type MapFit = {
@@ -50,6 +56,7 @@ type NightMapProps = {
   camera: MapCamera;
   chrome: MapChrome;
   expandedAttributionClearance?: number;
+  attributionCloseLabel: string;
   /** Mode nit (ADR-0032): el mapa passa a vermell amb un filtre. */
   night?: boolean;
   accessibilityLabel: string;
@@ -87,6 +94,7 @@ export default function NightMap({
   camera,
   chrome,
   expandedAttributionClearance = 0,
+  attributionCloseLabel,
   night = false,
   accessibilityLabel,
   points,
@@ -111,7 +119,7 @@ export default function NightMap({
   const onPointPressRef = useRef(onPointPress);
   const onMapPressRef = useRef(onMapPress);
   // El pont torna a enviar les props a cada render natiu: el mapa es crea un sol cop amb les inicials.
-  const initial = useRef({ mapStyle, camera, cluster });
+  const initial = useRef({ mapStyle, camera, cluster, attributionCloseLabel });
   const latestFit = useRef(fit);
   const appliedFit = useRef<string | null>(null);
 
@@ -153,6 +161,26 @@ export default function NightMap({
       fadeDuration: 0,
       attributionControl: { compact: true },
     });
+    const attribution = container.current?.querySelector('.maplibregl-ctrl-attrib');
+    const toggle = attribution?.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-button');
+    const credits = attribution?.querySelector('.maplibregl-ctrl-attrib-inner');
+    if (attribution && toggle && credits) {
+      const panel = document.createElement('div');
+      panel.className = 'talaia-attribution-panel';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'talaia-attribution-close';
+      close.textContent = '×';
+      close.setAttribute('aria-label', initial.current.attributionCloseLabel);
+      close.addEventListener('click', () => {
+        toggle.click();
+        toggle.focus();
+      });
+      panel.append(credits, close);
+      attribution.append(panel);
+      attribution.classList.add('maplibregl-compact');
+      attribution.classList.remove('maplibregl-compact-show');
+    }
     mapRef.current = map;
     const unbindClusters = bindClusterInteraction(map);
     const clickPoint = (event: maplibregl.MapLayerMouseEvent) => {
@@ -187,10 +215,6 @@ export default function NightMap({
         initial.current.cluster,
       );
       applyFit(map, latestFit.current, appliedFit);
-      // L'atribució compacta arrenca desplegada: es plega i queda al botó (i).
-      container.current
-        ?.querySelector('.maplibregl-ctrl-attrib')
-        ?.classList.remove('maplibregl-compact-show');
     });
     return () => {
       unbindClusters();
@@ -377,8 +401,64 @@ export default function NightMap({
         }
 
         .maplibregl-ctrl-attrib { background-color: ${chrome.background} !important; color: ${chrome.text}; }
-        .maplibregl-ctrl-attrib.maplibregl-compact-show {
-          margin-bottom: ${expandedAttributionClearance}px;
+        .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact {
+          box-sizing: border-box;
+          width: 48px;
+          height: 48px;
+          margin: 0 16px 16px 0;
+          padding: 0;
+          border: 1px solid ${chrome.border};
+          border-radius: 50%;
+          background-color: ${chrome.surface} !important;
+        }
+        .maplibregl-ctrl-attrib.maplibregl-compact::after { display: none; }
+        .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+          display: grid;
+          place-items: center;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          border-radius: inherit;
+          background-image: none;
+          color: ${chrome.link};
+          filter: none;
+        }
+        .maplibregl-ctrl-attrib-button::before {
+          content: 'i';
+          font: 700 18px/1 system-ui, sans-serif;
+        }
+        .talaia-attribution-panel { display: none; }
+        .maplibregl-compact-show .talaia-attribution-panel {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          position: absolute;
+          right: -17px;
+          bottom: max(calc(100% + 8px), ${expandedAttributionClearance}px);
+          box-sizing: border-box;
+          width: 100vw;
+          padding: 12px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          color: ${chrome.link};
+          background-color: ${chrome.background};
+        }
+        .maplibregl-compact-show .talaia-attribution-panel .maplibregl-ctrl-attrib-inner {
+          flex: 1;
+          min-width: 0;
+          align-self: center;
+        }
+        .talaia-attribution-close {
+          flex: none;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          color: ${chrome.link};
+          background: transparent;
+          font: 400 24px/1 system-ui, sans-serif;
+          cursor: pointer;
         }
         .maplibregl-ctrl-attrib a { color: ${chrome.link}; }
         .maplibregl-ctrl-attrib-button { background-color: transparent !important; filter: invert(1); }

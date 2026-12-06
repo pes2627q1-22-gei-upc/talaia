@@ -118,6 +118,43 @@ describe('plansRepository.findById', () => {
   });
 });
 
+describe('plansRepository.findVisible', () => {
+  /** El mateix select que `SELECT_PLANS`, amb el creador, sense filtrar pel perfil. */
+  const SELECT_VISIBLE = SELECT_PLANS.replace(' where "pl"."perfil_id" = $1', '').replace(
+    ' from "plans" as "pl"',
+    ', "pl"."perfil_id" as "creador_id" from "plans" as "pl"',
+  );
+  const ALTRE = 'aaaaaaaa-0000-4000-8000-000000000002';
+
+  it('troba el pla si el perfil n’és el creador o hi participa, amb la fila de participant del JWT', async () => {
+    const { db, queries } = fakeDb([{ ...FILA, creador_id: PERFIL }]);
+
+    await expect(createPlansRepository(db).findVisible(PERFIL, PLA)).resolves.toEqual({
+      ...PLA_AMB_TEXTOS,
+      rol: 'creador',
+    });
+    expect(queries[0]?.sql).toBe(
+      `${SELECT_VISIBLE} ` +
+        'left join "plans_participants" as "pp" on "pp"."pla_id" = "pl"."id" and "pp"."perfil_id" = $1 ' +
+        'where "pl"."id" = $2 and ("pl"."perfil_id" = $3 or "pp"."perfil_id" is not null)',
+    );
+    expect(queries[0]?.parameters).toEqual([PERFIL, PLA, PERFIL]);
+  });
+
+  it('si el creador és un altre perfil, el que el demana hi participa', async () => {
+    const { db } = fakeDb([{ ...FILA, creador_id: ALTRE }]);
+    await expect(createPlansRepository(db).findVisible(PERFIL, PLA)).resolves.toEqual({
+      ...PLA_AMB_TEXTOS,
+      rol: 'participant',
+    });
+  });
+
+  it('sense cap fila (ni creador ni participant), undefined', async () => {
+    const { db } = fakeDb([]);
+    await expect(createPlansRepository(db).findVisible(PERFIL, PLA)).resolves.toBeUndefined();
+  });
+});
+
 describe('plansRepository.setCalendarEvent', () => {
   it('actualitza només el vincle del pla propi, filtrant per perfil i id a l’SQL', async () => {
     const { db, queries } = fakeDb([{ id: PLA }]);
