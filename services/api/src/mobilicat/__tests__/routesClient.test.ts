@@ -108,6 +108,42 @@ describe('createMobilicatRoutesClient', () => {
     ]);
   });
 
+  it('conserva efectes únics i tolera avisos incomplets sense invalidar la ruta', async () => {
+    fetchMock.mockResolvedValue(
+      responseWith({
+        routes: [
+          {
+            ...ROUTE,
+            stretches: [
+              { sequence: 0, mode: 'WALK', alerts: [] },
+              {
+                sequence: 1,
+                mode: 'PUBLIC_TRANSPORT',
+                alerts: [
+                  { effect: 'DETOUR', description: 'text privat del proveïdor' },
+                  { effect: 'DETOUR' },
+                  { effect: 'FUTURE_EFFECT' },
+                  {},
+                  null,
+                ],
+              },
+              { sequence: 2, mode: 'WALK', alerts: [null, 12] },
+            ],
+          },
+        ],
+      }),
+    );
+    const client = createMobilicatRoutesClient({
+      baseUrl: 'https://api.mobili.cat',
+      fetch: fetchMock,
+    });
+
+    const [route] = await client.getRoutes(QUERY);
+    expect(route?.stretches[0]?.alerts).toEqual([]);
+    expect(route?.stretches[1]?.alerts).toEqual(['DETOUR', 'UNKNOWN_EFFECT']);
+    expect(route?.stretches[2]?.alerts).toBeUndefined();
+  });
+
   it('accepta durades i distàncies decimals i les normalitza a enters', async () => {
     const routeWithoutWalkDistance: Record<string, unknown> = {
       ...ROUTE,

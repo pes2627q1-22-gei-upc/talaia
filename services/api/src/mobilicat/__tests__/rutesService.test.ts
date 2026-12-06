@@ -99,6 +99,28 @@ describe('createRutesService', () => {
     expect(getRoutes).toHaveBeenCalledTimes(1);
   });
 
+  it('propaga els efectes de cada tram a les alternatives i a la destacada', async () => {
+    const { client } = clientWith([
+      {
+        ...ROUTE,
+        stretches: [
+          { sequence: 0, mode: 'WALK', alerts: [] },
+          { sequence: 1, mode: 'PUBLIC_TRANSPORT', alerts: ['DETOUR', 'UNKNOWN_EFFECT'] },
+          { sequence: 2, mode: 'WALK' },
+        ],
+      },
+    ]);
+    const service = createRutesService(repositoryWith(), client);
+    const result = await service.getRutes(ID, { lat: 41, lon: 2 }, USUARI_A);
+
+    expect(result.destacada).toEqual(result.alternatives[0]);
+    expect(result.destacada?.trams).toEqual([
+      { sequence: 0, mode: 'WALK', efectesAvisos: [] },
+      { sequence: 1, mode: 'PUBLIC_TRANSPORT', efectesAvisos: ['DETOUR', 'UNKNOWN_EFFECT'] },
+      { sequence: 2, mode: 'WALK' },
+    ]);
+  });
+
   it('envia a Mobilicat l’hora de sortida demanada, independentment del límit entre consultes', async () => {
     const { client, getRoutes } = clientWith();
     const service = createRutesService(repositoryWith(), client, {
