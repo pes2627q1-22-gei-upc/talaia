@@ -11,6 +11,7 @@ const MULTILINE_MIN_HEIGHT = 96;
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   label: string;
+  hideLabel?: boolean;
   /** Text d'error sota el camp; també pinta la vora. */
   error?: string | null;
 };
@@ -19,15 +20,24 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
  * Camp de text del design system (radi de formulari, 54 d'alçada). El focus i l'error canvien la
  * vora de cop: no és una animació, és un estat.
  */
-export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hideLabel = false,
+  error,
+  onFocus,
+  onBlur,
+  ...rest
+}: TextFieldProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.root}>
-      <AppText variant="small" color="boira">
-        {label}
-      </AppText>
+      {!hideLabel ? (
+        <AppText variant="small" color="boira">
+          {label}
+        </AppText>
+      ) : null}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.boira}

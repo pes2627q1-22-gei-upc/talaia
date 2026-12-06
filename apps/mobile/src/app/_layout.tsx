@@ -32,6 +32,7 @@ function RootStack() {
   return (
     <Stack screenOptions={rootStackOptions(name === 'vermell')}>
       {/* Des de la benvinguda, l'app entra amb una fosa (la benvinguda ja ha fet la seva sortida). */}
+      <Stack.Screen name="observacio" options={{ presentation: 'modal' }} />
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       {/*
         `punt/[id]`, `pla/nou`, `pla/[id]`, `plans`, `alertes`, `nova-alerta`, `alerta/[id]` i

@@ -70,6 +70,14 @@
           "calendarPermission": "Talaia accedeix als teus calendaris per deixar-te triar on afegir els plans d’observació.",
           "remindersPermission": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a la teva observació privada.",
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a la teva observació privada.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

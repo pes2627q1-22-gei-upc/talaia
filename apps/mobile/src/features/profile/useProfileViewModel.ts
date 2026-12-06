@@ -197,6 +197,11 @@ export function useProfileViewModel() {
     savedPointsLabel: t('profile.savedPoints'),
     savedPointsHint: t('profile.savedPointsHint'),
     openSavedPoints: () => router.push('/favorits'),
+    addObservation: {
+      label: t('observation.add'),
+      hint: t('observation.addHint'),
+      onPress: () => router.push('/observacio'),
+    },
     showApiStatus: __DEV__,
   };
 }

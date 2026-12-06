@@ -1,5 +1,5 @@
 import type { FranjaIndex } from '@talaia/shared';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +32,7 @@ const LEGEND: readonly FranjaIndex[] = ['ras', 'jus', 'tap'];
 export function useRecommendationsViewModel() {
   const { t, i18n } = useTranslation();
   const params = useLocalSearchParams<RecommendationParams>();
+  const fromMap = usePathname().startsWith('/mapa/');
   const query = parseQuery(params);
   const result = useRecommendationsQuery(query);
   const [expanded, setExpanded] = useState(false);
@@ -105,7 +106,11 @@ export function useRecommendationsViewModel() {
     const punt = punts.find((item) => item.id === id);
     router.push({
       pathname: '/punt/[id]',
-      params: { id, ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}) },
+      params: {
+        id,
+        ...(fromMap ? { des: 'mapa' } : {}),
+        ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}),
+      },
     });
   };
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {

@@ -169,6 +169,11 @@ it('un pla passat s’obre en mode lectura', async () => {
     screen.getByText("Aquest pla ja s'ha acabat: el pots consultar, però no modificar."),
   ).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Desa els canvis' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Registra l’observació' }));
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/observacio',
+    params: { puntId: 'montsec', nom: 'Serra del Montsec', dataHora: '2026-10-19T19:00:00.000Z' },
+  });
   expect(screen.queryByRole('switch')).toBeNull();
 });
 

@@ -130,6 +130,8 @@ export function ProfileScreen() {
               />
               {vm.plans ? <MenuRow icon={plansIcon} {...vm.plans} /> : null}
               {vm.alerts ? <MenuRow icon={alertsIcon} {...vm.alerts} /> : null}
+              {/* TODO(TG-203): moure l’entrada a l’historial d’observacions. */}
+              <MenuRow icon={plansIcon} {...vm.addObservation} />
               <MenuRow
                 icon={savedIcon}
                 label={vm.savedPointsLabel}

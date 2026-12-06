@@ -401,6 +401,12 @@ describe('ProfileScreen · sessió (HU35)', () => {
     expect(push).toHaveBeenCalledWith('/alertes');
   });
 
+  it('amb sessió, l’entrada temporal obre el registre d’observacions', async () => {
+    await renderProfile(auth());
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix una observació' }));
+    expect(push).toHaveBeenCalledWith('/observacio');
+  });
+
   it('amb sessió, «Els meus plans» obre la llista de plans (TG-160)', async () => {
     await renderProfile(auth());
     await fireEvent.press(screen.getByRole('button', { name: 'Els meus plans' }));

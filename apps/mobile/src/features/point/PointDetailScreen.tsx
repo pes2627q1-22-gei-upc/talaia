@@ -14,6 +14,7 @@ import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
+import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
@@ -32,6 +33,7 @@ const mapMetrics = {
   stem: sizes.pointMarkerStem,
   halo: sizes.pointMarkerHalo,
 } as const;
+const observationIcon = require('@/assets/images/observations/notebook-add.svg');
 const directionsIcon = require('@/assets/images/point/directions.svg');
 const sunIcon = require('@/assets/images/point/sun.svg');
 const planIcon = require('@/assets/images/point/plan.svg');
@@ -40,9 +42,11 @@ const planIcon = require('@/assets/images/point/plan.svg');
 export function PointDetailScreen({
   pointId,
   unavailableDate,
+  fromMap = false,
 }: {
   pointId: string;
   unavailableDate?: string;
+  fromMap?: boolean;
 }) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
@@ -327,6 +331,20 @@ export function PointDetailScreen({
       />
       {vm.status === 'ok' ? (
         <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
+          {fromMap ? (
+            <PressableScale
+              accessibilityLabel={vm.observationLabel}
+              onPress={vm.openObservation}
+              style={styles.addObservation}
+            >
+              <Image
+                source={observationIcon}
+                tintColor={colors.lluna}
+                style={styles.actionIcon}
+                accessible={false}
+              />
+            </PressableScale>
+          ) : null}
           <FavoriteButton key={pointId} pointId={pointId} onErrorChange={setFavoriteError} />
         </View>
       ) : null}
@@ -339,7 +357,17 @@ export function PointDetailScreen({
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   back: { position: 'absolute', left: spacing.md },
-  favorite: { position: 'absolute', right: spacing.md, maxWidth: '75%' },
+  favorite: { position: 'absolute', right: spacing.md, flexDirection: 'row', gap: spacing.sm },
+  addObservation: {
+    width: sizes.touch,
+    height: sizes.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+  },
   scroll: { paddingBottom: spacing.lg },
   actions: {
     flexDirection: 'row',
