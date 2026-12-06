@@ -41,6 +41,15 @@ const types: Record<string, string> = {
   superlluna: 'Superlluna',
 };
 const langs = { ca: 'Català', es: 'Castellà', en: 'Anglès' } as const;
+const saveErrors: Record<string, string> = {
+  event_already_exists: 'Ja existeix un esdeveniment amb aquest codi.',
+  phenomenon_not_found:
+    'El fenomen seleccionat ja no està disponible. Torna a carregar el formulari.',
+  source_not_found: 'La font seleccionada ja no està disponible. Torna a carregar el formulari.',
+  method_not_found: 'El mètode seleccionat ja no està disponible. Torna a carregar el formulari.',
+  validation_error:
+    'Les dades no són vàlides segons l’API. Revisa els camps abans de tornar-ho a provar.',
+};
 
 export function CalendariForm({ accessToken, codi, onCancel, onSaved, onAccessDenied }: Props) {
   const token = useRef(accessToken);
@@ -165,8 +174,8 @@ export function CalendariForm({ accessToken, codi, onCancel, onSaved, onAccessDe
     } catch (cause) {
       if (cause instanceof CalendariApiError && (cause.status === 401 || cause.status === 403))
         onAccessDenied();
-      else if (cause instanceof CalendariApiError && cause.code === 'event_already_exists')
-        setError('Ja existeix un esdeveniment amb aquest codi.');
+      else if (cause instanceof CalendariApiError && cause.code && saveErrors[cause.code])
+        setError(saveErrors[cause.code]!);
       else
         setError(
           'No s’ha pogut desar. Revisa les dades i, si cal, actualitza la llista abans de reintentar.',

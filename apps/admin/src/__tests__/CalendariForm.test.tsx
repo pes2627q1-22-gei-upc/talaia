@@ -42,6 +42,34 @@ const response = (body: unknown, status = 200) => new Response(JSON.stringify(bo
 afterEach(() => vi.unstubAllGlobals());
 
 describe('formulari administratiu del calendari', () => {
+  it.each([
+    ['phenomenon_not_found', 'El fenomen seleccionat ja no està disponible'],
+    ['source_not_found', 'La font seleccionada ja no està disponible'],
+    ['method_not_found', 'El mètode seleccionat ja no està disponible'],
+    ['validation_error', 'Les dades no són vàlides segons l’API'],
+  ])('explica l’error %s en desar', async (code, message) => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === 'PATCH'
+          ? response({ error: { code } }, 422)
+          : response(String(url).endsWith('/opcions') ? options : event),
+      ),
+    );
+    render(
+      <CalendariForm
+        codi="lluna-2027"
+        accessToken="token"
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+    await user.type(await screen.findByLabelText('Referència de la font'), 'Actualitzada');
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
   it('demana confirmació abans d’ajustar els dies en canviar la procedència', async () => {
     const user = userEvent.setup();
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);

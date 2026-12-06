@@ -22,6 +22,42 @@ const event: EsdevenimentAdmin = {
   dataActualitzacio: '2026-12-01T00:00:00.000Z',
 };
 describe('model del formulari de calendari', () => {
+  it('conserva els minuts originals de la conjunció quan només es canvien les dates', () => {
+    const conjunction = {
+      ...event,
+      fenomenCodi: 'conjuncio',
+      fontCodi: 'nasa',
+      metodeCalcul: null,
+      inici: '2026-10-05T04:30:00.000Z',
+      fi: '2026-10-05T05:30:00.000Z',
+      maxim: '2026-10-05T05:00:00.000Z',
+      precisio: { inici: 'hora' as const, fi: 'hora' as const, maxim: 'hora' as const },
+    };
+    const initial = fromEvent(conjunction, 'conjuncio');
+    const values = structuredClone(initial);
+    values.inici.data = '2026-10-06';
+    values.fi.data = '2026-10-06';
+    values.maxim!.data = '2026-10-06';
+    expect(payload(values, initial, conjunction, 'conjuncio')).toEqual({
+      inici: '2026-10-06T04:30:00.000Z',
+      fi: '2026-10-06T05:30:00.000Z',
+      maxim: '2026-10-06T05:00:00.000Z',
+    });
+  });
+  it('respecta el canvi horari i rebutja una hora civil inexistent en moure la data', () => {
+    const timed = {
+      ...event,
+      inici: '2027-03-26T01:30:00.000Z',
+      fi: '2027-03-26T04:30:00.000Z',
+      maxim: null,
+      precisio: { inici: 'hora' as const, fi: 'hora' as const, maxim: null },
+    };
+    const initial = fromEvent(timed, 'fase_llunar');
+    const changed = structuredClone(initial);
+    changed.inici.data = '2027-03-28';
+    changed.fi.data = '2027-03-28';
+    expect(() => payload(changed, initial, timed, 'fase_llunar')).toThrow('no existeix');
+  });
   it('no envia objectes sense canvis quan les claus arriben en un ordre diferent', () => {
     const reordered = {
       ...event,

@@ -6,6 +6,7 @@ import type {
 } from '@talaia/shared';
 import {
   formulariAInstant,
+  horaCatalanaAUTC,
   instantAFormulari,
   type CampTemporal,
   type ConvencioDia,
@@ -147,6 +148,19 @@ export function payload(
       (value.precisio !== 'dia' || zone === zoneOriginal)
     )
       return original[key];
+    const before = initial?.[key];
+    const instant = original?.[key];
+    if (
+      instant &&
+      before &&
+      value.data !== before.data &&
+      value.precisio === before.precisio &&
+      value.hora === before.hora &&
+      (value.precisio === 'hora' || value.precisio === 'minut')
+    ) {
+      const originalTime = instantAFormulari(instant, 'segon', zoneOriginal).hora;
+      return horaCatalanaAUTC(value.data, originalTime);
+    }
     return formulariAInstant(value, key, zone);
   };
   const inici = timestamp('inici')!;
