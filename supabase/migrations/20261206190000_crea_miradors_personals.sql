@@ -20,8 +20,9 @@ create table public.miradors_personals (
 
 -- Un usuari no pot tenir dos miradors amb el mateix nom (sense mirar majúscules): a la llista de
 -- «Els meus miradors» no es distingirien. És la protecció a la base de dades contra un doble toc a
--- «Desa»: l'API ho comprova en una transacció, i si l'índex salta respon 409
--- `viewpoint_already_exists`. També cobreix les consultes per perfil (`GET /perfil/miradors`).
+-- «Desa» o un nom repetit en reanomenar: si l'índex salta, l'API respon 409
+-- `viewpoint_name_taken`. (Un altre mirador a 10 m o menys és 409 `viewpoint_already_exists`, i
+-- ho comprova l'API dins de la transacció.) També cobreix les consultes per perfil.
 create unique index miradors_personals_perfil_nom_key
   on public.miradors_personals (perfil_id, lower(nom));
 
