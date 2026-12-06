@@ -21,6 +21,7 @@ export {
   type CentreConstellacio,
 } from './constellacions';
 export { CENTRES_CONSTELLACIONS } from './centresConstellacions';
+export { estacionsAny } from './estacions';
 export {
   FORMULA_V1,
   FORMULA_V2,
