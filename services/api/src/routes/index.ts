@@ -15,6 +15,7 @@ import type {
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
 import type { BreakdownService } from '../index/breakdownService';
+import type { MiradorsService } from '../miradors/miradorsService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
 import type { ModeracioService } from '../moderacio/moderacioService';
@@ -40,6 +41,7 @@ import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
 import { healthRouter } from './health';
+import { createMiradorsRouter } from './miradors';
 import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
 import { createPuntIndexRouter } from './puntIndex';
@@ -77,6 +79,8 @@ export type ApiDeps = {
   apropApiKey?: string;
   /** `POST`, `GET` i `DELETE /favorits` (TG-169). */
   favorits?: FavoritsService;
+  /** `POST`, `GET`, `PATCH` i `DELETE /perfil/miradors` (TG-309): miradors personals. */
+  miradors?: MiradorsService;
   /** `GET /punts/{id}/rutes` (TG-135). */
   rutes?: RutesService;
   /** `POST` i `GET /plans` (TG-156). */
@@ -112,6 +116,7 @@ export function createApiRouter({
   esdevenimentsAdmin,
   apropApiKey,
   favorits,
+  miradors,
   rutes,
   plans,
   xatPla,
@@ -153,6 +158,7 @@ export function createApiRouter({
   );
   router.use('/alertes', createAlertesRouter({ requireUser, store: alertes }));
   router.use('/favorits', createFavoritsRouter({ requireUser, service: favorits }));
+  router.use('/perfil/miradors', createMiradorsRouter({ requireUser, service: miradors }));
   // Abans del de `/plans`, que posa `requireUser` a tot el router: el xat el porta a cada ruta, i
   // si anés després, les seves peticions validarien el JWT dues vegades.
   router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));

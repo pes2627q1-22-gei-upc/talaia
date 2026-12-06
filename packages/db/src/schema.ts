@@ -170,6 +170,15 @@ export interface LecturesXema {
   ventVelocitat: number | null;
 }
 
+export interface MiradorsPersonals {
+  dataActualitzacio: Generated<Timestamp>;
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  nom: string;
+  perfilId: string;
+  ubicacio: string;
+}
+
 export interface NivellsTrofeus {
   familiaCodi: string;
   nivell: number;
@@ -289,6 +298,7 @@ export interface DB {
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
   lecturesXema: LecturesXema;
+  miradorsPersonals: MiradorsPersonals;
   nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;

@@ -22,3 +22,5 @@ export type * from './rutes';
 export type * from './visibilitat';
 export type * from './indexObjectiu';
 export type * from './constellacions';
+export { MAX_MIRADORS_PERSONALS, MAX_NOM_MIRADOR } from './miradors';
+export type * from './miradors';

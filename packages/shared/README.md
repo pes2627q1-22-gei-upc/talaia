@@ -16,6 +16,7 @@ Tipus de domini compartits per l'app, l'admin, l'API i el worker, i el codi pur 
 | `src/recomanacions.ts` | `ObjectiuObservacio`, `ConsultaRecomanacions` (el que es tria a «Què vols veure?», TG-101), `ParametresRecomanacions` (la mateixa amb només l'origen obligatori, «A prop meu», TG-133), `Recomanacio`, `RecomanacionsResposta` | Paràmetres i resposta de `GET /recomanacions` (TG-100) |
 | `src/constellacions.ts` | `ConstellacioVisible`, `ConstellacionsVisibles` (constel·lacions visibles una nit des d'un lloc, calculades a `@talaia/index`) | Resposta de `GET /constellacions/visibles` (TG-209, HU32) |
 | `src/visibilitat.ts` | `ConsultaVisibilitat`, `VisibilitatUbicacio` (l'índex d'una ubicació qualsevol de Catalunya en una hora) | Paràmetres i resposta de `GET /visibilitat` (TG-130, ADR-0031) |
+| `src/miradors.ts` | `MiradorPersonal`, `MiradorPersonalNou`, `MiradorPersonalCanvis` i **codi:** `MAX_MIRADORS_PERSONALS`, `MAX_NOM_MIRADOR` (els miradors privats d'un usuari, sense índex propi) | Resposta i cossos de `/perfil/miradors` (HU51, TG-309) |
 | `src/esdeveniments.ts` | `Esdeveniment`, `TipusFenomen` | Contracte amb Aprop acordat a TG-109 |
 | `src/nit.ts` | **Codi:** `nightWindow`, `defaultNight`, `TIME_ZONE`, `NIGHT_START_HOUR`… Una nit va de les 12:00 locals d'un dia a les 12:00 de l'endemà (`Europe/Madrid`) | TG-104; la fan servir l'API i les alertes del worker (TG-153) |
 | `src/favorits.ts` | `Favorit` (un punt dels favorits amb l'índex de l'hora en curs), `FavoritNou` | Resposta i cos de `/favorits` (TG-169) |
