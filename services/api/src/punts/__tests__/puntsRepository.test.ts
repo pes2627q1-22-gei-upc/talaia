@@ -25,9 +25,9 @@ describe('puntsRepository.listPublished', () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
-      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."hora" = $1 where "p"."estat" = $2 order by "p"."slug"',
+      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2 where "p"."estat" = $3 order by "p"."slug"',
     );
-    expect(queries[0]?.parameters).toEqual([HORA, 'PUBLICAT']);
+    expect(queries[0]?.parameters).toEqual(['cel_estrellat', HORA, 'PUBLICAT']);
   });
 
   it("un punt sense fila d'índex (valor i franja nuls) surt amb index: null", async () => {
@@ -108,9 +108,9 @@ describe('puntsRepository.indexHores', () => {
     expect(await createPuntsRepository(db).indexHores('id-1', desDe, finsA)).toEqual([]);
 
     expect(queries[0]?.sql).toBe(
-      'select "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" = $1 and "hora" >= $2 and "hora" < $3 order by "hora"',
+      'select "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" = $1 and "objectiu" = $2 and "hora" >= $3 and "hora" < $4 order by "hora"',
     );
-    expect(queries[0]?.parameters).toEqual(['id-1', desDe, finsA]);
+    expect(queries[0]?.parameters).toEqual(['id-1', 'cel_estrellat', desDe, finsA]);
   });
 });
 
@@ -154,9 +154,9 @@ describe('puntsRepository.indexHoresMany', () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
-      'select "punt_id", "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" in ($1, $2) and "hora" >= $3 and "hora" < $4 order by "punt_id", "hora"',
+      'select "punt_id", "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" in ($1, $2) and "objectiu" = $3 and "hora" >= $4 and "hora" < $5 order by "punt_id", "hora"',
     );
-    expect(queries[0]?.parameters).toEqual(['id-1', 'id-2', desDe, finsA]);
+    expect(queries[0]?.parameters).toEqual(['id-1', 'id-2', 'cel_estrellat', desDe, finsA]);
   });
 
   it('retorna cada fila amb el seu punt i un IndexHora com el de la fitxa', async () => {
