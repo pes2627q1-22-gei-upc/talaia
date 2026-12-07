@@ -9,9 +9,11 @@ import type { RecommendationParams } from '../recommendationsModel';
 import { useRecommendationsViewModel } from '../useRecommendationsViewModel';
 
 let mockParams: RecommendationParams = {};
+let mockPathname = '/recomanacions';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useLocalSearchParams: () => mockParams,
+  usePathname: () => mockPathname,
 }));
 let mockResult: {
   data?: RecomanacionsResposta;
@@ -36,6 +38,7 @@ const search = (overrides: RecommendationParams = {}): RecommendationParams => (
 
 describe('useRecommendationsViewModel', () => {
   beforeEach(async () => {
+    mockPathname = '/recomanacions';
     mockResult = { isPending: true, isError: false, isFetching: true };
     await i18n.changeLanguage('ca');
   });
@@ -87,6 +90,17 @@ describe('useRecommendationsViewModel', () => {
       },
     });
     expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('en obrir un punt des del rànquing del mapa conserva l’origen', async () => {
+    mockPathname = '/mapa/recomanacions';
+    mockParams = search();
+    const { result } = await renderHook(() => useRecommendationsViewModel());
+    result.current?.openPoint('montsec');
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
+    });
   });
 
   it('demà, i sense nom de lloc', async () => {

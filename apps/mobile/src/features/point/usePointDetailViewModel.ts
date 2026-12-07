@@ -373,11 +373,7 @@ export function usePointDetailViewModel(
     daytime,
     unavailable,
     indexLoading: otherNight && breakdown.isPending,
-    currentIndex: otherNight
-      ? (nightBest ?? null)
-      : daytime
-        ? null
-        : (point?.indexActual ?? null),
+    currentIndex: otherNight ? (nightBest ?? null) : daytime ? null : (point?.indexActual ?? null),
     currentLevel: otherNight
       ? nightBest && t(`index.level.${nightBest.franja}`)
       : daytime
@@ -451,6 +447,9 @@ export function usePointDetailViewModel(
     accessibility: point?.accessibilitat?.trim(),
     directionsLabel: t('point.directions'),
     createPlanLabel: t('point.planNight'),
+    observationLabel: t('observation.open'),
+    openObservation: () =>
+      router.push({ pathname: '/observacio', params: { puntId: pointId, nom: point?.nom ?? '' } }),
     openDirections,
     // El pla surt amb la nit i el fenomen de la fitxa, i la millor franja si n'hi ha (TG-157, TG-315).
     createPlan: () =>

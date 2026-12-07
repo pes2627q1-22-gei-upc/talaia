@@ -15,6 +15,7 @@ import { useProfileViewModel, useSavedRows } from './useProfileViewModel';
 
 const SAVED_ICONS = {
   plans: require('@/assets/images/plans/calendari.svg'),
+  observation: require('@/assets/images/observations/notebook-add.svg'),
   alerts: require('@/assets/images/profile/alerts.svg'),
   savedPoints: require('@/assets/images/point/heart-outline.svg'),
 };

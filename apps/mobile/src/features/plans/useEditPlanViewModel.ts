@@ -295,7 +295,23 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
           }
         : null,
     save: readOnly
-      ? null
+      ? pointRetired
+        ? null
+        : {
+            label: t('observation.open'),
+            disabled: false,
+            onPress: () =>
+              router.push({
+                pathname: '/observacio',
+                params: {
+                  puntId: saved.punt.id,
+                  nom: saved.punt.nom,
+                  dataHora: saved.dataHoraInici,
+                  ...(saved.esdevenimentId ? { esdevenimentId: saved.esdevenimentId } : {}),
+                  ...(saved.esdeveniment?.nom ? { nomFenomen: saved.esdeveniment.nom } : {}),
+                },
+              }),
+          }
       : {
           label: working
             ? t('plans.new.saving')

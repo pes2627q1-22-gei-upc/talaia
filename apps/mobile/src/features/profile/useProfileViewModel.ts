@@ -51,6 +51,11 @@ export function useSavedRows(enabled: boolean) {
       onPress: () => router.push('/alertes'),
     },
     {
+      key: 'observation' as const,
+      title: t('observation.title'),
+      onPress: () => router.push('/observacio'),
+    },
+    {
       // Va als favorits fins que hi hagi la pantalla dels miradors (TG-312).
       key: 'savedPoints' as const,
       title: t('profile.savedPoints'),

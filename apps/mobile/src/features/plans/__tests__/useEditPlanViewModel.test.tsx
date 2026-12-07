@@ -241,7 +241,7 @@ it.each([
   expect(result.current.error).toBeUndefined();
 });
 
-it('un pla acabat s’obre en mode lectura, sense «Desa» ni calendari', async () => {
+it('un pla acabat permet registrar una observació sense editar-lo', async () => {
   const past = { ...plan, dataHoraInici: '2026-10-19T19:00:00.000Z', dataHoraFi: null };
   const { result } = await renderVm(past);
   expect(result.current.readOnly).toBe(true);
@@ -249,7 +249,12 @@ it('un pla acabat s’obre en mode lectura, sense «Desa» ni calendari', async 
   expect(result.current.readOnlyMessage).toBe(
     "Aquest pla ja s'ha acabat: el pots consultar, però no modificar.",
   );
-  expect(result.current.save).toBeNull();
+  expect(result.current.save?.label).toBe('Registra l’observació');
+  await act(() => result.current.save?.onPress());
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/observacio',
+    params: { puntId: 'montsec', nom: 'Serra del Montsec', dataHora: past.dataHoraInici },
+  });
   expect(result.current.calendar).toBeNull();
   expect(result.current.point.onPress).toBeUndefined();
 });
@@ -470,4 +475,15 @@ describe('usePlanLoader', () => {
     await act(async () => failed.current.error.action.onPress());
     await waitFor(() => expect(failed.current.state).toBe('ready'));
   });
+});
+
+it('un pla acabat amb el punt retirat no permet registrar observacions', async () => {
+  const past = {
+    ...plan,
+    dataHoraInici: '2026-10-19T19:00:00.000Z',
+    dataHoraFi: null,
+    punt: { ...plan.punt, publicat: false },
+  };
+  const { result } = await renderVm(past);
+  expect(result.current.save).toBeNull();
 });
