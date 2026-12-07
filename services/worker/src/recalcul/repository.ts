@@ -1,14 +1,16 @@
 import { lat, lon, type DB } from '@talaia/db';
 import { sql, type Kysely } from 'kysely';
 
+import { createKyselyCalendariIndex } from '../index/calendari';
 import { createKyselyIndexRepository } from '../index/repository';
 import type { RecalculDeps } from './recalcul';
 
 /** Els ports del recàlcul sobre la base de dades (ADR-0013). */
 export function createKyselyRecalculRepositories(
   db: Kysely<DB>,
-): Pick<RecalculDeps, 'punts' | 'indexs' | 'execucions'> {
+): Pick<RecalculDeps, 'punts' | 'indexs' | 'execucions' | 'calendari'> {
   return {
+    calendari: createKyselyCalendariIndex(db),
     punts: {
       async listPublicats() {
         const files = await db

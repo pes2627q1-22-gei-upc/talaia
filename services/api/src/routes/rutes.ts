@@ -1,4 +1,4 @@
-import { MODES_RUTA, type RutesPunt } from '@talaia/shared';
+import { EFECTES_AVIS_RUTA, MODES_RUTA, type RutesPunt } from '@talaia/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -47,6 +47,10 @@ const TramRutaSchema = z.object({
   lineShortName: z.string().nullable().optional(),
   lineLongName: z.string().nullable().optional(),
   agencyName: z.string().nullable().optional(),
+  efectesAvisos: z.array(z.enum(EFECTES_AVIS_RUTA)).optional().meta({
+    description:
+      'Efectes únics dels avisos del tram, en ordre. Absent si no són interpretables; una llista buida no garanteix que no hi hagi incidències.',
+  }),
 });
 
 const AlternativaRutaSchema = z.object({

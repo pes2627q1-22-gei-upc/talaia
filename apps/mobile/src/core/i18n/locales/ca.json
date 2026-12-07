@@ -9,7 +9,51 @@
     "calendar": "Calendari",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Enrere",
+    "backTo": "Enrere, {{to}}",
+    "close": "Tanca",
+    "origins": {
+      "results": "Resultats",
+      "plan": "El pla",
+      "event": "Fenomen"
+    }
+  },
+  "comparison": {
+    "title": "Compara punts",
+    "tonight": "Aquesta nit · Cel estrellat",
+    "noNightHours": "No hi ha hores nocturnes disponibles per comparar.",
+    "availablePoints": "Punts disponibles",
+    "search": "Cerca per nom o municipi",
+    "noMatches": "No hi ha punts que coincideixin amb la cerca",
+    "selection": "{{selected}} de 4 punts · tria’n com a mínim 2",
+    "submit": "Compara la selecció",
+    "edit": "Edita la selecció",
+    "best": "Millor índex de la previsió",
+    "scale": "Índexs sobre 100",
+    "bestTie": "Empat entre aquests punts",
+    "bestRepeated": "Aquest índex també s’assoleix en altres hores.",
+    "byHour": "Compara per hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora següent",
+    "showHours": "Veure la taula d’hores",
+    "hideHours": "Amaga la taula d’hores",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sense previsió",
+    "loading": "S’està carregant la comparació…",
+    "error": "No hem pogut carregar la comparació"
+  },
   "map": {
+    "phenomenon": "Qualsevol cel ras",
+    "list": "Llista",
+    "listOrderName": "Ordenats alfabèticament",
+    "listOrderIndex": "Ordenats per índex",
+    "legend": "Llegenda",
+    "listTitle": "Punts del mapa",
     "userLocation": "La teva ubicació",
     "a11y": "Mapa nocturn de Catalunya amb el relleu",
     "pointsLoading": "S'estan carregant els llocs d'observació…",
@@ -17,26 +61,28 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "back": "Enrere",
     "daytime": "És de dia",
-    "daytimeHint": "L'índex compta a partir del vespre. Fins aleshores, els punts surten en gris.",
+    "daytimeHint": "L’índex compta des del vespre.",
     "origin": "Punt de sortida",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
       "title": "Toca el mapa per triar d'on surts",
-      "denied": "No tenim la teva ubicació: buscarem els millors punts a prop del lloc que toquis.",
-      "error": "No hem trobat on ets: buscarem els millors punts a prop del lloc que toquis.",
+      "denied": "No tenim la teva ubicació. Toca un lloc i confirma que vols sortir-ne.",
+      "error": "No hem trobat on ets. Toca un lloc i confirma que vols sortir-ne.",
+      "confirm": "Surt des d’aquí",
       "allow": "Permet la ubicació",
       "settings": "Obre la configuració",
       "close": "Tanca"
     },
     "spot": {
       "hint": {
-        "title": "Tria un punt al mapa",
+        "title": "Toca el mapa per consultar qualsevol lloc",
         "subtitle": "Toca on vulguis per veure'n l'índex"
       },
-      "title": "Punt triat al mapa",
-      "marker": "Punt triat",
+      "title": "Lloc triat",
+      "marker": "Lloc triat",
+      "nearCatalog": "A {{km}} km de {{name}} · no és un punt del catàleg",
+      "notCatalog": "No és un punt del catàleg",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} d'{{place}}",
@@ -115,7 +161,6 @@
   },
   "event": {
     "title": "Esdeveniment",
-    "back": "Torna al calendari",
     "when": "Quan",
     "whatYouWillSee": "Què veuràs",
     "particularity": "Aquesta vegada",
@@ -166,9 +211,18 @@
     "deletedTitle": "El compte s'ha eliminat",
     "deletedMessage": "Les dades del compte ja s'han esborrat. Tanca la sessió per continuar.",
     "title": "Perfil",
-    "myProfile": "El meu perfil",
-    "back": "Torna al perfil",
-    "myProfileHint": "Consulta les dades del compte",
+    "subtitle": "El que has desat i el teu compte",
+    "groups": {
+      "saved": "El que has desat",
+      "account": "Compte i preferències"
+    },
+    "rows": {
+      "account": "Dades del compte",
+      "plansDetail_one": "1 proper",
+      "plansDetail_other": "{{count}} propers",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} actives"
+    },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
     "editName": "Edita el nom",
@@ -185,13 +239,10 @@
       "en": "Anglès"
     },
     "plans": "Els meus plans",
-    "plansHint": "Consulta els plans d'observació",
     "alerts": "Alertes",
-    "alertsHint": "Tria quan t'avisem",
-    "savedPoints": "Punts favorits",
+    "savedPoints": "Els meus miradors",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
-    "savedPointsHint": "Consulta els punts que has desat",
     "savedPointsEmpty": "Encara no tens cap punt favorit.",
     "savedPointsError": "No s'han pogut carregar els punts favorits.",
     "savedPointsHelp": "Toca el cor per treure un punt dels favorits.",
@@ -202,8 +253,7 @@
     "removeSavedPoint": "Treu {{name}} dels favorits",
     "retry": "Torna-ho a provar",
     "comingSoon": "Properament",
-    "nightModeLabel": "Mode nit",
-    "nightModeHint": "Vermell sobre negre. S'activa sol al punt d'un pla, a la seva hora."
+    "nightModeLabel": "Mode nit"
   },
   "apiStatus": {
     "title": "Estat del servidor",
@@ -213,7 +263,6 @@
     "retry": "Torna-ho a provar"
   },
   "point": {
-    "back": "Enrere",
     "title": "Punt d'observació",
     "currentIndex": "Índex actual de visibilitat",
     "checkLater": "Consulta-ho més endavant.",
@@ -264,6 +313,20 @@
     "routeDayOffset_other": "+{{count}} dies",
     "routeShowJourney": "Mostra el trajecte",
     "routeHideJourney": "Amaga el trajecte",
+    "routeHasAlerts": "Conté avisos",
+    "routeAlertOperatorDetails": "Consulta els detalls de l'avís amb l'operadora.",
+    "routeAlertEffect": {
+      "noService": "Sense servei",
+      "reducedService": "Servei reduït",
+      "significantDelays": "Retards importants",
+      "detour": "Desviament",
+      "additionalService": "Servei addicional",
+      "modifiedService": "Servei modificat",
+      "stopMoved": "Parada traslladada",
+      "accessibilityIssue": "Incidència d'accessibilitat",
+      "noEffect": "Avís informatiu",
+      "generic": "Avís de servei"
+    },
     "routeTransitMode": {
       "rail": "Tren",
       "metro": "Metro",
@@ -494,7 +557,6 @@
   },
   "alerts": {
     "title": "Alertes",
-    "back": "Torna al perfil",
     "create": "Nova alerta",
     "new": {
       "title": "Nova alerta",
@@ -708,8 +770,7 @@
   "plans": {
     "new": {
       "back": "Enrere",
-      "header": "Nou pla",
-      "title": "Pla d'observació",
+      "title": "Nou pla",
       "point": "Punt d'observació",
       "pointA11y": "Punt d'observació: {{name}}, {{municipality}}",
       "pointUnavailable": "No hem pogut carregar el punt",
@@ -758,7 +819,6 @@
       }
     },
     "edit": {
-      "header": "Pla d'observació",
       "title": "Edita el pla",
       "readOnlyTitle": "Pla fet",
       "readOnly": "Aquest pla ja s'ha acabat: el pots consultar, però no modificar.",
@@ -814,7 +874,6 @@
       }
     },
     "list": {
-      "back": "Torna al perfil",
       "header": "Els meus plans",
       "title": "Els meus plans",
       "upcoming": "Propers",

@@ -9,6 +9,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { fonts, motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
+import { originTab, type OriginKey } from '@/core/navigation/origin';
+import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
@@ -40,9 +42,12 @@ const planIcon = require('@/assets/images/point/plan.svg');
 export function PointDetailScreen({
   pointId,
   unavailableDate,
+  origin,
 }: {
   pointId: string;
   unavailableDate?: string;
+  /** D'on s'ha obert (`des`): l'enrere ho diu i la barra marca aquella pestanya (ADR-0043). */
+  origin?: OriginKey;
 }) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
@@ -58,7 +63,7 @@ export function PointDetailScreen({
     }),
     [colors, pointMapColors],
   );
-  const vm = usePointDetailViewModel(pointId, unavailableDate);
+  const vm = usePointDetailViewModel(pointId, unavailableDate, origin);
   const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè
@@ -78,7 +83,7 @@ export function PointDetailScreen({
     }, []),
   );
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.root}>
+    <SafeAreaView edges={['left', 'right']} style={styles.root}>
       {vm.status === 'loading' ? (
         <ScrollView contentContainerStyle={styles.content}>
           <Skeleton height={sizes.pointMap} />
@@ -325,13 +330,14 @@ export function PointDetailScreen({
         onClose={vm.closeRouteOptions}
         onOpenMaps={vm.openMaps}
       />
+      <StackTabBar fallback={originTab(origin ?? 'explora')} />
       {vm.status === 'ok' ? (
         <View style={[styles.favorite, { top: insets.top + spacing.sm }]}>
           <FavoriteButton key={pointId} pointId={pointId} onErrorChange={setFavoriteError} />
         </View>
       ) : null}
       {/* Sura sobre el mapa de la fitxa (mockup 05), també mentre carrega o si falla. */}
-      <BackButton label={vm.backLabel} style={[styles.back, { top: insets.top + spacing.sm }]} />
+      <BackButton {...vm.back} style={[styles.back, { top: insets.top + spacing.sm }]} />
     </SafeAreaView>
   );
 }

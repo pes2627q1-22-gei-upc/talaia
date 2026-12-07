@@ -16,11 +16,15 @@ export {
 export {
   ALCADA_MINIMA_VISIBLE,
   PAS_MOSTREIG_MIN,
+  ALCADA_PLENA_RECOMANACIO,
+  centreConstellacio,
   centresConstellacions,
   constellacionsVisibles,
+  factorAlcadaConstellacio,
   type CentreConstellacio,
 } from './constellacions';
 export { CENTRES_CONSTELLACIONS } from './centresConstellacions';
+export { estacionsAny } from './estacions';
 export {
   FORMULA_V1,
   FORMULA_V2,
@@ -37,6 +41,16 @@ export {
   type EntradaIndex,
   type OpcionsIndex,
 } from './formula';
+export {
+  FORMULA_OBJECTIUS,
+  OBJECTIUS,
+  calculaIndexObjectiu,
+  eclipsiAlLloc,
+  posicioJ2000,
+  type EclipsiActiu,
+  type EntradaIndexObjectiu,
+  type PlujaActiva,
+} from './objectius';
 export { GRAUS_PERFIL, alcadaAparent, amagatPelRelleu, horitzoA } from './horitzo';
 export {
   DIES_PREVISIO_PER_DEFECTE,

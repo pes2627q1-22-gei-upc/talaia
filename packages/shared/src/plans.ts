@@ -64,3 +64,51 @@ export type QuanPlans = 'futurs' | 'passats';
 
 /** Vincle amb l’esdeveniment creat al calendari del mòbil (PUT /plans/{id}/calendari, TG-158). */
 export type CalendariPla = { calendariEventId: string };
+
+/**
+ * Què és el perfil del JWT per a un pla compartit (HU50, ADR-0044): qui l'ha creat o qui s'hi ha
+ * unit amb el codi. Per a qualsevol altre, el pla no existeix (404).
+ */
+export type RolAlPla = 'creador' | 'participant';
+
+/**
+ * `GET /api/v1/plans/{id}`: el pla amb el rol de qui el demana (TG-302). Un participant només el pot
+ * llegir, i hi rep `calendariEventId: null`: el del creador només val al seu mòbil.
+ */
+export type PlaAmbRol = Pla & { rol: RolAlPla };
+
+/**
+ * El codi d'invitació d'un pla: 8 lletres o xifres sense les que es confonen (0/O, 1/I/L). Resposta
+ * de `POST /api/v1/plans/{id}/codi` (només el creador) i cos de `POST /api/v1/plans/unir-se`, que
+ * l'accepta amb espais als extrems i en minúscules.
+ */
+export type CodiPla = { codi: string };
+
+/**
+ * Resposta de `POST /api/v1/plans/unir-se`: el pla que s'ha d'obrir (`GET /plans/{id}`) i el rol que
+ * hi té el perfil. El creador que hi entra amb el seu codi continua sent el creador.
+ */
+export type UnioPla = { plaId: string; rol: RolAlPla };
+
+/** Una persona del pla (`GET /api/v1/plans/{id}/participants`): el creador primer i després qui s'hi ha unit. */
+export type ParticipantPla = {
+  perfilId: string;
+  nom: string | null;
+  avatarUrl: string | null;
+  rol: RolAlPla;
+  /** Quan s'hi va unir; per al creador, quan va crear el pla. */
+  dataUnio: string;
+};
+
+/** Un missatge del xat d'un pla (`GET` i `POST /api/v1/plans/{id}/missatges`). */
+export type MissatgePla = {
+  id: string;
+  /** `perfilId` és el `Perfil.id` de qui l'ha escrit: l'app hi reconeix els seus. */
+  autor: { perfilId: string; nom: string | null };
+  text: string;
+  /** El cursor de les consultes periòdiques (ADR-0044). */
+  dataCreacio: string;
+};
+
+/** Cos de `POST /api/v1/plans/{id}/missatges`: d'1 a 1.000 caràcters, no només espais. */
+export type MissatgePlaNou = { text: string };

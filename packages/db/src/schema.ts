@@ -41,6 +41,16 @@ export interface Alertes {
   perfilId: string;
 }
 
+export interface ColleccioTrofeusFenomens {
+  fenomenCodi: string;
+}
+
+export interface Constellacions {
+  codi: string;
+  nomLlati: string;
+  textos: Json;
+}
+
 export interface DispositiusPush {
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
@@ -95,6 +105,13 @@ export interface ExecucionsWorker {
   punts: Generated<number>;
 }
 
+export interface FamiliesTrofeus {
+  codi: string;
+  icona: string;
+  textos: Json;
+  tipusFenomenCodi: string | null;
+}
+
 export interface Favorits {
   dataCreacio: Generated<Timestamp>;
   perfilId: string;
@@ -120,6 +137,14 @@ export interface FontsAstronomiques {
   url: string;
 }
 
+export interface FotosRegistre {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  ordre: number;
+  path: string;
+  registreId: string;
+}
+
 export interface IndexVisibilitat {
   calculatEl: Generated<Timestamp>;
   factors: Json;
@@ -127,9 +152,24 @@ export interface IndexVisibilitat {
   franja: "tap" | "jus" | "ras";
   hora: Timestamp;
   humitatCorregida: Generated<boolean>;
+  objectiu: Generated<"cel_estrellat" | "constellacions" | "via_lactia" | "pluja_estels" | "eclipsi" | "posta_sol" | "sortida_sol">;
   puntId: string;
   valor: number;
   versio: Generated<number>;
+}
+
+export interface Insignies {
+  codi: string;
+  icona: string;
+  textos: Json;
+}
+
+export interface InsigniesAssolides {
+  anyEdicio: number | null;
+  assolidaEl: Generated<Timestamp>;
+  id: Generated<string>;
+  insigniaCodi: string;
+  perfilId: string;
 }
 
 export interface LecturesXema {
@@ -142,6 +182,12 @@ export interface LecturesXema {
   validada: boolean;
   ventDireccio: number | null;
   ventVelocitat: number | null;
+}
+
+export interface NivellsTrofeus {
+  familiaCodi: string;
+  nivell: number;
+  objectiu: number;
 }
 
 export interface NotificacionsAlertes {
@@ -170,6 +216,7 @@ export interface Perfils {
 
 export interface Plans {
   calendariEventId: string | null;
+  codiInvitacio: string | null;
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
   dataHoraFi: Timestamp | null;
@@ -179,6 +226,20 @@ export interface Plans {
   notes: string | null;
   perfilId: string;
   puntId: string;
+}
+
+export interface PlansMissatges {
+  dataCreacio: Generated<Timestamp>;
+  id: Generated<string>;
+  perfilId: string;
+  plaId: string;
+  text: string;
+}
+
+export interface PlansParticipants {
+  dataUnio: Generated<Timestamp>;
+  perfilId: string;
+  plaId: string;
 }
 
 export interface PuntsObservacio {
@@ -202,25 +263,56 @@ export interface PuntsObservacio {
   ubicacio: string;
 }
 
+export interface RegistresObservacio {
+  dataActualitzacio: Generated<Timestamp>;
+  dataCreacio: Generated<Timestamp>;
+  dataHora: Timestamp;
+  esdevenimentId: string | null;
+  id: Generated<string>;
+  nit: Timestamp;
+  notes: string | null;
+  perfilId: string;
+  puntId: string;
+  valoracio: number;
+}
+
 export interface TipusFenomen {
   codi: string;
   nomCa: string;
 }
 
+export interface TrofeusAssolits {
+  assolitEl: Generated<Timestamp>;
+  familiaCodi: string;
+  nivell: number;
+  perfilId: string;
+}
+
 export interface DB {
   alertes: Alertes;
+  colleccioTrofeusFenomens: ColleccioTrofeusFenomens;
+  constellacions: Constellacions;
   dispositiusPush: DispositiusPush;
   esdevenimentsAstronomics: EsdevenimentsAstronomics;
   estacionsXema: EstacionsXema;
   execucionsWorker: ExecucionsWorker;
+  familiesTrofeus: FamiliesTrofeus;
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
+  fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
+  insignies: Insignies;
+  insigniesAssolides: InsigniesAssolides;
   lecturesXema: LecturesXema;
+  nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;
   perfils: Perfils;
   plans: Plans;
+  plansMissatges: PlansMissatges;
+  plansParticipants: PlansParticipants;
   puntsObservacio: PuntsObservacio;
+  registresObservacio: RegistresObservacio;
   tipusFenomen: TipusFenomen;
+  trofeusAssolits: TrofeusAssolits;
 }

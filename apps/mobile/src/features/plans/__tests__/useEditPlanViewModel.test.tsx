@@ -160,7 +160,10 @@ it('conserva un esdeveniment retirat quan canvia el dia i les notes', async () =
 it('«Veure el punt» obre la fitxa del punt', async () => {
   const { result } = await renderVm();
   result.current.point.link!.onPress();
-  expect(push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/punt/[id]',
+    params: { id: 'montsec', des: 'pla' },
+  });
 });
 
 it('envia només els camps canviats, refresca les llistes i torna enrere', async () => {

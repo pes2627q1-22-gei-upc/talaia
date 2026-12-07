@@ -16,6 +16,7 @@ export type SpotCardAction = { label: string; onPress: () => void };
 
 export type SpotCardModel = {
   title: string;
+  notCatalog: string;
   coords: string;
   travel: string | null;
   closeLabel: string;
@@ -60,6 +61,9 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
         <View style={styles.text}>
           <AppText variant="heading" accessibilityRole="header">
             {card.title}
+          </AppText>
+          <AppText variant="small" color="boira">
+            {card.notCatalog}
           </AppText>
           <AppText variant="small" color="boira">
             {card.coords}

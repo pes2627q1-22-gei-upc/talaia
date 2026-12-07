@@ -200,8 +200,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.nearby).toBeNull();
     expect(result.current.picker).toMatchObject({
       title: "Toca el mapa per triar d'on surts",
-      description:
-        'No tenim la teva ubicació: buscarem els millors punts a prop del lloc que toquis.',
+      description: 'No tenim la teva ubicació. Toca un lloc i confirma que vols sortir-ne.',
       action: { label: 'Obre la configuració' },
       closeLabel: 'Tanca',
     });
@@ -209,6 +208,8 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     result.current.picker?.action.onPress();
     expect(openSettings).toHaveBeenCalled();
     await act(async () => result.current.onMapPress?.(41.98123, 2.82456));
+    expect(router.push).not.toHaveBeenCalled();
+    await act(async () => result.current.picker?.confirm?.onPress());
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.981', lon: '2.825' },
@@ -243,7 +244,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     const { result } = await renderHook(() => useMapViewModel());
     await act(async () => result.current.nearby?.onPress());
     expect(result.current.picker).toMatchObject({
-      description: 'No hem trobat on ets: buscarem els millors punts a prop del lloc que toquis.',
+      description: 'No hem trobat on ets. Toca un lloc i confirma que vols sortir-ne.',
       action: { label: 'Torna-ho a provar' },
     });
   });
@@ -300,6 +301,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
       lat: 41.981,
       lon: 2.825,
       label: 'Punt de sortida',
+      kind: 'origin',
     });
     mockParams = { aprop: 'aqui', lat: '41.981', lon: '2.825' };
     const { result: here } = await renderHook(() => useMapViewModel());
@@ -324,17 +326,18 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     mockLocation = { data: ready, isError: false, refetch: jest.fn() };
     const { result } = await renderHook(() => useMapViewModel());
     expect(result.current.hint).toEqual({
-      title: 'Tria un punt al mapa',
+      title: 'Toca el mapa per consultar qualsevol lloc',
       subtitle: "Toca on vulguis per veure'n l'índex",
     });
     expect(result.current.spot).toBeNull();
     await act(async () => result.current.onMapPress?.(42.01, 1.31));
-    expect(result.current.spot).toMatchObject({ title: 'Punt triat al mapa' });
+    expect(result.current.spot).toMatchObject({ title: 'Lloc triat' });
     expect(result.current.nearby).toBeNull();
     expect(result.current.origin).toEqual({
       lat: 42.01,
       lon: 1.31,
-      label: 'Punt triat',
+      label: 'Lloc triat',
+      kind: 'spot',
     });
     expect(router.push).not.toHaveBeenCalled();
     await act(async () => result.current.spot?.onClose());
@@ -400,7 +403,7 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     const { result } = await renderHook(() => useMapViewModel());
     // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa aquest lloc».
     await act(async () => result.current.onMapPress?.(42.01, 1.31));
-    expect(result.current.spot).toMatchObject({ title: 'Punt triat al mapa' });
+    expect(result.current.spot).toMatchObject({ title: 'Lloc triat' });
 
     // El formulari envia la proposta i el mapa, que no s'ha desmuntat, recupera el focus.
     proposalConfirmation.notify();

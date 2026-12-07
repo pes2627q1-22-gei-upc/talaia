@@ -1,7 +1,7 @@
 import { lat, lon, type createDb } from '@talaia/db';
 import type { Favorit } from '@talaia/shared';
 
-import { indexMapa } from '../punts/puntsRepository';
+import { OBJECTIU_MAPA, indexMapa } from '../punts/puntsRepository';
 
 type Db = ReturnType<typeof createDb>;
 
@@ -39,7 +39,10 @@ export function createFavoritsRepository(db: Db): FavoritsRepository {
       .selectFrom('favorits as f')
       .innerJoin('puntsObservacio as p', 'p.id', 'f.puntId')
       .leftJoin('indexVisibilitat as iv', (join) =>
-        join.onRef('iv.puntId', '=', 'p.id').on('iv.hora', '=', hora),
+        join
+          .onRef('iv.puntId', '=', 'p.id')
+          .on('iv.objectiu', '=', OBJECTIU_MAPA)
+          .on('iv.hora', '=', hora),
       )
       .select((eb) => [
         'p.id',

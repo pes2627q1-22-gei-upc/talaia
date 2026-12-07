@@ -27,7 +27,7 @@ jest.mock('expo-brightness', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -112,6 +112,13 @@ describe('MapScreen', () => {
     };
   });
 
+  it('obre la comparació des de la llista del mapa', async () => {
+    mockParams = { catalog: '1' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('comparison.title') }));
+    expect(router.push).toHaveBeenCalledWith('/mapa/comparacio');
+  });
+
   it.each(['ca', 'es', 'en'])(
     'una franja passada explica el problema sense reintent (%s)',
     async (language) => {
@@ -127,7 +134,12 @@ describe('MapScreen', () => {
       await render(<MapScreen />, { wrapper: GestureHandlerRootView });
       expect(screen.getByText(i18n.t('recommendations.pastWindow'))).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: i18n.t('map.retry') })).toBeNull();
-      await fireEvent.press(screen.getByRole('button', { name: i18n.t('map.back') }));
+      // Els resultats d'un fenomen tornen al Calendari (ADR-0043).
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: i18n.t('nav.backTo', { to: i18n.t('nav.origins.event') }),
+        }),
+      );
       expect(router.back).toHaveBeenCalledTimes(1);
     },
   );
@@ -146,6 +158,8 @@ describe('MapScreen', () => {
         night: true,
         chrome: {
           background: colorsVermell.nit,
+          surface: colorsVermell.sheet,
+          border: colorsVermell.vora,
           text: colorsVermell.boira,
           link: colorsVermell.lluna,
         },
@@ -157,7 +171,11 @@ describe('MapScreen', () => {
         }),
       }),
     );
-    expect(screen.getByRole('button', { name: i18n.t('map.back') })).toHaveStyle({
+    expect(
+      screen.getByRole('button', {
+        name: i18n.t('nav.backTo', { to: i18n.t('nav.origins.event') }),
+      }),
+    ).toHaveStyle({
       backgroundColor: colorsVermell.sheet,
     });
     // expo-image rep el color ja processat (ARGB).
@@ -187,7 +205,62 @@ describe('MapScreen', () => {
     await props.onPointPress('punt-real');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'punt-real' },
+      params: { id: 'punt-real', des: 'mapa' },
+    });
+  });
+
+  it('obre la llista del catàleg i els seus punts sense un gest al mapa', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [1, 41] },
+            properties: {
+              id: 'baix',
+              nom: 'Baix',
+              municipi: 'Àger',
+              index: { valor: 45, franja: 'jus' },
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [2, 42] },
+            properties: {
+              id: 'alt',
+              nom: 'Alt',
+              municipi: 'Girona',
+              index: { valor: 85, franja: 'ras' },
+            },
+          },
+        ],
+      },
+    };
+    const view = await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
+    const legend = screen.getByRole('button', { name: 'Llegenda' });
+    await fireEvent.press(legend);
+    expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
+    await fireEvent.press(legend);
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Llista' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/mapa/recomanacions',
+      params: { catalog: '1' },
+    });
+    mockParams = { catalog: '1' };
+    await view.rerender(<MapScreen />);
+    expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
+    expect(screen.getByText('Ordenats per índex')).toBeOnTheScreen();
+    expect(screen.getByText('2. Baix')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('1. Alt'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'alt', des: 'mapa' },
     });
   });
 
@@ -273,7 +346,8 @@ describe('MapScreen', () => {
       },
     };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    expect(screen.getByText('És de dia')).toBeOnTheScreen();
+    expect(screen.getByText('És de dia.')).toBeOnTheScreen();
+    expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
     expect(screen.getByTestId('night-map')).toBeOnTheScreen();
   });
@@ -293,6 +367,8 @@ describe('MapScreen', () => {
       onMapPress: (lat: number, lon: number) => Promise<void>;
     };
     await act(() => props.onMapPress(41.5, 1.9));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Surt des d’aquí' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.5', lon: '1.9' },
@@ -348,19 +424,22 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
 
   it('convida a tocar el mapa, i el toc ensenya el lloc, el marca i ofereix calcular-ne l’índex', async () => {
     await render(<MapScreen />);
-    expect(screen.getByText('Tria un punt al mapa')).toBeOnTheScreen();
-    expect(screen.getByText("Toca on vulguis per veure'n l'índex")).toBeOnTheScreen();
+    expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
 
     await tapMap(42.0112, 1.3089);
-    expect(screen.getByText('Punt triat al mapa')).toBeOnTheScreen();
+    expect(screen.getByText('Lloc triat')).toBeOnTheScreen();
+    expect(screen.queryByText('Toca el mapa per consultar qualsevol lloc')).toBeNull();
+    expect(
+      screen.getByText(/^A .+ km de Serra del Montsec · no és un punt del catàleg$/),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Lat 42,01 · Lon 1,31')).toBeOnTheScreen();
     expect(screen.getByText("Calcula l'índex aquí")).toBeOnTheScreen();
     // La targeta ocupa el lloc del botó: no s'hi superposen.
     expect(screen.queryByLabelText('A prop meu')).toBeNull();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        origin: expect.objectContaining({ lat: 42.0112, lon: 1.3089, label: 'Punt triat' }),
+        origin: expect.objectContaining({ lat: 42.0112, lon: 1.3089, label: 'Lloc triat' }),
       }),
     );
 
@@ -419,7 +498,7 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
     await render(<MapScreen />);
     await tapMap(41.9, 2.1);
     await act(async () => fireEvent.press(screen.getByLabelText('Tanca')));
-    expect(screen.queryByText('Punt triat al mapa')).toBeNull();
+    expect(screen.queryByText('Lloc triat')).toBeNull();
     expect(screen.getByLabelText('A prop meu')).toBeOnTheScreen();
   });
 });
@@ -589,7 +668,10 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     ).toBeOnTheScreen();
 
     await fireEvent.press(montsec);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'resultats' },
+    });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('recommendations.showLess') }));
     expect(screen.queryByRole('button', { name: /^4t: Serra del Cadí/ })).toBeNull();
     expect(screen.getByRole('button', { name: /^1r: Serra del Montsec/ })).toBeOnTheScreen();
@@ -700,7 +782,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(row);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', senseIndexData: '2027-02-20' },
+      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-02-20' },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
     await fireEvent(screen.getByTestId('ranking-sheet'), 'layout', {

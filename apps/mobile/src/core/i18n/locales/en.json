@@ -9,7 +9,51 @@
     "calendar": "Calendar",
     "profile": "Profile"
   },
+  "nav": {
+    "back": "Back",
+    "backTo": "Back, {{to}}",
+    "close": "Close",
+    "origins": {
+      "results": "Results",
+      "plan": "The plan",
+      "event": "Event"
+    }
+  },
+  "comparison": {
+    "title": "Compare spots",
+    "tonight": "Tonight · Starry sky",
+    "noNightHours": "No nighttime hours are available to compare.",
+    "availablePoints": "Available spots",
+    "search": "Search by name or town",
+    "noMatches": "No spots match your search",
+    "selection": "{{selected}} of 4 spots · choose at least 2",
+    "submit": "Compare selected spots",
+    "edit": "Edit selection",
+    "best": "Highest forecast score",
+    "scale": "Scores out of 100",
+    "bestTie": "These spots are tied",
+    "bestRepeated": "This score is also reached at other times.",
+    "byHour": "Compare by hour",
+    "previousHour": "Previous hour",
+    "nextHour": "Next hour",
+    "showHours": "Show hourly table",
+    "hideHours": "Hide hourly table",
+    "hour": "Hour",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— No forecast",
+    "loading": "Loading comparison…",
+    "error": "Could not load comparison"
+  },
   "map": {
+    "phenomenon": "Any clear sky",
+    "list": "List",
+    "listOrderName": "Sorted alphabetically",
+    "listOrderIndex": "Sorted by index",
+    "legend": "Legend",
+    "listTitle": "Map points",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
     "pointsLoading": "Loading observing locations…",
@@ -17,26 +61,28 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "back": "Back",
     "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk onwards. Until then, points show in grey.",
+    "daytimeHint": "The index counts from dusk.",
     "origin": "Starting point",
     "nearby": "Show the best spots near you",
     "pick": {
-      "title": "Tap the map to choose where you start from",
-      "denied": "We don't have your location: we'll find the best spots near the place you tap.",
-      "error": "We couldn't find where you are: we'll find the best spots near the place you tap.",
+      "title": "Tap the map to choose your starting point",
+      "denied": "We do not have your location. Tap a place and confirm it as your starting point.",
+      "error": "We could not find you. Tap a place and confirm it as your starting point.",
+      "confirm": "Start from here",
       "allow": "Allow location",
       "settings": "Open Settings",
       "close": "Close"
     },
     "spot": {
       "hint": {
-        "title": "Pick a spot on the map",
+        "title": "Tap the map to check any location",
         "subtitle": "Tap anywhere to see its index"
       },
-      "title": "Spot picked on the map",
+      "title": "Selected location",
       "marker": "Picked spot",
+      "nearCatalog": "{{km}} km from {{name}} · not a catalogue point",
+      "notCatalog": "This is not a catalogue point",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "{{travel}} from {{place}}",
       "from_vowel": "{{travel}} from {{place}}",
@@ -115,7 +161,6 @@
   },
   "event": {
     "title": "Event",
-    "back": "Back to calendar",
     "when": "When",
     "whatYouWillSee": "What you'll see",
     "particularity": "This time",
@@ -166,9 +211,18 @@
     "deletedTitle": "Account deleted",
     "deletedMessage": "Your account data has been deleted. Sign out to continue.",
     "title": "Profile",
-    "myProfile": "My profile",
-    "back": "Back to profile",
-    "myProfileHint": "View your account details",
+    "subtitle": "What you've saved and your account",
+    "groups": {
+      "saved": "What you've saved",
+      "account": "Account and preferences"
+    },
+    "rows": {
+      "account": "Account details",
+      "plansDetail_one": "1 upcoming",
+      "plansDetail_other": "{{count}} upcoming",
+      "alertsDetail_one": "1 active",
+      "alertsDetail_other": "{{count}} active"
+    },
     "name": "Name",
     "addName": "Add your name",
     "editName": "Edit name",
@@ -185,13 +239,10 @@
       "en": "English"
     },
     "plans": "My plans",
-    "plansHint": "View your observation plans",
     "alerts": "Alerts",
-    "alertsHint": "Choose when we notify you",
-    "savedPoints": "Favorite spots",
+    "savedPoints": "My saved spots",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
-    "savedPointsHint": "View the spots you've saved",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
     "savedPointsError": "Couldn't load your favorite spots.",
     "savedPointsHelp": "Tap the heart to remove a spot from favorites.",
@@ -202,8 +253,7 @@
     "removeSavedPoint": "Remove {{name}} from favorites",
     "retry": "Try again",
     "comingSoon": "Coming soon",
-    "nightModeLabel": "Night mode",
-    "nightModeHint": "Red on black. Turns on by itself at a plan’s spot, at its time."
+    "nightModeLabel": "Night mode"
   },
   "apiStatus": {
     "title": "Server status",
@@ -213,7 +263,6 @@
     "retry": "Try again"
   },
   "point": {
-    "back": "Back",
     "title": "Observation spot",
     "currentIndex": "Current visibility index",
     "checkLater": "Check back later.",
@@ -264,6 +313,20 @@
     "routeDayOffset_other": "+{{count}} days",
     "routeShowJourney": "Show journey",
     "routeHideJourney": "Hide journey",
+    "routeHasAlerts": "Has service alerts",
+    "routeAlertOperatorDetails": "Check with the operator for alert details.",
+    "routeAlertEffect": {
+      "noService": "No service",
+      "reducedService": "Reduced service",
+      "significantDelays": "Significant delays",
+      "detour": "Detour",
+      "additionalService": "Additional service",
+      "modifiedService": "Modified service",
+      "stopMoved": "Stop relocated",
+      "accessibilityIssue": "Accessibility issue",
+      "noEffect": "Service information",
+      "generic": "Service alert"
+    },
     "routeTransitMode": {
       "rail": "Train",
       "metro": "Metro",
@@ -494,7 +557,6 @@
   },
   "alerts": {
     "title": "Alerts",
-    "back": "Back to profile",
     "create": "New alert",
     "new": {
       "title": "New alert",
@@ -708,8 +770,7 @@
   "plans": {
     "new": {
       "back": "Back",
-      "header": "New plan",
-      "title": "Stargazing plan",
+      "title": "New plan",
       "point": "Viewpoint",
       "pointA11y": "Viewpoint: {{name}}, {{municipality}}",
       "pointUnavailable": "We couldn't load the viewpoint",
@@ -758,7 +819,6 @@
       }
     },
     "edit": {
-      "header": "Stargazing plan",
       "title": "Edit plan",
       "readOnlyTitle": "Past plan",
       "readOnly": "This plan is over: you can look at it, but not change it.",
@@ -814,7 +874,6 @@
       }
     },
     "list": {
-      "back": "Back to profile",
       "header": "My plans",
       "title": "My plans",
       "upcoming": "Upcoming",

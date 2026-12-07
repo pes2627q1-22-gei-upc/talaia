@@ -9,7 +9,51 @@
     "calendar": "Calendario",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Atrás",
+    "backTo": "Atrás, {{to}}",
+    "close": "Cerrar",
+    "origins": {
+      "results": "Resultados",
+      "plan": "El plan",
+      "event": "Fenómeno"
+    }
+  },
+  "comparison": {
+    "title": "Compara puntos",
+    "tonight": "Esta noche · Cielo estrellado",
+    "noNightHours": "No hay horas nocturnas disponibles para comparar.",
+    "availablePoints": "Puntos disponibles",
+    "search": "Busca por nombre o municipio",
+    "noMatches": "No hay puntos que coincidan con la búsqueda",
+    "selection": "{{selected}} de 4 puntos · elige al menos 2",
+    "submit": "Compara la selección",
+    "edit": "Edita la selección",
+    "best": "Mejor índice de la previsión",
+    "scale": "Índices sobre 100",
+    "bestTie": "Empate entre estos puntos",
+    "bestRepeated": "Este índice también se alcanza a otras horas.",
+    "byHour": "Compara por hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora siguiente",
+    "showHours": "Ver la tabla de horas",
+    "hideHours": "Ocultar la tabla de horas",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sin previsión",
+    "loading": "Cargando la comparación…",
+    "error": "No hemos podido cargar la comparación"
+  },
   "map": {
+    "phenomenon": "Cualquier cielo despejado",
+    "list": "Lista",
+    "listOrderName": "Ordenados alfabéticamente",
+    "listOrderIndex": "Ordenados por índice",
+    "legend": "Leyenda",
+    "listTitle": "Puntos del mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
     "pointsLoading": "Cargando lugares de observación…",
@@ -17,26 +61,28 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "back": "Atrás",
     "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta a partir del anochecer. Hasta entonces, los puntos salen en gris.",
+    "daytimeHint": "El índice cuenta desde el anochecer.",
     "origin": "Punto de salida",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
       "title": "Toca el mapa para elegir desde dónde sales",
-      "denied": "No tenemos tu ubicación: buscaremos los mejores puntos cerca del lugar que toques.",
-      "error": "No hemos encontrado dónde estás: buscaremos los mejores puntos cerca del lugar que toques.",
+      "denied": "No tenemos tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "error": "No hemos encontrado tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "confirm": "Salir desde aquí",
       "allow": "Permitir la ubicación",
       "settings": "Abrir Ajustes",
       "close": "Cerrar"
     },
     "spot": {
       "hint": {
-        "title": "Elige un punto en el mapa",
+        "title": "Toca el mapa para consultar cualquier lugar",
         "subtitle": "Toca donde quieras para ver su índice"
       },
-      "title": "Punto elegido en el mapa",
-      "marker": "Punto elegido",
+      "title": "Lugar elegido",
+      "marker": "Lugar elegido",
+      "nearCatalog": "A {{km}} km de {{name}} · no es un punto del catálogo",
+      "notCatalog": "No es un punto del catálogo",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} de {{place}}",
@@ -115,7 +161,6 @@
   },
   "event": {
     "title": "Evento",
-    "back": "Volver al calendario",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
     "particularity": "Esta vez",
@@ -166,9 +211,18 @@
     "deletedTitle": "La cuenta se ha eliminado",
     "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
-    "myProfile": "Mi perfil",
-    "back": "Volver al perfil",
-    "myProfileHint": "Consulta los datos de la cuenta",
+    "subtitle": "Lo que has guardado y tu cuenta",
+    "groups": {
+      "saved": "Lo que has guardado",
+      "account": "Cuenta y preferencias"
+    },
+    "rows": {
+      "account": "Datos de la cuenta",
+      "plansDetail_one": "1 próximo",
+      "plansDetail_other": "{{count}} próximos",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} activas"
+    },
     "name": "Nombre",
     "addName": "Añade tu nombre",
     "editName": "Editar el nombre",
@@ -185,13 +239,10 @@
       "en": "Inglés"
     },
     "plans": "Mis planes",
-    "plansHint": "Consulta tus planes de observación",
     "alerts": "Alertas",
-    "alertsHint": "Elige cuándo te avisamos",
-    "savedPoints": "Puntos favoritos",
+    "savedPoints": "Mis miradores",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
-    "savedPointsHint": "Consulta los puntos que has guardado",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",
     "savedPointsError": "No se han podido cargar los puntos favoritos.",
     "savedPointsHelp": "Toca el corazón para quitar un punto de favoritos.",
@@ -202,8 +253,7 @@
     "removeSavedPoint": "Quitar {{name}} de favoritos",
     "retry": "Volver a intentar",
     "comingSoon": "Próximamente",
-    "nightModeLabel": "Modo noche",
-    "nightModeHint": "Rojo sobre negro. Se activa solo en el punto de un plan, a su hora."
+    "nightModeLabel": "Modo noche"
   },
   "apiStatus": {
     "title": "Estado del servidor",
@@ -213,7 +263,6 @@
     "retry": "Reintentar"
   },
   "point": {
-    "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
     "checkLater": "Consúltalo más adelante.",
@@ -264,6 +313,20 @@
     "routeDayOffset_other": "+{{count}} días",
     "routeShowJourney": "Muestra el trayecto",
     "routeHideJourney": "Oculta el trayecto",
+    "routeHasAlerts": "Contiene avisos",
+    "routeAlertOperatorDetails": "Consulta los detalles del aviso con la operadora.",
+    "routeAlertEffect": {
+      "noService": "Sin servicio",
+      "reducedService": "Servicio reducido",
+      "significantDelays": "Retrasos importantes",
+      "detour": "Desvío",
+      "additionalService": "Servicio adicional",
+      "modifiedService": "Servicio modificado",
+      "stopMoved": "Parada trasladada",
+      "accessibilityIssue": "Incidencia de accesibilidad",
+      "noEffect": "Aviso informativo",
+      "generic": "Aviso de servicio"
+    },
     "routeTransitMode": {
       "rail": "Tren",
       "metro": "Metro",
@@ -494,7 +557,6 @@
   },
   "alerts": {
     "title": "Alertas",
-    "back": "Volver al perfil",
     "create": "Nueva alerta",
     "new": {
       "title": "Nueva alerta",
@@ -708,8 +770,7 @@
   "plans": {
     "new": {
       "back": "Atrás",
-      "header": "Nuevo plan",
-      "title": "Plan de observación",
+      "title": "Nuevo plan",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -758,7 +819,6 @@
       }
     },
     "edit": {
-      "header": "Plan de observación",
       "title": "Edita el plan",
       "readOnlyTitle": "Plan hecho",
       "readOnly": "Este plan ya ha terminado: puedes consultarlo, pero no modificarlo.",
@@ -814,7 +874,6 @@
       }
     },
     "list": {
-      "back": "Volver al perfil",
       "header": "Mis planes",
       "title": "Mis planes",
       "upcoming": "Próximos",

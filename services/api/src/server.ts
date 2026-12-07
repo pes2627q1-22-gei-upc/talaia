@@ -4,8 +4,13 @@ import { createOpenMeteoClient } from '@talaia/index';
 import { createDatabaseAlertesStore } from './alertes/alertesRepository';
 import { createApp } from './app';
 import { loadEnv } from './config/env';
+import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
+import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
-import { createEsdevenimentsService } from './esdeveniments/esdevenimentsService';
+import {
+  createEsdevenimentsService,
+  createObservationEventsService,
+} from './esdeveniments/esdevenimentsService';
 import { createEsdevenimentsAdminRepository } from './esdeveniments/esdevenimentsAdminRepository';
 import { createEsdevenimentsAdminService } from './esdeveniments/esdevenimentsAdminService';
 import { createFavoritsRepository } from './favorits/favoritsRepository';
@@ -22,6 +27,11 @@ import { createPuntsAdminRepository } from './punts/puntsAdminRepository';
 import { createPuntsAdminService } from './punts/puntsAdminService';
 import { createPlansRepository } from './plans/plansRepository';
 import { createPlansService } from './plans/plansService';
+import { createXatPlaRepository } from './plans/xatPlaRepository';
+import { createXatPlaService } from './plans/xatPlaService';
+import { createObservacionsRepository } from './observacions/observacionsRepository';
+import { createObservacionsService } from './observacions/observacionsService';
+import { createStorageGateway } from './observacions/storageGateway';
 import { createPuntsRepository } from './punts/puntsRepository';
 import { createDefaultPuntsService } from './punts/puntsService';
 import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepository';
@@ -30,10 +40,13 @@ import { createDatabaseProfileStore } from './services/profileService';
 import { createDatabasePushDeviceStore } from './services/pushDeviceService';
 import { createSqmRepository } from './visibilitat/sqmRepository';
 import { createVisibilitatService } from './visibilitat/visibilitatService';
+import { createTrofeusConsultaService } from './trofeus/trofeusConsultaService';
+import { createInsigniesConsultaService } from './trofeus/insigniesConsultaService';
 
 const env = loadEnv();
 
 let punts;
+let catalegConstellacions;
 let breakdown;
 let recomanacions;
 let puntsAdmin;
@@ -45,9 +58,20 @@ let esdevenimentsAdmin;
 let favorits;
 let rutes: RutesService | undefined;
 let plans;
+let xatPla;
+let observacions;
+let trofeus;
+let insignies;
+let observationEvents;
 let propostes;
 let moderacio;
 let sqm;
+// Fotos privades dels registres (ADR-0039); sense la clau, avisa i les fotos responen 503.
+const storage = createStorageGateway({
+  supabaseUrl: env.SUPABASE_URL,
+  serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+});
+
 if (env.DATABASE_URL) {
   // Un sol pool per a tota l'API.
   // Per sota del timeout de 15 s de l'app: la ruta respon un error abans que l'app talli.
@@ -57,6 +81,7 @@ if (env.DATABASE_URL) {
     queryTimeoutMillis: 8_000,
   });
   const puntsRepository = createPuntsRepository(db);
+  catalegConstellacions = createCatalegConstellacionsService(createConstellacionsRepository(db));
   punts = createDefaultPuntsService(puntsRepository);
   // Cada canvi de l'administració descarta el document del mapa (TG-174).
   puntsAdmin = createPuntsAdminService(createPuntsAdminRepository(db), { mapa: punts });
@@ -74,21 +99,27 @@ if (env.DATABASE_URL) {
     undefined,
     esdevenimentsRepository,
   );
-  profileStore = createDatabaseProfileStore(db);
+  profileStore = createDatabaseProfileStore(db, { storage });
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
   esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
   plans = createPlansService(createPlansRepository(db));
+  // Les quotes del xat són en memòria: un sol servei per a tota l'API (ADR-0044).
+  xatPla = createXatPlaService(createXatPlaRepository(db));
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
   moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
+  observacions = createObservacionsService(createObservacionsRepository(db), storage);
+  trofeus = createTrofeusConsultaService(db);
+  insignies = createInsigniesConsultaService(db);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
   );
 }
 
@@ -101,6 +132,7 @@ const visibilitat = createVisibilitatService({
 });
 
 createApp({
+  catalegConstellacions,
   punts,
   breakdown,
   recomanacions,
@@ -110,10 +142,15 @@ createApp({
   alertes,
   dispositius,
   esdeveniments,
+  observationEvents,
   esdevenimentsAdmin,
   favorits,
   rutes,
   plans,
+  xatPla,
+  observacions,
+  trofeus,
+  insignies,
   propostes,
   moderacio,
 }).listen(env.API_PORT, (error) => {

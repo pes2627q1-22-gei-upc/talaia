@@ -15,6 +15,7 @@ const states: [string, SpotState][] = [
 
 const card = (state: SpotState, actions: SpotCardModel['actions']): SpotCardModel => ({
   title: 'Punt triat al mapa',
+  notCatalog: 'No és un punt del catàleg',
   coords: 'Lat 42,01 · Lon 1,31',
   travel: null,
   closeLabel: 'Tanca',

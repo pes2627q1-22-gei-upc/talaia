@@ -1,10 +1,16 @@
-import { rootStackOptions, stackOptions, statusBarPerScreen } from '../transitions';
+import { rootStackOptions, stackOptions, statusBarPerScreen, taskOptions } from '../transitions';
 
 describe('stackOptions', () => {
   it("fa servir el lliscament d'iOS també a Android i el gest de tornar des de tota la pantalla", () => {
     expect(stackOptions.animation).toBe('ios_from_right');
     expect(stackOptions.fullScreenGestureEnabled).toBe(true);
     expect(stackOptions.headerShown).toBe(false);
+  });
+});
+
+describe('taskOptions', () => {
+  it('les tasques pugen des de baix: full natiu a iOS i lliscament de baix a dalt a Android', () => {
+    expect(taskOptions).toEqual({ presentation: 'modal', animation: 'slide_from_bottom' });
   });
 });
 

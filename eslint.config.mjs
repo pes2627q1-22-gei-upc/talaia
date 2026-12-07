@@ -29,9 +29,9 @@ export default defineConfig([
     },
   },
   {
-    // Scripts de Node en JavaScript (supabase/scripts, scripts/sm i scripts/rnf): sense TypeScript,
-    // no-undef necessita els globals.
-    files: ['supabase/scripts/**/*.mjs', 'scripts/**/*.mjs'],
+    // Scripts de Node en JavaScript (supabase/scripts, supabase/storage-tests, scripts/sm i
+    // scripts/rnf): sense TypeScript, no-undef necessita els globals.
+    files: ['supabase/scripts/**/*.mjs', 'supabase/storage-tests/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         console: 'readonly',

@@ -29,7 +29,13 @@ export type MapCamera = {
 };
 
 /** Colors dels controls de MapLibre: dins del WebView no hi ha tokens, arriben com a props. */
-export type MapChrome = { background: string; text: string; link: string };
+export type MapChrome = {
+  background: string;
+  surface: string;
+  border: string;
+  text: string;
+  link: string;
+};
 
 /** Zona que ha d'omplir la càmera (`[[oest, sud], [est, nord]]`) i els marges que tapa la interfície. */
 export type MapFit = {
@@ -49,6 +55,8 @@ type NightMapProps = {
   mapStyle: StyleSpecification;
   camera: MapCamera;
   chrome: MapChrome;
+  expandedAttributionClearance?: number;
+  attributionCloseLabel: string;
   /** Mode nit (ADR-0032): el mapa passa a vermell amb un filtre. */
   night?: boolean;
   accessibilityLabel: string;
@@ -63,7 +71,13 @@ type NightMapProps = {
   /** Un toc al mapa fora dels marcadors, amb on ha caigut. Sense, tocar el mapa no fa res. */
   onMapPress?: (lat: number, lon: number) => Promise<void>;
   /** El lloc triat d'on surt un rànquing «A prop meu» (HU02), amb el seu nom accessible. */
-  origin?: { lat: number; lon: number; label: string; color: string } | null;
+  origin?: {
+    lat: number;
+    lon: number;
+    label: string;
+    color: string;
+    kind?: 'origin' | 'spot';
+  } | null;
   /** Agrupa els punts propers (el catàleg). Només compta en crear el mapa. */
   cluster?: boolean;
   /** Si n'hi ha, la càmera hi va (un rànquing); cada zona nova la torna a moure. */
@@ -79,6 +93,8 @@ export default function NightMap({
   mapStyle,
   camera,
   chrome,
+  expandedAttributionClearance = 0,
+  attributionCloseLabel,
   night = false,
   accessibilityLabel,
   points,
@@ -103,7 +119,7 @@ export default function NightMap({
   const onPointPressRef = useRef(onPointPress);
   const onMapPressRef = useRef(onMapPress);
   // El pont torna a enviar les props a cada render natiu: el mapa es crea un sol cop amb les inicials.
-  const initial = useRef({ mapStyle, camera, cluster });
+  const initial = useRef({ mapStyle, camera, cluster, attributionCloseLabel });
   const latestFit = useRef(fit);
   const appliedFit = useRef<string | null>(null);
 
@@ -145,6 +161,26 @@ export default function NightMap({
       fadeDuration: 0,
       attributionControl: { compact: true },
     });
+    const attribution = container.current?.querySelector('.maplibregl-ctrl-attrib');
+    const toggle = attribution?.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-button');
+    const credits = attribution?.querySelector('.maplibregl-ctrl-attrib-inner');
+    if (attribution && toggle && credits) {
+      const panel = document.createElement('div');
+      panel.className = 'talaia-attribution-panel';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'talaia-attribution-close';
+      close.textContent = '×';
+      close.setAttribute('aria-label', initial.current.attributionCloseLabel);
+      close.addEventListener('click', () => {
+        toggle.click();
+        toggle.focus();
+      });
+      panel.append(credits, close);
+      attribution.append(panel);
+      attribution.classList.add('maplibregl-compact');
+      attribution.classList.remove('maplibregl-compact-show');
+    }
     mapRef.current = map;
     const unbindClusters = bindClusterInteraction(map);
     const clickPoint = (event: maplibregl.MapLayerMouseEvent) => {
@@ -179,10 +215,6 @@ export default function NightMap({
         initial.current.cluster,
       );
       applyFit(map, latestFit.current, appliedFit);
-      // L'atribució compacta arrenca desplegada: es plega i queda al botó (i).
-      container.current
-        ?.querySelector('.maplibregl-ctrl-attrib')
-        ?.classList.remove('maplibregl-compact-show');
     });
     return () => {
       unbindClusters();
@@ -200,6 +232,7 @@ export default function NightMap({
   const originLon = origin?.lon;
   const originLabel = origin?.label;
   const originColor = origin?.color;
+  const originKind = origin?.kind;
   useEffect(() => {
     const map = mapRef.current;
     if (
@@ -229,14 +262,37 @@ export default function NightMap({
       border: `2px solid ${markerPalette.background}`,
       boxShadow: `0 0 0 5px ${originColor}38, 0 0 18px 4px ${originColor}55`,
     });
+    const isSpot = originKind === 'spot';
+    if (isSpot) {
+      Object.assign(element.style, { width: '44px', height: '58px' });
+      Object.assign(dot.style, {
+        border: 'none',
+        backgroundColor: 'transparent',
+        boxShadow: 'none',
+        color: originColor,
+      });
+      dot.innerHTML = `<svg viewBox="0 0 44 58" width="100%" height="100%" aria-hidden="true">
+        <path d="M22 39v16" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="22" cy="55" r="2.5" fill="currentColor"/>
+        <circle cx="22" cy="22" r="17" fill="${markerPalette.background}" stroke="currentColor"
+          stroke-width="2" stroke-dasharray="3 3"/>
+        <path d="M22 29s-6-4.9-6-9a6 6 0 0 1 12 0c0 4.1-6 9-6 9Z"
+          fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="22" cy="20" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </svg>`;
+    }
     element.appendChild(dot);
-    const marker = new maplibregl.Marker({ element, pitchAlignment: 'viewport' })
+    const marker = new maplibregl.Marker({
+      element,
+      pitchAlignment: 'viewport',
+      ...(isSpot ? { anchor: 'bottom', offset: [0, 3] } : {}),
+    })
       .setLngLat([originLon, originLat])
       .addTo(map);
     return () => {
       marker.remove();
     };
-  }, [originLat, originLon, originLabel, originColor, markerPalette.background]);
+  }, [originLat, originLon, originLabel, originColor, originKind, markerPalette.background]);
 
   const lat = userLocation?.lat;
   const lon = userLocation?.lon;
@@ -345,6 +401,65 @@ export default function NightMap({
         }
 
         .maplibregl-ctrl-attrib { background-color: ${chrome.background} !important; color: ${chrome.text}; }
+        .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact {
+          box-sizing: border-box;
+          width: 48px;
+          height: 48px;
+          margin: 0 16px 16px 0;
+          padding: 0;
+          border: 1px solid ${chrome.border};
+          border-radius: 50%;
+          background-color: ${chrome.surface} !important;
+        }
+        .maplibregl-ctrl-attrib.maplibregl-compact::after { display: none; }
+        .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+          display: grid;
+          place-items: center;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          border-radius: inherit;
+          background-image: none;
+          color: ${chrome.link};
+          filter: none;
+        }
+        .maplibregl-ctrl-attrib-button::before {
+          content: 'i';
+          font: 700 18px/1 system-ui, sans-serif;
+        }
+        .talaia-attribution-panel { display: none; }
+        .maplibregl-compact-show .talaia-attribution-panel {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          position: absolute;
+          right: -17px;
+          bottom: max(calc(100% + 8px), ${expandedAttributionClearance}px);
+          box-sizing: border-box;
+          width: 100vw;
+          padding: 12px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          color: ${chrome.link};
+          background-color: ${chrome.background};
+        }
+        .maplibregl-compact-show .talaia-attribution-panel .maplibregl-ctrl-attrib-inner {
+          flex: 1;
+          min-width: 0;
+          align-self: center;
+        }
+        .talaia-attribution-close {
+          flex: none;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          color: ${chrome.link};
+          background: transparent;
+          font: 400 24px/1 system-ui, sans-serif;
+          cursor: pointer;
+        }
         .maplibregl-ctrl-attrib a { color: ${chrome.link}; }
         .maplibregl-ctrl-attrib-button { background-color: transparent !important; filter: invert(1); }
         ${night ? NIGHT_MAP_CSS : ''}
