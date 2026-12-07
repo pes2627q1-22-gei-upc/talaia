@@ -158,6 +158,31 @@
       "upcomingMonth": "No hay fenómenos pendientes este mes"
     }
   },
+  "constellation": {
+    "title": "Constelación",
+    "back": "Constelaciones",
+    "tonight": "Esta noche",
+    "fromHere": "Desde donde estás",
+    "fromCatalonia": "Desde el centro de Cataluña (no tenemos tu ubicación)",
+    "highest": "Cuándo está más alta",
+    "highestAt": "A las {{time}}",
+    "highestAt_oneOClock": "A la {{time}}",
+    "direction": "Hacia dónde mirar",
+    "lookTowards": "Mira hacia {{direction}}, a {{altitude}}° sobre el horizonte",
+    "window": "Cuándo se ve",
+    "notVisible": "Esta noche no sube lo bastante sobre el horizonte para verla bien.",
+    "tonightError": "No hemos podido calcular cuándo se ve esta noche.",
+    "myth": "El mito",
+    "noMyth": "Todavía no tenemos el mito de esta constelación.",
+    "source": "Texto adaptado de «{{title}}», de {{author}}. {{changes}}.",
+    "openSource": "Abre la fuente",
+    "licence": "Licencia {{licence}}",
+    "notFoundTitle": "No hemos encontrado esta constelación",
+    "notFoundMessage": "Vuelve a la lista y elige otra.",
+    "errorTitle": "No hemos podido cargar la constelación",
+    "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
+    "retry": "Vuelve a intentarlo"
+  },
   "event": {
     "title": "Evento",
     "when": "Cuándo",

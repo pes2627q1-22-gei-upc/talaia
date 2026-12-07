@@ -158,6 +158,31 @@
       "upcomingMonth": "No hi ha fenòmens pendents aquest mes"
     }
   },
+  "constellation": {
+    "title": "Constel·lació",
+    "back": "Constel·lacions",
+    "tonight": "Aquesta nit",
+    "fromHere": "Des d'on ets",
+    "fromCatalonia": "Des del centre de Catalunya (no tenim la teva ubicació)",
+    "highest": "Quan és més alta",
+    "highestAt": "A les {{time}}",
+    "highestAt_oneOClock": "A la {{time}}",
+    "direction": "Cap on mirar",
+    "lookTowards": "Mira {{direction}}, a {{altitude}}° sobre l'horitzó",
+    "window": "Quan es veu",
+    "notVisible": "Aquesta nit no s'aixeca prou sobre l'horitzó per veure-la bé.",
+    "tonightError": "No hem pogut calcular quan es veu aquesta nit.",
+    "myth": "El mite",
+    "noMyth": "Encara no tenim el mite d'aquesta constel·lació.",
+    "source": "Text adaptat de «{{title}}», de {{author}}. {{changes}}.",
+    "openSource": "Obre la font",
+    "licence": "Llicència {{licence}}",
+    "notFoundTitle": "No hem trobat aquesta constel·lació",
+    "notFoundMessage": "Torna a la llista i tria'n una altra.",
+    "errorTitle": "No hem pogut carregar la constel·lació",
+    "errorMessage": "Comprova la connexió i torna-ho a provar.",
+    "retry": "Torna-ho a provar"
+  },
   "event": {
     "title": "Esdeveniment",
     "when": "Quan",

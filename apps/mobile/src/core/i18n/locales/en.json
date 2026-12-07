@@ -158,6 +158,31 @@
       "upcomingMonth": "No upcoming events this month"
     }
   },
+  "constellation": {
+    "title": "Constellation",
+    "back": "Constellations",
+    "tonight": "Tonight",
+    "fromHere": "From where you are",
+    "fromCatalonia": "From the centre of Catalonia (we don't have your location)",
+    "highest": "When it's highest",
+    "highestAt": "At {{time}}",
+    "highestAt_oneOClock": "At {{time}}",
+    "direction": "Where to look",
+    "lookTowards": "Look towards {{direction}}, {{altitude}}° above the horizon",
+    "window": "When you can see it",
+    "notVisible": "Tonight it doesn't rise high enough above the horizon to see it well.",
+    "tonightError": "We couldn't work out when it's visible tonight.",
+    "myth": "The myth",
+    "noMyth": "We don't have the myth of this constellation yet.",
+    "source": "Text adapted from “{{title}}”, by {{author}}. {{changes}}.",
+    "openSource": "Open the source",
+    "licence": "{{licence}} licence",
+    "notFoundTitle": "We couldn't find this constellation",
+    "notFoundMessage": "Go back to the list and choose another one.",
+    "errorTitle": "We couldn't load the constellation",
+    "errorMessage": "Check your connection and try again.",
+    "retry": "Try again"
+  },
   "event": {
     "title": "Event",
     "when": "When",
