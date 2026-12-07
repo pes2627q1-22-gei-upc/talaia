@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
@@ -22,8 +21,7 @@ export function useEventDetailViewModel(eventId: string) {
   const recommendations = useEventRecommendations(query.data);
   const common = {
     headerTitle: t('event.title'),
-    backLabel: t('event.back'),
-    back: () => (router.canGoBack() ? router.back() : router.replace('/calendari')),
+    back: { to: t('tabs.calendar'), fallback: '/calendari' as const },
   };
   const event = query.data;
   if (!event) {

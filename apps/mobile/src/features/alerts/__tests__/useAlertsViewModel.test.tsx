@@ -183,12 +183,10 @@ describe('useAlertsViewModel', () => {
     expect(push).toHaveBeenCalledWith({ pathname: '/alerta/[id]', params: { id: 'a1' } });
   });
 
-  it('s’obre des del Perfil i el botó enrere hi torna (TG-278)', async () => {
+  it('s’obre des del Perfil i l’enrere diu que hi torna (TG-278, ADR-0043)', async () => {
     mockedList.mockResolvedValue([]);
     const { result } = await renderViewModel();
-    expect(result.current.back.label).toBe('Torna al perfil');
-    result.current.back.onPress();
-    expect(back).toHaveBeenCalledTimes(1);
+    expect(result.current.back).toEqual({ to: 'Perfil', fallback: '/perfil' });
   });
 
   it('«Nova alerta» obre la pantalla de crear-ne una', async () => {

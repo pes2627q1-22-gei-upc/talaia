@@ -9,6 +9,16 @@
     "calendar": "Calendar",
     "profile": "Profile"
   },
+  "nav": {
+    "back": "Back",
+    "backTo": "Back, {{to}}",
+    "close": "Close",
+    "origins": {
+      "results": "Results",
+      "plan": "The plan",
+      "event": "Event"
+    }
+  },
   "comparison": {
     "title": "Compare spots",
     "tonight": "Tonight · Starry sky",
@@ -44,7 +54,6 @@
     "listOrderIndex": "Sorted by index",
     "legend": "Legend",
     "listTitle": "Map points",
-    "listBack": "Back to map",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
     "pointsLoading": "Loading observing locations…",
@@ -52,7 +61,6 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "back": "Back",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk.",
     "origin": "Starting point",
@@ -152,7 +160,6 @@
   },
   "event": {
     "title": "Event",
-    "back": "Back to calendar",
     "when": "When",
     "whatYouWillSee": "What you'll see",
     "particularity": "This time",
@@ -203,9 +210,18 @@
     "deletedTitle": "Account deleted",
     "deletedMessage": "Your account data has been deleted. Sign out to continue.",
     "title": "Profile",
-    "myProfile": "My profile",
-    "back": "Back to profile",
-    "myProfileHint": "View your account details",
+    "subtitle": "What you've saved and your account",
+    "groups": {
+      "saved": "What you've saved",
+      "account": "Account and preferences"
+    },
+    "rows": {
+      "account": "Account details",
+      "plansDetail_one": "1 upcoming",
+      "plansDetail_other": "{{count}} upcoming",
+      "alertsDetail_one": "1 active",
+      "alertsDetail_other": "{{count}} active"
+    },
     "name": "Name",
     "addName": "Add your name",
     "editName": "Edit name",
@@ -222,13 +238,10 @@
       "en": "English"
     },
     "plans": "My plans",
-    "plansHint": "View your observation plans",
     "alerts": "Alerts",
-    "alertsHint": "Choose when we notify you",
-    "savedPoints": "Favorite spots",
+    "savedPoints": "My saved spots",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
-    "savedPointsHint": "View the spots you've saved",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
     "savedPointsError": "Couldn't load your favorite spots.",
     "savedPointsHelp": "Tap the heart to remove a spot from favorites.",
@@ -239,8 +252,7 @@
     "removeSavedPoint": "Remove {{name}} from favorites",
     "retry": "Try again",
     "comingSoon": "Coming soon",
-    "nightModeLabel": "Night mode",
-    "nightModeHint": "Red on black. Turns on by itself at a plan’s spot, at its time."
+    "nightModeLabel": "Night mode"
   },
   "apiStatus": {
     "title": "Server status",
@@ -250,7 +262,6 @@
     "retry": "Try again"
   },
   "point": {
-    "back": "Back",
     "title": "Observation spot",
     "currentIndex": "Current visibility index",
     "checkLater": "Check back later.",
@@ -545,7 +556,6 @@
   },
   "alerts": {
     "title": "Alerts",
-    "back": "Back to profile",
     "create": "New alert",
     "new": {
       "title": "New alert",
@@ -759,8 +769,7 @@
   "plans": {
     "new": {
       "back": "Back",
-      "header": "New plan",
-      "title": "Stargazing plan",
+      "title": "New plan",
       "point": "Viewpoint",
       "pointA11y": "Viewpoint: {{name}}, {{municipality}}",
       "pointUnavailable": "We couldn't load the viewpoint",
@@ -809,7 +818,6 @@
       }
     },
     "edit": {
-      "header": "Stargazing plan",
       "title": "Edit plan",
       "readOnlyTitle": "Past plan",
       "readOnly": "This plan is over: you can look at it, but not change it.",
@@ -865,7 +873,6 @@
       }
     },
     "list": {
-      "back": "Back to profile",
       "header": "My plans",
       "title": "My plans",
       "upcoming": "Upcoming",

@@ -18,7 +18,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
+  router: { canDismiss: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
 }));
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
@@ -88,9 +88,9 @@ it('mostra la fitxa: el nom, el tipus, la nit, l’horari, l’explicació i com
   expect(screen.getByRole('image', { name: 'Font: NASA' })).toBeOnTheScreen();
 });
 
-it('torna al calendari amb el botó enrere', async () => {
+it('torna al calendari amb el botó enrere, que ho diu (ADR-0043)', async () => {
   await renderScreen();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Torna al calendari' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Enrere, Calendari' }));
   expect(router.back).toHaveBeenCalled();
 });
 
@@ -113,16 +113,15 @@ it('no talla cap text de la fitxa i les etiquetes passen a la línia següent si
   });
 });
 
-it('el botó enrere té la mida mínima de tacte i el títol de la capçalera queda centrat', async () => {
+it('el botó enrere té la mida mínima de tacte i el títol de la capçalera ocupa la resta', async () => {
   await renderScreen();
-  const back = await screen.findByRole('button', { name: 'Torna al calendari' });
+  const back = await screen.findByRole('button', { name: 'Enrere, Calendari' });
   expect(StyleSheet.flatten(back.props.style)).toMatchObject({
-    width: sizes.touch,
+    minWidth: sizes.touch,
     height: sizes.touch,
   });
   expect(StyleSheet.flatten(screen.getByText('Esdeveniment').props.style)).toMatchObject({
     flex: 1,
-    textAlign: 'center',
   });
 });
 
