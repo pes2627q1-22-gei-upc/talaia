@@ -26,8 +26,8 @@ void SplashScreen.preventAutoHideAsync();
 // Native no segueix les promeses. Treure-ho quan Expo la capturi a `webview-wrapper.tsx`.
 LogBox.ignoreLogs(["Unable to find the 'DomWebView' view"]);
 
-/** Les tasques pugen des de baix (`taskOptions`). El registre i Apunta al cel s'hi afegiran. */
-const TASKS = ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]'] as const;
+/** Les tasques pugen des de baix (`taskOptions`). */
+const TASKS = ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]', 'observacio'] as const;
 
 function RootStack() {
   const { t } = useTranslation();

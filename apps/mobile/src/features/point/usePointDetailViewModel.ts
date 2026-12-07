@@ -372,6 +372,9 @@ export function usePointDetailViewModel(
     accessibility: point?.accessibilitat?.trim(),
     directionsLabel: t('point.directions'),
     createPlanLabel: t('point.createPlan'),
+    observationLabel: t('observation.open'),
+    openObservation: () =>
+      router.push({ pathname: '/observacio', params: { puntId: pointId, nom: point?.nom ?? '' } }),
     openDirections,
     // El pla surt amb la millor franja de la nit com a hora de sortida, si n'hi ha (TG-157).
     createPlan: () =>
