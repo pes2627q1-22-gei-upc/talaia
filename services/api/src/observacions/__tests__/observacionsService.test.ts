@@ -13,6 +13,7 @@ function setup() {
     create: jest.fn(async (_perfilId, r) => ({
       ok: true as const,
       trofeusNous: [{ familiaCodi: 'observador', nivell: 1 }],
+      insigniesNoves: [],
       registre: {
         id: r.id,
         punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },

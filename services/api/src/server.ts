@@ -41,6 +41,7 @@ import { createDatabasePushDeviceStore } from './services/pushDeviceService';
 import { createSqmRepository } from './visibilitat/sqmRepository';
 import { createVisibilitatService } from './visibilitat/visibilitatService';
 import { createTrofeusConsultaService } from './trofeus/trofeusConsultaService';
+import { createInsigniesConsultaService } from './trofeus/insigniesConsultaService';
 
 const env = loadEnv();
 
@@ -60,6 +61,7 @@ let plans;
 let xatPla;
 let observacions;
 let trofeus;
+let insignies;
 let observationEvents;
 let propostes;
 let moderacio;
@@ -113,6 +115,7 @@ if (env.DATABASE_URL) {
   moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
   trofeus = createTrofeusConsultaService(db);
+  insignies = createInsigniesConsultaService(db);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
@@ -147,6 +150,7 @@ createApp({
   xatPla,
   observacions,
   trofeus,
+  insignies,
   propostes,
   moderacio,
 }).listen(env.API_PORT, (error) => {
