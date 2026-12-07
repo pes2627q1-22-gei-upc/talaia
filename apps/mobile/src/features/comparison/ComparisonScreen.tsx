@@ -86,7 +86,7 @@ export function ComparisonScreen() {
     <Screen
       title={t('comparison.title')}
       edges={['top', 'left', 'right']}
-      back={{ label: t('map.back'), onPress: vm.showingResults ? vm.edit : () => router.back() }}
+      back={{ onPress: vm.showingResults ? vm.edit : () => router.back() }}
     >
       {vm.showingResults ? (
         <>

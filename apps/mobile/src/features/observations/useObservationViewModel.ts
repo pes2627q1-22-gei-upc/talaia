@@ -7,9 +7,10 @@ import {
   type TipusFoto,
 } from '@talaia/shared';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { ApiError } from '@/core/api/httpClient';
 import { localDate } from '@/features/plans/planModel';
 import { useTranslation } from 'react-i18next';
 
@@ -42,13 +43,24 @@ export function useObservationViewModel(
   const [event, setEvent] = useState<Esdeveniment | null>(null);
   const [eventEdited, setEventEdited] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
-  const [initialEventError, setInitialEventError] = useState(false);
+  const [initialEventError, setInitialEventError] = useState<'unavailable' | 'network' | null>(
+    null,
+  );
   const [events, setEvents] = useState<Esdeveniment[]>([]);
   const [eventStatus, setEventStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [eventAttempt, setEventAttempt] = useState(0);
   const created = useRef<RegistreObservacioCreat | null>(null);
   const remaining = useRef<PujadaFoto[]>([]);
   const locked = useRef(false);
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, []),
+  );
   useEffect(() => {
     if (!eventOpen && !pendingEventId) return;
     const controller = new AbortController();
@@ -57,10 +69,10 @@ export function useObservationViewModel(
         if (!controller.signal.aborted) {
           setEvents(result.data);
           setEventStatus('ok');
-          setInitialEventError(false);
+          setInitialEventError(null);
           if (pendingEventId) {
             const found = result.data.find((item) => item.id === pendingEventId);
-            setInitialEventError(!found);
+            setInitialEventError(found ? null : 'unavailable');
             setEvent(found ?? null);
             setPendingEventId(null);
           }
@@ -69,7 +81,7 @@ export function useObservationViewModel(
       () => {
         if (!controller.signal.aborted) {
           setEventStatus('error');
-          if (pendingEventId) setInitialEventError(true);
+          if (pendingEventId) setInitialEventError('network');
           setPendingEventId(null);
         }
       },
@@ -81,7 +93,7 @@ export function useObservationViewModel(
     setDate(next);
     setEvent(null);
     setPendingEventId(null);
-    setInitialEventError(false);
+    setInitialEventError(null);
     setEventEdited(true);
   };
 
@@ -108,7 +120,7 @@ export function useObservationViewModel(
           return;
         }
       }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
       const result = camera
         ? await ImagePicker.launchCameraAsync(options)
         : await ImagePicker.launchImageLibraryAsync(options);
@@ -169,9 +181,22 @@ export function useObservationViewModel(
         await observationsRepository.upload(photos[upload.ordre]!, upload);
         remaining.current = remaining.current.slice(1);
       }
-      router.back();
-    } catch {
-      setError(created.current ? t('observation.uploadError') : t('observation.saveError'));
+      if (focused.current) router.back();
+    } catch (error) {
+      const codes: Record<
+        string,
+        'duplicateError' | 'limitError' | 'eventWindowError' | 'validationError'
+      > = {
+        observation_already_exists: 'duplicateError',
+        observation_limit_reached: 'limitError',
+        event_outside_observation_window: 'eventWindowError',
+        event_not_found: 'eventWindowError',
+        validation_error: 'validationError',
+      };
+      const key = error instanceof ApiError ? codes[error.code] : undefined;
+      setError(
+        created.current ? t('observation.uploadError') : t(`observation.${key ?? 'saveError'}`),
+      );
     } finally {
       locked.current = false;
       setUploadProgress(null);
@@ -191,14 +216,14 @@ export function useObservationViewModel(
     initialEventError,
     retryInitialEvent: () => {
       if (initialEventId) {
-        setInitialEventError(false);
+        setInitialEventError(null);
         setPendingEventId(initialEventId);
       }
     },
     setEvent: (value: Esdeveniment | null) => {
       setEventEdited(true);
       setPendingEventId(null);
-      setInitialEventError(false);
+      setInitialEventError(null);
       setEvent(value);
     },
     eventOpen,

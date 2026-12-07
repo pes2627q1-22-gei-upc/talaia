@@ -57,7 +57,7 @@ async function renderScreen(unavailableDate?: string, fromMap = false) {
           <PointDetailScreen
             pointId="montsec"
             unavailableDate={unavailableDate}
-            fromMap={fromMap}
+            origin={fromMap ? 'mapa' : 'explora'}
           />
         </SafeAreaProvider>
       </GestureHandlerRootView>
@@ -432,8 +432,8 @@ it('el botó de la capçalera obre el registre amb el punt seleccionat', async (
   });
 });
 
-it('la fitxa oberta des d’Explora no mostra el registre', async () => {
+it('la fitxa oberta des d’Explora també mostra el registre', async () => {
   await renderScreen();
   await screen.findByRole('header', { name: 'Serra del Montsec' });
-  expect(screen.queryByRole('button', { name: 'Registra l’observació' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Registra l’observació' })).toBeOnTheScreen();
 });

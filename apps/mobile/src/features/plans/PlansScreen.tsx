@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -156,7 +157,7 @@ export function PlansScreen() {
   const vm = usePlansViewModel();
   const past = vm.tab === 'passats';
   return (
-    <Screen title={vm.title} back={vm.back}>
+    <Screen title={vm.title} back={vm.back} footer={<StackTabBar fallback="perfil" />}>
       <View style={styles.tabs}>
         {vm.tabs.map((tab) => (
           <Chip key={tab.key} label={tab.label} selected={tab.selected} onPress={tab.onSelect} />

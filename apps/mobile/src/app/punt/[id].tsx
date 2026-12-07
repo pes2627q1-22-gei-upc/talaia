@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { parseOrigin } from '@/core/navigation/origin';
 import { PointDetailScreen } from '@/features/point/PointDetailScreen';
 
 export default function PointRoute() {
@@ -9,6 +10,6 @@ export default function PointRoute() {
     des?: string;
   }>();
   return (
-    <PointDetailScreen pointId={id} unavailableDate={senseIndexData} fromMap={des === 'mapa'} />
+    <PointDetailScreen pointId={id} unavailableDate={senseIndexData} origin={parseOrigin(des)} />
   );
 }

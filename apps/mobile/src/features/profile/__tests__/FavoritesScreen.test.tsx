@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
+import { router, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { apiDelete, apiGet, apiPost } from '@/core/api/httpClient';
@@ -18,7 +18,10 @@ jest.mock('@/core/api/httpClient', () => ({
   apiPost: jest.fn(),
 }));
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
+}));
 
 const get = jest.mocked(apiGet);
 const del = jest.mocked(apiDelete);
@@ -61,7 +64,7 @@ it('mostra les files sense tapar el text i obre la fitxa tocada', async () => {
     { id: 'pirineu', nom: 'Mirador del Pirineu', municipi: 'Sort' },
   ]);
   await show();
-  expect(screen.getByRole('header', { name: 'Punts favorits' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Els meus miradors' })).toBeOnTheScreen();
   expect(await screen.findByText('2 llocs desats per tornar-hi')).toBeOnTheScreen();
   expect(screen.getByText('Toca el cor per treure un punt dels favorits.')).toBeOnTheScreen();
   const row = await screen.findByRole('button', { name: 'Parc Astronòmic del Montsec, Àger' });
@@ -87,9 +90,12 @@ it('mostra les files sense tapar el text i obre la fitxa tocada', async () => {
   expect(heart.props.style[0].width).toBeGreaterThanOrEqual(44);
   expect(heart.props.style[0].minHeight).toBeGreaterThanOrEqual(44);
   await fireEvent.press(row);
-  expect(push).toHaveBeenCalledWith({ pathname: '/punt/[id]', params: { id: 'montsec' } });
-  await fireEvent.press(screen.getByRole('button', { name: 'Torna al perfil' }));
-  expect(back).toHaveBeenCalledTimes(1);
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/punt/[id]',
+    params: { id: 'montsec', des: 'miradors' },
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Perfil' }));
+  expect(router.back).toHaveBeenCalledTimes(1);
   expect(get).toHaveBeenCalledWith('/favorits', undefined, { signal: expect.any(AbortSignal) });
 });
 

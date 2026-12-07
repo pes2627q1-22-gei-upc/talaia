@@ -6,8 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
-import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
@@ -15,7 +15,6 @@ import { EventSky } from './EventSky';
 import { useEventDetailViewModel } from './useEventDetailViewModel';
 
 const appear = FadeIn.duration(motion.base).reduceMotion(ReduceMotion.System);
-const backIcon = require('@/assets/images/event/back.svg');
 const clockIcon = require('@/assets/images/explora/rellotge.svg');
 const starIcon = require('@/assets/images/event/estel.svg');
 const moonIcon = require('@/assets/images/point/moon.svg');
@@ -55,26 +54,16 @@ function Fact({
 
 /** Fitxa d'un esdeveniment del calendari (HU10, mockup 09). El mite, el millor lloc i els plans són d'altres històries. */
 export function EventDetailScreen({ eventId }: { eventId: string }) {
-  const nightTint = useNightTint();
   const styles = useStyles();
   const { colors } = useTheme();
   const vm = useEventDetailViewModel(eventId);
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
-        <PressableScale onPress={vm.back} accessibilityLabel={vm.backLabel} style={styles.back}>
-          <Image
-            tintColor={nightTint}
-            source={backIcon}
-            style={styles.backIcon}
-            accessible={false}
-          />
-        </PressableScale>
+        <BackButton {...vm.back} />
         <AppText variant="label" numberOfLines={1} style={styles.headerTitle}>
           {vm.headerTitle}
         </AppText>
-        {/* Ocupa el lloc del botó de compartir del mockup perquè el títol quedi centrat. */}
-        <View style={styles.headerSide} />
       </View>
       {vm.status === 'loading' ? (
         <View style={[styles.content, styles.body]}>
@@ -141,20 +130,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
   },
-  back: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.nit,
-  },
-  // La fletxa del Figma, a la seva mida: el botó la centra.
-  backIcon: { width: 7.33, height: 12.83 },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  headerSide: { width: sizes.touch },
+  headerTitle: { flex: 1 },
   content: { paddingHorizontal: spacing.ml, paddingTop: spacing.ms, paddingBottom: spacing.lg },
   body: { gap: spacing.ms },
   heading: { gap: spacing.sm },

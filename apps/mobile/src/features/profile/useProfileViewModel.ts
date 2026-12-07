@@ -3,8 +3,11 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isSupportedLanguage, saveLanguage, SUPPORTED_LANGUAGES, type Language } from '@/core/i18n';
+import { useAlertsQuery } from '@/features/alerts/alertsRepository';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useNightMode } from '@/features/nightMode/NightModeProvider';
+import { usePlansQuery } from '@/features/plans/plansRepository';
+import { useFavoritesQuery } from '@/features/point/favoritesRepository';
 
 import { deleteAccount, useProfileQuery, useUpdateProfileName } from './profileRepository';
 
@@ -15,6 +18,51 @@ export function profileInitials(name: string | null | undefined, email: string |
   return (parts.length > 1 ? `${parts[0]![0]}${parts.at(-1)![0]}` : source.slice(0, 2))
     .toLocaleUpperCase()
     .trim();
+}
+
+/**
+ * «El que has desat» (pantalla 18): una fila per llista, amb el comptador de la consulta que ja fa
+ * aquella llista. Si encara no ha acabat o ha fallat, la fila no en porta.
+ */
+export function useSavedRows(enabled: boolean) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const plans = usePlansQuery('futurs', enabled);
+  const alerts = useAlertsQuery(enabled);
+  const favorites = useFavoritesQuery(enabled);
+  if (!enabled) return null;
+  return [
+    {
+      key: 'plans' as const,
+      title: t('profile.plans'),
+      detail: plans.isSuccess
+        ? t('profile.rows.plansDetail', { count: plans.data.length })
+        : undefined,
+      onPress: () => router.push('/plans'),
+    },
+    {
+      key: 'alerts' as const,
+      title: t('profile.alerts'),
+      detail: alerts.isSuccess
+        ? t('profile.rows.alertsDetail', {
+            count: alerts.data.filter((alert) => alert.activa).length,
+          })
+        : undefined,
+      onPress: () => router.push('/alertes'),
+    },
+    {
+      key: 'observation' as const,
+      title: t('observation.title'),
+      onPress: () => router.push('/observacio'),
+    },
+    {
+      // Va als favorits fins que hi hagi la pantalla dels miradors (TG-312).
+      key: 'savedPoints' as const,
+      title: t('profile.savedPoints'),
+      detail: favorites.isSuccess ? String(favorites.data.length) : undefined,
+      onPress: () => router.push('/favorits'),
+    },
+  ];
 }
 
 /** Perfil de l'API, edició del nom i accessos de la pestanya. */
@@ -97,10 +145,19 @@ export function useProfileViewModel() {
   return {
     auth,
     title: t('profile.title'),
-    myProfileLabel: t('profile.myProfile'),
-    back: { label: t('profile.back'), onPress: () => router.back() },
-    myProfileHint: t('profile.myProfileHint'),
-    openMyProfile: () => router.push('/el-meu-perfil'),
+    subtitle: t('profile.subtitle'),
+    savedTitle: t('profile.groups.saved'),
+    accountTitle: t('profile.groups.account'),
+    accountLabel: t('profile.rows.account'),
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
+    /** «Dades del compte», amb el nom quan el perfil ja és aquí. */
+    account: auth.isAuthenticated
+      ? {
+          title: t('profile.rows.account'),
+          detail: profile.isSuccess ? (name ?? undefined) : undefined,
+          onPress: () => router.push('/el-meu-perfil'),
+        }
+      : null,
     name: profile.isError ? '' : (name ?? t('profile.addName')),
     email,
     avatarUrl: profile.data?.avatarUrl ?? null,
@@ -136,7 +193,6 @@ export function useProfileViewModel() {
     /** Interruptor del mode nit (HU45): la tria mana fins a les 06:00 següents. */
     nightMode: {
       label: t('profile.nightModeLabel'),
-      hint: t('profile.nightModeHint'),
       value: nightMode.on,
       onValueChange: nightMode.setOn,
     },
@@ -179,29 +235,6 @@ export function useProfileViewModel() {
       if (!deletionPending.current) setDeleteConfirmationOpen(false);
     },
     confirmDeleteAccount: () => void confirmDeleteAccount(),
-    plans: auth.isAuthenticated
-      ? {
-          label: t('profile.plans'),
-          hint: t('profile.plansHint'),
-          onPress: () => router.push('/plans'),
-        }
-      : null,
-    // Les alertes eren una pestanya; ara s'hi arriba des d'aquí (TG-278).
-    alerts: auth.isAuthenticated
-      ? {
-          label: t('profile.alerts'),
-          hint: t('profile.alertsHint'),
-          onPress: () => router.push('/alertes'),
-        }
-      : null,
-    savedPointsLabel: t('profile.savedPoints'),
-    savedPointsHint: t('profile.savedPointsHint'),
-    openSavedPoints: () => router.push('/favorits'),
-    addObservation: {
-      label: t('observation.add'),
-      hint: t('observation.addHint'),
-      onPress: () => router.push('/observacio'),
-    },
     showApiStatus: __DEV__,
   };
 }

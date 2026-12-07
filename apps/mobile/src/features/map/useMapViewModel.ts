@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking } from 'react-native';
 
@@ -58,6 +59,18 @@ function openNearby(origin: NearbyOrigin, lat: number, lon: number, place = '') 
       ...(place ? { lloc: place } : {}),
     },
   });
+}
+
+/**
+ * On tornen els resultats: la fitxa del fenomen, «A prop meu» del Mapa o «Què vols veure?»
+ * d'Explora. El nom del fenomen ja és sencer a la capçalera: l'enrere diu «Fenomen».
+ */
+function resultsBack(params: RecommendationParams, t: TFunction) {
+  if (params.esdevenimentId) {
+    return { to: t('nav.origins.event'), fallback: `/calendari/${params.esdevenimentId}` as const };
+  }
+  if (params.aprop) return { to: t('tabs.map'), fallback: '/mapa' as const };
+  return { to: t('tabs.explore'), fallback: '/' as const };
 }
 
 export function useMapViewModel() {
@@ -156,9 +169,9 @@ export function useMapViewModel() {
     attributionCloseLabel: t('map.pick.close'),
     listTitle: t('map.listTitle'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
-    listBack: t('map.listBack'),
+    // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
+    listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
     openList: () => router.push({ pathname: '/mapa/recomanacions', params: { catalog: '1' } }),
-    closeList: () => router.back(),
     legend: (['ras', 'jus', 'tap'] as const).map((franja, i) => ({
       franja,
       label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,
@@ -246,8 +259,9 @@ export function useMapViewModel() {
               setHintSeen(true);
               spot.pick(lat, lon);
             },
-    // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar.
-    back: recommendations ? { label: t('map.back'), onPress: () => router.back() } : null,
+    // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
+    // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
+    back: recommendations ? resultsBack(params, t) : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();

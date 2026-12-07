@@ -6,6 +6,7 @@ import type { DireccioHoritzo, IndexHora } from '@talaia/shared';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ApiError } from '@/core/api/httpClient';
+import { originBack, type OriginKey } from '@/core/navigation/origin';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
@@ -45,7 +46,11 @@ const FACTORS = [
   { key: 'sol', icon: 'sun', label: 'sun' },
 ] as const;
 
-export function usePointDetailViewModel(pointId: string, unavailableDate?: string) {
+export function usePointDetailViewModel(
+  pointId: string,
+  unavailableDate?: string,
+  from: OriginKey = 'explora',
+) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -318,7 +323,7 @@ export function usePointDetailViewModel(pointId: string, unavailableDate?: strin
     coordinates: point ? { lat: point.lat, lon: point.lon } : undefined,
     mapLabel: t('point.mapA11y', { name: point?.nom }),
     mapCreditsLabel: t('point.mapCredits'),
-    backLabel: t('point.back'),
+    back: originBack(from, t),
     mapStyle: nightStyle,
     mapUnavailable: t('point.mapUnavailable'),
     daytime,

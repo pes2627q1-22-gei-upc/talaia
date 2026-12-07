@@ -24,7 +24,10 @@ jest.mock('@/features/map/mapRepository', () => ({
     },
   }),
 }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn() },
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
@@ -37,7 +40,7 @@ jest.mock('../observationsRepository', () => ({
 test('la valoració és accessible i habilita el desament', async () => {
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="punt" nom="Montsec" />);
-  expect(screen.getByRole('button', { name: 'Lloc: Montsec' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Punt: Montsec' })).toBeTruthy();
   const save = screen.getByRole('button', { name: 'Desa l’observació' });
   expect(save.props.accessibilityState.disabled).toBe(true);
   await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
@@ -100,11 +103,13 @@ test('una foto es pot ampliar, tancar i eliminar', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Afegeix fotos' }));
   if (Platform.OS === 'ios') actionSheet.mock.calls[0]![1](1);
   else alert.mock.calls[0]![2]![1]!.onPress!();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Veure la foto 1' })).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', { name: 'Veure la foto 1' }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Mostra la foto 1' })).toBeTruthy(),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Mostra la foto 1' }));
   const removeButtons = screen.getAllByRole('button', { name: 'Elimina la foto 1' });
   await fireEvent.press(removeButtons[removeButtons.length - 1]!);
-  expect(screen.queryByRole('button', { name: 'Veure la foto 1' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Mostra la foto 1' })).toBeNull();
   alert.mockRestore();
   actionSheet.mockRestore();
 });
@@ -142,13 +147,13 @@ test('des del perfil cal triar un punt abans de desar', async () => {
   expect(
     screen.getByRole('button', { name: 'Desa l’observació' }).props.accessibilityState.disabled,
   ).toBe(true);
-  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
   expect(screen.getByPlaceholderText('Cerca per nom o municipi')).toBeTruthy();
   expect(screen.getByLabelText('Cerca per nom o municipi')).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId('point-search'), 'prades');
   expect(screen.queryByRole('radio', { name: 'Serra del Montsec, Àger' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
-  expect(screen.getByRole('button', { name: 'Lloc: Coll de Prades' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Punt: Coll de Prades' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
   await waitFor(() =>
     expect(observationsRepository.create).toHaveBeenCalledWith(
@@ -163,7 +168,7 @@ test('des del perfil cal triar un punt abans de desar', async () => {
 test('la llista conserva l’alçada quan la cerca no troba punts', async () => {
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="" nom="" />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
   const height = StyleSheet.flatten(screen.getByTestId('point-results').props.style).height;
   await fireEvent.changeText(screen.getByTestId('point-search'), 'sense-resultats');
   expect(screen.queryByRole('radio', { name: 'Coll de Prades, Prades' })).toBeNull();
@@ -174,7 +179,7 @@ test('la indicació de desament explica què falta i desapareix quan el formular
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="" nom="" />);
   expect(screen.getByText('Per desar, tria un lloc i posa com a mínim una estrella.')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
   expect(screen.getByText('Per desar, posa com a mínim una estrella.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: '1 estrella' }));

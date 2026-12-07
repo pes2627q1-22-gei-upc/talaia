@@ -9,6 +9,16 @@
     "calendar": "Calendario",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Atrás",
+    "backTo": "Atrás, {{to}}",
+    "close": "Cerrar",
+    "origins": {
+      "results": "Resultados",
+      "plan": "El plan",
+      "event": "Fenómeno"
+    }
+  },
   "comparison": {
     "title": "Compara puntos",
     "tonight": "Esta noche · Cielo estrellado",
@@ -44,7 +54,6 @@
     "listOrderIndex": "Ordenados por índice",
     "legend": "Leyenda",
     "listTitle": "Puntos del mapa",
-    "listBack": "Volver al mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
     "pointsLoading": "Cargando lugares de observación…",
@@ -52,7 +61,6 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "back": "Atrás",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta desde el anochecer.",
     "origin": "Punto de salida",
@@ -152,7 +160,6 @@
   },
   "event": {
     "title": "Evento",
-    "back": "Volver al calendario",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
     "particularity": "Esta vez",
@@ -203,9 +210,18 @@
     "deletedTitle": "La cuenta se ha eliminado",
     "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
-    "myProfile": "Mi perfil",
-    "back": "Volver al perfil",
-    "myProfileHint": "Consulta los datos de la cuenta",
+    "subtitle": "Lo que has guardado y tu cuenta",
+    "groups": {
+      "saved": "Lo que has guardado",
+      "account": "Cuenta y preferencias"
+    },
+    "rows": {
+      "account": "Datos de la cuenta",
+      "plansDetail_one": "1 próximo",
+      "plansDetail_other": "{{count}} próximos",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} activas"
+    },
     "name": "Nombre",
     "addName": "Añade tu nombre",
     "editName": "Editar el nombre",
@@ -222,13 +238,10 @@
       "en": "Inglés"
     },
     "plans": "Mis planes",
-    "plansHint": "Consulta tus planes de observación",
     "alerts": "Alertas",
-    "alertsHint": "Elige cuándo te avisamos",
-    "savedPoints": "Puntos favoritos",
+    "savedPoints": "Mis miradores",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
-    "savedPointsHint": "Consulta los puntos que has guardado",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",
     "savedPointsError": "No se han podido cargar los puntos favoritos.",
     "savedPointsHelp": "Toca el corazón para quitar un punto de favoritos.",
@@ -239,8 +252,7 @@
     "removeSavedPoint": "Quitar {{name}} de favoritos",
     "retry": "Volver a intentar",
     "comingSoon": "Próximamente",
-    "nightModeLabel": "Modo noche",
-    "nightModeHint": "Rojo sobre negro. Se activa solo en el punto de un plan, a su hora."
+    "nightModeLabel": "Modo noche"
   },
   "apiStatus": {
     "title": "Estado del servidor",
@@ -250,7 +262,6 @@
     "retry": "Reintentar"
   },
   "point": {
-    "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
     "checkLater": "Consúltalo más adelante.",
@@ -545,7 +556,6 @@
   },
   "alerts": {
     "title": "Alertas",
-    "back": "Volver al perfil",
     "create": "Nueva alerta",
     "new": {
       "title": "Nueva alerta",
@@ -759,8 +769,7 @@
   "plans": {
     "new": {
       "back": "Atrás",
-      "header": "Nuevo plan",
-      "title": "Plan de observación",
+      "title": "Nuevo plan",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -791,7 +800,6 @@
       "unknownEvent": "Evento no disponible",
       "eventSheet": "¿Qué vas a ver?",
       "noEvents": "No hay ningún fenómeno del calendario alrededor de este día.",
-      "planEventError": "No se puede vincular el fenómeno del plan. Inténtalo de nuevo.",
       "eventsError": "No hemos podido cargar los fenómenos",
       "retry": "Vuelve a intentarlo",
       "notes": "Notas",
@@ -810,7 +818,6 @@
       }
     },
     "edit": {
-      "header": "Plan de observación",
       "title": "Edita el plan",
       "readOnlyTitle": "Plan hecho",
       "readOnly": "Este plan ya ha terminado: puedes consultarlo, pero no modificarlo.",
@@ -866,7 +873,6 @@
       }
     },
     "list": {
-      "back": "Volver al perfil",
       "header": "Mis planes",
       "title": "Mis planes",
       "upcoming": "Próximos",
@@ -912,9 +918,9 @@
     "turnOff": "Desactivar"
   },
   "observation": {
-    "add": "Añadir una observación",
+    "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
-    "point": "Lugar",
+    "point": "Punto",
     "choosePoint": "Elige un punto",
     "title": "Registra la observación",
     "close": "Cerrar",
@@ -925,7 +931,7 @@
     "notes": "Una nota para ti (opcional)",
     "photos_one": "Fotos ({{count}}/5)",
     "photos_other": "Fotos ({{count}}/5)",
-    "viewPhoto": "Ver la foto {{number}}",
+    "viewPhoto": "Mostrar la foto {{number}}",
     "deletePhoto": "Eliminar la foto",
     "removePhoto": "Eliminar la foto {{number}}",
     "day": "Día",
@@ -941,7 +947,7 @@
     "addPhotos": "Añadir fotos",
     "camera": "Cámara",
     "gallery": "Galería",
-    "private": "Solo tú puedes ver esta observación.",
+    "private": "Solo lo ves tú.",
     "needPointAndRating": "Para guardar, elige un lugar y pon al menos una estrella.",
     "needPoint": "Para guardar, elige un lugar.",
     "needRating": "Para guardar, pon al menos una estrella.",
@@ -960,6 +966,11 @@
     "photoType": "Este formato de foto no es compatible.",
     "photoError": "No se ha podido abrir la foto.",
     "uploadError": "La observación se ha guardado, pero no se han podido subir todas las fotos. Inténtalo de nuevo.",
+    "duplicateError": "Ya tienes una observación en este punto a esta hora. Cambia la hora.",
+    "limitError": "Has alcanzado el límite de observaciones.",
+    "eventWindowError": "El fenómeno no corresponde a la fecha de la observación. Elige otro.",
+    "validationError": "Revisa la fecha y la hora de la observación.",
+    "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
     "open": "Registra la observación"
   }

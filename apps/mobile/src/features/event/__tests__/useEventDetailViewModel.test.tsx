@@ -1,7 +1,6 @@
 import type { Esdeveniment, EsdevenimentDetall } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 
 import { ApiError, apiGet } from '@/core/api/httpClient';
@@ -15,7 +14,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
+  router: { canDismiss: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
 }));
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
@@ -228,11 +227,7 @@ it('si falla la xarxa, es pot tornar a provar', async () => {
 
 it('torna al calendari, també si s’hi ha arribat per un enllaç', async () => {
   const { result } = await renderVm('orionids-2026', [orionids]);
-  result.current.back();
-  expect(router.back).toHaveBeenCalled();
-  jest.mocked(router.canGoBack).mockReturnValueOnce(false);
-  result.current.back();
-  expect(router.replace).toHaveBeenCalledWith('/calendari');
+  expect(result.current.back).toEqual({ to: 'Calendari', fallback: '/calendari' });
 });
 
 it('no mostra el calendari català mentre espera el detall en una altra llengua', async () => {

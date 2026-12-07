@@ -82,7 +82,7 @@ describe('useRecommendationsViewModel', () => {
     result.current?.openPoint('montsec');
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', senseIndexData: '2027-08-12' },
+      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-08-12' },
     });
     expect(router.push).toHaveBeenCalledTimes(2);
   });
@@ -94,7 +94,7 @@ describe('useRecommendationsViewModel', () => {
     result.current?.openPoint('montsec');
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'mapa' },
+      params: { id: 'montsec', des: 'resultats' },
     });
   });
 

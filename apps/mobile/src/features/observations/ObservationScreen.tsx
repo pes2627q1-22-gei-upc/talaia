@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/Button';
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Sheet } from '@/shared/ui/Sheet';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { TextField } from '@/shared/ui/TextField';
 import { WheelPicker } from '@/shared/ui/WheelPicker';
 
@@ -27,7 +28,6 @@ const removeIcon = require('@/assets/images/observations/remove.svg');
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const formatTimePart = (value: number) => String(value).padStart(2, '0');
-const closeIcon = require('@/assets/images/profile/close.svg');
 
 export function ObservationScreen({
   puntId,
@@ -95,22 +95,7 @@ export function ObservationScreen({
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
-        <AppText variant="label">
-          {vm.t(fromPlan ? 'observation.title' : 'observation.add')}
-        </AppText>
-        <PressableScale
-          onPress={vm.close}
-          disabled={vm.saving}
-          accessibilityLabel={vm.t('observation.close')}
-          style={styles.close}
-        >
-          <Image
-            source={closeIcon}
-            tintColor={colors.lluna}
-            style={styles.addIcon}
-            accessible={false}
-          />
-        </PressableScale>
+        <ScreenHeader title={vm.t('observation.title')} close={{ onPress: vm.close }} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppText variant="display">{vm.t('observation.how')}</AppText>
@@ -199,10 +184,14 @@ export function ObservationScreen({
             />
             {vm.initialEventError ? (
               <AppText variant="small" color="tap" accessibilityRole="alert">
-                {vm.t('observation.planEventError')}
+                {vm.t(
+                  vm.initialEventError === 'network'
+                    ? 'observation.planEventError'
+                    : 'observation.planEventUnavailable',
+                )}
               </AppText>
             ) : null}
-            {vm.initialEventError && fromPlan ? (
+            {vm.initialEventError === 'network' && fromPlan ? (
               <Button
                 variant="text"
                 label={vm.t('observation.retry')}
@@ -432,7 +421,7 @@ export function ObservationScreen({
         <Button
           label={vm.t(vm.saving ? 'observation.saving' : 'observation.save')}
           onPress={() => void vm.save()}
-          disabled={!point || !vm.rating || vm.saving || vm.eventPending || vm.initialEventError}
+          disabled={!point || !vm.rating || vm.saving || vm.eventPending || !!vm.initialEventError}
         />
       </View>
     </SafeAreaView>
@@ -441,26 +430,15 @@ export function ObservationScreen({
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  close: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.sheet,
-  },
+  header: { paddingTop: spacing.sm, paddingHorizontal: spacing.md },
   content: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  star: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  star: {
+    minWidth: sizes.touch,
+    minHeight: sizes.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   photoContainer: { position: 'relative' },
   photo: { width: sizes.goalCard, height: sizes.goalCard, borderRadius: radii.field },
   removeHit: {
