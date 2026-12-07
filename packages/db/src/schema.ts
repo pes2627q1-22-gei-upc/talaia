@@ -152,9 +152,24 @@ export interface IndexVisibilitat {
   franja: "tap" | "jus" | "ras";
   hora: Timestamp;
   humitatCorregida: Generated<boolean>;
+  objectiu: Generated<"cel_estrellat" | "constellacions" | "via_lactia" | "pluja_estels" | "eclipsi" | "posta_sol" | "sortida_sol">;
   puntId: string;
   valor: number;
   versio: Generated<number>;
+}
+
+export interface Insignies {
+  codi: string;
+  icona: string;
+  textos: Json;
+}
+
+export interface InsigniesAssolides {
+  anyEdicio: number | null;
+  assolidaEl: Generated<Timestamp>;
+  id: Generated<string>;
+  insigniaCodi: string;
+  perfilId: string;
 }
 
 export interface LecturesXema {
@@ -287,6 +302,8 @@ export interface DB {
   fontsAstronomiques: FontsAstronomiques;
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
+  insignies: Insignies;
+  insigniesAssolides: InsigniesAssolides;
   lecturesXema: LecturesXema;
   nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;

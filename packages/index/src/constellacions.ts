@@ -237,3 +237,28 @@ export function tramsPerSobre(alcades: readonly number[], minima: number): [numb
 function arrodoneixAlMinut(data: Date): string {
   return new Date(Math.round(data.getTime() / 60_000) * 60_000).toISOString();
 }
+
+/**
+ * Alçada del centre a partir de la qual una constel·lació triada es veu sencera i ben amunt: el
+ * factor d'alçada de les recomanacions per a una constel·lació (HU34, TG-212) hi val 1.
+ */
+export const ALCADA_PLENA_RECOMANACIO = 30;
+
+/**
+ * Factor d'alçada de la constel·lació triada (HU34, TG-212, ADR-0041): 0 per sota
+ * d'`ALCADA_MINIMA_VISIBLE` (12°), 1 a partir d'`ALCADA_PLENA_RECOMANACIO` (30°) i en línia recta
+ * entremig. Multiplica l'índex de l'objectiu `constellacions` de cada punt i hora.
+ */
+export function factorAlcadaConstellacio(alcada: number): number {
+  const fraccio =
+    (alcada - ALCADA_MINIMA_VISIBLE) / (ALCADA_PLENA_RECOMANACIO - ALCADA_MINIMA_VISIBLE);
+  return Math.min(1, Math.max(0, fraccio));
+}
+
+/** El centre d'una constel·lació pel codi de la IAU (`Ori`, `UMa`…), o `undefined`. */
+export function centreConstellacio(
+  codi: string,
+  centres: readonly CentreConstellacio[] = CENTRES_CONSTELLACIONS,
+): CentreConstellacio | undefined {
+  return centres.find((c) => c.codi === codi);
+}

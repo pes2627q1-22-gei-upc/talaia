@@ -8,6 +8,7 @@ import {
   OBJECTIUS,
   activitatPluja,
   calculaIndexObjectiu,
+  eclipsiAlLloc,
   posicioJ2000,
   type EntradaIndexObjectiu,
 } from '../objectius';
@@ -404,6 +405,54 @@ describe('calculaIndexObjectiu', () => {
       const i = index('eclipsi', e);
       expect(i.factors.qualitat).toBe(1);
       expect(i.factors.obscuracio).toBe(1);
+    });
+  });
+
+  describe('eclipsi solar vist des del lloc (#222)', () => {
+    // Eclipsi solar total del 02/08/2027: contactes globals de les 07:30 a les 12:43 UTC.
+    const GLOBAL = {
+      tipus: 'solar' as const,
+      inici: '2027-08-02T07:30:00Z',
+      fi: '2027-08-02T12:43:00Z',
+    };
+
+    it('passa als contactes i a l’obscuració del lloc: al Montsec, parcial al 79 %', () => {
+      const local = eclipsiAlLloc(MONTSEC, GLOBAL);
+      expect(local?.tipus).toBe('solar');
+      expect(local?.obscuracio).toBeGreaterThan(0.75);
+      expect(local?.obscuracio).toBeLessThan(0.83);
+      // La fase parcial al Montsec va de les 07:50 a les 10:08 UTC, molt més curta que la global.
+      expect(local?.inici.slice(0, 16)).toBe('2027-08-02T07:50');
+      expect(local?.fi.slice(0, 16)).toBe('2027-08-02T10:08');
+    });
+
+    it("l'índex de l'eclipsi fa servir l'obscuració local i només les hores de la fase parcial", () => {
+      const local = eclipsiAlLloc(MONTSEC, GLOBAL);
+      if (!local) throw new Error('falta l’eclipsi local');
+      const durant = index('eclipsi', entrada('2027-08-02T09:00:00.000Z', { eclipsis: [local] }));
+      expect(durant.valor).toBe(Math.round((local.obscuracio ?? 0) * 100));
+      // Amb els contactes globals, les 11:00 UTC també comptarien; al Montsec ja s'ha acabat.
+      const despres = index('eclipsi', entrada('2027-08-02T11:00:00.000Z', { eclipsis: [local] }));
+      expect(despres.valor).toBe(0);
+    });
+
+    it('si el màxim local no cau dins dels contactes globals, des d’aquí no es veu', () => {
+      expect(
+        eclipsiAlLloc(MONTSEC, {
+          ...GLOBAL,
+          inici: '2026-03-01T00:00:00Z',
+          fi: '2026-03-01T06:00:00Z',
+        }),
+      ).toBeNull();
+    });
+
+    it('un eclipsi lunar es torna tal qual', () => {
+      const lunar = {
+        tipus: 'lunar' as const,
+        inici: '2026-08-28T02:00:00Z',
+        fi: '2026-08-28T06:00:00Z',
+      };
+      expect(eclipsiAlLloc(MONTSEC, lunar)).toBe(lunar);
     });
   });
 });

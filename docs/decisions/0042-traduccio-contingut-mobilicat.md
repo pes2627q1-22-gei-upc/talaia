@@ -1,6 +1,6 @@
 # ADR-0042: Contingut extern de Mobilicat sense traducció automàtica
 
-**Estat:** Proposada · **Data:** 2026-11-30 · TG-279
+**Estat:** Substituïda en part per l'ADR-0045 · **Data:** 2026-11-30 · TG-279
 
 ## Context
 

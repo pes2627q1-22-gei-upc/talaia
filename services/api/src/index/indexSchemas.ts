@@ -21,6 +21,10 @@ export const FactorsSchema: z.ZodType<FactorsIndex> = z.object({
     description:
       '1 sense Lluna; baixa com més il·luminada i alta és. Amb la v2 (ADR-0038), la Lluna amagada pel relleu fa la meitat de llum.',
   }),
+  alcada: Factor.optional().meta({
+    description:
+      "Només a les recomanacions per a una constel·lació (TG-212): factor de l'alçada de la constel·lació triada, 0 sota 12° i 1 a partir de 30°.",
+  }),
   humitat: Factor.optional().meta({
     description:
       'Índex v2 (ADR-0038): 1 fins al 85 % d’humitat relativa i 0,7 al 100 %. Absent a la v1.',

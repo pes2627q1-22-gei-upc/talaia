@@ -1,4 +1,4 @@
-import { MODES_RUTA } from '@talaia/shared';
+import { EFECTES_AVIS_RUTA, MODES_RUTA, type EfecteAvisRuta } from '@talaia/shared';
 import { z } from 'zod';
 
 /** Modes que accepta `GET /routes` de Mobilicat. */
@@ -28,6 +28,21 @@ export const MobilicatRoutesQuerySchema = z
   });
 export type MobilicatRoutesQuery = z.infer<typeof MobilicatRoutesQuerySchema>;
 
+const EfecteAvisSchema = z.enum(EFECTES_AVIS_RUTA);
+
+/** Una llista no interpretable no equival a una llista sense avisos. */
+function efectesAvisos(input: unknown): EfecteAvisRuta[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const effects: EfecteAvisRuta[] = [];
+  for (const alert of input) {
+    if (typeof alert !== 'object' || alert === null || Array.isArray(alert)) continue;
+    const parsed = EfecteAvisSchema.safeParse((alert as Record<string, unknown>).effect);
+    effects.push(parsed.success ? parsed.data : 'UNKNOWN_EFFECT');
+  }
+  if (input.length > 0 && effects.length === 0) return undefined;
+  return [...new Set(effects)];
+}
+
 const MobilicatStretchSchema = z.object({
   sequence: z.number().int().nonnegative(),
   mode: MobilicatModeSchema,
@@ -35,6 +50,7 @@ const MobilicatStretchSchema = z.object({
   lineShortName: z.string().nullable().optional(),
   lineLongName: z.string().nullable().optional(),
   agencyName: z.string().nullable().optional(),
+  alerts: z.unknown().transform(efectesAvisos).optional(),
 });
 
 const MobilicatDateTimeSchema = z.iso

@@ -322,6 +322,20 @@
     "routeDayOffset_other": "+{{count}} days",
     "routeShowJourney": "Show journey",
     "routeHideJourney": "Hide journey",
+    "routeHasAlerts": "Has service alerts",
+    "routeAlertOperatorDetails": "Check with the operator for alert details.",
+    "routeAlertEffect": {
+      "noService": "No service",
+      "reducedService": "Reduced service",
+      "significantDelays": "Significant delays",
+      "detour": "Detour",
+      "additionalService": "Additional service",
+      "modifiedService": "Modified service",
+      "stopMoved": "Stop relocated",
+      "accessibilityIssue": "Accessibility issue",
+      "noEffect": "Service information",
+      "generic": "Service alert"
+    },
     "routeTransitMode": {
       "rail": "Train",
       "metro": "Metro",
