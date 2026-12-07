@@ -111,6 +111,10 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
     : knownEvent?.id === eventId
       ? knownEvent
       : eventList.find((item) => item.id === eventId);
+  // El fenomen de la fitxa només es treu si la llista de la nit ha arribat i no hi és. Mentre
+  // carrega no es pot desar, i si falla, el pla porta l'id tal com ha arribat (l'API el valida).
+  const eventLoading = !!eventId && !chosenEvent && events.isPending;
+  const eventToSave = chosenEvent?.id ?? (events.isSuccess ? null : eventId);
 
   // `isPending` arriba un render tard: el ref atura el doble toc del mateix instant.
   const sending = useRef(false);
@@ -200,7 +204,7 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
 
   const save = () => {
     if (sending.current || create.isPending || savedPlan) return;
-    if (calendarFields.blocking || late) return;
+    if (calendarFields.blocking || late || eventLoading) return;
     // L'hora pot haver passat amb la pantalla oberta: es torna a mirar en el moment d'enviar.
     if (!isFuture(departureIso(draft.departure))) {
       setPastError(true);
@@ -211,9 +215,7 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
       calendar.enabled && calendar.selectedId
         ? { calendarId: calendar.selectedId, eventName: chosenEvent?.nom ?? null }
         : null;
-    create.mutate(
-      buildDraftPlan({ puntId: pointId, esdevenimentId: chosenEvent?.id ?? null, draft }),
-    );
+    create.mutate(buildDraftPlan({ puntId: pointId, esdevenimentId: eventToSave, draft }));
   };
 
   const pointOptions = useMemo(
@@ -296,7 +298,9 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
             ? t('plans.new.anySky')
             : events.isPending
               ? undefined
-              : t('plans.new.unknownEvent'),
+              : events.isError
+                ? t('plans.new.eventsError')
+                : t('plans.new.unknownEvent'),
         icon: chosenEvent ? eventAppearance(chosenEvent).icon : filterIcons.meteor,
         onPress: () => setSheet('event'),
       },
@@ -363,7 +367,13 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
     done: savedPlan && done ? doneState(savedPlan) : null,
     save: {
       label: create.isPending ? t('plans.new.saving') : t('plans.new.save'),
-      disabled: create.isPending || past || late || !pointId.trim() || calendarFields.blocking,
+      disabled:
+        create.isPending ||
+        past ||
+        late ||
+        eventLoading ||
+        !pointId.trim() ||
+        calendarFields.blocking,
       onPress: save,
     },
     error: errorKey ? t(`plans.new.errors.${errorKey}`) : undefined,

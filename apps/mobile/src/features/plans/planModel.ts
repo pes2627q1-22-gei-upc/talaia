@@ -139,6 +139,13 @@ export function initialDraft(
   const to = end ? end.getHours() : DEFAULT_RANGE.to;
   const hours = { from, to: to === from ? stepHour(from, 1) : to };
   const proposed = start ?? new Date(draftHours({ night, hours }).start);
+  // De matinada, amb la franja ja començada: la mateixa nit, al pròxim pas de 5 minuts que hi cap.
+  if (!isFuture(proposed.toISOString(), now.getTime())) {
+    const next = roundUpToStep(new Date(now.getTime() + 1));
+    if (next.getTime() < draftHours({ night, hours }).end) {
+      return { night, hours, departure: toDeparture(next) };
+    }
+  }
   const departure = initialDeparture(proposed.toISOString(), now);
   return { night: departureNight(departure), hours, departure };
 }

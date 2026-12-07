@@ -227,14 +227,33 @@ describe('el nou pla de la pantalla 12A (TG-315)', () => {
     expect(initialDraft({}, local(2026, 10, 21, 18, 7)).night).toBe('2026-10-21');
   });
 
-  it('si la franja ja ha començat, proposa una sortida futura i la nit és la seva', () => {
+  it('si la franja ja ha començat, proposa el pròxim pas de 5 minuts i la nit és la seva', () => {
     const draft = initialDraft(
       { data: '2026-10-21', inici: '2026-10-21T19:00:00Z', fi: '2026-10-22T02:00:00Z' },
       local(2026, 10, 21, 22, 40),
     );
-    expect(draft.departure).toEqual({ date: '2026-10-21', hour: 23, minute: 0 });
+    expect(draft.departure).toEqual({ date: '2026-10-21', hour: 22, minute: 45 });
     expect(draft.night).toBe('2026-10-21');
     expect(draft.hours).toEqual({ from: 21, to: 4 });
+  });
+
+  it('de matinada, amb la franja començada, el pla es queda a la nit de la fitxa', () => {
+    // A la 01:00, una franja de 22:00 a 02:00: no ha de passar a la nit següent.
+    const draft = initialDraft(
+      { data: '2026-10-21', inici: '2026-10-21T20:00:00Z', fi: '2026-10-22T00:00:00Z' },
+      local(2026, 10, 22, 1, 0),
+    );
+    expect(draft).toEqual({
+      night: '2026-10-21',
+      hours: { from: 22, to: 2 },
+      departure: { date: '2026-10-22', hour: 1, minute: 5 },
+    });
+    // Si la franja ja s'ha acabat, es proposa la nit següent.
+    const ended = initialDraft(
+      { data: '2026-10-21', inici: '2026-10-21T20:00:00Z', fi: '2026-10-22T00:00:00Z' },
+      local(2026, 10, 22, 3, 0),
+    );
+    expect(ended.night).toBe('2026-10-22');
   });
 
   it('unes hores que acaben quan comencen duren una hora', () => {

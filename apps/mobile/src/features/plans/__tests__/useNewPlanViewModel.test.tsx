@@ -507,6 +507,46 @@ it('si els fenòmens no arriben, el full ho diu i es pot tornar a provar', async
   expect(result.current.eventSheet.options).toHaveLength(2);
 });
 
+it('mentre arriben els fenòmens no es pot desar, i si fallen, el pla conserva el de la fitxa', async () => {
+  let fail: (error: Error) => void = () => undefined;
+  get.mockImplementation((async (path: string, query?: Record<string, unknown>) => {
+    if (path === '/esdeveniments') {
+      return new Promise((_, reject) => {
+        fail = reject;
+      });
+    }
+    return respond()(path, query);
+  }) as typeof apiGet);
+  post.mockResolvedValue(plan);
+  // Sense `renderVm`: espera que no quedi cap consulta en curs, i aquí n'ha de quedar una.
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  clients.push(client);
+  const { result } = await renderHook(
+    () => useNewPlanViewModel({ puntId: 'montsec', esdevenimentId: 'orionides-2026' }),
+    {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.eventSheet.status).toBe('loading'));
+  expect(result.current.save.disabled).toBe(true);
+
+  await act(async () => fail(new Error('xarxa')));
+  await waitFor(() => expect(result.current.eventSheet.status).toBe('error'));
+  expect(result.current.rows.event.value).toBe('No hem pogut carregar els fenòmens');
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith(
+    '/plans',
+    expect.objectContaining({ esdevenimentId: 'orionides-2026' }),
+  );
+});
+
 it('en desar, invalida els plans i passa a «Pla desat» (13) amb les dues sortides', async () => {
   post.mockResolvedValue(plan);
   back.mockClear();
