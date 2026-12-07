@@ -530,7 +530,7 @@ describe('MapScreen amb «A prop meu» (HU02)', () => {
     expect(screen.getByLabelText('Buscant els millors punts…')).toBeOnTheScreen();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        origin: expect.objectContaining({ lat: 41.5, lon: 1.9, label: 'Punt de sortida' }),
+        origin: expect.objectContaining({ lat: 41.5, lon: 1.9, label: "D'on surts" }),
         cluster: false,
       }),
     );

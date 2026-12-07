@@ -36,7 +36,10 @@ jest.mock('expo-haptics');
 const get = jest.mocked(apiGet);
 const post = jest.mocked(apiPost);
 const back = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
+const replace = jest.fn();
+jest
+  .mocked(useRouter)
+  .mockReturnValue({ back, replace } as unknown as ReturnType<typeof useRouter>);
 
 const event = (overrides: Partial<Esdeveniment>): Esdeveniment =>
   ({
@@ -215,7 +218,7 @@ it('arrenca omplert amb el que es mirava: el punt, la nit i les hores de la fitx
 });
 
 it('amb el fenomen, la nit i la franja de la fitxa, el pla se’ls emporta', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm({
     esdevenimentId: 'orionides-2026',
     data: '2026-10-21',
@@ -236,13 +239,13 @@ it('amb el fenomen, la nit i la franja de la fitxa, el pla se’ls emporta', asy
     notes: null,
   });
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
 
 it('sense franja, les hores de «Què vols veure?» i la sortida a les 22:00', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm({ inici: undefined });
   expect(result.current.rows.hours.value).toBe('De 22:00 a 06:00');
   expect(result.current.rows.departure.value).toBe('22:00');
@@ -256,7 +259,7 @@ it('sense franja, les hores de «Què vols veure?» i la sortida a les 22:00', a
     notes: null,
   });
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
@@ -270,7 +273,7 @@ it.each([
 });
 
 it('canviar la sortida no mou les hores, i la matinada és de l’endemà', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm();
   await act(async () => result.current.departureSheet.onHourChange(21));
   expect(result.current.rows.departure.value).toBe('21:15');
@@ -286,7 +289,7 @@ it('canviar la sortida no mou les hores, i la matinada és de l’endemà', asyn
     }),
   );
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
@@ -331,7 +334,7 @@ it("torna a mirar l'hora en enviar: amb la pantalla oberta, pot haver passat", a
 });
 
 it('canviar la nit hi mou tot el pla i treu el fenomen que hi queda fora', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm({ esdevenimentId: 'orionides-2026' });
   await waitFor(() => expect(result.current.rows.event.value).toBe('Oriònides'));
 
@@ -359,7 +362,7 @@ it('canviar la nit hi mou tot el pla i treu el fenomen que hi queda fora', async
     }),
   );
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
@@ -377,19 +380,19 @@ it('«Qualsevol cel ras» treu el fenomen triat', async () => {
 });
 
 it('un fenomen que no és a la llista ho diu i no s’envia', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm({ esdevenimentId: 'retirat' });
-  await waitFor(() => expect(result.current.rows.event.value).toBe('Esdeveniment no disponible'));
+  await waitFor(() => expect(result.current.rows.event.value).toBe('Fenomen no disponible'));
   await act(async () => result.current.save.onPress());
   expect(post).toHaveBeenCalledWith('/plans', expect.objectContaining({ esdevenimentId: null }));
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
 
 it('«On» obre el full de punts i el pla porta el punt triat', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+  post.mockResolvedValue(plan);
   const { result } = await renderVm();
   expect(get).not.toHaveBeenCalledWith('/punts');
   await act(async () => result.current.rows.point.onPress());
@@ -407,7 +410,7 @@ it('«On» obre el full de punts i el pla porta el punt triat', async () => {
   await act(async () => result.current.save.onPress());
   expect(post).toHaveBeenCalledWith('/plans', expect.objectContaining({ puntId: 'prades' }));
   await waitFor(() => {
-    expect(back).toHaveBeenCalled();
+    expect(result.current.done).not.toBeNull();
     expect(result.current.busy).toBe(false);
   });
 });
@@ -504,15 +507,27 @@ it('si els fenòmens no arriben, el full ho diu i es pot tornar a provar', async
   expect(result.current.eventSheet.options).toHaveLength(2);
 });
 
-it("en desar, invalida els plans i torna a la pantalla d'abans", async () => {
-  post.mockResolvedValue({ id: 'p1' });
+it('en desar, invalida els plans i passa a «Pla desat» (13) amb les dues sortides', async () => {
+  post.mockResolvedValue(plan);
+  back.mockClear();
+  replace.mockClear();
   const { result, invalidate } = await renderVm();
   await act(async () => result.current.save.onPress());
-  await waitFor(() => {
-    expect(back).toHaveBeenCalled();
-    expect(result.current.busy).toBe(false);
-  });
+  await waitFor(() => expect(result.current.done).not.toBeNull());
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['plans'] });
+  expect(back).not.toHaveBeenCalled();
+  const done = result.current.done!;
+  expect(done.title).toBe('Pla desat');
+  expect(done.message).toMatch(/^Cel estrellat a Àger, nit de \S+ 21\.$/);
+  expect(done.view.label).toBe('Veure el pla');
+  await act(async () => done.view.onPress());
+  expect(replace).toHaveBeenCalledWith({
+    pathname: '/pla/[id]',
+    params: { id: 'plan-1', des: 'plans' },
+  });
+  expect(done.back.label).toBe('Torna a la fitxa');
+  await act(async () => done.back.onPress());
+  expect(back).toHaveBeenCalledTimes(1);
 });
 
 describe('calendari del mòbil (TG-158)', () => {
@@ -550,7 +565,7 @@ describe('calendari del mòbil (TG-158)', () => {
     await act(() => result.current.calendarSheet.options[1]!.onPress());
     await act(() => result.current.save.onPress());
     await waitFor(() => {
-      expect(back).toHaveBeenCalled();
+      expect(result.current.done).not.toBeNull();
       expect(result.current.busy).toBe(false);
     });
     expect(post).toHaveBeenCalledTimes(1);
@@ -589,7 +604,7 @@ describe('calendari del mòbil (TG-158)', () => {
     expect(back).not.toHaveBeenCalled();
     await act(() => result.current.saved?.retry.onPress());
     await waitFor(() => {
-      expect(back).toHaveBeenCalled();
+      expect(result.current.done).not.toBeNull();
       expect(result.current.busy).toBe(false);
     });
     expect(post).toHaveBeenCalledTimes(1);
@@ -603,7 +618,7 @@ describe('calendari del mòbil (TG-158)', () => {
     expect(result.current.saved?.message).toBe(i18n.t('plans.calendar.syncErrors.link'));
     await act(() => result.current.saved?.retry.onPress());
     await waitFor(() => {
-      expect(back).toHaveBeenCalled();
+      expect(result.current.done).not.toBeNull();
       expect(result.current.busy).toBe(false);
     });
     expect(post).toHaveBeenCalledTimes(1);
@@ -627,7 +642,7 @@ describe('calendari del mòbil (TG-158)', () => {
     await act(() => result.current.calendar.onChange(false));
     await act(() => result.current.save.onPress());
     await waitFor(() => {
-      expect(back).toHaveBeenCalled();
+      expect(result.current.done).not.toBeNull();
       expect(result.current.busy).toBe(false);
     });
     expect(planCalendarRepository.createEvent).not.toHaveBeenCalled();

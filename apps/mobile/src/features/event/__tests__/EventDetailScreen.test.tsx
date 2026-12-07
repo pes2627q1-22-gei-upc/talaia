@@ -74,7 +74,7 @@ beforeEach(async () => {
 it('mostra la fitxa: el nom, el tipus, la nit, l’horari, l’explicació i com observar-ho', async () => {
   await renderScreen();
   expect(await screen.findByRole('header', { name: eclipsi.nom })).toBeOnTheScreen();
-  expect(screen.getByText('Esdeveniment')).toBeOnTheScreen();
+  expect(screen.getByText('Fenomen')).toBeOnTheScreen();
   expect(screen.getByText('Eclipsi lunar')).toBeOnTheScreen();
   expect(screen.getByText('Nit del 20 al 21 de febrer')).toBeOnTheScreen();
   expect(screen.getByText('Quan')).toBeOnTheScreen();
@@ -120,7 +120,7 @@ it('el botó enrere té la mida mínima de tacte i el títol de la capçalera oc
     minWidth: sizes.touch,
     height: sizes.touch,
   });
-  expect(StyleSheet.flatten(screen.getByText('Esdeveniment').props.style)).toMatchObject({
+  expect(StyleSheet.flatten(screen.getByText('Fenomen').props.style)).toMatchObject({
     flex: 1,
   });
 });
@@ -129,7 +129,7 @@ it('avisa si l’esdeveniment no existeix i deixa tornar-ho a provar si falla la
   get.mockReset();
   get.mockRejectedValueOnce(new ApiError(404, 'not_found', 'No existeix'));
   const first = await renderScreen();
-  expect(await screen.findByText('No hem trobat aquest esdeveniment')).toBeOnTheScreen();
+  expect(await screen.findByText('No hem trobat aquest fenomen')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
   await first.unmount();
 

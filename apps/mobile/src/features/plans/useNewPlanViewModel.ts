@@ -42,6 +42,7 @@ import {
   nightDeparture,
   type PlanDraft,
   planErrorKey,
+  planRow,
   type PointOption,
   searchPoints,
   toDeparture,
@@ -94,6 +95,8 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
   // El fenomen ja triat es conserva mentre arriba la llista d'una altra nit.
   const [knownEvent, setKnownEvent] = useState<Esdeveniment | null>(null);
   const [savedPlan, setSavedPlan] = useState<Pla | null>(null);
+  // Desat i, si calia, ja al calendari del mòbil: la ruta passa a «Pla desat» (13).
+  const [done, setDone] = useState(false);
   const calendarRequest = useRef<{ calendarId: string; eventName: string | null } | null>(null);
 
   const pointId = chosenPoint?.id ?? puntId;
@@ -117,12 +120,9 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await queryClient.invalidateQueries({ queryKey: PLANS_KEY });
       if (!focused.current) return;
-      if (calendarRequest.current) {
-        setSavedPlan(plan);
-        await syncCalendar(plan);
-      } else {
-        router.back();
-      }
+      setSavedPlan(plan);
+      if (calendarRequest.current) await syncCalendar(plan);
+      else setDone(true);
     },
     onSettled: () => {
       sending.current = false;
@@ -177,8 +177,9 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
   };
 
   const finish = async () => {
+    // El calendari pot haver vinculat l'esdeveniment al pla: la llista es torna a llegir.
     await queryClient.invalidateQueries({ queryKey: PLANS_KEY });
-    if (focused.current) router.back();
+    setDone(true);
   };
 
   const syncCalendar = async (plan: Pla) => {
@@ -236,6 +237,28 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
       undefined,
     );
   const nightLabel = shortNight(t, draft.night);
+
+  /** «Pla desat» (13): el nom del pla com a Els meus plans, i les dues sortides. */
+  const doneState = (plan: Pla) => {
+    const row = planRow(plan, new Map(chosenEvent ? [[chosenEvent.id, chosenEvent.nom]] : []));
+    const name = t('plans.list.rowTitle', {
+      phenomenon:
+        row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky'),
+      place: row.place.name,
+      context: row.place.article ?? undefined,
+    });
+    return {
+      title: t('plans.saved.title'),
+      message: t('plans.saved.message', { name, date: nightLabel }),
+      // La tasca s'acaba: el pla ocupa el lloc del modal, i en tancar-lo es torna a la fitxa.
+      view: {
+        label: t('plans.saved.view'),
+        onPress: () =>
+          router.replace({ pathname: '/pla/[id]', params: { id: plan.id, des: 'plans' } }),
+      },
+      back: { label: t('plans.saved.back'), onPress: () => router.back() },
+    };
+  };
   const time = formatTime(draft.departure.hour, draft.departure.minute);
   const placeName = place?.status === 'ready' ? place.place.name : '';
   const weekdays = t('explore.weekdays', { returnObjects: true }) as string[];
@@ -318,21 +341,26 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
       label: t('plans.new.calendarLabel'),
       hint: t(calendar.supported ? 'plans.new.calendarHint' : 'plans.calendar.unavailable'),
     },
-    saved: savedPlan
-      ? {
-          title: t('plans.calendar.savedTitle'),
-          message: calendar.error
-            ? t(`plans.calendar.syncErrors.${calendar.error}`)
-            : t('plans.calendar.adding'),
-          busy: calendar.syncing || calendar.synced || create.isPending,
-          retry: { label: t('plans.new.retry'), onPress: () => void syncCalendar(savedPlan) },
-          settings:
-            calendar.error === 'denied' && !calendar.canAskAgain
-              ? { label: t('plans.calendar.settings'), onPress: () => void Linking.openSettings() }
-              : null,
-          finish: { label: t('plans.calendar.continue'), onPress: () => void finish() },
-        }
-      : null,
+    saved:
+      savedPlan && !done
+        ? {
+            title: t('plans.calendar.savedTitle'),
+            message: calendar.error
+              ? t(`plans.calendar.syncErrors.${calendar.error}`)
+              : t('plans.calendar.adding'),
+            busy: calendar.syncing || calendar.synced || create.isPending,
+            retry: { label: t('plans.new.retry'), onPress: () => void syncCalendar(savedPlan) },
+            settings:
+              calendar.error === 'denied' && !calendar.canAskAgain
+                ? {
+                    label: t('plans.calendar.settings'),
+                    onPress: () => void Linking.openSettings(),
+                  }
+                : null,
+            finish: { label: t('plans.calendar.continue'), onPress: () => void finish() },
+          }
+        : null,
+    done: savedPlan && done ? doneState(savedPlan) : null,
     save: {
       label: create.isPending ? t('plans.new.saving') : t('plans.new.save'),
       disabled: create.isPending || past || late || !pointId.trim() || calendarFields.blocking,

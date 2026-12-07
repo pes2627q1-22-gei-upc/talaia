@@ -1,6 +1,6 @@
 import type { Esdeveniment } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { Linking } from 'react-native';
@@ -38,7 +38,10 @@ jest.mock('expo-haptics');
 const get = jest.mocked(apiGet);
 const post = jest.mocked(apiPost);
 const back = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
+const replace = jest.fn();
+jest
+  .mocked(useRouter)
+  .mockReturnValue({ back, replace } as unknown as ReturnType<typeof useRouter>);
 
 const orionides = {
   id: 'orionides-2026',
@@ -128,6 +131,7 @@ beforeEach(async () => {
   jest.mocked(planCalendarRepository.createEvent).mockReset();
   jest.mocked(planCalendarRepository.createEvent).mockResolvedValue('event-1');
   back.mockReset();
+  replace.mockReset();
   await i18n.changeLanguage('ca');
 });
 
@@ -165,7 +169,10 @@ it.each(['ca', 'es', 'en'])(
     ).toBeOnTheScreen();
     expect(await screen.findByText(i18n.t('plans.calendar.syncErrors.create'))).toBeOnTheScreen();
     await fireEvent.press(await screen.findByRole('button', { name: i18n.t('plans.new.retry') }));
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(
+      await screen.findByRole('header', { name: i18n.t('plans.saved.title') }),
+    ).toBeOnTheScreen();
+    expect(back).not.toHaveBeenCalled();
     expect(post).toHaveBeenCalledTimes(1);
     expect(planCalendarRepository.createEvent).toHaveBeenLastCalledWith(
       'local',
@@ -174,7 +181,7 @@ it.each(['ca', 'es', 'en'])(
   },
 );
 
-it('Continua surt de la pantalla i conserva el pla si falla el calendari', async () => {
+it('Continua passa a «Pla desat» i conserva el pla si falla el calendari', async () => {
   jest.mocked(planCalendarRepository.isSupported).mockReturnValue(true);
   post.mockResolvedValue(plan);
   jest.mocked(planCalendarRepository.createEvent).mockRejectedValue(new Error('calendar failure'));
@@ -184,7 +191,8 @@ it('Continua surt de la pantalla i conserva el pla si falla el calendari', async
   await fireEvent.press(screen.getByRole('button', { name: i18n.t('plans.new.save') }));
   await screen.findByText(i18n.t('plans.calendar.syncErrors.create'));
   await fireEvent.press(screen.getByText(i18n.t('plans.calendar.continue')));
-  await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+  expect(await screen.findByRole('header', { name: 'Pla desat' })).toBeOnTheScreen();
+  expect(back).not.toHaveBeenCalled();
   expect(post).toHaveBeenCalledTimes(1);
 });
 
@@ -330,15 +338,24 @@ it('«Quina nit» s’obre en el calendari i hi mou el pla', async () => {
   expect(screen.getByRole('button', { name: 'Sortida, 23:15' })).toBeOnTheScreen();
 });
 
-it('desa el pla i torna enrere', async () => {
-  post.mockResolvedValue({ id: 'p1' });
+it('desa el pla i ensenya «Pla desat» (13): «Veure el pla» obre el pla i el text torna a la fitxa', async () => {
+  post.mockResolvedValue(plan);
   await renderScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Desa el pla' }));
-  await waitFor(() => expect(back).toHaveBeenCalled());
+  expect(await screen.findByRole('header', { name: 'Pla desat' })).toBeOnTheScreen();
   expect(post).toHaveBeenCalledWith(
     '/plans',
     expect.objectContaining({ puntId: 'montsec', notes: null }),
   );
+  expect(screen.getByText(/^Cel estrellat a Àger, nit de /)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Desa el pla' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Veure el pla' }));
+  expect(replace).toHaveBeenCalledWith({
+    pathname: '/pla/[id]',
+    params: { id: 'plan-1', des: 'plans' },
+  });
+  await fireEvent.press(screen.getByText('Torna a la fitxa'));
+  expect(back).toHaveBeenCalledTimes(1);
 });
 
 it("ensenya l'error de l'API sota el botó", async () => {

@@ -63,7 +63,7 @@
     "retry": "Try again",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk.",
-    "origin": "Starting point",
+    "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
       "title": "Tap the map to choose your starting point",
@@ -243,6 +243,8 @@
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
+    "savedPointsEmptyMessage": "Tap the heart on a spot's page to save it here.",
+    "savedPointsEmptyAction": "Open the map",
     "savedPointsError": "Couldn't load your favorite spots.",
     "savedPointsHelp": "Tap the heart to remove a spot from favorites.",
     "savedPointRemoved": "Removed {{name}} from favorites.",
@@ -328,9 +330,7 @@
       "ferry": "Ferry"
     },
     "routeOptionsTitle": "Ways to get there",
-    "routeOptionsBack": "Back to spot",
     "routeDeparturePickerTitle": "Departure time",
-    "routeDeparturePickerBack": "Back to route options",
     "routeOptionsIntro": "Sorted by arrival time.",
     "routeDepartureChoice": "Departure time:",
     "routeDepartureNow": "Now",
@@ -461,7 +461,7 @@
     "origin": {
       "title": "Where you start from",
       "current": "Current location",
-      "here": "Where you are now",
+      "here": "Your location",
       "locating": "Finding where you are…",
       "denied": "Turn on location",
       "settings": "Settings",
@@ -861,7 +861,7 @@
       }
     },
     "calendar": {
-      "label": "Add it to my calendar",
+      "label": "Add it to your phone's calendar",
       "hint": "Choose a calendar on your phone. If it belongs to your Google account and syncing is enabled, it will also appear in Google Calendar.",
       "unavailable": "Calendar access is unavailable in this environment. You can still save the plan.",
       "loading": "Loading calendars…",
@@ -882,6 +882,12 @@
         "denied": "Your plan is saved, but calendar permission is missing. Grant permission and retry, or continue with your saved plan."
       }
     },
+    "saved": {
+      "title": "Plan saved",
+      "message": "{{name}}, night of {{date}}.",
+      "view": "View plan",
+      "back": "Back to the spot"
+    },
     "list": {
       "header": "My plans",
       "title": "My plans",
@@ -899,10 +905,10 @@
       "a11y": "{{title}}. {{month}} {{day}}. {{subtitle}}",
       "openHint": "Opens the plan",
       "emptyUpcomingTitle": "You don't have any plans yet",
-      "emptyUpcomingMessage": "Find a good spot in Explore and create a plan from its page.",
+      "emptyUpcomingMessage": "When you save one, it will show up here and at the top of Explore.",
       "emptyPastTitle": "No past plans yet",
       "emptyPastMessage": "Once a plan's time has passed, you'll find it here.",
-      "create": "Find a spot",
+      "create": "Find where to go tonight",
       "errorTitle": "We couldn't load your plans",
       "retry": "Try again"
     },

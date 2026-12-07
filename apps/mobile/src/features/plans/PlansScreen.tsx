@@ -18,6 +18,7 @@ import { type PlanListRow, type PlansSection, usePlansViewModel } from './usePla
 
 const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
 const trashIcon = require('@/assets/images/plans/trash.svg');
+const calendarIcon = require('@/assets/images/plans/calendari.svg');
 
 /** Mides del mockup 13: el requadre de la data fa 60 × 62. */
 const DATE_BOX = 60;
@@ -126,8 +127,13 @@ function SectionContent({
     case 'empty':
       return (
         <>
-          <StateMessage fill title={section.empty.title} message={section.empty.message} />
-          {past ? null : <Button label={vm.create.label} onPress={vm.create.onPress} haptic />}
+          <StateMessage
+            fill
+            icon={calendarIcon}
+            title={section.empty.title}
+            message={section.empty.message}
+          />
+          <Button label={vm.create.label} onPress={vm.create.onPress} haptic />
         </>
       );
     case 'ready':

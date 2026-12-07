@@ -123,19 +123,20 @@ it("les pastilles canvien a «Passats»; un pla d'un punt retirat s'obre per tri
   expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]', params: { id: 'p0' } });
 });
 
-it('sense plans, el buit amb el botó cap a Explora (els passats, sense botó)', async () => {
+it('sense plans, propers o passats, el buit porta un botó cap a Explora (19B)', async () => {
   serve({ futurs: [], passats: [] });
   await renderScreen();
   expect(await screen.findByText('Encara no tens cap pla')).toBeOnTheScreen();
   expect(
-    screen.getByText('Busca un bon lloc a Explora i crea un pla des de la seva fitxa.'),
+    screen.getByText("Quan en desis un, sortirà aquí i a l'inici d'Explora."),
   ).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Troba un lloc' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Busca on anar aquesta nit' }));
   expect(navigate).toHaveBeenCalledWith('/');
 
   await fireEvent.press(screen.getByRole('button', { name: 'Passats' }));
   expect(await screen.findByText('Encara no tens plans passats')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Troba un lloc' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Busca on anar aquesta nit' }));
+  expect(navigate).toHaveBeenCalledTimes(2);
 });
 
 it('un error es mostra amb «Torna-ho a provar», que torna a demanar els plans', async () => {

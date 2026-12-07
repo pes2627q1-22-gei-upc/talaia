@@ -173,7 +173,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   await waitFor(() => expect(screen.getByText('A peu → R1')).toBeOnTheScreen());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Com arribar' })).toBeEnabled());
   expect(open).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByRole('button', { name: 'Torna al punt' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
   await waitFor(() =>
     expect(screen.queryByRole('header', { name: 'Opcions per arribar-hi' })).toBeNull(),
   );

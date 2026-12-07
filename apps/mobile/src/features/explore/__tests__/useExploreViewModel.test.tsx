@@ -77,10 +77,10 @@ describe('useExploreViewModel', () => {
     expect(result.current.cta.disabled).toBe(false);
   });
 
-  it('si el mòbil no sap el nom del lloc, diu «On ets ara»', async () => {
+  it('si el mòbil no sap el nom del lloc, diu «La teva ubicació»', async () => {
     mockedPlace.mockResolvedValue({ status: 'ready', place: { name: '', lat: 41, lon: 2 } });
     const { result } = await renderViewModel();
-    await waitFor(() => expect(result.current.origin.label).toBe('On ets ara'));
+    await waitFor(() => expect(result.current.origin.label).toBe('La teva ubicació'));
   });
 
   it('sense permís, si encara es pot demanar, el torna a demanar', async () => {

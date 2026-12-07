@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { CalendarSheet } from '@/features/explore/CalendarSheet';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { TimeRangeSheet } from '@/features/explore/TimeRangeSheet';
@@ -24,6 +25,7 @@ const pinIcon = require('@/assets/images/explora/ubicacio.svg');
 const calendarIcon = require('@/assets/images/plans/calendari.svg');
 const clockIcon = require('@/assets/images/explora/rellotge.svg');
 const carIcon = require('@/assets/images/point/route-car.svg');
+const checkIcon = require('@/assets/images/profile/check.svg');
 
 /**
  * «El teu pla» (pantalla 12A, TG-315): el pla ja omplert amb el que es mirava, una fila per a cada
@@ -35,6 +37,47 @@ export function NewPlanScreen(params: NewPlanParams) {
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const { calendar, rows } = vm;
+
+  if (vm.done) {
+    const done = vm.done;
+    // Les entrades de Reanimated ja respecten «reduir moviment» del sistema (`ReduceMotion.System`).
+    return (
+      <Screen title={vm.title} close={vm.close} edges={['top', 'bottom']}>
+        <View style={styles.done}>
+          <Animated.View entering={ZoomIn.duration(motion.base).easing(motion.enter)}>
+            <View style={styles.check}>
+              <Image
+                source={checkIcon}
+                tintColor={colors.far}
+                style={styles.checkIcon}
+                accessible={false}
+              />
+            </View>
+          </Animated.View>
+          <Animated.View
+            entering={FadeIn.duration(motion.base).delay(motion.stagger)}
+            style={styles.doneCopy}
+          >
+            <AppText
+              variant="display"
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              style={styles.center}
+            >
+              {done.title}
+            </AppText>
+            <AppText variant="body" color="boira" style={styles.center}>
+              {done.message}
+            </AppText>
+          </Animated.View>
+        </View>
+        <Button label={done.view.label} onPress={done.view.onPress} />
+        <PressableScale onPress={done.back.onPress} style={styles.continue}>
+          <AppText variant="link">{done.back.label}</AppText>
+        </PressableScale>
+      </Screen>
+    );
+  }
 
   if (vm.saved) {
     const saved = vm.saved;
@@ -161,12 +204,7 @@ export function NewPlanScreen(params: NewPlanParams) {
           {vm.error}
         </AppText>
       ) : null}
-      <Button
-        label={vm.save.label}
-        onPress={vm.save.onPress}
-        disabled={vm.save.disabled}
-        haptic
-      />
+      <Button label={vm.save.label} onPress={vm.save.onPress} disabled={vm.save.disabled} haptic />
 
       <EventSheet {...vm.eventSheet} />
       <PointSheet {...vm.pointSheet} />
@@ -226,6 +264,20 @@ const useStyles = makeStyles(({ colors }) => ({
     marginBottom: spacing.sm,
   },
   calendarSelected: { borderColor: colors.far },
+  done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  check: {
+    width: sizes.icon * 4,
+    height: sizes.icon * 4,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.far,
+    backgroundColor: colors.crep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkIcon: { width: sizes.icon * 2, height: sizes.icon * 2 },
+  doneCopy: { gap: spacing.sm, paddingHorizontal: spacing.md },
+  center: { textAlign: 'center' },
   continue: { minHeight: sizes.touch, justifyContent: 'center', alignItems: 'center' },
   link: { minHeight: sizes.touch, justifyContent: 'center', alignSelf: 'flex-start' },
 }));

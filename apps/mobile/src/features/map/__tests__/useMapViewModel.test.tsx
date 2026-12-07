@@ -283,7 +283,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.origin).toEqual({
       lat: 41.981,
       lon: 2.825,
-      label: 'Punt de sortida',
+      label: "D'on surts",
       kind: 'origin',
     });
     mockParams = { aprop: 'aqui', lat: '41.981', lon: '2.825' };
