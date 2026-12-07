@@ -1,22 +1,21 @@
 import { Image } from 'expo-image';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { CalendarSheet } from '@/features/explore/CalendarSheet';
-import { FieldRow } from '@/features/explore/FieldRow';
 import { TimeRangeSheet } from '@/features/explore/TimeRangeSheet';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { ListCard, ListRow } from '@/shared/ui/ListRow';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Screen } from '@/shared/ui/Screen';
-import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Toggle } from '@/shared/ui/Toggle';
 
 import { DepartureTimeSheet } from './DepartureTimeSheet';
+import { PlanCalendarSheet, PlanCalendarStatus } from './PlanCalendarParts';
 import { EventSheet } from './EventSheet';
 import { PointSheet } from './PointSheet';
 import { type NewPlanParams, useNewPlanViewModel } from './useNewPlanViewModel';
@@ -35,7 +34,6 @@ export function NewPlanScreen(params: NewPlanParams) {
   const vm = useNewPlanViewModel(params);
   const styles = useStyles();
   const { colors } = useTheme();
-  const { height } = useWindowDimensions();
   const { calendar, rows } = vm;
 
   if (vm.done) {
@@ -172,30 +170,7 @@ export function NewPlanScreen(params: NewPlanParams) {
               disabled={calendar.disabled}
             />
           </View>
-          {calendar.loading && (
-            <View accessible accessibilityLabel={calendar.loadingLabel}>
-              <Skeleton height={sizes.button} />
-            </View>
-          )}
-          {calendar.target && (
-            <FieldRow
-              icon={calendarIcon}
-              label={calendar.target.value}
-              accessibilityLabel={`${calendar.target.label}: ${calendar.target.value}`}
-              onPress={calendar.target.onPress}
-              chevron
-            />
-          )}
-          {calendar.error && (
-            <AppText variant="small" color="tap" accessibilityRole="alert">
-              {calendar.error}
-            </AppText>
-          )}
-          {calendar.action && (
-            <PressableScale onPress={calendar.action.onPress} style={styles.link}>
-              <AppText variant="link">{calendar.action.label}</AppText>
-            </PressableScale>
-          )}
+          <PlanCalendarStatus calendar={calendar} />
         </View>
       </ScrollView>
 
@@ -211,32 +186,7 @@ export function NewPlanScreen(params: NewPlanParams) {
       <CalendarSheet {...vm.nightSheet} />
       <TimeRangeSheet {...vm.hoursSheet} />
       <DepartureTimeSheet {...vm.departureSheet} />
-      <Sheet
-        visible={vm.calendarSheet.visible}
-        title={vm.calendarSheet.title}
-        closeLabel={vm.calendarSheet.closeLabel}
-        onClose={vm.calendarSheet.onClose}
-      >
-        <ScrollView style={{ maxHeight: height * 0.5 }}>
-          {vm.calendarSheet.options.map((option) => (
-            <PressableScale
-              key={option.id}
-              onPress={option.onPress}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: option.selected }}
-              accessibilityLabel={[option.label, option.hint].filter(Boolean).join(', ')}
-              style={[styles.calendarOption, option.selected && styles.calendarSelected]}
-            >
-              <AppText variant="label">{option.label}</AppText>
-              {!!option.hint && (
-                <AppText variant="small" color="boira">
-                  {option.hint}
-                </AppText>
-              )}
-            </PressableScale>
-          ))}
-        </ScrollView>
-      </Sheet>
+      <PlanCalendarSheet {...vm.calendarSheet} />
     </Screen>
   );
 }
@@ -255,15 +205,6 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   calendarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   calendarCopy: { flex: 1, gap: spacing.xs },
-  calendarOption: {
-    padding: spacing.md,
-    gap: spacing.xs,
-    borderRadius: radii.field,
-    borderWidth: 1,
-    borderColor: colors.linia,
-    marginBottom: spacing.sm,
-  },
-  calendarSelected: { borderColor: colors.far },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   check: {
     width: sizes.icon * 4,
@@ -279,5 +220,4 @@ const useStyles = makeStyles(({ colors }) => ({
   doneCopy: { gap: spacing.sm, paddingHorizontal: spacing.md },
   center: { textAlign: 'center' },
   continue: { minHeight: sizes.touch, justifyContent: 'center', alignItems: 'center' },
-  link: { minHeight: sizes.touch, justifyContent: 'center', alignSelf: 'flex-start' },
 }));

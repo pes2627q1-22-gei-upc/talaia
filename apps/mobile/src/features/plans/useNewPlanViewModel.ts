@@ -49,7 +49,7 @@ import {
 } from './planModel';
 import { PLANS_KEY, plansRepository, usePlanEventsQuery } from './plansRepository';
 import { usePlanCalendar } from './usePlanCalendar';
-import { type PlanSheet, usePlanCalendarFields } from './usePlanFormFields';
+import { eventSheetBase, type PlanSheet, usePlanCalendarFields } from './usePlanFormFields';
 
 /** Paràmetres de la ruta `/pla/nou`: el punt, i el que la fitxa ja sap (TG-157, TG-315). */
 export type NewPlanParams = {
@@ -371,14 +371,7 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
     eventSheet: {
       visible: sheet === 'event',
       title: t('plans.new.rows.event'),
-      closeLabel: t('plans.new.close'),
-      onClose: () => setSheet(null),
-      status: (events.isPending ? 'loading' : events.isError ? 'error' : 'ok') as
-        'loading' | 'error' | 'ok',
-      errorMessage: t('plans.new.eventsError'),
-      retryLabel: t('plans.new.retry'),
-      retry: () => void events.refetch(),
-      emptyMessage: t('plans.new.noEvents'),
+      ...eventSheetBase(t, events, () => setSheet(null)),
       options: [
         {
           id: 'none',

@@ -1,6 +1,6 @@
 import { Image, type ImageSource } from 'expo-image';
 import type { PropsWithChildren } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,12 +13,12 @@ import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { Sheet } from '@/shared/ui/Sheet';
-import { Skeleton } from '@/shared/ui/Skeleton';
 import { TextField } from '@/shared/ui/TextField';
 import { Toggle } from '@/shared/ui/Toggle';
 
 import { DepartureTimeSheet } from './DepartureTimeSheet';
 import { EventSheet } from './EventSheet';
+import { PlanCalendarSheet, PlanCalendarStatus } from './PlanCalendarParts';
 import { PointSheet } from './PointSheet';
 import type {
   Action,
@@ -145,7 +145,6 @@ function TopBar({ vm }: { vm: PlanFormViewModel }) {
 export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const { height } = useWindowDimensions();
   const { visible, title, closeLabel, onClose, ...month } = vm.dateSheet;
   const calendar = vm.calendar;
 
@@ -263,30 +262,7 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
                 <AppText variant="small" color="boira">
                   {calendar.hint}
                 </AppText>
-                {calendar.loading && (
-                  <View accessible accessibilityLabel={calendar.loadingLabel}>
-                    <Skeleton height={sizes.button} />
-                  </View>
-                )}
-                {calendar.target && (
-                  <FieldRow
-                    icon={calendarIcon}
-                    label={calendar.target.value}
-                    accessibilityLabel={`${calendar.target.label}: ${calendar.target.value}`}
-                    onPress={calendar.target.onPress}
-                    chevron
-                  />
-                )}
-                {calendar.error && (
-                  <AppText variant="small" color="tap" accessibilityRole="alert">
-                    {calendar.error}
-                  </AppText>
-                )}
-                {calendar.action && (
-                  <PressableScale onPress={calendar.action.onPress}>
-                    <AppText variant="link">{calendar.action.label}</AppText>
-                  </PressableScale>
-                )}
+                <PlanCalendarStatus calendar={calendar} />
               </>
             )}
             {vm.calendarNotice ? (
@@ -330,32 +306,7 @@ export function PlanFormView({ vm }: { vm: PlanFormViewModel }) {
       <DepartureTimeSheet {...vm.timeSheet} />
       <EventSheet {...vm.eventSheet} />
       {vm.pointSheet ? <PointSheet {...vm.pointSheet} /> : null}
-      <Sheet
-        visible={vm.calendarSheet.visible}
-        title={vm.calendarSheet.title}
-        closeLabel={vm.calendarSheet.closeLabel}
-        onClose={vm.calendarSheet.onClose}
-      >
-        <ScrollView style={{ maxHeight: height * 0.5 }}>
-          {vm.calendarSheet.options.map((option) => (
-            <PressableScale
-              key={option.id}
-              onPress={option.onPress}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: option.selected }}
-              accessibilityLabel={[option.label, option.hint].filter(Boolean).join(', ')}
-              style={[styles.calendarOption, option.selected && styles.calendarSelected]}
-            >
-              <AppText variant="label">{option.label}</AppText>
-              {!!option.hint && (
-                <AppText variant="small" color="boira">
-                  {option.hint}
-                </AppText>
-              )}
-            </PressableScale>
-          ))}
-        </ScrollView>
-      </Sheet>
+      <PlanCalendarSheet {...vm.calendarSheet} />
     </SafeAreaView>
   );
 }
@@ -386,15 +337,6 @@ const useStyles = makeStyles(({ colors }) => ({
     minHeight: sizes.touch,
   },
   calendarLabel: { flex: 1 },
-  calendarOption: {
-    padding: spacing.md,
-    gap: spacing.xs,
-    borderRadius: radii.field,
-    borderWidth: 1,
-    borderColor: colors.linia,
-    marginBottom: spacing.sm,
-  },
-  calendarSelected: { borderColor: colors.far },
   link: { minHeight: sizes.touch, justifyContent: 'center', alignSelf: 'flex-start' },
   notice: {
     gap: spacing.xs,

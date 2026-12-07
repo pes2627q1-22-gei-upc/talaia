@@ -1,5 +1,6 @@
 import type { Esdeveniment } from '@talaia/shared';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -23,6 +24,24 @@ import {
 } from './planModel';
 import { usePlanEventsQuery } from './plansRepository';
 import type { usePlanCalendar } from './usePlanCalendar';
+
+/** El que comparteixen el full de fenòmens del nou pla i el de l'edició: la càrrega i els buits. */
+export function eventSheetBase(
+  t: TFunction,
+  events: ReturnType<typeof usePlanEventsQuery>,
+  onClose: () => void,
+) {
+  return {
+    closeLabel: t('plans.new.close'),
+    onClose,
+    status: (events.isPending ? 'loading' : events.isError ? 'error' : 'ok') as
+      'loading' | 'error' | 'ok',
+    errorMessage: t('plans.new.eventsError'),
+    retryLabel: t('plans.new.retry'),
+    retry: () => void events.refetch(),
+    emptyMessage: t('plans.new.noEvents'),
+  };
+}
 
 /** Fins on arriba el calendari del pla: un any, com «Tria el dia» d'Explora. */
 const CALENDAR_DAYS = 365;
@@ -231,14 +250,7 @@ export function usePlanFormFields(
     eventSheet: {
       visible: sheet === 'event',
       title: t('plans.new.eventSheet'),
-      closeLabel: t('plans.new.close'),
-      onClose: () => setSheet(null),
-      status: (events.isPending ? 'loading' : events.isError ? 'error' : 'ok') as
-        'loading' | 'error' | 'ok',
-      errorMessage: t('plans.new.eventsError'),
-      retryLabel: t('plans.new.retry'),
-      retry: () => void events.refetch(),
-      emptyMessage: t('plans.new.noEvents'),
+      ...eventSheetBase(t, events, () => setSheet(null)),
       options: [
         {
           id: 'none',
