@@ -87,7 +87,7 @@ describe('RootLayout en mode nit', () => {
     );
   });
 
-  it('fer o editar un pla o una alerta són tasques que pugen des de baix (TG-314)', async () => {
+  it('els plans, les alertes i el registre són tasques que pugen des de baix (TG-314)', async () => {
     await render(<RootLayout />);
     // Les `Stack.Screen` que declara el layout, amb les seves opcions.
     const screens = Children.toArray(mockStack.mock.lastCall?.[0].children).filter(
@@ -95,7 +95,7 @@ describe('RootLayout en mode nit', () => {
     );
     const options = (name: string) =>
       screens.find(({ props }) => props.name === name)?.props.options;
-    for (const task of ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]']) {
+    for (const task of ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]', 'observacio']) {
       expect(options(task)).toEqual({ presentation: 'modal', animation: 'slide_from_bottom' });
     }
     // Les pantalles de consulta continuen amb el lliscament de la pila (`screenOptions`).

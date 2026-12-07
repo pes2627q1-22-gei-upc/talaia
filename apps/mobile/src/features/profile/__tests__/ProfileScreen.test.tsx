@@ -166,6 +166,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
       expect(labels()).toEqual([
         'Els meus plans, 2 propers',
         'Alertes, 2 actives',
+        'Registra l’observació',
         'Els meus miradors, 5',
         'Dades del compte, Laia Puig',
         'Idioma, Català',
@@ -459,6 +460,17 @@ describe('ProfileScreen · sessió (HU35)', () => {
   it('sense sessió, el detall no ofereix eliminar el compte', async () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }), true);
     expect(screen.queryByRole('button', { name: 'Eliminar el compte' })).toBeNull();
+  });
+
+  it('amb sessió, l’entrada temporal obre el registre d’observacions', async () => {
+    await renderProfile(auth());
+    await fireEvent.press(screen.getByRole('button', { name: 'Registra l’observació' }));
+    expect(push).toHaveBeenCalledWith('/observacio');
+  });
+
+  it('sense sessió, el registre no apareix', async () => {
+    await renderProfile(auth({ user: null, isAuthenticated: false }));
+    expect(screen.queryByRole('button', { name: 'Registra l’observació' })).toBeNull();
   });
 
   it('mentre es tanca, el botó ho diu i no es pot tornar a prémer', async () => {

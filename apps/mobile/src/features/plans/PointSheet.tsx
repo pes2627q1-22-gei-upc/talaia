@@ -28,12 +28,15 @@ export function PointSheet({
   retry,
   emptyMessage,
   options,
-}: PointSheetProps) {
+  searchPlaceholder = false,
+}: PointSheetProps & { searchPlaceholder?: boolean }) {
   const styles = useStyles();
   return (
-    <Sheet visible={visible} onClose={onClose} title={title} closeLabel={closeLabel}>
+    <Sheet visible={visible} onClose={onClose} title={title} closeLabel={closeLabel} swipeToClose>
       <TextField
         label={search.label}
+        hideLabel={searchPlaceholder}
+        placeholder={searchPlaceholder ? search.label : undefined}
         value={search.value}
         onChangeText={search.onChange}
         autoCorrect={false}
@@ -50,6 +53,7 @@ export function PointSheet({
         <StateMessage title={errorMessage} action={{ label: retryLabel, onPress: retry }} />
       ) : (
         <FlatList
+          testID="point-results"
           data={options}
           keyExtractor={(option) => option.id}
           style={styles.list}
@@ -85,7 +89,7 @@ export function PointSheet({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  list: { maxHeight: LIST_MAX_HEIGHT, marginTop: spacing.ms },
+  list: { height: LIST_MAX_HEIGHT, maxHeight: '100%', flexShrink: 1, marginTop: spacing.ms },
   content: { gap: spacing.sm },
   row: {
     minHeight: sizes.button,

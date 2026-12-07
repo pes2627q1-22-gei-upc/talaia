@@ -116,6 +116,7 @@ describe('useSavedRows', () => {
       expect(result.current?.map(({ title, detail }) => [title, detail])).toEqual([
         ['Els meus plans', '3 propers'],
         ['Alertes', '1 activa'],
+        ['Registra l’observació', undefined],
         ['Els meus miradors', '1'],
       ]),
     );
