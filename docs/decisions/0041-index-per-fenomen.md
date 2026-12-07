@@ -59,7 +59,19 @@ Exemples (Montsec, SQM 21,6, cel ras):
 - **Implementació (part 2):** migració `20261203221500_index_per_objectiu.sql`; el worker llegeix una vegada per execució les pluges (amb màxim, ZHR i radiant) i els eclipsis **publicats i rellevants per a Catalunya** dels 5 dies de la previsió (`index/calendari.ts`). Si el calendari no es pot llegir, l'execució queda en error i no es desen la pluja ni l'eclipsi d'aquella hora: millor cap fila que un 0 que digui «no n'hi ha cap». Les files dels objectius porten `humitat_corregida` com les de la v2, per citar l'SMC.
 - **Desplegament:** l'esquema nou i el codi d'abans no són compatibles en cap dels dos sentits (el codi nou filtra per `objectiu`; el worker d'abans fa `on conflict (punt_id, hora)`, que amb la clau nova falla). La part 2 i la TG-212 entren a `snapshot` just abans de la release, i mentrestant ningú no fa `supabase db push` des de `snapshot` ni hi executa el worker o l'API contra la base compartida. A la release, primer la migració i, en pocs minuts, el merge a `stable`: l'API d'abans funciona amb la taula migrada, i el worker d'abans perd com a molt una execució.
 - **Alertes:** de moment s'avaluen totes amb el cel estrellat, com fins ara. Avaluar cada alerta amb el seu objectiu és canviar un filtre (`iv.objectiu = a.objectiu`), però canvia quan arriben els avisos: es decideix a part.
-- **`GET /punts?objectiu=`** (TG-273, Mohamed) llegeix les files de l'objectiu triat, i el desplegable de «Mostra el mapa» (TG-274) l'envia.
+- **`GET /punts?objectiu=`** (TG-273, Mohamed) llegeix les files de l'objectiu triat, i el desplegable de «Mostra el mapa» (TG-274) l'envia. Vegeu «El mapa: `GET /punts`» a sota.
+
+### El mapa: `GET /punts` (TG-273)
+
+*Canvi de contracte de la HU47 del 07/12. Proposta de la TG-273: falta que la Martina i el Hugo confirmin l'opció A i la transició.*
+
+- **Amb `?objectiu=`** (un dels set; si no, 400), `properties.index` és el d'aquell objectiu a l'hora en curs, o `null` si encara no s'ha calculat. No porta `condicions`.
+- **Per a `posta_sol`, `sortida_sol` i `eclipsi`, `deDia` sempre és `false`; el fenomen ja passa de dia.** L'API ho fixa per l'objectiu, no per l'absència del factor `sol`, perquè el mapa (TG-274) no pinti aquests punts en gris.
+- **Sense objectiu, les condicions en lloc de la puntuació**, que de dia confon (un 0 a les 12:00 no diu res del cel d'aquella nit). Hi havia dues opcions:
+  - **A (triada):** les condicions surten dels factors de la fila `cel_estrellat` de l'hora en curs, que ja són a la taula: `{ nuvols, lluna, foscor, humitat, deDia }`, de 0 a 1 (`CondicionsPunt` a `@talaia/shared`; `humitat` és `null` a les files de la v1, i `deDia` és el factor `sol` 0). No calen ni migració ni canvis al worker, i els marcadors per núvols fan servir `condicions.nuvols`. La humitat hi és des del principi perquè la targeta de paràmetres la pugui mostrar sense tornar a canviar el contracte.
+  - **B (descartada):** guardar el meteo en brut (% de núvols per capes, humitat) a cada fila. Donaria valors més llegibles (un 80 % de núvols en lloc d'un factor de 0,2), però calen una migració nova i canvis al worker, i no hi cap ni en les hores de la tasca ni en la restricció de la release (la migració de l'objectiu no es pot aplicar fins aleshores). Si la targeta necessita els valors en brut, és una història nova.
+- **Transició:** sense objectiu, `/punts` retorna `condicions` i **també** l'`index` del cel estrellat, igual que ara, perquè el mapa d'abans de la TG-274 el continua llegint. A l'OpenAPI, aquest `index` és deprecated. Es treu en una PR posterior, quan la TG-274 sigui a `snapshot`. Si es prefereix un tall directe, la TG-273 i la TG-274 han d'entrar a la mateixa release.
+- **Memòria cau** (ADR-0012): un document i un `ETag` per objectiu, més el de sense objectiu (per idioma, com fins ara), generats quan es demanen. L'objectiu entra al hash de l'`ETag`: dos documents iguals (per exemple, sense cap índex calculat) no comparteixen `ETag`, i un d'un objectiu no dona mai un 304 en un altre. `invalidate()` i el canvi de versió del worker els descarten tots.
 
 ## Alternatives descartades
 

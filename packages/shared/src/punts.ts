@@ -2,7 +2,25 @@ import type { IndexHora, IndexVisibilitat } from './indexVisibilitat';
 
 /** L'índex de l'hora en curs al mapa. */
 export type IndexMapa = IndexVisibilitat & {
-  /** El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per definició, no pel temps. */
+  /**
+   * El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per definició, no pel temps. Amb
+   * `posta_sol`, `sortida_sol` i `eclipsi` sempre és `false`: el fenomen ja passa de dia (ADR-0041).
+   */
+  deDia: boolean;
+};
+
+/**
+ * Les condicions d'un punt a l'hora en curs (`GET /punts` sense `objectiu`, TG-273, ADR-0041): els
+ * factors de 0 a 1 de la fila `cel_estrellat`, sense la puntuació, que de dia confon. 1 és el
+ * millor en tots: `nuvols` 1 = cel ras, `lluna` 1 = sense Lluna, `foscor` 1 = cel fosc.
+ */
+export type CondicionsPunt = {
+  nuvols: number;
+  lluna: number;
+  foscor: number;
+  /** 1 fins al 85 % d'humitat relativa i 0,7 al 100 % (v2, ADR-0038). `null` a les files de la v1. */
+  humitat: number | null;
+  /** El Sol encara no s'ha post (factor `sol` 0). */
   deDia: boolean;
 };
 
@@ -23,10 +41,16 @@ export type PuntObservacio = {
 /** Propietats de cada punt al GeoJSON del mapa: només el que cal per dibuixar-lo i cercar-lo. */
 export type PuntMapaPropietats = Pick<PuntObservacio, 'id' | 'nom' | 'municipi'> & {
   /**
-   * Índex de l'hora en curs, de l'última execució del worker (TG-99). `null` = encara no s'ha
-   * calculat. L'app pinta el marcador en gris.
+   * Índex de l'hora en curs, de l'última execució del worker (TG-99): el de l'`objectiu` de la
+   * petició o, sense, el del cel estrellat (transició fins a la TG-274: aleshores, sense objectiu,
+   * desapareix). `null` = encara no s'ha calculat. L'app pinta el marcador en gris.
    */
   index: IndexMapa | null;
+  /**
+   * Només sense `objectiu` (TG-273): les condicions de l'hora en curs, o `null` si encara no s'han
+   * calculat.
+   */
+  condicions?: CondicionsPunt | null;
 };
 
 export type PuntMapaFeature = {

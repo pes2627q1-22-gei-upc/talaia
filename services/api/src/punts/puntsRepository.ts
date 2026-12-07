@@ -1,9 +1,11 @@
 import { lat, lon, type createDb } from '@talaia/db';
 import type {
+  CondicionsPunt,
   DireccioHoritzo,
   FranjaIndex,
   IndexHora,
   IndexMapa,
+  ObjectiuIndex,
   PuntFitxa,
   PuntObservacio,
 } from '@talaia/shared';
@@ -21,13 +23,23 @@ export type PuntResum = Pick<PuntDetall, 'id' | 'nom' | 'municipi' | 'lat' | 'lo
 /** Una fila d'`index_visibilitat` d'un dels punts que es comparen. */
 export type IndexHoraPunt = { puntId: string; index: IndexHora };
 
-/** Un punt del mapa amb l'índex de l'hora en curs (`null` si el worker encara no l'ha calculat). */
-export type PuntMapa = PuntObservacio & { index: IndexMapa | null; textos?: unknown };
+/**
+ * Un punt del mapa amb l'índex de l'hora en curs (`null` si el worker encara no l'ha calculat) i,
+ * només quan es llegeix sense objectiu, les condicions (TG-273).
+ */
+export type PuntMapa = PuntObservacio & {
+  index: IndexMapa | null;
+  condicions?: CondicionsPunt | null;
+  textos?: unknown;
+};
 
 /** Accés als punts d'observació (ADR-0013): les consultes només s'escriuen aquí. */
 export type PuntsRepository = {
-  /** Punts visibles al mapa (`estat = 'PUBLICAT'`), amb l'índex de l'`hora` (inici, en UTC). */
-  listPublished(hora: Date): Promise<PuntMapa[]>;
+  /**
+   * Punts visibles al mapa (`estat = 'PUBLICAT'`), amb l'índex de l'`hora` (inici, en UTC) de
+   * l'`objectiu` (TG-273). Sense objectiu, l'índex i les condicions del cel estrellat.
+   */
+  listPublished(hora: Date, objectiu?: ObjectiuIndex): Promise<PuntMapa[]>;
   /**
    * Versió de l'índex: quan va acabar l'última execució del worker que ha desat l'índex d'algun
    * punt (ADR-0012, ADR-0024), o `null` si encara no n'hi ha cap.
@@ -44,10 +56,11 @@ export type PuntsRepository = {
 };
 
 /**
- * L'objectiu de l'índex que llegeixen el mapa, la fitxa, el desglossament, la comparació i els
- * favorits: el cel estrellat, que és la v2 (ADR-0041). L'índex dels altres objectius és TG-273.
+ * L'objectiu de l'índex que llegeixen la fitxa, el desglossament, la comparació i els favorits, i
+ * el del mapa sense `objectiu` (d'on surten les condicions): el cel estrellat, que és la v2
+ * (ADR-0041). Amb `objectiu`, el mapa llegeix el d'aquell objectiu (TG-273).
  */
-export const OBJECTIU_MAPA = 'cel_estrellat';
+export const OBJECTIU_MAPA = 'cel_estrellat' satisfies ObjectiuIndex;
 
 /** Les columnes d'`index_visibilitat` que formen un `IndexHora`. */
 const COLUMNES_INDEX_HORA = [
@@ -87,36 +100,63 @@ function toIndexHora(f: FilaIndexHora): IndexHora {
 const sqmNumber = (sqm: string | number | null) => (sqm === null ? null : Number(sqm));
 
 /**
+ * Els objectius que ja passen de dia o tocant al dia (ADR-0041): el seu índex no es pinta mai «de
+ * dia» al mapa (`deDia` sempre `false`), encara que el Sol sigui amunt.
+ */
+export const OBJECTIUS_DE_DIA: readonly ObjectiuIndex[] = ['posta_sol', 'sortida_sol', 'eclipsi'];
+
+/**
  * L'índex del mapa a partir de les columnes d'`index_visibilitat` d'un `left join` amb l'hora en
  * curs: `null` si el worker encara no l'ha calculat. També el fan servir els favorits (TG-169).
+ * `deDia` és el factor `sol` 0, i sempre `false` amb els `OBJECTIUS_DE_DIA`.
  */
-export function indexMapa({
-  valor,
-  franja,
-  factors,
-}: {
-  valor: number | null;
-  franja: string | null;
-  factors: unknown;
-}): IndexMapa | null {
+export function indexMapa(
+  {
+    valor,
+    franja,
+    factors,
+  }: {
+    valor: number | null;
+    franja: string | null;
+    factors: unknown;
+  },
+  objectiu: ObjectiuIndex = OBJECTIU_MAPA,
+): IndexMapa | null {
   if (valor === null || franja === null) return null;
   return {
     valor,
     // La taula ja limita `franja` a 'tap', 'jus' i 'ras' amb un check.
     franja: franja as FranjaIndex,
-    deDia: (factors as IndexHora['factors'] | null)?.sol === 0,
+    deDia: !OBJECTIUS_DE_DIA.includes(objectiu) && (factors as { sol?: number } | null)?.sol === 0,
+  };
+}
+
+/**
+ * Les condicions del mapa sense objectiu (TG-273, ADR-0041) a partir dels factors de la fila
+ * `cel_estrellat` (`FactorsIndex`): `null` si el worker encara no l'ha calculada.
+ */
+export function condicionsPunt(factors: unknown): CondicionsPunt | null {
+  if (factors === null || factors === undefined) return null;
+  // jsonb sense tipus: l'escriu només el worker, amb `FactorsIndex` (ADR-0018, ADR-0038).
+  const f = factors as IndexHora['factors'];
+  return {
+    nuvols: f.nuvols,
+    lluna: f.lluna,
+    foscor: f.foscor,
+    humitat: f.humitat ?? null,
+    deDia: f.sol === 0,
   };
 }
 
 export function createPuntsRepository(db: Db): PuntsRepository {
   return {
-    async listPublished(hora) {
+    async listPublished(hora, objectiu) {
       const files = await db
         .selectFrom('puntsObservacio as p')
         .leftJoin('indexVisibilitat as iv', (join) =>
           join
             .onRef('iv.puntId', '=', 'p.id')
-            .on('iv.objectiu', '=', OBJECTIU_MAPA)
+            .on('iv.objectiu', '=', objectiu ?? OBJECTIU_MAPA)
             .on('iv.hora', '=', hora),
         )
         .select((eb) => [
@@ -133,10 +173,12 @@ export function createPuntsRepository(db: Db): PuntsRepository {
         .where('p.estat', '=', 'PUBLICAT')
         .orderBy('p.slug')
         .execute();
-      return files.map(({ valor, franja, factors, ...punt }) => ({
-        ...punt,
-        index: indexMapa({ valor, franja, factors }),
-      }));
+      return files.map(({ valor, franja, factors, ...punt }) => {
+        const index = indexMapa({ valor, franja, factors }, objectiu);
+        return objectiu
+          ? { ...punt, index }
+          : { ...punt, index, condicions: valor === null ? null : condicionsPunt(factors) };
+      });
     },
     async indexVersion() {
       const fila = await db

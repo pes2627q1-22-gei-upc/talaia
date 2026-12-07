@@ -1,4 +1,11 @@
-import type { ComparacioPunts, IndexMapa, PuntFitxa, PuntsMapaGeoJson } from '@talaia/shared';
+import {
+  OBJECTIUS_INDEX,
+  type ComparacioPunts,
+  type CondicionsPunt,
+  type IndexMapa,
+  type PuntFitxa,
+  type PuntsMapaGeoJson,
+} from '@talaia/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -26,16 +33,43 @@ export const BboxSchema = z
   })
   .transform(([minLon, minLat, maxLon, maxLat]) => ({ minLon, minLat, maxLon, maxLat }));
 
-const QuerySchema = z.object({ bbox: BboxSchema.optional() });
+/** `?objectiu=` de `/punts` (TG-273): un dels set objectius amb índex propi (ADR-0041). */
+const ObjectiuMapaSchema = z.enum(OBJECTIUS_INDEX, {
+  error: `objectiu ha de ser un de: ${OBJECTIUS_INDEX.join(', ')}`,
+});
+
+const QuerySchema = z.object({
+  bbox: BboxSchema.optional(),
+  objectiu: ObjectiuMapaSchema.optional(),
+});
 
 /** L'índex de l'hora en curs (`IndexMapa`): el del mapa i el de cada favorit (TG-169). */
 export const IndexMapaSchema: z.ZodType<IndexMapa> = z.object({
   valor: z.number().int().min(0).max(100),
   franja: z.enum(['tap', 'jus', 'ras']),
   deDia: z.boolean().meta({
-    description: "El Sol encara no s'ha post (factor `sol` 0): l'índex és 0 per l'hora, no pel cel",
+    description:
+      "El Sol encara no s'ha post (factor `sol` 0): l'índex és 0 per l'hora, no pel cel. Amb `posta_sol`, `sortida_sol` i `eclipsi`, sempre `false`: el fenomen ja passa de dia (ADR-0041).",
   }),
 });
+
+const Factor = z.number().min(0).max(1);
+
+/** Les condicions de l'hora en curs (`/punts` sense objectiu, TG-273, ADR-0041). */
+const CondicionsPuntSchema: z.ZodType<CondicionsPunt> = z
+  .object({
+    nuvols: Factor.meta({ description: '1 = cel ras; 0 = tapat o plou' }),
+    lluna: Factor.meta({ description: '1 = sense Lluna; baixa com més il·luminada i alta és' }),
+    foscor: Factor.meta({ description: '1 = cel fosc (contaminació lumínica, SQM)' }),
+    humitat: Factor.nullable().meta({
+      description: "1 fins al 85 % d'humitat i 0,7 al 100 % (v2); `null` a les files de la v1",
+    }),
+    deDia: z.boolean().meta({ description: "El Sol encara no s'ha post (factor `sol` 0)" }),
+  })
+  .meta({
+    description:
+      "Factors de 0 a 1 de la fila `cel_estrellat` de l'hora en curs, sense la puntuació (1 és el millor en tots).",
+  });
 
 const PuntsMapaSchema: z.ZodType<PuntsMapaGeoJson> = z
   .object({
@@ -53,9 +87,13 @@ const PuntsMapaSchema: z.ZodType<PuntsMapaGeoJson> = z
           id: z.string(),
           nom: z.string(),
           municipi: z.string(),
+          condicions: CondicionsPuntSchema.nullable().optional().meta({
+            description:
+              "Només sense `objectiu`: les condicions de l'hora en curs. `null` = encara no s'han calculat.",
+          }),
           index: IndexMapaSchema.nullable().meta({
             description:
-              "Índex de l'hora en curs (worker horari, TG-99). `null` = encara no s'ha calculat: marcador gris.",
+              "Índex de l'hora en curs de l'`objectiu` (worker horari, TG-99; ADR-0041). `null` = encara no s'ha calculat: marcador gris. **Sense `objectiu` és deprecated**: hi surt el del cel estrellat mentre l'app no enviï l'objectiu (TG-274), i després desapareixerà.",
           }),
         }),
       }),
@@ -69,9 +107,14 @@ registry.registerPath({
   tags: ['Punts'],
   summary: 'Tots els punts publicats, en un sol GeoJSON per al mapa (ADR-0012)',
   description:
-    "Els noms segueixen `Accept-Language` (ca, es, en; reserva ca). Respon amb `ETag`, `Vary: Accept-Language` i `Cache-Control` fins a la propera hora. Amb `If-None-Match` igual a l'`ETag` de la mateixa llengua, respon 304 sense cos.",
+    "Amb `objectiu`, cada punt porta l'índex d'aquell fenomen a l'hora en curs (ADR-0041). Sense, porta les `condicions` (núvols, Lluna, foscor, humitat, de dia) i, de moment, l'`index` del cel estrellat (deprecated, TG-273). Els noms segueixen `Accept-Language` (ca, es, en; reserva ca). Respon amb `ETag`, `Vary: Accept-Language` i `Cache-Control` fins a la propera hora. Amb `If-None-Match` igual a l'`ETag` de la mateixa llengua i el mateix `objectiu`, respon 304 sense cos.",
   request: {
     query: z.object({
+      objectiu: ObjectiuMapaSchema.optional().meta({
+        description:
+          "El fenomen de l'índex. Sense, les condicions del punt i l'índex del cel estrellat (deprecated).",
+        example: 'posta_sol',
+      }),
       bbox: z.string().optional().meta({
         description:
           'Retalla la col·lecció: `minLon,minLat,maxLon,maxLat`. El mapa no el fa servir.',
@@ -95,7 +138,7 @@ registry.registerPath({
     },
     304: { description: "El document no ha canviat des de l'`ETag` enviat" },
     400: {
-      description: '`bbox` invàlid',
+      description: '`bbox` o `objectiu` invàlids (`validation_error`)',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     503: {
@@ -314,9 +357,13 @@ export function createPuntsRouter(service: PuntsService | undefined): Router {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const { bbox } = QuerySchema.parse(req.query);
+    const { bbox, objectiu } = QuerySchema.parse(req.query);
     if (!service) throw databaseUnavailable();
-    const { geojson, etag } = await service.getMapDocument(bbox, req.get('Accept-Language'));
+    const { geojson, etag } = await service.getMapDocument(
+      bbox,
+      req.get('Accept-Language'),
+      objectiu,
+    );
     res.set({
       ETag: etag,
       'Cache-Control': `public, max-age=${secondsToNextHour()}`,

@@ -38,8 +38,13 @@ describe('puntsRepository.listPublished', () => {
     ]);
 
     await expect(createPuntsRepository(db).listPublished(HORA)).resolves.toEqual([
-      { ...punt, index: null },
-      { ...punt, id: 'b', index: { valor: 82, franja: 'ras', deDia: false } },
+      { ...punt, index: null, condicions: null },
+      {
+        ...punt,
+        id: 'b',
+        index: { valor: 82, franja: 'ras', deDia: false },
+        condicions: expect.anything(),
+      },
     ]);
   });
 
@@ -53,6 +58,78 @@ describe('puntsRepository.listPublished', () => {
     const [dia, crepuscle] = await createPuntsRepository(db).listPublished(HORA);
     expect(dia?.index?.deDia).toBe(true);
     expect(crepuscle?.index?.deDia).toBe(false);
+  });
+
+  describe('per objectiu (TG-273)', () => {
+    const punt = { id: 'a', nom: 'Montsec', municipi: 'Àger', lon: 0.71, lat: 42.03 };
+    const V2 = { nuvols: 0.8, sol: 1, foscor: 0.9, lluna: 0.4, humitat: 0.95 };
+
+    it("el join amb index_visibilitat filtra per l'objectiu que arriba", async () => {
+      const { db, queries } = dummyDb();
+
+      await createPuntsRepository(db).listPublished(HORA, 'posta_sol');
+
+      expect(queries[0]?.sql).toContain(
+        'left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2',
+      );
+      expect(queries[0]?.parameters).toEqual(['posta_sol', HORA, 'PUBLICAT']);
+    });
+
+    it('sense objectiu llegeix cel_estrellat i en treu les condicions dels factors v2', async () => {
+      const { db, queries } = dummyDb([{ ...punt, valor: 61, franja: 'jus', factors: V2 }]);
+
+      const [p] = await createPuntsRepository(db).listPublished(HORA);
+
+      expect(queries[0]?.parameters).toEqual(['cel_estrellat', HORA, 'PUBLICAT']);
+      expect(p).toEqual({
+        ...punt,
+        index: { valor: 61, franja: 'jus', deDia: false },
+        condicions: { nuvols: 0.8, lluna: 0.4, foscor: 0.9, humitat: 0.95, deDia: false },
+      });
+    });
+
+    it('condicions: humitat null a les files de la v1 i deDia amb el Sol amunt', async () => {
+      const { db } = dummyDb([
+        { ...punt, valor: 0, franja: 'tap', factors: { nuvols: 1, sol: 0, foscor: 1, lluna: 1 } },
+      ]);
+
+      const [p] = await createPuntsRepository(db).listPublished(HORA);
+
+      expect(p?.condicions).toEqual({ nuvols: 1, lluna: 1, foscor: 1, humitat: null, deDia: true });
+    });
+
+    it('amb objectiu no porta condicions', async () => {
+      const { db } = dummyDb([{ ...punt, valor: 40, franja: 'jus', factors: { sol: 1 } }]);
+
+      const [p] = await createPuntsRepository(db).listPublished(HORA, 'via_lactia');
+
+      expect(p).toEqual({ ...punt, index: { valor: 40, franja: 'jus', deDia: false } });
+      expect(p).not.toHaveProperty('condicions');
+    });
+
+    it.each(['posta_sol', 'sortida_sol', 'eclipsi'] as const)(
+      '%s: deDia sempre false, encara que el Sol sigui amunt (no es pinta en gris)',
+      async (objectiu) => {
+        const { db } = dummyDb([
+          { ...punt, valor: 90, franja: 'ras', factors: { sol: 0, nuvols: 1, condicio: 1 } },
+        ]);
+
+        const [p] = await createPuntsRepository(db).listPublished(HORA, objectiu);
+
+        expect(p?.index).toEqual({ valor: 90, franja: 'ras', deDia: false });
+      },
+    );
+
+    it.each(['via_lactia', 'pluja_estels', 'constellacions', 'cel_estrellat'] as const)(
+      '%s: deDia amb el factor sol 0',
+      async (objectiu) => {
+        const { db } = dummyDb([{ ...punt, valor: 0, franja: 'tap', factors: { sol: 0 } }]);
+
+        const [p] = await createPuntsRepository(db).listPublished(HORA, objectiu);
+
+        expect(p?.index?.deDia).toBe(true);
+      },
+    );
   });
 });
 

@@ -69,7 +69,7 @@ src/
   routes/
     index.ts            Router de /api/v1: munta un router per recurs, /openapi.json i /docs
     health.ts           GET /health
-    punts.ts            GET /punts (bbox, ETag, Cache-Control i 304), GET /punts/comparacio i GET /punts/{id}
+    punts.ts            GET /punts (objectiu, bbox, ETag, Cache-Control i 304), GET /punts/comparacio i GET /punts/{id}
     propostes.ts        POST /punts: proposar un punt de la comunitat, que queda PENDENT (HU28)
     esdeveniments.ts    GET /esdeveniments, autenticació API key o JWT
     auth.ts             GET, POST, PATCH i DELETE /perfil (JWT de Supabase, ADR-0023)
@@ -253,7 +253,9 @@ credencial absent o invàlida i 503 quan no es pot consultar la base de dades o 
 
 Un sol GeoJSON `FeatureCollection` amb tots els punts `PUBLICAT`: `[lon, lat]` amb 6 decimals i les propietats `id`, `nom`, `municipi` i `index`. `index` és el de l'**hora en curs** que ha desat el worker (TG-99), o `null` si encara no s'ha calculat (l'app pinta el marcador en gris). Porta `deDia: true` quan el Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per l'hora, no pel cel, i l'app també el pinta en gris.
 
-- **Memòria cau:** el document es construeix en memòria i es regenera si té més de 5 minuts. L'`ETag` és un hash del contingut. Les peticions simultànies comparteixen una sola consulta, i si la base de dades falla se serveix l'últim document (503 si no n'hi ha cap). Quan l'administració crea, edita o retira un punt (`/admin/punts`), el document es descarta i la petició següent el regenera.
+- **`?objectiu=`** (HU47, TG-273, ADR-0041): opcional, un dels set objectius (`OBJECTIUS_INDEX` de `@talaia/shared`); un altre valor és un 400 `validation_error`. Amb objectiu, `index` és el d'aquell fenomen (la fila `index_visibilitat` amb aquell `objectiu`). Amb `posta_sol`, `sortida_sol` i `eclipsi`, `deDia` sempre és `false`: el fenomen ja passa de dia.
+- **Sense `objectiu`:** cada punt porta `condicions` (`CondicionsPunt`: `nuvols`, `lluna`, `foscor`, `humitat` i `deDia`, de 0 a 1, dels factors de la fila `cel_estrellat`; `humitat` és `null` a les files de la v1), o `null` si encara no s'han calculat. **Transició:** també porta l'`index` del cel estrellat, com abans, perquè el mapa d'ara el continua llegint. Està marcat com a deprecated a l'OpenAPI i es treurà quan l'app enviï l'objectiu (TG-274).
+- **Memòria cau:** un document per objectiu (més el de sense objectiu) i per idioma, que es construeix quan es demana i es regenera si té més de 5 minuts. L'`ETag` és un hash del contingut i de l'objectiu: el d'un objectiu no dona mai un 304 en un altre. Les peticions simultànies comparteixen una sola consulta, i si la base de dades falla se serveix l'últim document (503 si no n'hi ha cap). Quan l'administració crea, edita o retira un punt (`/admin/punts`), es descarten els documents de tots els objectius i la petició següent els regenera.
 - **HTTP:** `Cache-Control: public, max-age=<segons fins a la propera hora>`. Amb `If-None-Match` igual a l'`ETag` (també `W/"…"`, que és com el deixa Nginx), 304 sense cos.
 - **`?bbox=minLon,minLat,maxLon,maxLat`:** opcional. Retalla el document en memòria, sense consultar la base de dades. Si és invàlid, 400 `validation_error`.
 - **Hora en curs i versió del worker** (ADR-0012, TG-99): a cada petició, l'API compara l'hora en curs (rellotge de l'API, sense anar a la BD) amb la del document, i si ha canviat el regenera amb l'índex de l'hora nova. A més, com a molt un cop per minut llegeix l'última execució de `execucions_worker` que ha desat algun punt, i si ha canviat també el regenera. L'`ETag` continua sent el hash del contingut.

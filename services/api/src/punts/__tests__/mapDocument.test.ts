@@ -42,6 +42,19 @@ describe('buildMapDocument', () => {
     });
   });
 
+  it('posa les condicions si el punt en porta (també null), i no les posa si no (TG-273)', () => {
+    const punt = { id: 'a', nom: 'a', municipi: 'm', lon: 1, lat: 41, index: null };
+    const condicions = { nuvols: 1, lluna: 1, foscor: 1, humitat: null, deDia: false };
+    const [amb, nul, sense] = buildMapDocument([
+      { ...punt, condicions },
+      { ...punt, condicions: null },
+      punt,
+    ]).features.map((f) => f.properties);
+    expect(amb?.condicions).toEqual(condicions);
+    expect(nul).toHaveProperty('condicions', null);
+    expect(sense).not.toHaveProperty('condicions');
+  });
+
   it('sense punts retorna una col·lecció buida', () => {
     expect(buildMapDocument([])).toEqual({ type: 'FeatureCollection', features: [] });
   });
