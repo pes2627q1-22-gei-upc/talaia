@@ -28,6 +28,12 @@ jest.mock('../FavoriteButton', () => ({
     return <View testID="favorite-button" />;
   },
 }));
+jest.mock('../PointPhotos', () => ({
+  PointPhotos: () => {
+    const { View } = jest.requireActual('react-native');
+    return <View testID="point-photos" />;
+  },
+}));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -96,6 +102,7 @@ it('espera la fitxa sense oferir accions ni errors i mostra el contingut quan ar
   setDetail({ data: undefined, isFetching: true });
   const view = await render(page());
   expect(screen.queryByTestId('favorite-button')).toBeNull();
+  expect(screen.queryByTestId('point-photos')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Com arribar' })).toBeNull();
   expect(screen.queryByText('No hem pogut carregar la fitxa')).toBeNull();
   setDetail();
@@ -103,6 +110,8 @@ it('espera la fitxa sense oferir accions ni errors i mostra el contingut quan ar
   expect(screen.getByRole('header', { name: point.nom })).toBeOnTheScreen();
   expect(screen.getByTestId('favorite-button')).toBeOnTheScreen();
   expect(within(screen.getByTestId('point-scroll')).queryByTestId('favorite-button')).toBeNull();
+  // La secció «Fotos» va dins de la fitxa, no als botons de baix (TG-217).
+  expect(within(screen.getByTestId('point-scroll')).getByTestId('point-photos')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Com arribar' })).toBeEnabled();
 });
 
