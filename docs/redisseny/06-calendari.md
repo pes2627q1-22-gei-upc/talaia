@@ -37,11 +37,31 @@
 
 **Textos (ca):** Calendari · Què passa al cel · Aquesta setmana · On veure-ho · Apunta al cel · Mes · Ja ha passat · El pròxim: {{data}} · Fins a {{n}} · estels per hora · El millor moment · Com observar-ho · Avisa'm si serà bona nit
 
-**Criteris:**
-- [ ] Al Calendari, el fenomen de la setmana i «On veure-ho» es veuen sense desplaçar res.
-- [ ] El mes es pot desplegar, i les fletxes es poden tocar amb el dit.
-- [ ] Els fenòmens passats diuen que ho són.
-- [ ] La fitxa del fenomen torna al Calendari amb l'enrere comú.
+### Ajustos acordats a la TG-317 (07/12/2026)
+
+La revisió amb Vinyet concreta les diferències respecte de la proposta inicial i del mockup:
+
+- **Destacat:** «En els propers dies» quan el màxim següent és dins dels set dies; «Pròxim fenomen» si és posterior. Es tria el pròxim màxim (o inici si no en té) dels tipus filtrats: la resposta pública no dona una classificació de rellevància. La data queda al costat de l'etiqueta i del títol; la descripció es plega amb un control +/− dins d'un cercle discret.
+- **Filtres:** desplegable sota «Què passa al cel», amb selecció múltiple. «Tots els fenòmens» és una opció global circular separada de les caselles dels tipus. Amb tots seleccionats, els textos dels tipus s'atenuen però les icones mantenen el color. El botó tancat conserva els colors habituals.
+- **Passats:** en un mes anterior, «Mostra els passats» està activat i bloquejat. En tornar al mes actual o futur, es recupera la preferència manual.
+- **Mes:** «Mes» amb icona de calendari obre un full amb la graella i fletxes grans. Navegar-hi no canvia la llista fins a confirmar «Veure aquest mes/dia». Inclou «Torna al mes actual». En triar un dia, el resum és «Desembre 2026 · Dia 9», amb «Mostra tot el mes» a sota. Es conserva la posició del desplaçament en confirmar.
+- **Períodes:** la llista mostra el rang abreujat amb un color diferent de la descripció. En seleccionar un dia, inclou els fenòmens actius aquell dia; els que hi tenen el màxim apareixen primer i ressaltats. La graella només posa punts al dia del màxim (o inici si no en té).
+- **Fitxa:** cel integrat fins a dalt, enrere comú només amb icona i etiqueta accessible «Calendari», i el mateix degradat de protecció de la barra d'estat que la fitxa del punt. Sota el títol només hi ha el tipus, amb icona i color de categoria; la data no es repeteix al subtítol.
+- **Dades de la fitxa:** dues caselles que reparteixen l'amplada: «Quan» (dia o període) i «Millor moment» quan es coneix. Si el fenomen dura un sol dia, el millor moment només mostra l'hora precisa; si dura més, mostra dia i hora disponible. No s'inventen hores quan només es coneix el dia. Les nits amb horari conegut es formulen com «Nit del … al …».
+- **Textos de la fitxa:** «Què veuràs», «Aquesta vegada» i «Com observar-ho», segons les dades disponibles; cos de text diferenciat dels títols i font amb icona d'informació. No es mostren caselles de taxa o Lluna que el contracte del detall no proporciona.
+- **Passats a la fitxa:** «Ja ha passat» dins d'una superfície discreta sense acció. «El pròxim» queda pendent de disposar d'una identificació fiable de la següent ocurrència; no s'infereix només pel tipus de fenomen.
+
+**Criteris actualitzats:**
+
+- [x] El Calendari mostra el fenomen destacat i «On veure-ho», amb descripció plegable.
+- [x] El filtre permet combinar tipus i tornar a «Tots els fenòmens».
+- [x] El selector mensual mostra la graella, té controls tàctils grans i aplica la navegació en confirmar.
+- [x] Els passats s'identifiquen explícitament i es mostren automàticament als mesos anteriors.
+- [x] Un dia seleccionat inclou fenòmens actius durant aquell dia; els punts només indiquen el màxim o inici.
+- [x] La fitxa mostra dia/període i millor moment sense repetir la data sota el títol ni inventar precisió.
+- [x] La fitxa torna al Calendari amb l'enrere comú i manté amagades les accions de tasques encara no integrades.
+
+**Comprovació visual:** Vinyet confirma el 07/12/2026 la revisió del Calendari i la fitxa en iPhone, iOS 27.2.1, Expo Go, ca/es/en i mida de text per defecte. Pendents: Android i text ampliat. Les captures compartides durant la revisió no estan arxivades al repositori.
 
 **Tests:** el ViewModel (el fenomen destacat i els passats), el plegat del mes, i la fitxa d'un fenomen passat i d'un de futur.
 

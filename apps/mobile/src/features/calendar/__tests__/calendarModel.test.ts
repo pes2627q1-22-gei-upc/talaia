@@ -3,6 +3,9 @@ import type { Esdeveniment, TipusFenomen } from '@talaia/shared';
 import {
   calendarWindowBounds,
   eventDate,
+  eventDays,
+  eventsByDate,
+  featuredEvent,
   filterEvents,
   millisecondsUntilNextCataloniaDay,
   monthBounds,
@@ -95,4 +98,35 @@ describe('calendarModel', () => {
       'past-old',
     ]);
   });
+});
+
+test('tria el pròxim fenomen disponible i ignora els màxims passats', () => {
+  const make = (id: string, date: string) => ({ id, inici: date, maxim: date, fi: date });
+  const now = Date.parse('2026-10-22T12:00:00Z');
+  const events = [
+    make('proper', '2026-10-25T12:00:00Z'),
+    make('passat', '2026-10-21T12:00:00Z'),
+    make('llunya', '2026-11-02T12:00:00Z'),
+  ] as Parameters<typeof featuredEvent>[0];
+  expect(featuredEvent(events, now)?.id).toBe('proper');
+  expect(featuredEvent(events.slice(1, 2), now)).toBeUndefined();
+});
+
+test('marca tots els dies actius sense afegir un dia per la zona horària', () => {
+  const shower = {
+    ...event('ursids', 'pluja_estels', '2026-12-22T12:00:00Z'),
+    inici: '2026-12-17T00:00:00Z',
+    fi: '2026-12-26T23:59:59Z',
+  };
+  expect(eventDays(shower)).toEqual({ from: '2026-12-17', to: '2026-12-26' });
+  const days = eventsByDate([shower], '2026-12-20', '2026-12-28');
+  expect([...days.keys()]).toEqual([
+    '2026-12-20',
+    '2026-12-21',
+    '2026-12-22',
+    '2026-12-23',
+    '2026-12-24',
+    '2026-12-25',
+    '2026-12-26',
+  ]);
 });

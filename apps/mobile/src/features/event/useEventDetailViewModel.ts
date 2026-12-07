@@ -1,9 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
-import { eventAppearance, eventTypeLabelKey } from '@/features/calendar/phenomenonAppearance';
+import { cataloniaDate, eventDays, nextDay } from '@/features/calendar/calendarModel';
+import {
+  eventAppearance,
+  eventTypeLabelKey,
+  filterColors,
+} from '@/features/calendar/phenomenonAppearance';
 
-import { eventSchedule, type Night } from './eventModel';
+import { cataloniaTime, eventSchedule, type Night } from './eventModel';
 import { useEventQuery } from './eventRepository';
 import { useEventRecommendations } from './useEventRecommendations';
 
@@ -21,7 +26,7 @@ export function useEventDetailViewModel(eventId: string) {
   const recommendations = useEventRecommendations(query.data);
   const common = {
     headerTitle: t('event.title'),
-    back: { to: t('tabs.calendar'), fallback: '/calendari' as const },
+    back: { label: t('tabs.calendar'), fallback: '/calendari' as const },
   };
   const event = query.data;
   if (!event) {
@@ -63,13 +68,31 @@ export function useEventDetailViewModel(eventId: string) {
   const schedule = eventSchedule(event, event.horari?.precisio);
   let dateLabel: string;
   let when: string;
+  let whenCard: string;
+  const days = eventDays(event);
+  const singleDay = days.from === days.to;
+  const peakTime =
+    event.maxim && event.horari?.precisio.maxim && event.horari.precisio.maxim !== 'dia'
+      ? at(cataloniaTime(event.maxim))
+      : null;
   if (schedule.kind === 'season') {
     const range = {
       from: t('event.rangeFrom', { date: dayMonth(schedule.from), context: vowel(schedule.from) }),
       to: t('event.rangeTo', { date: dayMonth(schedule.to), context: vowel(schedule.to) }),
     };
+    whenCard = capitalize(`${range.from} ${range.to}`);
     const { peak } = schedule;
-    dateLabel = peak ? fullDate(peak.date) : capitalize(`${range.from} ${range.to}`);
+    const hour = peak?.time ? Number(peak.time.slice(0, 2)) : null;
+    const nightFrom =
+      peak && hour !== null && hour < 6
+        ? new Date(Date.parse(`${peak.date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+        : peak?.date;
+    dateLabel =
+      peak && nightFrom && hour !== null && (hour < 6 || hour >= 18)
+        ? capitalize(night({ from: nightFrom, to: nextDay(nightFrom) }))
+        : peak
+          ? fullDate(peak.date)
+          : capitalize(`${range.from} ${range.to}`);
     if (peak) {
       const day = t('event.onDay', { date: dayMonth(peak.date), context: vowel(peak.date) });
       when = t('event.whenSeason', { ...range, peak: peak.time ? `${day} ${at(peak.time)}` : day });
@@ -78,6 +101,7 @@ export function useEventDetailViewModel(eventId: string) {
     }
   } else if (schedule.kind === 'day') {
     dateLabel = fullDate(schedule.date);
+    whenCard = dateLabel;
     when = schedule.exact
       ? t('event.whenExact', { time: schedule.exact, at: at(schedule.exact) })
       : t('event.whenAllDay');
@@ -87,6 +111,7 @@ export function useEventDetailViewModel(eventId: string) {
       from: t('event.fromTime', { time: schedule.start, context: oneOClock(schedule.start) }),
       to: t('event.toTime', { time: schedule.end, context: oneOClock(schedule.end) }),
     };
+    whenCard = singleDay ? fullDate(days.from) : `${dateLabel} · ${window.from} ${window.to}`;
     when = capitalize(
       schedule.peak
         ? t('event.whenWindow', { ...window, peak: at(schedule.peak) })
@@ -98,10 +123,19 @@ export function useEventDetailViewModel(eventId: string) {
     ...common,
     status: 'ok' as const,
     name: event.nom,
+    past: recommendations.disabled && recommendations.message === t('recommendations.pastWindow'),
+    pastLabel: t('event.past'),
+    bestMoment: event.maxim
+      ? singleDay
+        ? peakTime
+        : `${fullDate(cataloniaDate(event.maxim))}${peakTime ? ` · ${peakTime}` : ''}`
+      : null,
+    bestMomentTitle: t('event.bestMoment'),
     recommendations: { ...recommendations, onPress: () => void recommendations.onPress(dateLabel) },
     typeLabel: capitalize(t(`calendar.types.${eventTypeLabelKey(event.tipus)}`)),
     dateLabel,
     whenTitle: t('event.when'),
+    whenCard,
     when,
     descriptionTitle: t('event.whatYouWillSee'),
     // Al calendari, `descripcio` ja hi porta la particularitat; al detall van separades.
@@ -114,6 +148,7 @@ export function useEventDetailViewModel(eventId: string) {
       : null,
     source: t('event.source', { source: event.font }),
     icon: eventAppearance(event).icon,
+    typeColor: filterColors[eventAppearance(event).filter],
     meteors: event.tipus === 'pluja_estels',
     /** Cada esdeveniment té el seu cel, sempre el mateix. */
     skySeed: event.id,

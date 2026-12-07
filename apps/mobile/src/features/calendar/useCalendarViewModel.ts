@@ -17,7 +17,11 @@ import {
   CALENDAR_FILTERS,
   cataloniaDate,
   eventDate,
+  eventDays,
+  eventsByDate,
+  calendarWindowBounds,
   eventFilter,
+  featuredEvent,
   filterEvents,
   millisecondsUntilNextCataloniaDay,
   monthBounds,
@@ -25,11 +29,12 @@ import {
   orderEventsAroundToday,
   type CalendarFilter,
 } from './calendarModel';
-import { useCalendarEventsQuery } from './calendarRepository';
+import { useCalendarEventsQuery, useUpcomingEventsQuery } from './calendarRepository';
 import { eventAppearance, eventTypeLabelKey, filterColors } from './phenomenonAppearance';
 
 export function useCalendarViewModel() {
   const { t, i18n } = useTranslation();
+  const [now, setNow] = useState(() => Date.now());
   const [today, setToday] = useState(() => cataloniaDate(new Date().toISOString()));
   useEffect(() => {
     let active = AppState.currentState !== 'background';
@@ -38,23 +43,27 @@ export function useCalendarViewModel() {
       if (timer) clearTimeout(timer);
       if (!active) return;
       const now = new Date();
+      setNow(now.getTime());
       setToday(cataloniaDate(now.toISOString()));
       timer = setTimeout(syncToday, millisecondsUntilNextCataloniaDay(now) + 50);
     };
     syncToday();
+    const clock = setInterval(() => setNow(Date.now()), 60_000);
     const subscription = AppState.addEventListener('change', (state) => {
       active = state === 'active';
       syncToday();
     });
     return () => {
       active = false;
+      clearInterval(clock);
       if (timer) clearTimeout(timer);
       subscription.remove();
     };
   }, []);
   const [requestedMonth, setMonth] = useState(() => monthOf(today));
-  const [filter, setFilter] = useState<CalendarFilter>('all');
-  const [showPast, setShowPast] = useState(false);
+  const [selectedFilters, setSelectedFilters] = useState<Exclude<CalendarFilter, 'all'>[]>([]);
+  const filter: CalendarFilter = selectedFilters.length === 1 ? selectedFilters[0]! : 'all';
+  const [showPastPreference, setShowPast] = useState(false);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [requestedDay, setSelectedDay] = useState<string | null>(null);
   const currentMonth = monthOf(today);
@@ -62,36 +71,57 @@ export function useCalendarViewModel() {
   const minDate = isoDate(earliestMonth.year, earliestMonth.month, 1);
   const month =
     monthIndex(requestedMonth) < monthIndex(earliestMonth) ? earliestMonth : requestedMonth;
+  const pastMonth = monthIndex(month) < monthIndex(currentMonth);
+  const showPast = pastMonth || showPastPreference;
   const selectedDay = requestedDay && requestedDay >= minDate ? requestedDay : null;
   const query = useCalendarEventsQuery(month);
+  const upcoming = useUpcomingEventsQuery(today);
+  const filterSelected = (items: Esdeveniment[]) =>
+    filterEvents(items, 'all').filter(
+      (event) => selectedFilters.length === 0 || selectedFilters.includes(eventFilter(event.tipus)),
+    );
+  const featured = featuredEvent(filterSelected(upcoming.data?.data ?? []), now);
   const previousMonth = shiftMonth(month, -1);
   const nextMonth = shiftMonth(month, 1);
-  const visibleByStatus = (items: Esdeveniment[]) =>
-    showPast ? items : items.filter((event) => eventDate(event) >= today);
-  const events = visibleByStatus(filterEvents(query.data?.data ?? [], filter));
-  const groupByDay = (items: Esdeveniment[]) => {
-    const grouped = new Map<string, Esdeveniment[]>();
-    for (const event of items) {
-      const day = eventDate(event);
-      grouped.set(day, [...(grouped.get(day) ?? []), event]);
-    }
-    return grouped;
-  };
-  const eventsByDay = groupByDay(events);
+  const visibleByStatus = (items: Esdeveniment[], includePast = showPast) =>
+    includePast ? items : items.filter((event) => Date.parse(event.fi) >= now);
+  const events = visibleByStatus(filterSelected(query.data?.data ?? []));
+  const visibleBounds = calendarWindowBounds(month);
+  const eventsByDay = eventsByDate(events, visibleBounds.from, visibleBounds.to);
   const markersByDay = new Map<string, ColorToken[]>(
-    [...eventsByDay].map(([day, dayEvents]) => [
-      day,
-      [...new Set(dayEvents.map((event) => filterColors[eventFilter(event.tipus)]))],
-    ]),
+    [...eventsByDay]
+      .map(
+        ([day, dayEvents]) =>
+          [
+            day,
+            [
+              ...new Set(
+                dayEvents
+                  .filter((event) => eventDate(event) === day)
+                  .map((event) => filterColors[eventFilter(event.tipus)]),
+              ),
+            ],
+          ] as [string, ColorToken[]],
+      )
+      .filter(([, markers]) => markers.length > 0),
   );
   const bounds = monthBounds(month);
   const visibleEvents = orderEventsAroundToday(
     events.filter((event) => {
-      const date = eventDate(event);
-      return selectedDay ? date === selectedDay : date >= bounds.from && date <= bounds.to;
+      const days = eventDays(event);
+      return selectedDay
+        ? days.from <= selectedDay && selectedDay <= days.to
+        : days.from <= bounds.to && days.to >= bounds.from;
     }),
     today,
   );
+  if (selectedDay) {
+    visibleEvents.sort(
+      (a, b) =>
+        Number(!!b.maxim && eventDate(b) === selectedDay) -
+        Number(!!a.maxim && eventDate(a) === selectedDay),
+    );
+  }
   const locale =
     i18n.resolvedLanguage === 'es' ? 'es-ES' : i18n.resolvedLanguage === 'en' ? 'en-GB' : 'ca-ES';
   const formatMonth = (target: CalendarMonth) =>
@@ -109,8 +139,18 @@ export function useCalendarViewModel() {
     );
   const periodLabel = selectedDay ? formatDay(selectedDay) : t('calendar.events');
   const shortMonth = new Intl.DateTimeFormat(locale, { month: 'short' });
+  const shortDay = (day: string, includeYear: boolean) =>
+    new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      ...(includeYear ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    }).format(new Date(`${day}T12:00:00Z`));
   const tomorrow = nextDay(today);
-  const activeFilterLabel = t(`calendar.filters.${filter}`);
+  const activeFilterLabel =
+    selectedFilters.length > 1
+      ? t('calendar.multipleFilters', { count: selectedFilters.length })
+      : t(`calendar.filters.${filter}`);
   // Files ja preparades: la vista no tradueix ni formata (MVVM).
   const rows = visibleEvents.map((event) => {
     const date = eventDate(event);
@@ -119,10 +159,23 @@ export function useCalendarViewModel() {
       id: event.id,
       name: event.nom,
       description: event.descripcio,
+      period:
+        eventDays(event).from !== eventDays(event).to
+          ? t('calendar.activePeriod', {
+              from: shortDay(
+                eventDays(event).from,
+                eventDays(event).from.slice(0, 4) !== eventDays(event).to.slice(0, 4),
+              ),
+              to: shortDay(
+                eventDays(event).to,
+                eventDays(event).from.slice(0, 4) !== eventDays(event).to.slice(0, 4),
+              ),
+            })
+          : null,
       day: Number(date.slice(-2)),
       month: shortMonth.format(new Date(`${date}T12:00:00`)),
-      past: date < today,
-      selected: date === selectedDay,
+      past: Date.parse(event.fi) < now,
+      selected: !!selectedDay && !!event.maxim && date === selectedDay,
       relativeLabel: relative ? t(`calendar.relative.${relative}`) : null,
       isToday: relative === 'today',
       icon: eventAppearance(event).icon,
@@ -150,10 +203,16 @@ export function useCalendarViewModel() {
 
   return {
     title: t('calendar.title'),
+    subtitle: t('calendar.subtitle'),
+    featured,
+    featuredDay: featured ? Number(eventDate(featured).slice(-2)) : null,
+    featuredMonth: featured ? shortMonth.format(new Date(`${eventDate(featured)}T12:00:00`)) : '',
     month,
     minDate,
     monthLabel: `${monthName} ${month.year}`,
     formatMonth,
+    monthNavLabel: (direction: 'previous' | 'next', target: CalendarMonth) =>
+      `${t(`calendar.${direction}`)}: ${adjacentMonthLabel(target)}`,
     weekdayNames: [weekdays[6]!, ...weekdays.slice(0, 6)],
     firstDay: (i18n.resolvedLanguage === 'en' ? 0 : 1) as 0 | 1,
     previousMonthLabel: adjacentMonthLabel(previousMonth),
@@ -169,10 +228,25 @@ export function useCalendarViewModel() {
       }`,
       error: t('calendar.error'),
       retry: t('calendar.retry'),
-      past: t('calendar.relative.past'),
+      past: t('event.past'),
+      week: t(
+        featured && Date.parse(featured.maxim ?? featured.inici) - now >= 7 * 86_400_000
+          ? 'calendar.nextEvent'
+          : 'calendar.thisWeek',
+      ),
+      month: t('calendar.monthToggle'),
+      day: (day: number) => t('calendar.selectedDay', { day }),
+      viewMonth: t('calendar.viewMonth'),
+      viewDay: t('calendar.viewDay'),
+      closeMonth: t('calendar.closeMonth'),
+      showDescription: t('calendar.showDescription'),
+      hideDescription: t('calendar.hideDescription'),
+      currentMonth: t('calendar.currentMonth'),
+      done: t('calendar.done'),
       filterTitle: t('calendar.filterTitle'),
       closeFilter: t('calendar.closeFilter'),
       showPast: t('calendar.showPast'),
+      pastMonthExplanation: t('calendar.pastMonthExplanation'),
     },
     today,
     selectedDay,
@@ -183,9 +257,9 @@ export function useCalendarViewModel() {
       setFilterMenuOpen(false);
     },
     selectMonth,
-    dayLabel: (day: string) => {
+    dayLabel: (day: string, source = eventsByDay) => {
       const label = formatDay(day);
-      const dayEvents = eventsByDay.get(day) ?? [];
+      const dayEvents = source.get(day) ?? [];
       return dayEvents.length
         ? t('calendar.dayWithEvents', {
             day: label,
@@ -204,12 +278,16 @@ export function useCalendarViewModel() {
       setFilterMenuOpen(false);
     },
     clearSelectedDay: () => setSelectedDay(null),
+    canGoPreviousMonth: monthIndex(month) > monthIndex(earliestMonth),
     previousMonth: () => changeMonth(-1),
     nextMonth: () => changeMonth(1),
     filter,
+    selectedFilters,
     showPast,
+    showPastPreference,
+    pastMonth,
     toggleShowPast: () => {
-      setShowPast((current) => !current);
+      if (!pastMonth) setShowPast((current) => !current);
     },
     filterMenuOpen,
     activeFilterLabel,
@@ -218,17 +296,27 @@ export function useCalendarViewModel() {
     toggleFilterMenu: () => setFilterMenuOpen((open) => !open),
     closeFilterMenu: () => setFilterMenuOpen(false),
     selectFilter: (value: CalendarFilter) => {
-      setFilter(value);
-      setFilterMenuOpen(false);
+      setSelectedFilters((current) =>
+        value === 'all'
+          ? []
+          : current.includes(value)
+            ? current.filter((item) => item !== value)
+            : [...current, value],
+      );
     },
     events: rows,
     /** Fitxa del fenomen (HU10, mockup 09). */
     openEvent: (id: string) => router.push({ pathname: '/calendari/[id]', params: { id } }),
     eventsByDay,
     markersByDay,
-    emptyMessage: t(
-      `calendar.empty.${showPast ? (selectedDay ? 'day' : 'month') : selectedDay ? 'upcomingDay' : 'upcomingMonth'}`,
-    ),
+    visibleByStatus,
+    filterSelected,
+    emptyMessage:
+      selectedDay && selectedDay < today && !showPast
+        ? t('calendar.hiddenPastDay')
+        : t(
+            `calendar.empty.${showPast ? (selectedDay ? 'day' : 'month') : selectedDay ? 'upcomingDay' : 'upcomingMonth'}`,
+          ),
     isLoading: query.isPending,
     isError: query.isError,
     retry: () => {
