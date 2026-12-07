@@ -148,6 +148,8 @@ describe('MapScreen', () => {
       </ThemeProvider>,
       { wrapper: GestureHandlerRootView },
     );
+    // Un fenomen no té nit ni hores per ajustar: sense «Filtres» (TG-316).
+    expect(screen.queryByRole('button', { name: 'Ajusta la cerca' })).toBeNull();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
         night: true,
@@ -609,6 +611,9 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     expect(screen.getByRole('header', { name: /Pluja d'estels, aquesta nit/ })).toBeOnTheScreen();
     expect(screen.getByText('Des de Girona, fins a 2 h 30 min')).toBeOnTheScreen();
     expect(screen.getByText('Justet')).toBeOnTheScreen();
+    // TG-316: la llegenda de l'escala i «Filtres», que obre «Ajusta la cerca» (07B).
+    expect(screen.getByText('Índex sobre 100: com més alt, millor es veu')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ajusta la cerca' })).toBeOnTheScreen();
     expect(
       screen.getByRole('header', { name: 'Millors punts per a aquesta nit' }),
     ).toBeOnTheScreen();

@@ -441,7 +441,15 @@
     "back": "Torna a l'inici"
   },
   "explore": {
-    "title": "Què vols veure?",
+    "title": "Explora",
+    "subtitle": "On i quan mirar el cel",
+    "ask": "Què vols veure?",
+    "alerts": "Alertes",
+    "tonightNear": "Aquesta nit, a prop teu",
+    "openPoint": "Obre la fitxa",
+    "bestMoment": "Millor moment: {{hour}}",
+    "thisWeek": "Aquesta setmana al cel",
+    "noOrigin": "Digues d'on surts",
     "goals": {
       "pluja_estels": "Pluja d'estels",
       "eclipsi": "Eclipsi",
@@ -451,10 +459,8 @@
       "cel_estrellat": "Cel estrellat",
       "constellacions": "Constel·lacions"
     },
-    "constellationsHint": "Amb el mite que hi ha al darrere",
     "soon": "Aviat",
     "origin": {
-      "title": "Des d'on surts",
       "current": "Ubicació actual",
       "here": "On ets ara",
       "locating": "Buscant on ets…",
@@ -465,12 +471,7 @@
       "allow": "Permet-ho"
     },
     "when": {
-      "title": "Quan",
-      "tonight": "Aquesta nit",
-      "tomorrow": "Demà",
-      "pick": "Tria el dia",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horària",
       "picked": "{{weekday}} {{day}} {{month}}"
     },
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
@@ -533,15 +534,30 @@
       "done": "Fet"
     },
     "travel": {
-      "title": "Fins a quina distància",
       "minutes": "{{minutes}} min en cotxe",
       "hours": "{{hours}} h en cotxe",
       "hoursMinutes": "{{hours}} h {{minutes}} min en cotxe",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Troba el millor lloc",
-    "createAlert": "Crea una alerta"
+    "sheet": {
+      "cancel": "Cancel·la",
+      "goals": "Què vols veure",
+      "places": "Llocs"
+    },
+    "adjust": {
+      "title": "Ajusta la cerca",
+      "reset": "Restableix",
+      "night": "Quina nit",
+      "tonight": "Aquesta nit",
+      "tomorrow": "Demà",
+      "otherDay": "Un altre dia",
+      "hours": "Hores",
+      "allNight": "Tota la nit",
+      "origin": "D'on surts",
+      "distance": "Fins a quina distància",
+      "cta": "Mostra els resultats"
+    }
   },
   "alerts": {
     "title": "Alertes",
@@ -754,7 +770,8 @@
       "place": "Des de {{place}}",
       "place_vowel": "Des d'{{place}}",
       "emptyHint": "Per anar més lluny, tria la distància a «Què vols veure?»."
-    }
+    },
+    "legend": "Índex sobre 100: com més alt, millor es veu"
   },
   "plans": {
     "new": {

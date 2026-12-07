@@ -166,6 +166,7 @@ export function useRecommendationsViewModel() {
       eventDate: eventSearch ? when : null,
       subtitle,
       legend: LEGEND.map((franja) => ({ franja, label: t(`index.level.${franja}`) })),
+      indexScale: t('recommendations.legend'),
     },
     sheet: {
       title: eventSearch

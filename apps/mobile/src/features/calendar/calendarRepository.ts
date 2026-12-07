@@ -21,3 +21,14 @@ export function useCalendarEventsQuery(month: CalendarMonth) {
     retry: false,
   });
 }
+
+/** Els fenòmens entre dues dates locals (`YYYY-MM-DD`), per a «Aquesta setmana al cel» d'Explora. */
+export function useEventsBetweenQuery(from: string, to: string) {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: ['calendar', i18n.resolvedLanguage ?? 'ca', from, to],
+    queryFn: () => apiGet<EsdevenimentsResponse>('/esdeveniments', { des_de: from, fins_a: to }),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}

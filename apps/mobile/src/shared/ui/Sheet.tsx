@@ -16,6 +16,7 @@ import { makeStyles } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
 
 type SheetProps = PropsWithChildren<{
   visible: boolean;
@@ -25,6 +26,8 @@ type SheetProps = PropsWithChildren<{
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
   swipeToClose?: boolean;
+  /** Un enllaç a la dreta del títol: «Cancel·la», «Restableix» (redisseny, pantalles 06 i 07B). */
+  action?: { label: string; onPress: () => void };
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -42,6 +45,7 @@ export function Sheet({
   title,
   closeLabel,
   swipeToClose = false,
+  action,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -105,9 +109,18 @@ export function Sheet({
       style={[styles.panel, { paddingBottom: insets.bottom + spacing.md }, panel]}
     >
       <View style={styles.handle} />
-      <AppText variant="heading" accessibilityRole="header">
-        {title}
-      </AppText>
+      <View style={styles.titleRow}>
+        <AppText variant="heading" accessibilityRole="header" style={styles.fill}>
+          {title}
+        </AppText>
+        {action ? (
+          <PressableScale onPress={action.onPress} style={styles.action}>
+            <AppText variant="label" color="far">
+              {action.label}
+            </AppText>
+          </PressableScale>
+        ) : null}
+      </View>
       {children}
     </Animated.View>
   );
@@ -169,6 +182,9 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.sheet,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // Àrea de tacte de 44 pt, encara que el text sigui més petit.
+  action: { minHeight: sizes.touch, justifyContent: 'center' },
   handle: {
     alignSelf: 'center',
     width: 36,

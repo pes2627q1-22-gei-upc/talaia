@@ -1,16 +1,16 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { Recomanacio } from '@talaia/shared';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
-import { Linking, processColor } from 'react-native';
+import { processColor } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { type ThemeName, ThemeProvider } from '@/core/theme/theme';
-import { colors, colorsVermell, motion } from '@/core/theme/tokens';
+import { colorsVermell } from '@/core/theme/tokens';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
-import { addDays, nightOf } from '../exploreModel';
 import { ExploreScreen } from '../ExploreScreen';
 import { getCurrentPlace } from '../locationRepository';
 
@@ -25,6 +25,28 @@ jest.mock('../locationRepository', () => {
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
   };
 });
+
+const MONTSEC = {
+  id: 'montsec',
+  nom: 'Serra del Montsec',
+  municipi: 'Àger',
+  tempsEstimat: 135,
+  millorHora: { hora: '2026-12-08T00:00:00Z', valor: 87, franja: 'ras' },
+} as unknown as Recomanacio;
+let mockRecommendations: Record<string, unknown> = { isPending: true, isFetching: true };
+jest.mock('../../recommendations/recommendationsRepository', () => ({
+  useRecommendationsQuery: () => mockRecommendations,
+}));
+jest.mock('../../calendar/calendarRepository', () => ({
+  useEventsBetweenQuery: () => ({ isPending: false, data: { data: [] } }),
+}));
+jest.mock('../interestsRepository', () => ({ useInterestsQuery: () => ({ data: [] }) }));
+jest.mock('../../point/favoritesRepository', () => ({
+  useFavoritesQuery: () => ({ data: [] }),
+}));
+jest.mock('../../auth/useAuthViewModel', () => ({
+  useAuthViewModel: () => ({ user: { id: 'u1' } }),
+}));
 
 const push = jest.fn();
 jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
@@ -53,250 +75,135 @@ function renderScreen(theme: ThemeName = 'normal') {
 // Pantalla sencera: en paral·lel amb la resta, l'entorn de Skia endarrereix el primer render.
 jest.setTimeout(15_000);
 
-describe('ExploreScreen', () => {
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
+describe('ExploreScreen (TG-316, pantalla 05A)', () => {
   beforeEach(async () => {
     push.mockReset();
-    jest.mocked(getCurrentPlace).mockReset();
+    mockRecommendations = { isPending: true, isFetching: true };
     jest
       .mocked(getCurrentPlace)
       .mockResolvedValue({ status: 'ready', place: { name: 'Girona', lat: 41.98, lon: 2.82 } });
     await i18n.changeLanguage('ca');
   });
 
-  it('mostra el títol, els fenòmens, l’origen, el quan i la distància', async () => {
-    await renderScreen();
-    expect(screen.getByRole('header', { name: 'Què vols veure?' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
-    expect(
-      screen.getByRole('button', {
-        name: 'Constel·lacions. Amb el mite que hi ha al darrere. Aviat',
-      }),
-    ).toBeDisabled();
-    expect(await screen.findByLabelText('Girona, Ubicació actual')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Aquesta nit' })).toBeSelected();
-    expect(screen.getByText('2 h 30 min en cotxe')).toBeOnTheScreen();
-  });
-
-  it('el títol queda dins de l’àrea segura de dalt (Android)', async () => {
+  it('«Explora» i el subtítol, dins de l’àrea segura de dalt; la pregunta és el primer botó', async () => {
     await renderScreen();
     const safeArea = screen.getByTestId('explore-safe-area');
     expect(safeArea.props.edges).toMatchObject({ top: 'additive', bottom: 'off' });
-    expect(within(safeArea).getByRole('header', { name: 'Què vols veure?' })).toBeOnTheScreen();
+    expect(within(safeArea).getByRole('header', { name: 'Explora' })).toBeOnTheScreen();
+    expect(screen.getByText('On i quan mirar el cel')).toBeOnTheScreen();
+    // Abans hi ha només la campana de la capçalera.
+    const buttons = screen.getAllByRole('button');
+    expect(buttons[0]).toHaveAccessibleName('Alertes');
+    expect(buttons[1]).toHaveAccessibleName('Què vols veure?');
+    expect(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' })).toBeOnTheScreen();
   });
 
-  it('en triar un fenomen, queda marcat', async () => {
+  it('ja no hi ha el formulari, «Aviat» ni «Troba el millor lloc»', async () => {
     await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: "Pluja d'estels" }));
-    expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Cel estrellat' })).not.toBeSelected();
+    expect(screen.queryByText('Troba el millor lloc')).toBeNull();
+    expect(screen.queryByText('Aviat')).toBeNull();
+    expect(screen.queryByText('Crea una alerta')).toBeNull();
   });
 
-  it('un fenomen «Aviat» no es pot triar', async () => {
+  it('la campana obre les alertes', async () => {
     await renderScreen();
-    await screen.findByLabelText('Girona, Ubicació actual');
-    const posta = screen.getByRole('button', { name: 'Posta de sol. Aviat' });
-    expect(posta).toBeDisabled();
-    await fireEvent.press(posta);
-    expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Alertes' }));
+    expect(push).toHaveBeenCalledWith('/alertes');
   });
 
-  it('«Tria el dia» obre el calendari; en triar un dia, el segment el mostra', async () => {
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Tria el dia' }));
-    expect(screen.getByRole('header', { name: 'Tria el dia' })).toBeOnTheScreen();
-
-    // D'aquí a tres nits (si és el mes que ve, primer s'hi passa).
-    const tonight = nightOf(new Date());
-    const target = addDays(tonight, 3);
-    const monthsOf = i18n.t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
-    const label = i18n.t('explore.calendar.day', {
-      day: Number(target.slice(8, 10)),
-      month: monthsOf[Number(target.slice(5, 7)) - 1],
-    });
-    if (target.slice(0, 7) !== tonight.slice(0, 7)) {
-      await fireEvent.press(screen.getByRole('button', { name: 'Mes següent' }));
-    }
-    await fireEvent.press(screen.getByRole('button', { name: label }));
-
-    // El full es tanca amb la seva animació de sortida (ho prova el ViewModel); el segment ja ho diu.
-    expect(
-      screen.getByRole('tab', { name: /^(dg|dl|dt|dc|dj|dv|ds)\. \d{1,2} \S+$/ }),
-    ).toBeSelected();
-  });
-
-  it('la franja horària s’obre en un full amb dues rodes', async () => {
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'De 22:00 a 06:00, Franja horària' }));
-    expect(screen.getByRole('header', { name: 'Franja horària' })).toBeOnTheScreen();
-
-    await fireEvent(screen.getByRole('adjustable', { name: 'Des de' }), 'accessibilityAction', {
-      nativeEvent: { actionName: 'decrement' },
-    });
-    expect(screen.getByText('De 21:00 a 06:00')).toBeOnTheScreen();
-    expect(screen.getByText("9 hores d'observació")).toBeOnTheScreen();
-  });
-
-  it('la distància es pot ajustar amb el lector de pantalla', async () => {
-    await renderScreen();
-    await fireEvent(
-      screen.getByRole('adjustable', { name: 'Fins a quina distància' }),
-      'accessibilityAction',
-      {
-        nativeEvent: { actionName: 'increment' },
-      },
-    );
-    expect(screen.getByText('2 h 45 min en cotxe')).toBeOnTheScreen();
-  });
-
-  it('«Troba el millor lloc» obre les recomanacions', async () => {
-    await renderScreen();
-    await screen.findByLabelText('Girona, Ubicació actual');
-    await fireEvent.press(screen.getByRole('button', { name: 'Troba el millor lloc' }));
-    expect(push).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pathname: '/recomanacions',
-        params: expect.objectContaining({ objectiu: 'cel_estrellat', lat: '41.98' }),
-      }),
-    );
-  });
-
-  it('ja no hi ha el botó «Mostra tots els punts al mapa»: el mapa és una pestanya (TG-278)', async () => {
-    await renderScreen();
-    expect(screen.queryByRole('button', { name: 'Mostra tots els punts al mapa' })).toBeNull();
-  });
-
-  it('«Crea una alerta» és un botó secundari amb vora i campana, i obre «Nova alerta» (TG-278)', async () => {
-    await renderScreen();
-    const create = screen.getByRole('button', { name: 'Crea una alerta' });
-    expect(create).toHaveStyle({ backgroundColor: colors.sheet, borderColor: colors.vora });
-    expect(within(create).getByTestId('explore-alert-icon').props.tintColor).toBeUndefined();
-    await fireEvent.press(create);
-    expect(push).toHaveBeenCalledWith('/nova-alerta');
-  });
-
-  it('en mode nit, la campana de «Crea una alerta» es tenyeix com el text', async () => {
+  it('en mode nit, la campana es tenyeix com el text', async () => {
     await renderScreen('vermell');
-    const create = screen.getByRole('button', { name: 'Crea una alerta' });
-    expect(within(create).getByText('Crea una alerta')).toHaveStyle({ color: colorsVermell.lluna });
     // expo-image rep el color ja processat (ARGB), com a ThemeProvider.test.tsx.
-    expect(within(create).getByTestId('explore-alert-icon').props.tintColor).toBe(
+    expect(screen.getByTestId('explore-alert-icon').props.tintColor).toBe(
       processColor(colorsVermell.lluna),
     );
   });
 
   it.each([
-    ['es', 'Crea una alerta'],
-    ['en', 'Create an alert'],
-  ])('«Crea una alerta» està traduït (%s)', async (language, label) => {
+    ['es', 'Alertas', '¿Qué quieres ver?'],
+    ['en', 'Alerts', 'What do you want to see?'],
+  ])('està traduït (%s)', async (language, alerts, ask) => {
     await i18n.changeLanguage(language);
     await renderScreen();
-    expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: alerts })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: ask })).toBeOnTheScreen();
   });
 
-  it('no deixa cercar mentre localitza, però sí crear una alerta', async () => {
-    jest.mocked(getCurrentPlace).mockReturnValue(new Promise(() => undefined));
+  it('mentre carrega, la targeta d’aquesta nit és un esquelet', async () => {
     await renderScreen();
-    expect(screen.getByLabelText('Buscant on ets…')).toHaveProp('accessibilityState', {
-      busy: true,
+    expect(screen.getByText('Aquesta nit, a prop teu')).toBeOnTheScreen();
+    expect(await screen.findByTestId('tonight-skeleton')).toBeOnTheScreen();
+  });
+
+  it('amb el resultat, ensenya el punt, l’índex amb escala i «Obre la fitxa»', async () => {
+    mockRecommendations = {
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      data: { data: '2026-12-07', punts: [MONTSEC] },
+    };
+    await renderScreen();
+    expect(await screen.findByText('Serra del Montsec')).toBeOnTheScreen();
+    expect(screen.getByText('Àger · 2 h 15 min en cotxe')).toBeOnTheScreen();
+    expect(screen.getByText('Millor moment: 01:00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Índex de visibilitat: 87 de 100, Cel ras')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Obre la fitxa' }));
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/punt/[id]' }));
+  });
+
+  it('si falla, «Torna-ho a provar»', async () => {
+    const refetch = jest.fn();
+    mockRecommendations = { isPending: false, isError: true, isFetching: false, refetch };
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Torna-ho a provar' }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('«Què vols veure?» obre el full amb els objectius, i un toc mostra els resultats', async () => {
+    await renderScreen();
+    await screen.findByTestId('tonight-skeleton');
+    await fireEvent.press(screen.getByRole('button', { name: 'Què vols veure?' }));
+    expect(screen.getByRole('header', { name: 'Què vols veure' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Cancel·la' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/recomanacions',
+      params: expect.objectContaining({ objectiu: 'via_lactia', lloc: 'Girona' }),
     });
-    const search = screen.getByRole('button', { name: 'Troba el millor lloc' });
-    expect(search).toBeDisabled();
-    await fireEvent.press(search);
-    expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Crea una alerta' })).toBeEnabled();
   });
 
-  it.each(['denied', 'error'] as const)(
-    'recupera la ubicació des de la fila en estat %s',
-    async (state) => {
-      const place = jest.mocked(getCurrentPlace);
-      if (state === 'denied') place.mockResolvedValueOnce({ status: 'denied', canAskAgain: true });
-      else place.mockRejectedValueOnce(new Error('GPS'));
-      const label =
-        state === 'denied'
-          ? 'Activa la ubicació, Permet-ho'
-          : 'No hem trobat on ets, Torna-ho a provar';
-      await renderScreen();
-      const retry = await screen.findByRole('button', { name: label });
-      expect(screen.getByRole('button', { name: 'Troba el millor lloc' })).toBeDisabled();
-      await fireEvent.press(retry);
-      expect(await screen.findByLabelText('Girona, Ubicació actual')).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Troba el millor lloc' })).toBeEnabled();
-      expect(place).toHaveBeenCalledTimes(2);
-    },
-  );
-
-  it('obre la configuració quan no es pot tornar a demanar permís', async () => {
-    const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
-    jest.mocked(getCurrentPlace).mockResolvedValue({ status: 'denied', canAskAgain: false });
+  it('el xip de la nit obre «Ajusta la cerca», amb el calendari i les hores', async () => {
     await renderScreen();
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Activa la ubicació, Configuració' }),
-    );
-    expect(settings).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Troba el millor lloc' })).toBeDisabled();
-  });
-
-  it('canvia de nit amb els segments i envia la data triada a la cerca', async () => {
-    await renderScreen();
-    await screen.findByLabelText('Girona, Ubicació actual');
-    await fireEvent.press(screen.getByRole('tab', { name: 'Demà' }));
-    expect(screen.getByRole('tab', { name: 'Demà' })).toBeSelected();
-    await fireEvent.press(screen.getByRole('button', { name: 'Troba el millor lloc' }));
-    expect(push).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        params: expect.objectContaining({ data: addDays(nightOf(new Date()), 1) }),
-      }),
-    );
-    await fireEvent.press(screen.getByRole('tab', { name: 'Aquesta nit' }));
+    await screen.findByTestId('tonight-skeleton');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    expect(screen.getByRole('header', { name: 'Ajusta la cerca' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Aquesta nit' })).toBeSelected();
-    await fireEvent.press(screen.getByRole('button', { name: 'Troba el millor lloc' }));
-    expect(push).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        params: expect.objectContaining({ data: nightOf(new Date()) }),
-      }),
-    );
-  });
+    expect(screen.getByText('2 h 30 min en cotxe')).toBeOnTheScreen();
 
-  it('cancel·la el calendari sense canviar la nit i reobre un dia personalitzat', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-10-15T12:00:00Z'));
-    await renderScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Demà' }));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Tria el dia' }));
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Tanca', includeHiddenElements: true }),
+      screen.getByRole('button', { name: 'Hores: Tota la nit, De 22:00 a 06:00' }),
     );
-    await act(() => jest.advanceTimersByTime(motion.base + 100));
-    expect(screen.queryByRole('header', { name: 'Tria el dia' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Demà' })).toBeSelected();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Tria el dia' }));
-    await fireEvent.press(screen.getByRole('button', { name: "18 d'octubre" }));
-    await act(() => jest.advanceTimersByTime(motion.base + 100));
-    const picked = screen.getByRole('tab', { name: 'dg. 18 oct.' });
-    expect(picked).toBeSelected();
-    await fireEvent.press(picked);
+    expect(screen.getByRole('header', { name: 'Franja horària' })).toBeOnTheScreen();
+    await fireEvent(screen.getByRole('adjustable', { name: 'Des de' }), 'accessibilityAction', {
+      nativeEvent: { actionName: 'decrement' },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Fet' }));
+    expect(screen.getByRole('button', { name: 'Hores: De 21:00 a 06:00' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Un altre dia' }));
     expect(screen.getByRole('header', { name: 'Tria el dia' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: "18 d'octubre" })).toBeSelected();
   });
 
-  it('ajusta l’hora final, tanca amb Fet i conserva la franja en reobrir', async () => {
-    jest.useFakeTimers();
+  it('«Mostra els resultats» busca amb els valors ajustats', async () => {
     await renderScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'De 22:00 a 06:00, Franja horària' }));
-    await fireEvent(screen.getByRole('adjustable', { name: 'Fins a' }), 'accessibilityAction', {
-      nativeEvent: { actionName: 'increment' },
+    await screen.findByTestId('tonight-skeleton');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Demà' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostra els resultats' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/recomanacions',
+      params: expect.objectContaining({ objectiu: 'cel_estrellat', tempsMaxim: '150' }),
     });
-    expect(screen.getByText("9 hores d'observació")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Fet' }));
-    await act(() => jest.advanceTimersByTime(motion.base + 100));
-    expect(screen.queryByRole('header', { name: 'Franja horària' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'De 22:00 a 07:00, Franja horària' }));
-    expect(screen.getByRole('adjustable', { name: 'Fins a' })).toHaveAccessibilityValue({
-      text: '07:00',
-    });
+    expect(screen.getByRole('button', { name: 'Quina nit: Demà' })).toBeOnTheScreen();
   });
 });
