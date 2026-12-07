@@ -1,4 +1,5 @@
-import { avaluaInsignies, type InsigniaNova, type ObservacioInsignia } from './insigniesRegles';
+import type { InsigniaNova } from '@talaia/shared';
+import { avaluaInsignies, type ObservacioInsignia } from './insigniesRegles';
 
 type InsigniesRepository = {
   observacions(perfilId: string): Promise<ObservacioInsignia[]>;

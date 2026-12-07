@@ -1,5 +1,5 @@
 import type { createDb } from '@talaia/db';
-import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
+import { MAX_FOTOS_REGISTRE, type RegistreObservacio, type InsigniaNova } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
@@ -7,7 +7,6 @@ import { createTrofeusRepository, type TrofeuNou } from '../trofeus/trofeusRepos
 import { createTrofeusService } from '../trofeus/trofeusService';
 import { createInsigniesRepository } from '../trofeus/insigniesRepository';
 import { createInsigniesService } from '../trofeus/insigniesService';
-import type { InsigniaNova } from '../trofeus/insigniesRegles';
 import { observationEventFromRow, observationMatchesEvent } from './eventWindow';
 import { BUCKET_OBSERVACIONS } from './storageGateway';
 

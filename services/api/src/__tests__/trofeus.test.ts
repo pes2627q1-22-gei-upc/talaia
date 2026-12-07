@@ -46,6 +46,7 @@ it('retorna el catàleg privat amb el perfil del JWT, idioma i sense cache', asy
     spec.body.components.schemas.RegistreObservacioCreat.properties.insigniesNoves,
   ).toBeDefined();
   expect(spec.body.paths['/insignies'].get).toBeDefined();
+  expect(spec.body.components.schemas.InsigniaDescoberta).toBeDefined();
 });
 
 it('insígnies exigeix autenticació, perfil, compte actiu i servei', async () => {

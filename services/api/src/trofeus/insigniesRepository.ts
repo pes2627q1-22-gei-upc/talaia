@@ -1,6 +1,7 @@
 import type { createDb } from '@talaia/db';
 import { sql } from 'kysely';
-import type { InsigniaNova, ObservacioInsignia } from './insigniesRegles';
+import type { InsigniaNova } from '@talaia/shared';
+import type { ObservacioInsignia } from './insigniesRegles';
 
 type Db = ReturnType<typeof createDb>;
 

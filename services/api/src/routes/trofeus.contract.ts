@@ -13,14 +13,16 @@ export const InsigniesRespostaSchema: z.ZodType<InsigniesResposta> = z
     total: z.number().int().nonnegative(),
     descobertes: z.number().int().nonnegative(),
     insignies: z.array(
-      z.object({
-        codi: z.string(),
-        nom: z.string(),
-        descripcio: z.string(),
-        icona: z.string(),
-        assolidaEl: z.iso.datetime(),
-        edicions: z.array(z.number().int()),
-      }),
+      z
+        .object({
+          codi: z.string(),
+          nom: z.string(),
+          descripcio: z.string(),
+          icona: z.string(),
+          assolidaEl: z.iso.datetime(),
+          edicions: z.array(z.number().int()),
+        })
+        .meta({ id: 'InsigniaDescoberta' }),
     ),
   })
   .meta({ id: 'InsigniesResposta' });

@@ -1,5 +1,5 @@
 import { estacionsAny } from '@talaia/index';
-import { nightWindow } from '@talaia/shared';
+import { nightWindow, type InsigniaNova } from '@talaia/shared';
 
 export type ObservacioInsignia = {
   nit: string;
@@ -8,7 +8,6 @@ export type ObservacioInsignia = {
   fenomenCodi: string | null;
   tipusCodi: string | null;
 };
-export type InsigniaNova = { codi: string; anyEdicio: number | null };
 
 /** En un any no de traspàs, l'aniversari del 29 de febrer és el 28 de febrer. */
 function seguentAny(nit: string): string {
@@ -23,7 +22,7 @@ export function avaluaInsignies(observacions: ObservacioInsignia[]): InsigniaNov
   const add = (codi: string, condicio: boolean) => {
     if (condicio) result.push({ codi, anyEdicio: null });
   };
-  const nits = [...new Set(observacions.map((o) => o.nit))].sort();
+  const nits = [...new Set(observacions.map((o) => o.nit))].sort((a, b) => a.localeCompare(b));
   const mesos = [
     ...new Set(nits.map((n) => Number(n.slice(0, 4)) * 12 + Number(n.slice(5, 7)) - 1)),
   ].sort((a, b) => a - b);
