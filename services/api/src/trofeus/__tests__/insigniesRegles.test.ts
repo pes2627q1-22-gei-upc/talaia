@@ -91,6 +91,7 @@ test('distingeix fenòmens, ocurrències i categories', () => {
   const os = [
     event('2026-08-12', 'perseids', 'pluja_estels'),
     event('2027-08-12', 'perseids', 'pluja_estels'),
+    event('2028-08-12', 'perseids', 'pluja_estels'),
     event('2026-12-12', 'geminids', 'pluja_estels'),
     event('2026-04-20', 'lirids', 'pluja_estels'),
     event('2026-01-01', 'lluna-plena', 'fase_llunar'),
@@ -116,4 +117,19 @@ test('distingeix fenòmens, ocurrències i categories', () => {
     ]),
   );
   expect(codis([os[0]!, os[1]!])).not.toContain('tres_pluges');
+});
+
+test('una superlluna plena compta com a lluna plena, però encara cal la lluna nova', () => {
+  const superlluna = obs('2026-12-24', { fenomenCodi: 'superlluna-plena' });
+  const nova = obs('2027-01-07', { fenomenCodi: 'lluna-nova' });
+  expect(codis([superlluna, nova])).toContain('dues_cares_lluna');
+  expect(codis([superlluna])).not.toContain('dues_cares_lluna');
+});
+
+test('seguir un fenomen exigeix observacions en tres anys diferents', () => {
+  const fenomen = (nit: string, fenomenCodi = 'lluna-nova') => obs(nit, { fenomenCodi });
+  const dues = [fenomen('2026-12-09'), fenomen('2027-01-07')];
+  expect(codis([...dues, fenomen('2027-02-06')])).not.toContain('seguint_rastre');
+  expect(codis([...dues, fenomen('2028-01-01', 'lluna-plena')])).not.toContain('seguint_rastre');
+  expect(codis([...dues, fenomen('2028-01-01')])).toContain('seguint_rastre');
 });

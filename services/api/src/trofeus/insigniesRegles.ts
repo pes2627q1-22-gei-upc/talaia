@@ -79,7 +79,10 @@ export function avaluaInsignies(observacions: ObservacioInsignia[]): InsigniaNov
     ).size >= 3,
   );
   add('perseids', fenomens.has('perseids'));
-  add('dues_cares_lluna', fenomens.has('lluna-plena') && fenomens.has('lluna-nova'));
+  add(
+    'dues_cares_lluna',
+    (fenomens.has('lluna-plena') || fenomens.has('superlluna-plena')) && fenomens.has('lluna-nova'),
+  );
   add('doble_eclipsi', tipus.has('eclipsi_solar') && tipus.has('eclipsi_llunar'));
   const anysFenomen = new Map<string, Set<string>>();
   for (const o of observacions)
@@ -90,7 +93,7 @@ export function avaluaInsignies(observacions: ObservacioInsignia[]): InsigniaNov
     }
   add(
     'seguint_rastre',
-    [...anysFenomen.values()].some((s) => s.size >= 2),
+    [...anysFenomen.values()].some((s) => s.size >= 3),
   );
   for (const [codi, tipusCodi] of [
     ['primera_pluja', 'pluja_estels'],
