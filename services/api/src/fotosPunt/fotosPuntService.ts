@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  MAX_FOTOS_GALERIA,
   MAX_FOTOS_PENDENTS,
   MAX_FOTOS_PUNT,
+  type FotoPunt,
   type FotoPuntNova,
   type PujadaFotoPunt,
 } from '@talaia/shared';
@@ -22,6 +24,12 @@ export type FotosPuntService = {
    * `pending_photo_limit_reached`.
    */
   addFoto(perfilId: string, puntId: string, foto: FotoPuntNova): Promise<PujadaFotoPunt>;
+  /**
+   * La galeria (HU31, TG-218): les `MAX_FOTOS_GALERIA` fotos aprovades més noves amb una URL
+   * signada d'1 h. 404 `punt_not_found` si el punt no és publicat. Si Storage falla, 503: sense
+   * URL, la galeria no té res a ensenyar.
+   */
+  listAprovades(puntId: string): Promise<FotoPunt[]>;
 };
 
 export function createFotosPuntService(
@@ -60,6 +68,19 @@ export function createFotosPuntService(
         );
       }
       return { fotoId, ordre: result.foto.ordre, path, token: pujada!.token, estat: 'PENDENT' };
+    },
+
+    async listAprovades(puntId) {
+      const fotos = await repository.listAprovades(puntId, MAX_FOTOS_GALERIA);
+      if (!fotos) {
+        throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${puntId}`);
+      }
+      const urls = await storage.signedUrls(fotos.map((f) => f.path));
+      // Una foto que Storage no troba (esborrada a mà) no surt.
+      return fotos.flatMap((f) => {
+        const url = urls.get(f.path);
+        return url ? [{ id: f.id, url, dataCreacio: f.dataCreacio.toISOString() }] : [];
+      });
     },
   };
 }
