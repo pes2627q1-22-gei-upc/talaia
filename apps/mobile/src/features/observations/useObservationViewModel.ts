@@ -4,19 +4,16 @@ import {
   type Esdeveniment,
   type PujadaFoto,
   type RegistreObservacioCreat,
-  type TipusFoto,
 } from '@talaia/shared';
-import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/core/api/httpClient';
+import { pickPhoto } from '@/core/photos/photos';
 import { localDate } from '@/features/plans/planModel';
 import { useTranslation } from 'react-i18next';
 
 import { observationsRepository, type SelectedPhoto } from './observationsRepository';
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 export function useObservationViewModel(
   puntId: string,
@@ -113,37 +110,19 @@ export function useObservationViewModel(
   const pick = async (camera: boolean) => {
     try {
       setError('');
-      if (camera) {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          setError(t('observation.permission'));
-          return;
-        }
-      }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
-      const result = camera
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
-      if (result.canceled) return;
-      const asset = result.assets[0];
-      if (!asset || !TIPUS_FOTO.includes(asset.mimeType as TipusFoto)) {
-        setError(t('observation.photoType'));
-        return;
-      }
-      let size = asset.fileSize;
-      if (size == null) {
-        const response = await fetch(asset.uri);
-        if (!response.ok) throw new Error('Photo unavailable');
-        size = (await response.arrayBuffer()).byteLength;
-      }
-      if (size > MAX_PHOTO_BYTES) {
-        setError(t('observation.photoTooLarge'));
+      const result = await pickPhoto(camera, TIPUS_FOTO);
+      if (result.status === 'canceled') return;
+      if (result.status !== 'ok') {
+        const keys = {
+          permission: 'permission',
+          type: 'photoType',
+          tooLarge: 'photoTooLarge',
+        } as const;
+        setError(t(`observation.${keys[result.status]}`));
         return;
       }
       setPhotos((previous) =>
-        previous.length < MAX_FOTOS_REGISTRE
-          ? [...previous, { uri: asset.uri, tipus: asset.mimeType as TipusFoto }]
-          : previous,
+        previous.length < MAX_FOTOS_REGISTRE ? [...previous, result.photo] : previous,
       );
     } catch {
       setError(t('observation.photoError'));
