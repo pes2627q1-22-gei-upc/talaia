@@ -1,6 +1,8 @@
-import type { Esdeveniment } from '@talaia/shared';
+import type { Esdeveniment, EsdevenimentDetall } from '@talaia/shared';
 
 import { isoDate, type CalendarMonth } from '@/shared/ui/calendarGrid';
+
+import { provisionalPrecision } from '../event/eventPrecision';
 
 export type CalendarFilter = 'all' | 'meteor' | 'moon' | 'sun' | 'other';
 
@@ -124,6 +126,17 @@ export function orderEventsAroundToday(events: Esdeveniment[], today: string) {
 /** El pròxim màxim publicat; les dades de l'API no inclouen una classificació de rellevància. */
 export function featuredEvent(events: Esdeveniment[], now: number) {
   return [...events]
-    .filter((event) => Date.parse(event.fi) >= now && Date.parse(event.maxim ?? event.inici) >= now)
+    .filter((event) => {
+      const precision =
+        (event as Partial<EsdevenimentDetall>).horari?.precisio ?? provisionalPrecision(event);
+      const peak = event.maxim ?? event.inici;
+      const peakPrecision = event.maxim ? precision.maxim : precision.inici;
+      return (
+        Date.parse(event.fi) >= now &&
+        (peakPrecision === 'dia'
+          ? cataloniaDate(peak) >= cataloniaDate(new Date(now).toISOString())
+          : Date.parse(peak) >= now)
+      );
+    })
     .sort((a, b) => (a.maxim ?? a.inici).localeCompare(b.maxim ?? b.inici))[0];
 }

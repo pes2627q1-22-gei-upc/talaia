@@ -26,7 +26,7 @@ export function useEventDetailViewModel(eventId: string) {
   const recommendations = useEventRecommendations(query.data);
   const common = {
     headerTitle: t('event.title'),
-    back: { label: t('tabs.calendar'), fallback: '/calendari' as const },
+    back: { label: t('nav.backTo', { to: t('tabs.calendar') }), fallback: '/calendari' as const },
   };
   const event = query.data;
   if (!event) {
@@ -111,7 +111,7 @@ export function useEventDetailViewModel(eventId: string) {
       from: t('event.fromTime', { time: schedule.start, context: oneOClock(schedule.start) }),
       to: t('event.toTime', { time: schedule.end, context: oneOClock(schedule.end) }),
     };
-    whenCard = singleDay ? fullDate(days.from) : `${dateLabel} · ${window.from} ${window.to}`;
+    whenCard = `${singleDay ? fullDate(days.from) : dateLabel} · ${window.from} ${window.to}`;
     when = capitalize(
       schedule.peak
         ? t('event.whenWindow', { ...window, peak: at(schedule.peak) })

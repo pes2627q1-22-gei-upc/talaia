@@ -4,12 +4,25 @@ import { router } from 'expo-router';
 
 import i18n from '@/core/i18n';
 
-import { useCalendarEventsQuery } from '../calendarRepository';
+import {
+  useCalendarEventsQuery,
+  useUpcomingEventsQuery,
+  useCalendarPreviewEventsQuery,
+} from '../calendarRepository';
 import { useCalendarViewModel } from '../useCalendarViewModel';
 
 jest.mock('../calendarRepository', () => ({
   useCalendarEventsQuery: jest.fn(),
+  useCalendarPreviewEventsQuery: jest.fn(() => ({ data: { data: [] } })),
   useUpcomingEventsQuery: jest.fn(() => ({ data: { data: [] } })),
+}));
+jest.mock('@/features/event/useEventRecommendations', () => ({
+  useEventRecommendations: () => ({
+    label: 'On veure-ho',
+    onPress: jest.fn(),
+    disabled: false,
+    message: null,
+  }),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -31,12 +44,35 @@ describe('useCalendarViewModel', () => {
 
   beforeEach(async () => {
     await i18n.changeLanguage('ca');
+    jest
+      .mocked(useUpcomingEventsQuery)
+      .mockReturnValue({ data: { data: [] } } as unknown as ReturnType<
+        typeof useUpcomingEventsQuery
+      >);
     query.mockReturnValue({
       data: { data: [] },
       isPending: false,
       isError: false,
       refetch: jest.fn(),
     } as unknown as ReturnType<typeof useCalendarEventsQuery>);
+  });
+
+  it('prepara les marques de la previsualització amb els filtres i els passats', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
+    jest
+      .mocked(useCalendarPreviewEventsQuery)
+      .mockReturnValue({
+        data: { data: [event('passat', '2026-10-21'), event('futur', '2026-10-26')] },
+      } as unknown as ReturnType<typeof useCalendarPreviewEventsQuery>);
+    const { result } = await renderHook(() => useCalendarViewModel());
+    await act(() => result.current.monthPicker.open());
+    expect(result.current.monthPicker.markersByDay.has('2026-10-21')).toBe(false);
+    expect(result.current.monthPicker.markersByDay.has('2026-10-26')).toBe(true);
+    expect(result.current.dayLabel('2026-10-26')).toContain('1 fenomen');
+    await act(() => result.current.toggleShowPast());
+    expect(result.current.monthPicker.markersByDay.has('2026-10-21')).toBe(true);
+    await act(() => result.current.selectFilter('meteor'));
+    expect(result.current.monthPicker.markersByDay.size).toBe(0);
   });
 
   it('tocar un fenomen n’obre la fitxa (HU10)', async () => {
@@ -56,11 +92,9 @@ describe('useCalendarViewModel', () => {
     const selected = `${current.year}-${String(current.month + 1).padStart(2, '0')}-15`;
     await act(() => result.current.selectDay(selected));
     expect(result.current.selectedDay).toBe(selected);
-    expect(result.current.periodLabel).toContain('15');
     await act(() => result.current.nextMonth());
     expect(result.current.month).not.toEqual(current);
     expect(result.current.selectedDay).toBeNull();
-    expect(result.current.periodLabel).toBe('Fenòmens');
   });
 
   it('filtra per dia i permet tornar al mes complet', async () => {
@@ -78,18 +112,41 @@ describe('useCalendarViewModel', () => {
     expect(result.current.emptyMessage).toBe('No hi ha fenòmens pendents aquest mes');
   });
 
-  it('torna al dia d’avui des d’un mes llunyà', async () => {
+  it('previsualitza el mes i torna a l’actual sense aplicar fins a confirmar', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
     const { result } = await renderHook(() => useCalendarViewModel());
-    expect(result.current.showGoToday).toBe(false);
-
-    await act(() => result.current.selectMonth({ year: 2027, month: 2 }));
-    expect(result.current.showGoToday).toBe(true);
-    await act(() => result.current.goToday());
-
+    await act(() => result.current.monthPicker.open());
+    await act(() => result.current.monthPicker.selectMonth({ year: 2027, month: 2 }));
     expect(result.current.month).toEqual({ year: 2026, month: 9 });
-    expect(result.current.selectedDay).toBe('2026-10-22');
-    expect(result.current.showGoToday).toBe(false);
+    expect(useCalendarPreviewEventsQuery).toHaveBeenLastCalledWith({ year: 2027, month: 2 }, true);
+    await act(() => result.current.monthPicker.currentMonth());
+    expect(result.current.monthPicker.month).toEqual({ year: 2026, month: 9 });
+    await act(() => result.current.monthPicker.selectDay('2026-10-25'));
+    expect(result.current.selectedDay).toBeNull();
+    await act(() => result.current.monthPicker.confirm());
+    expect(result.current.selectedDay).toBe('2026-10-25');
+    expect(result.current.monthPicker.visible).toBe(false);
+  });
+
+  it('tria el destacat més proper dels tipus seleccionats i etiqueta els llunyans', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
+    const near = event('lluna', '2026-10-23');
+    const distant = { ...event('pluja', '2026-11-02'), tipus: 'pluja_estels' as const };
+    const past = event('passat', '2026-10-21');
+    jest
+      .mocked(useUpcomingEventsQuery)
+      .mockReturnValue({ data: { data: [distant, past, near] } } as ReturnType<
+        typeof useUpcomingEventsQuery
+      >);
+    const { result } = await renderHook(() => useCalendarViewModel());
+    expect(result.current.featured?.id).toBe('lluna');
+    expect(result.current.labels.week).toBe('En els propers dies');
+    await act(() => result.current.selectFilter('meteor'));
+    expect(result.current.featured?.id).toBe('pluja');
+    expect(result.current.labels.week).toBe('Pròxim fenomen');
+    await act(() => result.current.selectFilter('sun'));
+    await act(() => result.current.selectFilter('meteor'));
+    expect(result.current.featured).toBeUndefined();
   });
 
   it('només deixa retrocedir fins al mes anterior, també en canviar d’any', async () => {

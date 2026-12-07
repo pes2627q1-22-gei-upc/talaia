@@ -92,7 +92,7 @@ it('mostra el fenomen, el millor moment i com observar-lo', async () => {
 
 it('torna al calendari amb el botó comú', async () => {
   await renderScreen();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Calendari' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Enrere, Calendari' }));
   expect(router.back).toHaveBeenCalled();
 });
 
@@ -171,6 +171,52 @@ it('separa el dia i l’hora del màxim si el fenomen passa en un sol dia', asyn
     horari: { ...instants, precisio: { inici: 'minut', maxim: 'minut', fi: 'minut' } },
   });
   await renderScreen();
-  expect(await screen.findByText('Dissabte, 20 de febrer')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Dissabte, 20 de febrer · de les 19:00 a les 21:00'),
+  ).toBeOnTheScreen();
   expect(screen.getByText('a les 20:00')).toBeOnTheScreen();
+});
+
+it.each(['ca', 'es', 'en'])(
+  'manté els textos llargs complets i l’enrere accessible en %s',
+  async (language) => {
+    await i18n.changeLanguage(language);
+    await renderScreen();
+    const title = await screen.findByRole('header', { name: eclipsi.nom });
+    expect(title.props.numberOfLines).toBeUndefined();
+    for (const text of [
+      eclipsi.explicacio.fenomen,
+      eclipsi.explicacio.particularitat,
+      howToWatch,
+      i18n.t('event.source', { source: 'NASA' }),
+    ]) {
+      expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
+    }
+    const back = screen.getByRole('button', {
+      name: i18n.t('nav.backTo', { to: i18n.t('tabs.calendar') }),
+    });
+    expect(StyleSheet.flatten(back.props.style)).toMatchObject({
+      minWidth: sizes.touch,
+      height: sizes.touch,
+    });
+  },
+);
+
+it('mostra també la finestra completa d’un eclipsi diürn del mateix dia', async () => {
+  const instants = {
+    inici: '2027-08-02T07:30:00Z',
+    maxim: '2027-08-02T10:07:00Z',
+    fi: '2027-08-02T12:43:00Z',
+  };
+  get.mockResolvedValue({
+    ...eclipsi,
+    tipus: 'eclipsi_solar',
+    ...instants,
+    horari: { ...instants, precisio: { inici: 'minut', maxim: 'minut', fi: 'minut' } },
+  });
+  await renderScreen();
+  expect(
+    await screen.findByText("Dilluns, 2 d'agost · de les 09:30 a les 14:43"),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('a les 12:07')).toBeOnTheScreen();
 });

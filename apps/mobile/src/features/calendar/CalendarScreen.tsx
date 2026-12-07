@@ -1,23 +1,19 @@
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
-import { useEventRecommendations } from '@/features/event/useEventRecommendations';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
-import { monthOf, shiftMonth } from '@/shared/ui/calendarGrid';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Screen } from '@/shared/ui/Screen';
 import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
-import { calendarWindowBounds, eventDate, eventFilter, eventsByDate } from './calendarModel';
-import { useCalendarPreviewEventsQuery } from './calendarRepository';
 import { filterColors, filterIcons } from './phenomenonAppearance';
 import { useCalendarViewModel } from './useCalendarViewModel';
 
@@ -26,47 +22,17 @@ export function CalendarScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const vm = useCalendarViewModel();
-  const [monthOpen, setMonthOpen] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(true);
-  const [draftMonth, setDraftMonth] = useState(vm.month);
-  const [draftDay, setDraftDay] = useState<string | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollOffset = useRef(0);
-  const viewportHeight = useRef(0);
-  const [minimumContentHeight, setMinimumContentHeight] = useState(0);
-  const recommendations = useEventRecommendations(vm.featured);
-  const preview = useCalendarPreviewEventsQuery(draftMonth, monthOpen);
-  const previewBounds = calendarWindowBounds(draftMonth);
-  const previewEvents = vm.filterSelected(preview.data?.data ?? []);
-  const previewPast =
-    draftMonth.year < Number(vm.today.slice(0, 4)) ||
-    (draftMonth.year === Number(vm.today.slice(0, 4)) &&
-      draftMonth.month < Number(vm.today.slice(5, 7)) - 1);
-  const previewDays = eventsByDate(
-    vm.visibleByStatus(previewEvents, previewPast || vm.showPastPreference),
-    previewBounds.from,
-    previewBounds.to,
-  );
-  const previewMarkers = new Map(
-    [...previewDays].map(([day, events]) => [
-      day,
-      [
-        ...new Set(
-          events
-            .filter((event) => eventDate(event) === day)
-            .map((event) => filterColors[eventFilter(event.tipus)]),
-        ),
-      ],
-    ]),
-  );
+  const monthHeaderOffset = useRef(0);
 
   return (
     <GestureHandlerRootView style={styles.screen}>
       <Screen title={vm.title} subtitle={vm.subtitle} edges={['top', 'left', 'right']}>
         <ScrollView
-          contentContainerStyle={[styles.content, { minHeight: minimumContentHeight }]}
-          onLayout={(event) => {
-            viewportHeight.current = event.nativeEvent.layout.height;
-          }}
+          ref={scroll}
+          contentContainerStyle={styles.content}
           onScroll={(event) => {
             scrollOffset.current = event.nativeEvent.contentOffset.y;
           }}
@@ -144,31 +110,27 @@ export function CalendarScreen() {
                   </AppText>
                 </PressableScale>
               ) : null}
-              <Button
-                {...recommendations}
-                onPress={() =>
-                  void recommendations.onPress(`${vm.featuredDay} ${vm.featuredMonth}`)
-                }
-                haptic
-              />
-              {recommendations.message ? (
+              <Button {...vm.featuredRecommendations} haptic />
+              {vm.featuredRecommendations.message ? (
                 <AppText variant="small" color="boira">
-                  {recommendations.message}
+                  {vm.featuredRecommendations.message}
                 </AppText>
               ) : null}
             </View>
           ) : null}
-          <View style={styles.monthHeader}>
+          <View
+            style={styles.monthHeader}
+            onLayout={(event) => {
+              monthHeaderOffset.current = event.nativeEvent.layout.y;
+            }}
+            testID="calendar-month-header"
+          >
             <AppText variant="heading" style={styles.monthLabel}>
               {vm.monthLabel}
               {vm.selectedDay ? ` · ${vm.labels.day(Number(vm.selectedDay.slice(-2)))}` : null}
             </AppText>
             <PressableScale
-              onPress={() => {
-                setDraftMonth(vm.month);
-                setDraftDay(vm.selectedDay);
-                setMonthOpen(true);
-              }}
+              onPress={vm.monthPicker.open}
               accessibilityLabel={vm.labels.month}
               style={styles.monthToggle}
             >
@@ -182,7 +144,11 @@ export function CalendarScreen() {
             </PressableScale>
           </View>
           {vm.selectedDay ? (
-            <PressableScale onPress={vm.clearSelectedDay} accessibilityLabel={vm.labels.allMonth}>
+            <PressableScale
+              onPress={vm.clearSelectedDay}
+              accessibilityLabel={vm.labels.allMonth}
+              style={styles.allMonthButton}
+            >
               <AppText variant="chip" color="far">
                 {vm.labels.allMonth}
               </AppText>
@@ -236,16 +202,13 @@ export function CalendarScreen() {
           )}
         </ScrollView>
         <Sheet
-          visible={monthOpen}
-          onClose={() => setMonthOpen(false)}
+          visible={vm.monthPicker.visible}
+          onClose={vm.monthPicker.close}
           title={vm.labels.month}
           closeLabel={vm.labels.closeMonth}
           headerAction={
             <PressableScale
-              onPress={() => {
-                setDraftMonth(monthOf(vm.today));
-                setDraftDay(null);
-              }}
+              onPress={vm.monthPicker.currentMonth}
               accessibilityLabel={vm.labels.currentMonth}
               style={styles.currentMonthButton}
             >
@@ -257,33 +220,32 @@ export function CalendarScreen() {
         >
           <View style={styles.monthSheetCalendar}>
             <MonthCalendar
-              value={draftDay}
+              value={vm.monthPicker.day}
               today={vm.today}
               min={vm.minDate}
-              visibleMonth={draftMonth}
-              onMonthChange={(month) => {
-                setDraftMonth(month);
-                setDraftDay(null);
-              }}
-              onChange={(day) => setDraftDay((current) => (current === day ? null : day))}
+              visibleMonth={vm.monthPicker.month}
+              onMonthChange={vm.monthPicker.selectMonth}
+              onChange={vm.monthPicker.selectDay}
               firstDay={vm.firstDay}
               weekdayNames={vm.weekdayNames}
               formatTitle={vm.formatMonth}
-              dayLabel={(day) => vm.dayLabel(day, previewDays)}
-              previousLabel={vm.monthNavLabel('previous', shiftMonth(draftMonth, -1))}
-              nextLabel={vm.monthNavLabel('next', shiftMonth(draftMonth, 1))}
-              markersByDay={previewMarkers}
+              dayLabel={vm.dayLabel}
+              previousLabel={vm.monthPicker.previousLabel}
+              nextLabel={vm.monthPicker.nextLabel}
+              markersByDay={vm.monthPicker.markersByDay}
               dimPastDays
               outlineToday
             />
           </View>
           <Button
-            label={draftDay ? vm.labels.viewDay : vm.labels.viewMonth}
+            label={vm.monthPicker.day ? vm.labels.viewDay : vm.labels.viewMonth}
             onPress={() => {
-              setMinimumContentHeight(viewportHeight.current + Math.max(0, scrollOffset.current));
-              vm.selectMonth(draftMonth);
-              if (draftDay) vm.selectDay(draftDay);
-              setMonthOpen(false);
+              // Limita la posició a la capçalera del mes sense afegir espai buit a la llista.
+              scroll.current?.scrollTo({
+                y: Math.min(scrollOffset.current, monthHeaderOffset.current),
+                animated: false,
+              });
+              vm.monthPicker.confirm();
             }}
           />
         </Sheet>
@@ -375,16 +337,6 @@ export function CalendarScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.nit },
   content: { gap: spacing.ms, paddingBottom: spacing.xl },
-  chips: { gap: spacing.sm },
-  chip: {
-    minHeight: sizes.touch,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.ms,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    borderRadius: radii.pill,
-  },
-  chipSelected: { backgroundColor: colors.far, borderColor: colors.far },
   featured: {
     gap: spacing.sm,
     padding: spacing.ms,
@@ -445,25 +397,6 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.vel,
   },
   monthIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
-  monthArrow: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monthArrowDisabled: { opacity: 0.3 },
-  screenHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  todayButton: {
-    minWidth: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: spacing.xs,
-  },
   controlButton: {
     minHeight: sizes.touch,
     alignSelf: 'flex-start',
@@ -547,22 +480,10 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radii.pill,
     backgroundColor: colors.far,
   },
-  headerControls: { minHeight: sizes.touch, flexDirection: 'row', alignItems: 'center' },
-  periodTitle: {
-    maxWidth: '100%',
-    height: sizes.touch,
-    marginTop: -spacing.sm,
-    textAlignVertical: 'center',
-    textTransform: 'capitalize',
-  },
   allMonthButton: {
     minHeight: sizes.touch,
     alignItems: 'flex-start',
     justifyContent: 'center',
-  },
-  events: { gap: spacing.sm, marginTop: spacing.md },
-  eventsHeader: {
-    height: sizes.touch * 2 - spacing.sm,
   },
   event: {
     minHeight: sizes.calendarEvent,
@@ -585,16 +506,6 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radii.sm,
     backgroundColor: colors.vel,
   },
-  pastDateBadge: { backgroundColor: colors.card },
   eventCopy: { flex: 1, gap: spacing.xs },
-  eventTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  eventName: { flex: 1 },
   eventIcon: { width: sizes.icon, height: sizes.icon, marginLeft: spacing.xs },
-  relativeBadge: {
-    marginLeft: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.vel,
-    borderRadius: radii.pill,
-  },
 }));

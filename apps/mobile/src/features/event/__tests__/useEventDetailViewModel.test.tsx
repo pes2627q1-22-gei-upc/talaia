@@ -227,7 +227,7 @@ it('si falla la xarxa, es pot tornar a provar', async () => {
 
 it('torna al calendari, també si s’hi ha arribat per un enllaç', async () => {
   const { result } = await renderVm('orionids-2026', [orionids]);
-  expect(result.current.back).toEqual({ label: 'Calendari', fallback: '/calendari' });
+  expect(result.current.back).toEqual({ label: 'Enrere, Calendari', fallback: '/calendari' });
 });
 
 it('no mostra el calendari català mentre espera el detall en una altra llengua', async () => {

@@ -137,3 +137,7 @@ Aquest registre correspon a les pantalles mòbils de la TG-260. La web
 `apps/admin` té un entorn propi i no disposa d’script de tests; les validacions
 mòbils no s’hi atribueixen. Aquesta tasca no modifica el seu codi ni els seus
 manifests de dependències.
+
+### TG-317 · Correccions de la revisió
+
+Després de la revisió de la PR #236 es corregeixen el desplaçament a la capçalera del mes sense espai artificial, la mida tàctil de «Mostra tot el mes», l'etiqueta accessible de l'enrere, la franja horària dels eclipsis del mateix dia i la vigència del destacat amb precisió de dia. La consulta i l'estat provisional del selector es gestionen al ViewModel. Les regressions es cobreixen als tests de calendari i fenomen. La comprovació d'iPhone de Vinyet correspon a la versió anterior a aquests ajustos; queda pendent tornar a comprovar visualment el scroll i la franja horària ampliada, a més d'Android i text ampliat.

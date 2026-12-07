@@ -130,3 +130,22 @@ test('marca tots els dies actius sense afegir un dia per la zona horària', () =
     '2026-12-26',
   ]);
 });
+
+test('manté el màxim amb precisió de dia durant la tarda i l’exclou l’endemà', () => {
+  const shower = {
+    ...event('ursids', 'pluja_estels', '2026-12-22T12:00:00Z'),
+    inici: '2026-12-17T00:00:00Z',
+    fi: '2026-12-26T23:59:59Z',
+  };
+  expect(featuredEvent([shower], Date.parse('2026-12-22T20:00:00Z'))?.id).toBe('ursids');
+  expect(featuredEvent([shower], Date.parse('2026-12-22T23:00:00Z'))).toBeUndefined();
+});
+
+test('descarta el màxim amb hora precisa quan ja ha passat encara que duri més dies', () => {
+  const shower = {
+    ...event('precis', 'pluja_estels', '2026-12-22T14:00:00Z'),
+    inici: '2026-12-17T00:00:00Z',
+    fi: '2026-12-26T23:59:59Z',
+  };
+  expect(featuredEvent([shower], Date.parse('2026-12-22T15:00:00Z'))).toBeUndefined();
+});

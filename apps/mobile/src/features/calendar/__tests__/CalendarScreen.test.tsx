@@ -1,9 +1,10 @@
 import type { Esdeveniment } from '@talaia/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
-import { motion } from '@/core/theme/tokens';
+import { motion, sizes } from '@/core/theme/tokens';
 
 import { CalendarScreen } from '../CalendarScreen';
 import { useCalendarEventsQuery, useUpcomingEventsQuery } from '../calendarRepository';
@@ -73,6 +74,11 @@ beforeEach(async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
   await i18n.changeLanguage('ca');
   setQuery();
+  jest
+    .mocked(useUpcomingEventsQuery)
+    .mockReturnValue({ data: { data: [] } } as unknown as ReturnType<
+      typeof useUpcomingEventsQuery
+    >);
 });
 
 afterEach(() => jest.useRealTimers());
@@ -140,7 +146,9 @@ it('mostra el mes buit', async () => {
 it('mostra el fenomen destacat i el seu botó principal', async () => {
   jest
     .mocked(useUpcomingEventsQuery)
-    .mockReturnValueOnce({ data: { data: mockEvents } } as ReturnType<typeof useUpcomingEventsQuery>);
+    .mockReturnValue({ data: { data: mockEvents } } as unknown as ReturnType<
+      typeof useUpcomingEventsQuery
+    >);
   await renderCalendar();
   expect(screen.getByText('En els propers dies')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'On veure-ho' })).toBeOnTheScreen();
@@ -211,23 +219,38 @@ it('torna al mes actual dins del selector sense aplicar-lo automàticament', asy
   expect(query).toHaveBeenLastCalledWith({ year: 2026, month: 9 });
 });
 
-it('manté espai suficient per conservar la posició en confirmar un dia', async () => {
+it('limita el desplaçament a la capçalera del mes sense afegir espai buit', async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
   await renderCalendar();
-  const list = screen.getByTestId('calendar-scroll');
-  await fireEvent(list, 'layout', { nativeEvent: { layout: { height: 500 } } });
-  await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: 180 } } });
+  await fireEvent(screen.getByTestId('calendar-month-header'), 'layout', {
+    nativeEvent: { layout: { y: 140 } },
+  });
+  await fireEvent.scroll(screen.getByTestId('calendar-scroll'), {
+    nativeEvent: { contentOffset: { x: 0, y: 500 } },
+  });
   await fireEvent.press(screen.getByRole('button', { name: 'Mes' }));
   await fireEvent.press(screen.getByRole('button', { name: /22 d’octubre: 1 fenomen/ }));
   await fireEvent.press(screen.getByRole('button', { name: 'Veure aquest dia' }));
-  expect(screen.getByTestId('calendar-scroll').props.contentContainerStyle).toEqual(
-    expect.arrayContaining([expect.objectContaining({ minHeight: 680 })]),
-  );
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 140, animated: false });
+  expect(
+    StyleSheet.flatten(screen.getByTestId('calendar-scroll').props.contentContainerStyle).minHeight,
+  ).toBeUndefined();
+  await act(() => jest.advanceTimersByTime(motion.base + 100));
+  const allMonth = screen.getByRole('button', { name: 'Mostra tot el mes' });
+  expect(StyleSheet.flatten(allMonth.props.style).minHeight).toBeGreaterThanOrEqual(sizes.touch);
+  await fireEvent.press(allMonth);
+  expect(
+    StyleSheet.flatten(screen.getByTestId('calendar-scroll').props.contentContainerStyle).minHeight,
+  ).toBeUndefined();
+  scrollTo.mockRestore();
 });
 
 it('permet plegar i desplegar la descripció del destacat', async () => {
   jest
     .mocked(useUpcomingEventsQuery)
-    .mockReturnValue({ data: { data: mockEvents } } as ReturnType<typeof useUpcomingEventsQuery>);
+    .mockReturnValue({ data: { data: mockEvents } } as unknown as ReturnType<
+      typeof useUpcomingEventsQuery
+    >);
   await renderCalendar();
   expect(screen.getAllByText('Descripció de Lluna plena')).toHaveLength(2);
   await fireEvent.press(screen.getByRole('button', { name: 'Amaga la descripció' }));
