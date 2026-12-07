@@ -2,6 +2,8 @@
 
 **Estat:** Acceptada · **Data:** 2026-10-20 · TG-109 (P14)
 
+La ubicació general del llistat és substituïda parcialment per l'[ADR-0046](0046-ubicacio-recomanada-aprop.md).
+
 ## Context
 
 Aprop consumirà el calendari astronòmic de Talaia (HU43), i la mateixa ruta ha de servir la

@@ -204,6 +204,16 @@ només s'executen si es configura `TG198_TEST_DATABASE_URL`.
 El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
 les migracions completes, Supabase Auth, PostGIS ni Expo Go.
 
+## `GET /esdeveniments` (TG-108, TG-281)
+
+El llistat compartit amb Aprop i l'app retorna `ubicacio` amb nom i coordenades. Quan hi ha
+índexs positius per a la finestra d'observació, tria el punt publicat amb el millor valor
+horari disponible; si no n'hi ha o falla la consulta dels índexs, conserva el punt general
+d'Àger. Les pluges i els eclipsis fan servir l'índex corresponent i les altres categories el
+cel estrellat com a aproximació. Per als esdeveniments llargs en curs, es mira la propera nit.
+El valor màxim no garanteix condicions iguals en tota la finestra i la resposta no n'indica
+l'hora. El contracte, les excepcions i els límits són a l'[ADR-0046](../../docs/decisions/0046-ubicacio-recomanada-aprop.md).
+
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
 Retorna la fitxa completa d'un esdeveniment publicable: camps bàsics del calendari, punt
@@ -594,7 +604,7 @@ Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, 
 - `POST /observacions`: cos estricte amb `puntId` (un punt `PUBLICAT`), `dataHora` (ISO 8601 amb zona, com a molt 1 h en el futur), `valoracio` (enter 1–5), i opcionals `notes` (1–2000), `esdevenimentId` (un dels de `GET /esdeveniments/{id}`) i `fotos`: de 0 a 5 `{ "tipus": "image/jpeg" | "image/png" | "image/webp" | "image/heic" }`, els mateixos tipus que el bucket. Respon 201 amb el registre (`nit` calculada amb `defaultNight` de `@talaia/shared`) i una pujada per foto: `{ fotoId, ordre, path, token }`. L'app hi puja el fitxer amb `supabase.storage.from('observacions').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<perfil>/<registre>/<foto>.<ext>`, amb l'extensió del tipus. Les pujades se signen **abans** de desar el registre: si Storage falla, 503 i no queda res desat. Dues observacions al mateix punt i amb la mateixa `dataHora` són un doble toc (`registres_observacio_perfil_punt_hora_key`, 409 `observation_already_exists`); al mateix punt i la mateixa nit n'hi pot haver diverses (una posta i una sortida de sol) i 500 per perfil (`MAX_REGISTRES`, 409 `observation_limit_reached`; el perfil es bloqueja mentre es crea).
 - `POST /observacions/{id}/fotos` (per a la TG-204): `{ "tipus": … }` → 201 amb la pujada, a la primera posició lliure (0–4). 404 `observation_not_found` si no existeix o no és de l'usuari, comprovat **abans** de signar la pujada (sense cridar Storage); després signa i desa, com el `POST`. 409 `photo_limit_reached` amb 5 fotos.
 - `GET /observacions`: les de l'usuari per `dataHora` descendent, sense les fotos però amb la `miniatura` (URL signada d'1 h de la primera foto pujada, o `null`) i `nombreFotos` (les pujades). Si Storage falla, respon igualment 200 amb `miniatura: null` i ho escriu al log.
-- `GET /observacions/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z`: esdeveniments públics elegibles per a l'instant indicat (ISO 8601 amb zona), amb el mateix format i localització que `GET /esdeveniments`. Aplica exactament la finestra del `POST`; una llista buida vol dir que no hi ha candidats. Requereix sessió i perfil. Resposta `Cache-Control: no-store`; sense punt de referència del calendari, 503 `reference_point_unavailable`.
+- `GET /observacions/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z`: esdeveniments públics elegibles per a l'instant indicat (ISO 8601 amb zona), amb el mateix format que `GET /esdeveniments` i el punt general d'Àger. Aplica exactament la finestra del `POST`; una llista buida vol dir que no hi ha candidats. Requereix sessió i perfil. Resposta `Cache-Control: no-store`; sense punt de referència del calendari, 503 `reference_point_unavailable`.
 - `GET /observacions/{id}`: el registre amb totes les fotos; `url` és una URL signada d'1 h, o `null` si el fitxer encara no s'ha pujat o si Storage falla (200 igualment, i l'error al log). Si és d'un altre usuari, 404 com si no existís.
 - **Fotos que no arriben mai.** La fila de `fotos_registre` es crea quan es signa la pujada, i el token dura 2 h. El `GET /{id}` i el `POST /{id}/fotos` esborren les files sense objecte a `storage.objects` de més de 2 h, perquè no ocupin una de les 5 posicions (`purgaPendents`).
 - **Privadesa.** El bucket és privat i sense polítiques a `storage.objects`: amb la clau anònima o amb el JWT d'un usuari no s'hi pot llegir ni escriure res. Només s'hi entra amb les URL que signa l'API (`StorageGateway`, amb la `service_role`). Esborrar el compte n'esborra els fitxers (vegeu `/perfil`). Si un punt s'esborra de debò, els seus registres cauen però les fotos queden al bucket (P23 a `docs/decisions/pendents.md`).

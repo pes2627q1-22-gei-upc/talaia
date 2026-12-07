@@ -112,4 +112,21 @@ describe('millorUbicacio', () => {
     expect(millorUbicacio(f, [])).toBeUndefined();
     expect(millorUbicacio(f, [index('a', '2026-12-07T21:00:00Z', 0)])).toBeUndefined();
   });
+
+  it('pot utilitzar índexs disponibles més enllà de 72 hores', () => {
+    const eventFutur = {
+      ...pluja,
+      tipus: 'conjuncio',
+      inici: new Date('2026-12-11T21:15:00Z'),
+      fi: new Date('2026-12-11T22:15:00Z'),
+      precisio: { inici: 'minut', fi: 'minut' },
+    };
+    const finestra = finestraUbicacio(eventFutur, new Date('2026-12-07T10:00:00Z'));
+    expect(finestra).not.toBeNull();
+    const disponible = {
+      ...index('a', '2026-12-11T21:00:00Z', 80),
+      objectiu: 'cel_estrellat' as const,
+    };
+    expect(millorUbicacio(finestra!, [disponible])?.nom).toBe('a');
+  });
 });

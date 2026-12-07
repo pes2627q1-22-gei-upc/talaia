@@ -42,6 +42,48 @@ const repository: EsdevenimentsRepository = {
 };
 
 describe('ubicacions recomanades al llistat', () => {
+  it('serveix el contracte amb ubicació recomanada tant a Aprop com a l’app', async () => {
+    const { privateKey, publicKey } = await generateKeyPair('ES256');
+    const jwk = { ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'test-key', use: 'sig' };
+    const token = await new SignJWT({ role: 'authenticated' })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
+      .setSubject('usuari')
+      .setIssuer('https://example.supabase.co/auth/v1')
+      .setAudience('authenticated')
+      .setExpirationTime('1h')
+      .sign(privateKey);
+    const esdeveniments = createEsdevenimentsService(
+      repository,
+      { indexs: async () => [fila] },
+      () => ara,
+    );
+    const app = createApp({
+      esdeveniments,
+      apropApiKey: 'clau-secreta',
+      supabaseUrl: 'https://example.supabase.co',
+      jwks: createLocalJWKSet({ keys: [jwk] }),
+    });
+    const path = '/api/v1/esdeveniments?des_de=2026-12-01&fins_a=2027-01-31';
+    const aprop = await request(app)
+      .get(path)
+      .set('X-API-Key', 'clau-secreta')
+      .set('Accept-Language', 'es');
+    const mobil = await request(app)
+      .get(path)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Accept-Language', 'es');
+    expect(aprop.status).toBe(200);
+    expect(aprop.body.data.map((e: { ubicacio: unknown }) => e.ubicacio)).toEqual([
+      { nom: 'Montgai', latitud: 41, longitud: 2 },
+      referencia,
+    ]);
+    expect(mobil.status).toBe(200);
+    expect(mobil.body.data[0].ubicacio).toEqual({
+      nom: 'Montgai en castellano',
+      latitud: 41,
+      longitud: 2,
+    });
+  });
   it('consulta una sola vegada i retorna la recomanació localitzada i la reserva per a cada esdeveniment', async () => {
     const indexs = jest.fn(async () => [fila]);
     const service = createEsdevenimentsService(repository, { indexs }, () => ara);
@@ -90,3 +132,6 @@ describe('repositori d’índexs de les ubicacions', () => {
     ]);
   });
 });
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import request from 'supertest';
+import { createApp } from '../../app';
