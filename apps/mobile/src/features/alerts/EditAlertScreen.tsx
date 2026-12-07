@@ -16,7 +16,7 @@ export function EditAlertScreen({ alertId }: { alertId: string }) {
   if (vm.alert) return <NewAlertScreen alert={vm.alert} />;
 
   return (
-    <Screen title={vm.title}>
+    <Screen title={vm.title} close={vm.close}>
       {vm.state === 'loading' ? (
         <View style={styles.loading} testID="edit-alert-loading">
           {SKELETON_BLOCKS.map((height, index) => (

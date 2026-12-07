@@ -93,7 +93,7 @@ export function useFavoritesViewModel() {
       !favorites.isPending && !favorites.isError && favorites.data?.length
         ? t('profile.savedPointsCount', { count: favorites.data.length })
         : undefined,
-    back: { label: t('profile.back'), onPress: () => router.back() },
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     points,
     loading: user !== null && favorites.isPending,
     error: favorites.isError ? t('profile.savedPointsError') : null,
@@ -126,6 +126,7 @@ export function useFavoritesViewModel() {
     },
     retryLabel: t('profile.retry'),
     retry: () => void favorites.refetch(),
-    openPoint: (id: string) => router.push({ pathname: '/punt/[id]', params: { id } }),
+    openPoint: (id: string) =>
+      router.push({ pathname: '/punt/[id]', params: { id, des: 'miradors' } }),
   };
 }

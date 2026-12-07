@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
+import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -66,16 +67,6 @@ const tapIcon = {
   uri: `data:image/svg+xml;utf8,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8a4 4 0 1 1 6-4M7 16l-2-2a1.5 1.5 0 0 1 2-2l3 2V7a1.5 1.5 0 0 1 3 0v5l5 1a2 2 0 0 1 1.5 2l-.5 3a3 3 0 0 1-3 3h-3a4 4 0 0 1-3-1.5Z"/></svg>',
   )}`,
-};
-
-const backIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-      fill="none" stroke="#000" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14.5 6L8.5 12L14.5 18"/>
-    </svg>
-  `)}`,
 };
 
 /** La fletxa de navegació de «Des d'on surts» (mockup 02), del color de la ubicació (`ubicacio`). */
@@ -189,12 +180,7 @@ export function MapScreen() {
           a.properties.nom.localeCompare(b.properties.nom),
       );
     return (
-      <Screen
-        title={vm.listTitle}
-        subtitle={vm.listOrder}
-        back={{ label: vm.listBack, onPress: vm.closeList }}
-        edges={['top']}
-      >
+      <Screen title={vm.listTitle} subtitle={vm.listOrder} back={vm.listBack} edges={['top']}>
         {vm.notice && vm.notice.kind !== 'daytime' && (
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
@@ -330,20 +316,7 @@ export function MapScreen() {
       <View style={[styles.top, { top: insets.top + spacing.ms }]} pointerEvents="box-none">
         {(!showMapActions || vm.notice?.kind !== 'daytime') && noticeCard}
         <View style={styles.topRow}>
-          {vm.back && (
-            <PressableScale
-              onPress={vm.back.onPress}
-              accessibilityLabel={vm.back.label}
-              style={styles.back}
-            >
-              <Image
-                source={backIcon}
-                tintColor={theme.lluna}
-                style={styles.backIcon}
-                accessible={false}
-              />
-            </PressableScale>
-          )}
+          {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
           {showMapActions && (
             <View style={styles.mapButtons} pointerEvents="box-none">
@@ -625,17 +598,6 @@ const useStyles = makeStyles(({ colors }) => ({
   mapHintText: { flexShrink: 1 },
   mapHintIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  back: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.sheet,
-  },
-  backIcon: { width: sizes.icon, height: sizes.icon },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   noticeText: { flex: 1, gap: spacing.xs },
   retryContainer: {

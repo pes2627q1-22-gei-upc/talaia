@@ -101,7 +101,7 @@ describe('NewAlertScreen', () => {
   it('mostra totes les seccions del mockup 11 amb els valors per defecte', async () => {
     await renderScreen();
     expect(screen.getByRole('header', { name: 'Nova alerta' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
     expect(screen.getByText('Què vols veure')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Posta de sol. Aviat' })).toBeDisabled();
@@ -120,12 +120,15 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
   });
 
-  it('el títol i el botó enrere queden dins de l’àrea segura de dalt', async () => {
+  it('el títol i la ✕ queden dins de l’àrea segura de dalt i fora del formulari desplaçable', async () => {
     await renderScreen();
     const safeArea = screen.getByTestId('new-alert-safe-area');
     expect(safeArea.props.edges).toMatchObject({ top: 'additive', bottom: 'off' });
     expect(within(safeArea).getByRole('header', { name: 'Nova alerta' })).toBeOnTheScreen();
-    expect(within(safeArea).getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(within(safeArea).getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('new-alert-scroll')).queryByRole('button', { name: 'Tanca' }),
+    ).toBeNull();
   });
 
   it('a iOS, el final del formulari s’aparta de la barra de pestanyes (TG-267)', async () => {
@@ -219,7 +222,7 @@ describe('NewAlertScreen', () => {
     expect(await screen.findByLabelText('Berga, Canvia')).toBeOnTheScreen();
   });
 
-  it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; «Enrere» hi torna sense desar', async () => {
+  it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; la ✕ hi torna sense desar', async () => {
     mockedCreate.mockResolvedValue({} as never);
     jest.mocked(fetchRecommendations).mockResolvedValue({
       punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
@@ -227,7 +230,7 @@ describe('NewAlertScreen', () => {
     await renderScreen();
     await ready();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
     expect(back).toHaveBeenCalledTimes(1);
     expect(mockedCreate).not.toHaveBeenCalled();
 
@@ -306,8 +309,11 @@ describe('NewAlertScreen', () => {
       await renderScreen();
       await ready();
       await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
+      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
       await fireEvent.press(
-        await screen.findByRole('button', { name: 'Tanca', includeHiddenElements: true }),
+        (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
+          -1,
+        )!,
       );
       const row = await screen.findByLabelText('Cap zona triada, Tria-la');
       expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
@@ -321,8 +327,11 @@ describe('NewAlertScreen', () => {
       await renderScreen();
       await ready();
       await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
+      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
       await fireEvent.press(
-        await screen.findByRole('button', { name: 'Tanca', includeHiddenElements: true }),
+        (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
+          -1,
+        )!,
       );
       await fireEvent.press(screen.getByRole('tab', { name: 'La meva ubicació' }));
       expect(await ready()).toBeOnTheScreen();

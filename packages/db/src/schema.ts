@@ -168,6 +168,20 @@ export interface IndexVisibilitat {
   versio: Generated<number>;
 }
 
+export interface Insignies {
+  codi: string;
+  icona: string;
+  textos: Json;
+}
+
+export interface InsigniesAssolides {
+  anyEdicio: number | null;
+  assolidaEl: Generated<Timestamp>;
+  id: Generated<string>;
+  insigniaCodi: string;
+  perfilId: string;
+}
+
 export interface LecturesXema {
   data: Timestamp;
   estacio: string;
@@ -299,6 +313,8 @@ export interface DB {
   fotosPunt: FotosPunt;
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
+  insignies: Insignies;
+  insigniesAssolides: InsigniesAssolides;
   lecturesXema: LecturesXema;
   nivellsTrofeus: NivellsTrofeus;
   notificacionsAlertes: NotificacionsAlertes;
