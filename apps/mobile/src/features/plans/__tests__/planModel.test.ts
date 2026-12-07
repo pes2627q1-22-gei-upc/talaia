@@ -203,6 +203,17 @@ describe('el nou pla de la pantalla 12A (TG-315)', () => {
     expect(new Date(late.start).toISOString()).toBe('2026-10-21T23:00:00.000Z');
   });
 
+  it('la nit del canvi d’hora, les hores acaben a l’hora local triada', () => {
+    // 24 al 25/10/2026: la nit té 9 hores de 22:00 a 06:00 (03:00 → 02:00).
+    const autumn = draftHours({ night: '2026-10-24', hours: { from: 22, to: 6 } });
+    expect(new Date(autumn.start).toISOString()).toBe('2026-10-24T20:00:00.000Z');
+    expect(new Date(autumn.end).toISOString()).toBe('2026-10-25T05:00:00.000Z');
+    // 27 al 28/3/2027: en té 7 (02:00 → 03:00).
+    const spring = draftHours({ night: '2027-03-27', hours: { from: 22, to: 6 } });
+    expect(new Date(spring.start).toISOString()).toBe('2027-03-27T21:00:00.000Z');
+    expect(new Date(spring.end).toISOString()).toBe('2027-03-28T04:00:00.000Z');
+  });
+
   it('s’omple amb la nit i la franja de la fitxa, i surt quan comencen les hores', () => {
     const now = local(2026, 10, 21, 18, 7);
     expect(

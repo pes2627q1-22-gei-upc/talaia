@@ -87,7 +87,6 @@ export function initialDeparture(inici: string | undefined, now: Date = new Date
 
 /** Les hores d'abans del migdia són de la matinada de l'endemà: una nit va de 12:00 a 12:00. */
 const NIGHT_START_HOUR = 12;
-const HOUR_MS = 60 * 60 * 1000;
 
 /** Una hora d'una nit (`YYYY-MM-DD`, el dia del vespre): la 01:00 és de l'endemà. */
 export function nightDeparture(night: string, hour: number, minute = 0): Departure {
@@ -114,8 +113,11 @@ const validDate = (iso: string | undefined) =>
 
 /** Quan comencen i quan s'acaben les hores d'un pla. */
 export function draftHours({ night, hours }: Pick<PlanDraft, 'night' | 'hours'>) {
-  const start = Date.parse(departureIso(nightDeparture(night, hours.from)));
-  return { start, end: start + rangeHours(hours.from, hours.to) * HOUR_MS };
+  const from = nightDeparture(night, hours.from);
+  // El final és l'hora local triada, no l'inici més N hores: la nit del canvi d'hora en té 7 o 9.
+  const last = hours.from + rangeHours(hours.from, hours.to);
+  const to = { date: addDays(from.date, Math.floor(last / 24)), hour: last % 24, minute: 0 };
+  return { start: Date.parse(departureIso(from)), end: Date.parse(departureIso(to)) };
 }
 
 /**
