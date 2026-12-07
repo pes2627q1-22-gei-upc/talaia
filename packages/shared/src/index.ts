@@ -1,5 +1,6 @@
 export type * from './alertes';
 export type * from './api';
+export type * from './constellacions';
 export type * from './astronomia';
 export type * from './comparacio';
 export type * from './esdeveniments';
@@ -17,7 +18,9 @@ export { MAX_FOTOS_REGISTRE, TIPUS_FOTO } from './observacions';
 export type * from './observacions';
 export { MAX_FOTOS_PENDENTS, MAX_FOTOS_PUNT, TIPUS_FOTO_PUNT } from './fotosPunt';
 export type * from './fotosPunt';
-export { MODES_RUTA } from './rutes';
+export type * from './trofeus';
+export { EFECTES_AVIS_RUTA, MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
+export type * from './indexObjectiu';
 export type * from './constellacions';

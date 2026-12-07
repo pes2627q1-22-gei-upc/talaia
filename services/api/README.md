@@ -23,8 +23,10 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
+- Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Fotos d'un punt: `POST /api/v1/punts/{id}/fotos` (cal el JWT de Supabase i `SUPABASE_SERVICE_ROLE_KEY`)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
+- Trofeus: `GET /api/v1/trofeus` (catàleg i progrés privat del perfil autenticat)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
 - Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
@@ -76,6 +78,7 @@ src/
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
+    xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
     fotosPunt.ts        POST /punts/{id}/fotos: fotos dels punts, pendents de moderació (HU30)
     observacions.ts     POST i GET /observacions, GET {id} i POST {id}/fotos: registres d'observació amb fotos privades (HU21)
     puntIndex.ts        GET /punts/{id}/index: desglossament de l'índex per hores i factors (HU04)
@@ -117,6 +120,10 @@ src/
   plans/
     plansRepository.ts  Plans d'un perfil amb @talaia/db: sempre filtrats pel perfil, amb el punt (també si s'ha retirat)
     plansService.ts     Nom del punt per idioma, regles de temps de l'edició (validaCanvis), 422 si el punt o l'esdeveniment no hi són, 404 i errors de la BD → 503
+    accesPla.ts         rolAlPla: creador, participant o null (404) d'un perfil en un pla (ADR-0044)
+    xatPlaRepository.ts Codi d'invitació, unir-se (pla bloquejat mentre es compta), participants i missatges amb el cursor
+    xatPlaService.ts    Regles d'accés del xat (404/403), generació del codi, quotes i errors de la BD → 503
+    quota.ts            Quota per perfil en memòria (finestra fixa, 429 amb Retry-After)
   observacions/
     observacionsRepository.ts  Registres d'un perfil amb @talaia/db: límits, primera posició lliure i fotos pendents de més de 2 h
     observacionsService.ts     Nit de l'observació, camins <perfil>/<registre>/<foto>.<ext>, URL signades i errors (404, 409, 422)
@@ -370,6 +377,12 @@ La resposta és `RutesPunt` (`@talaia/shared`), amb `estat`, `destacada` i `alte
 alternativa conserva els totals de Mobilicat (`distanciaMetres`, `duradaSegons`), la sortida i
 l'arribada, els transbordaments i els modes dels trams; els trams de transport públic poden incloure
 el tipus de vehicle, la línia i l'operador. `destacada` repeteix la primera alternativa de la llista.
+Cada tram pot portar `efectesAvisos`, una llista de codis d'efecte únics en l'ordre rebut, per
+exemple `["DETOUR", "UNKNOWN_EFFECT"]`. Una llista buida indica que el proveïdor ha enviat
+una llista buida; el camp s'omet quan les dades no són interpretables. Un avís identificable
+amb un efecte desconegut o invàlid es normalitza a `UNKNOWN_EFFECT`. Ni l'absència del camp ni
+una llista buida garanteixen que no hi hagi incidències. No s'exposen els textos originals,
+les causes, la severitat ni els enllaços; els avisos defectuosos no invaliden la ruta.
 No es recalculen els totals a partir dels trams. Si Mobilicat retorna una durada o una distància
 decimal, el client l'arrodoneix a l'enter més proper per mantenir el contracte de Talaia. No cal que
 la resposta inclogui `walkDistanceMeters`, perquè Talaia no l'utilitza. Cada alternativa es valida
@@ -380,7 +393,7 @@ que siguin vàlides; si cap no ho és, la resposta parcial és `no_disponible`.
 |---|---|---|
 | `disponible` | Ruta destacada i fins a cinc alternatives | Mobilicat ha retornat rutes. |
 | `sense_rutes` | `null` i `[]` | Mobilicat ha respost 200 amb `routes: []`; no s'han trobat propostes amb aquests modes i aquest horari. |
-| `no_disponible` | `null` i `[]` | Timeout, error HTTP (inclòs el 501 mentre l'endpoint del proveïdor no estigui activat), error de xarxa o resposta invàlida. La ruta de Talaia respon 200 amb aquest estat parcial. |
+| `no_disponible` | `null` i `[]` | Timeout, error HTTP (inclòs el 501), error de xarxa o resposta invàlida. La ruta de Talaia respon 200 amb aquest estat parcial. |
 
 Un JWT absent o invàlid dona 401 `unauthorized`; un compte bloquejat dona 403 `account_blocked`;
 un UUID invàlid, coordenades fora de rang o `sortida` malformada donen 400 `validation_error`; un punt no publicat dona
@@ -396,7 +409,7 @@ de la seva instrucció. El desplegament actual té una sola instància d'API; si
 caldrà coordinar el limitador amb un magatzem compartit. TG-136 ha d'evitar duplicats mentre una
 consulta és en curs i respectar també `Retry-After`.
 
-## `GET /recomanacions` (HU01, TG-100; HU02, TG-133; HU11, TG-140)
+## `GET /recomanacions` (HU01, TG-100; HU02, TG-133; HU11, TG-140; HU34, TG-212)
 
 El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresRecomanacions` → `RecomanacionsResposta` a `@talaia/shared`). Només l'origen és obligatori: `lat` i `lon`. La resta és opcional, i el servei l'omple (`resolConsulta`):
 
@@ -408,6 +421,9 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 | `tempsMaxim` | minuts en cotxe, 1–600 | **60** (≈ 46,2 km); amb `esdevenimentId`, sense límit si s’omet |
 | `limit` | 1–100 | 20 |
 | `esdevenimentId` | el `id` (`codi`) de `GET /esdeveniments/{id}`; **no va amb** `data`, `desDe` ni `finsA` (→ 400) | — |
+| `constellacio` | «On veure-la» (HU34, TG-212): el codi de la IAU (`Ori`, `UMa`…, el `codi` de `/constellacions/visibles`); **no va amb** `esdevenimentId` ni amb un altre `objectiu` (→ 400); desconegut → 404 `constellation_not_found` | — |
+
+**Per a una constel·lació** (`constellacio`, TG-212): llegeix l'índex de l'objectiu `constellacions` (ADR-0041, `index_visibilitat.objectiu`) i el multiplica, hora a hora i punt a punt, pel factor de l'alçada del centre de la constel·lació (`factorAlcadaConstellacio` de `@talaia/index`: 0 sota 12°, 1 a partir de 30°, en línia recta entremig). `millorHora.factors.alcada` porta aquest factor, i la resposta, `constellacio: { codi, nomLlati }`. Si la constel·lació no arriba a 12° de nit (amb el factor Sol > 0) en cap hora de la franja des de cap punt del radi, per exemple el Sagitari al desembre, que només és amunt de dia, `avis: 'constellacio_no_visible'` (tots els índexs són 0); sense cap hora calculada, `sense_previsio`. El rànquing és l'habitual (millor hora, mitjana i distància). L'alçada és geomètrica: no té en compte el perfil d'horitzó del punt.
 
 **«A prop meu»** (HU02): amb només la ubicació de l'usuari, `?lat=41.39&lon=2.17` torna el rànquing de la nit en curs a 60 minuts en cotxe. La resposta porta la `data` i el `tempsMaxim` que s'han fet servir, perquè l'app ensenyi la consulta resolta. La mateixa definició valida i documenta la query (ADR-0011).
 
@@ -510,7 +526,7 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 
 - `POST /plans`: crea el pla i respon 201 amb el mateix `Pla` que el `GET`, punt inclòs, perquè l'app no l'hagi de tornar a demanar. Són obligatoris `puntId` (un punt `PUBLICAT`) i `dataHoraInici`; `esdevenimentId` (l'`id` de `GET /esdeveniments/{id}`, és a dir, el `codi`), `dataHoraFi` (posterior a l'inici), `calendariEventId` (≤ 255) i `notes` (≤ 1000) són opcionals. Les dates són ISO 8601 **amb zona** i es desen en UTC. No es comprova que la data sigui futura: ho fa l'app (TG-157). El cos és estricte: un camp de més (per exemple `perfilId`) és un 400. L'esdeveniment ha de ser un dels que `GET /esdeveniments/{id}` retorna (rellevant per a Catalunya i publicable; `esdevenimentsPublics`), perquè `/recomanacions?esdevenimentId=` no respongui 404 amb el mateix id. Com a molt 20 plans pendents per usuari (`MAX_PLANS_FUTURS`; els passats no hi compten) i un sol pla per punt i hora d'inici (índex únic `plans_perfil_punt_inici_key`): un doble toc a «Crea el pla» no en crea dos. El perfil es bloqueja (`for update`) mentre es crea, com a les alertes.
 - `GET /plans`: tots els plans per data (`[]` si no en té cap). Amb `?quan=futurs`, els que encara no s'han acabat, del més proper al més llunyà. Un pla s'acaba a `dataHoraFi` o, si no en té, al final de la nit que conté l'inici (les 12:00 locals de l'endemà de la nit, com `nightWindow(defaultNight(inici)).to`; `fiEfectiu` a `plansRepository.ts`): un pla «aquesta nit a les 21:00» continua sent futur mentre s'observa. Amb `?quan=passats`, la resta, del més recent al més antic.
-- `GET /plans/{id}`: el pla. Si és d'un altre usuari, respon 404 igual que si no existís, per no revelar-ne l'existència.
+- `GET /plans/{id}`: el pla, amb el `rol` de qui el demana (`PlaAmbRol`): `creador` o `participant` (TG-302). Un participant només el pot llegir i hi rep `calendariEventId: null`, perquè el vincle és del mòbil del creador. Per a qualsevol altre usuari respon 404 igual que si no existís, per no revelar-ne l'existència. `PATCH`, `PUT …/calendari` i `DELETE` continuen sent només del creador: un participant hi rep el mateix 404.
 - `PATCH /plans/{id}` (HU14, TG-161): modifica el pla i respon 200 amb el mateix `Pla` que el `GET` (`dataActualitzacio` la posa el trigger). Cos estricte i parcial (`PlaCanvis`): `puntId`, `esdevenimentId`, `dataHoraInici`, `dataHoraFi` i `notes`, amb els límits del `POST`, i almenys un; `null` treu el fenomen, el final o les notes. `calendariEventId` no hi és: va pel `PUT …/calendari`. Tot es comprova sobre el **pla resultant**: final posterior a l'inici, punt publicat i sense duplicats. Un esdeveniment nou ha de ser públic (422 `event_not_found`); el que ja estava vinculat es pot conservar encara que s'hagi retirat. `Pla.esdeveniment` inclou el nom localitzat i `publicat` per identificar també una ocurrència retirada. Un pla acabat no es pot modificar, i un inici nou no pot ser al passat. El repositori bloqueja el pla i comprova les referències dins de la transacció.
 - `PUT /plans/{id}/calendari` (TG-158): desa el vincle amb l’esdeveniment creat al calendari del mòbil. Cos estricte `{ "calendariEventId": "…" }`, text no buit de fins a 255 caràcters, retallat als extrems. Respon 204 i és idempotent; un pla inexistent o aliè és un 404 `plan_not_found`. L’UPDATE filtra pel perfil del JWT i l’id del pla, sense canviar-ne el punt, dates, fenomen ni notes. L’app desa primer el pla i només després crea l’esdeveniment i envia aquest vincle. No cal cap migració: la columna ja existeix.
 - `DELETE /plans/{id}` (TG-162): esborra el pla i respon 204. Un pla inexistent o aliè és un 404 `plan_not_found`, igual que al `GET`; el `DELETE` filtra pel perfil del JWT. També es pot esborrar el d'un punt retirat. L'esdeveniment del calendari del mòbil no el toca: l'esborra l'app, perquè `calendariEventId` només val al mòbil que el va crear, i abans comprova que l'inici, el final i el municipi coincideixin amb els del pla.
@@ -531,17 +547,48 @@ Els plans d'observació de l'usuari autenticat (tipus `Pla`, `PlaNou`, `PlaCanvi
 
 - **Només els de l'usuari:** el perfil és el que `requireUser` ja ha llegit a partir del `sub` del JWT (`req.account.perfilId`), mai el de la petició, i totes les consultes del repositori hi filtren a l'SQL (`where perfil_id = $1`). Esborrar el compte n'esborra els plans (`on delete cascade`, TG-167).
 - **Punts retirats:** només es pot crear un pla amb un punt `PUBLICAT`, però si el punt es retira després, el pla continua sortint amb `punt.publicat: false`: el `GET` no filtra per l'estat del punt. Si el punt s'esborra de debò, s'esborren els seus plans (vegeu P23 a `docs/decisions/pendents.md`).
-- `PATCH` (TG-161) i `DELETE` (TG-162) encara no hi són.
+- `PATCH` (TG-161) i `DELETE` (TG-162) només els pot fer el creador: a un participant del xat (TG-302), que sí que pot fer el `GET`, li responen 404.
 
 Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos, `quan` o `id` invàlids (també `dataHoraFi` ≤ `dataHoraInici`) → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no és de l'usuari → 404 `plan_not_found`; `POST` amb un punt que no existeix o no és publicat → 422 `punt_not_found`, o amb un esdeveniment que no existeix o no és públic → 422 `event_not_found`; `POST` amb 20 plans pendents → 409 `plan_limit_reached`, o (també `PATCH`) amb un pla al mateix punt i hora → 409 `plan_already_exists`; `PATCH` d'un pla acabat → 409 `plan_finished`, d'un punt retirat (encara que no es canviï) → 422 `punt_not_found`, i amb un inici nou al passat → 400 `validation_error`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
 
+## `/trofeus` (TG-206)
+
+`GET /api/v1/trofeus` requereix JWT i perfil, retorna totes les famílies privades amb `codi`, `nom`, `descripcio`, `icona`, `nivellAssolit`, `progres`, `objectiu`, `nivellSeguent` i la llista `nivells` amb els seus objectius i si s'han assolit. Els textos segueixen `Accept-Language` (ca, es, en; reserva ca); `Cache-Control: no-store`. Els noms i les icones són provisionals.
+
+`nivellAssolit` és l'ordinal històric màxim (0 si no n'hi ha). `progres` és el recompte actual, i pot disminuir si s'esborren observacions; `objectiu` i `nivellSeguent` corresponen al primer nivell posterior al màxim històric. Si la família s'ha completat, `nivellSeguent` és `null` i `objectiu` és el llindar de l'últim nivell, fins i tot si el recompte actual baixa. Els nivells assolits no es tornen a concedir. Sense sessió, compte bloquejat, perfil o base de dades: 401, 403, 404 o 503 respectivament, com les altres rutes privades.
+
+**Cicle de vida i coordinació amb TG-205:** els assoliments pengen del perfil, no del registre: es conserven en esborrar una observació i s'eliminen en esborrar el compte. La creació bloqueja primer el perfil i després les observacions del perfil abans de comptar-les, de manera que espera un esborrat concurrent abans d'avaluar els llindars. Quan TG-205 afegeixi l'esborrat, si bloqueja també el perfil ha de fer-ho **abans** de bloquejar el registre; s'haurà de comprovar la concurrència amb la seva implementació real i amb Storage. Les lectures del progrés no escriuen ni concedeixen trofeus.
+
+La validació de vigència de l'esdeveniment és al `POST /observacions`: fa servir `observationMatchesEvent` i retorna 422 `event_outside_observation_window` si la data no encaixa. El selector pot consultar `GET /observacions/esdeveniments-disponibles`, que aplica la mateixa regla. TG-205 només elimina registres: no ha de tornar a validar l'esdeveniment ni impedir l'esborrat perquè ja no sigui vigent. Si més endavant s'afegeix l'edició de la data o l'esdeveniment, caldrà aplicar-hi la mateixa validació.
+
+Retirar un punt o un esdeveniment no elimina les observacions ni altera els assoliments. Una eliminació física d'un punt elimina en cascada les seves observacions (i pot deixar fotos òrfenes, P23); eliminar físicament un esdeveniment deixa `esdeveniment_id` a `null`, i ja no compta per als criteris que depenen de l'esdeveniment. Canviar el fenomen o la categoria d'un esdeveniment també pot canviar el progrés calculat. En tots aquests casos els nivells històrics es conserven. La col·lecció de 22 codis és fixa i no té clau forana perquè els fenòmens es carreguen després de les migracions: cal preservar aquests codis i revisar expressament qualsevol retirada o canvi del catàleg.
+
+## Xat d'un pla (HU50 · TG-302, ADR-0044)
+
+El creador comparteix un codi, qui el té s'hi uneix i tots s'escriuen missatges, amb consultes periòdiques i no temps real (ADR-0044). Taules `plans.codi_invitacio`, `plans_participants` i `plans_missatges` (RLS sense polítiques: només hi entra l'API) i tipus `CodiPla`, `UnioPla`, `ParticipantPla`, `MissatgePla`, `MissatgePlaNou`, `RolAlPla` i `PlaAmbRol` a `@talaia/shared`. Totes les rutes porten `requireUser` (403 `account_blocked`: un compte bloquejat no hi pot ni llegir ni escriure) i responen amb `Cache-Control: no-store`. El router (`routes/xatPla.ts`) es munta a `/plans` **abans** del de plans, perquè aquest posa `requireUser` a tot el router i les peticions del xat el passarien dues vegades.
+
+**Accés** (`accesPla.ts` → `rolAlPla`, amb el perfil del JWT): el creador i els participants poden llegir el pla, els participants i els missatges, i escriure-hi. Per a qualsevol altre, el pla no existeix: 404 `plan_not_found`, el mateix cos que un id inventat, no un 403.
+
+- `POST /plans/{id}/codi`: només el creador (un participant, 403 `plan_creator_only`). Respon 200 `{ "codi": "K7QM4XPA" }`. La primera vegada el genera amb `crypto.randomInt` (8 caràcters de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, el format del `check` `plans_codi_invitacio_format`) i el desa amb `update … where codi_invitacio is null`: dues peticions alhora no se'l trepitgen. Si ja és d'un altre pla (23505 de `plans_codi_invitacio_key`), en prova un altre (com a molt 5). Després torna sempre el mateix.
+- `POST /plans/unir-se` amb `{ "codi": "…" }` (estricte; s'hi treuen els espais dels extrems i es passa a majúscules; un format que no quadra és un 400). Respon `{ "plaId", "rol" }`: **201** si s'hi acaba d'unir, **200** si ja hi era o és el creador (que no s'hi afegeix mai com a participant). Un codi que no és de cap pla, 404 `invite_code_not_found`. Com a molt 20 participants a part del creador (`MAX_PARTICIPANTS`, 409 `participant_limit_reached`): la transacció bloqueja la fila del pla (`select … for update`) abans de comptar-los. Qui ja hi és rep 200 encara que el pla sigui ple.
+- `GET /plans/{id}/participants`: el creador primer (`dataUnio` = quan va crear el pla) i després els participants per ordre d'arribada, amb `perfilId`, `nom`, `avatarUrl`, `rol` i `dataUnio`.
+- `GET /plans/{id}/missatges`: en ordre `(dataCreacio, id)`, amb el nom de l'autor (`autor: { perfilId, nom }`), com a molt 200 (`MAX_MISSATGES`). Sense cursor, els 200 darrers. Amb `?des=<ISO amb zona>` (la `dataCreacio` de l'últim que té l'app), tots els del marge de **10 s** abans de `des` (`MARGE_CURSOR_MS`: `data_creacio` és l'hora d'inici de la transacció, i un missatge pot fer commit després d'un de posterior) i, com a molt 200, els posteriors: el límit no compta el marge, i la consulta següent sempre avança. L'app descarta els repetits per `id`. Amb `?abans=<id d'un missatge>` (l'historial), els 200 anteriors a aquell missatge, o `[]` si no és del pla. `des` i `abans` alhora → 400.
+- `POST /plans/{id}/missatges` amb `{ "text": "…" }`: d'1 a 1.000 caràcters comptats com `char_length` (un emoji és un caràcter) i no només espais en blanc (espais, `\t`, `\n` i `\r`), la mateixa regla que el `check` `plans_missatges_text_valid`, comprovada abans d'arribar a la base de dades. Es desa tal com arriba. Respon 201 amb el `MissatgePla`. Si el pla s'esborra entre la comprovació i l'insert (23503), 404.
+
+**Quotes** (`quota.ts`), per perfil i en memòria: 20 missatges per minut entre tots els plans (`MAX_MISSATGES_PER_MINUT`) i 10 intents d'unir-se per hora (`MAX_UNIONS_PER_HORA`), també els que no troben cap pla, perquè els codis no es puguin endevinar. Els codis mal formats (400) no hi compten. Passat el límit, 429 `too_many_requests` amb `Retry-After`. La finestra comença amb el primer intent. Com que és en memòria, val mentre l'API sigui un sol procés (ADR-0044), i un reinici la posa a zero.
+
+Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; un participant que demana el codi → 403 `plan_creator_only`; `id`, cos, codi, `des` o `abans` invàlids, o `des` i `abans` alhora → 400 `validation_error`; usuari sense perfil → 404 `profile_not_found`; pla que no existeix o del qual no és creador ni participant → 404 `plan_not_found`; codi desconegut → 404 `invite_code_not_found`; pla ple → 409 `participant_limit_reached`; quota → 429 `too_many_requests`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
+
 ## `/observacions` (HU21 · TG-200, ADR-0039)
+
+En crear una observació, la resposta incorpora `trofeusNous`, una llista de `{ familiaCodi, nivell }` amb els nivells acabats d'atorgar (buida si no n'hi ha). El nivell és l'ordinal, no l'objectiu. El registre i els assoliments es desen a la mateixa transacció; les URL de pujada continuen signant-se abans.
 
 Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, `RegistreObservacioNou`, `RegistreObservacioCreat`, `ResumRegistreObservacio`, `FotoRegistre`, `FotoNova` i `PujadaFoto` a `@talaia/shared`; taules `registres_observacio` i `fotos_registre`). Totes les rutes passen per `requireUser` i responen amb `Cache-Control: no-store`. El nom del punt segueix `Accept-Language`, com a `/plans`.
 
 - `POST /observacions`: cos estricte amb `puntId` (un punt `PUBLICAT`), `dataHora` (ISO 8601 amb zona, com a molt 1 h en el futur), `valoracio` (enter 1–5), i opcionals `notes` (1–2000), `esdevenimentId` (un dels de `GET /esdeveniments/{id}`) i `fotos`: de 0 a 5 `{ "tipus": "image/jpeg" | "image/png" | "image/webp" | "image/heic" }`, els mateixos tipus que el bucket. Respon 201 amb el registre (`nit` calculada amb `defaultNight` de `@talaia/shared`) i una pujada per foto: `{ fotoId, ordre, path, token }`. L'app hi puja el fitxer amb `supabase.storage.from('observacions').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<perfil>/<registre>/<foto>.<ext>`, amb l'extensió del tipus. Les pujades se signen **abans** de desar el registre: si Storage falla, 503 i no queda res desat. Dues observacions al mateix punt i amb la mateixa `dataHora` són un doble toc (`registres_observacio_perfil_punt_hora_key`, 409 `observation_already_exists`); al mateix punt i la mateixa nit n'hi pot haver diverses (una posta i una sortida de sol) i 500 per perfil (`MAX_REGISTRES`, 409 `observation_limit_reached`; el perfil es bloqueja mentre es crea).
 - `POST /observacions/{id}/fotos` (per a la TG-204): `{ "tipus": … }` → 201 amb la pujada, a la primera posició lliure (0–4). 404 `observation_not_found` si no existeix o no és de l'usuari, comprovat **abans** de signar la pujada (sense cridar Storage); després signa i desa, com el `POST`. 409 `photo_limit_reached` amb 5 fotos.
 - `GET /observacions`: les de l'usuari per `dataHora` descendent, sense les fotos però amb la `miniatura` (URL signada d'1 h de la primera foto pujada, o `null`) i `nombreFotos` (les pujades). Si Storage falla, respon igualment 200 amb `miniatura: null` i ho escriu al log.
+- `GET /observacions/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z`: esdeveniments públics elegibles per a l'instant indicat (ISO 8601 amb zona), amb el mateix format i localització que `GET /esdeveniments`. Aplica exactament la finestra del `POST`; una llista buida vol dir que no hi ha candidats. Requereix sessió i perfil. Resposta `Cache-Control: no-store`; sense punt de referència del calendari, 503 `reference_point_unavailable`.
 - `GET /observacions/{id}`: el registre amb totes les fotos; `url` és una URL signada d'1 h, o `null` si el fitxer encara no s'ha pujat o si Storage falla (200 igualment, i l'error al log). Si és d'un altre usuari, 404 com si no existís.
 - **Fotos que no arriben mai.** La fila de `fotos_registre` es crea quan es signa la pujada, i el token dura 2 h. El `GET /{id}` i el `POST /{id}/fotos` esborren les files sense objecte a `storage.objects` de més de 2 h, perquè no ocupin una de les 5 posicions (`purgaPendents`).
 - **Privadesa.** El bucket és privat i sense polítiques a `storage.objects`: amb la clau anònima o amb el JWT d'un usuari no s'hi pot llegir ni escriure res. Només s'hi entra amb les URL que signa l'API (`StorageGateway`, amb la `service_role`). Esborrar el compte n'esborra els fitxers (vegeu `/perfil`). Si un punt s'esborra de debò, els seus registres cauen però les fotos queden al bucket (P23 a `docs/decisions/pendents.md`).
@@ -549,14 +596,16 @@ Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, 
 
 Les regles de la base de dades (valoració 1–5, una sisena foto, mateix punt i hora, bucket privat, cascada en esborrar el compte) les prova `supabase/tests/registres_observacio.test.sql` amb pgTAP: `npx supabase test db`, a mà, perquè la CI no l'executa.
 
-Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `profile_not_found` o `observation_not_found`; 409 `observation_already_exists`, `observation_limit_reached` o `photo_limit_reached`; 422 `punt_not_found` o `event_not_found`; 503 `database_unavailable` (sense `DATABASE_URL`) o `storage_unavailable` (Storage no respon o no hi ha `SUPABASE_SERVICE_ROLE_KEY`; només `POST /observacions`, `POST /observacions/{id}/fotos` i `DELETE /perfil`). Un error inesperat de la base de dades és un 500 `internal_error`.
+Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `profile_not_found` o `observation_not_found`; 409 `observation_already_exists`, `observation_limit_reached` o `photo_limit_reached`; 422 `punt_not_found`, `event_not_found` o `event_outside_observation_window`; 503 `database_unavailable` (sense `DATABASE_URL`) o `storage_unavailable` (Storage no respon o no hi ha `SUPABASE_SERVICE_ROLE_KEY`; només `POST /observacions`, `POST /observacions/{id}/fotos` i `DELETE /perfil`). Un error inesperat de la base de dades és un 500 `internal_error`.
+
+Si una observació s'associa a un esdeveniment, la seva data ha d'estar entre el migdia local del dia anterior al primer dia i el migdia local del dia posterior a l'últim (inici inclòs, fi exclosa; `Europe/Madrid`). Per als límits amb precisió de dia de pluges importades de l'IMO s'interpreta el dia UTC de la font; els altres límits s'interpreten en hora de Catalunya. Els instants es comparen en UTC. La finestra és una tolerància per al registre, no una garantia de visibilitat. Els registres anteriors no es modifiquen.
 
 ## `/punts/{id}/fotos` (HU30 · TG-216, ADR-0039)
 
 Les fotos que els usuaris pugen a un punt perquè altres vegin què s'hi pot fotografiar (tipus `PujadaFotoPunt`, `EstatFotoPunt` i `FotoPuntNova` a `@talaia/shared`; taula `fotos_punt`). Fan servir el mateix mecanisme que les fotos de `/observacions`, amb un bucket **privat** propi, `fotos-punts`: també és privat perquè una foto pendent no la pugui veure ningú amb l'enllaç. La galeria de la fitxa (TG-218) donarà URL signades de les aprovades.
 
 - `POST /punts/{id}/fotos`: `requireUser` i cos estricte `{ "tipus": "image/jpeg" | "image/png" | "image/webp" }` (`TIPUS_FOTO_PUNT`: sense HEIC, que la web de moderació no pot mostrar a Chrome ni Firefox; l'app hi puja JPEG) → 201 amb `Cache-Control: no-store` i `{ fotoId, ordre, path, token, estat: "PENDENT" }`. L'app hi puja el fitxer (com a molt 5 MB, el límit del bucket) amb `supabase.storage.from('fotos-punts').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<punt>/<foto>.<ext>`, **sense el perfil**: sortirà a les URL de la galeria i no ha de permetre lligar les fotos d'una mateixa persona. La pujada se signa **abans** de desar la fila: si Storage falla, 503 i no s'ocupa cap posició.
-- **Límits:** cada usuari té com a molt 5 fotos a cada punt (`MAX_FOTOS_PUNT`; `ordre` 0–4, únic per `(perfil_id, punt_id, ordre)`, 409 `photo_limit_reached`) i 20 de pendents de moderació entre tots els punts (`MAX_FOTOS_PENDENTS`, 409 `pending_photo_limit_reached`; no hi compten les que ja no es poden pujar). El perfil es bloqueja mentre es desa. Les que no s'han pujat al cap de 2 h s'esborren en demanar-ne una altra al mateix punt i alliberen la posició.
+- **Límits:** cada usuari té com a molt 5 fotos a cada punt (`MAX_FOTOS_PUNT`; `ordre` 0–4, únic per `(perfil_id, punt_id, ordre)`, 409 `photo_limit_reached`) i 20 de pendents de moderació entre tots els punts (`MAX_FOTOS_PENDENTS`, 409 `pending_photo_limit_reached`; no hi compten les que ja no es poden pujar). El perfil es bloqueja mentre es desa. Les que no s'han pujat al cap de 2 h s'esborren en demanar-ne una altra al mateix punt i alliberen la posició. Les `REBUTJADA` també ocupen posició: amb 5 de rebutjades, l'usuari rep `photo_limit_reached` per sempre en aquell punt, i la moderació de fotos (TG-220) ha de decidir si rebutjar n'esborra la fila (i el fitxer) per alliberar-la.
 - **Moderació:** totes entren `PENDENT`; `APROVADA` i `REBUTJADA` les posa la moderació (TG-220), i la fitxa només ensenyarà les aprovades. Una fila `PENDENT` es crea en signar la pujada, abans que hi hagi el fitxer, i només es purga quan el mateix usuari en demana una altra al mateix punt: la cua i l'aprovació (TG-220) han de mirar que el fitxer sigui a `storage.objects` (bucket `fotos-punts`), com fa la purga, perquè la galeria no ensenyi fotos buides.
 - **Punt retirat:** el `POST` respon 404 `punt_not_found`, i les fotos que ja tenia es queden (la galeria només mira punts publicats). Si un punt s'esborra de debò, les files cauen però els fitxers queden al bucket (P23 a `docs/decisions/pendents.md`).
 - **Eliminar el compte:** n'esborra totes les fotos, també les aprovades. Com que el camí no porta el perfil, els fitxers es busquen a `fotos_punt` (vegeu `/perfil`).
@@ -693,3 +742,16 @@ Tota resposta d'error té el format `{ error: { code, message } }`:
 | 500 | `internal_error` | Error inesperat (es registra al log i no s'envia el detall) |
 
 Per a un error controlat: `throw new ApiError(status, 'codi', 'missatge')`, i un quart paràmetre opcional amb capçaleres (`{ 'Retry-After': '60' }`). Express 5 també captura els errors de les funcions `async`.
+# Catàleg de constel·lacions (TG-208)
+
+`GET /api/v1/constellacions` retorna els 88 codis UAI i noms localitzats; el catàleg
+inclou constel·lacions no visibles des de Catalunya. `GET /api/v1/constellacions/{codi}`
+retorna `codi`, `nom` i `descripcio`, que és `null` quan no hi ha text editorial. Els
+codis distingeixen majúscules i minúscules. Les dues rutes accepten `Accept-Language`
+(ca/es/en, reserva per camp en català), responen amb `Vary: Accept-Language` i necessiten
+`DATABASE_URL`. Un codi desconegut retorna 404; sense base de dades, 503.
+
+El codi UAI permet relacionar la llista amb les constel·lacions visibles de TG-209. La
+visibilitat és un càlcul separat. Les fitxes amb catasterisme inclouen `font`, amb el
+títol, l'autoria, els enllaços a la font i a la llicència, i els canvis efectuats. Per a
+les fitxes sense text, `descripcio` i `font` són `null`.

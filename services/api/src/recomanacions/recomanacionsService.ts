@@ -7,6 +7,14 @@ import type {
   RecomanacionsResposta,
 } from '@talaia/shared';
 
+import {
+  centreConstellacio,
+  factorAlcadaConstellacio,
+  franjaDe,
+  posicioJ2000,
+  type CentreConstellacio,
+} from '@talaia/index';
+
 import type { EsdevenimentsRepository } from '../esdeveniments/esdevenimentsRepository';
 import { nightWindow, upcomingNight } from '../index/night';
 import { ApiError } from '../middleware/errors';
@@ -25,7 +33,10 @@ import { rutesEnLiniaRecta, type EstimadorRutes } from './rutes';
 export const LIMIT_PER_DEFECTE = 20;
 /** Temps en cotxe de «A prop meu» (HU02, TG-133) si la consulta no en porta: ≈ 46 km en línia recta. */
 export const TEMPS_MAXIM_PER_DEFECTE = 60;
-/** Objectiu si la consulta no en porta. L'índex v1 és el mateix per a tots (ADR-0018). */
+/**
+ * Objectiu si la consulta no en porta. El rànquing fa servir l'índex del cel estrellat (la v2,
+ * ADR-0038) per a tots els objectius; el de cada fenomen (ADR-0041) només amb `constellacio`.
+ */
 export const OBJECTIU_PER_DEFECTE: ObjectiuObservacio = 'cel_estrellat';
 
 export type RecomanacionsService = {
@@ -206,15 +217,80 @@ async function finestraDe(
   };
 }
 
+/** La constel·lació d'una consulta amb `constellacio`, o 404 `constellation_not_found`. */
+function constellacioDe(codi: string): CentreConstellacio {
+  const centre = centreConstellacio(codi);
+  if (!centre) {
+    throw new ApiError(
+      404,
+      'constellation_not_found',
+      `No hi ha cap constel·lació amb el codi ${codi} (abreviatura de la IAU, com Ori o UMa)`,
+    );
+  }
+  return centre;
+}
+
 /**
- * L'índex v1 (ADR-0018) és el mateix per a tots els objectius: l'adaptació per fenomen arriba en
- * sprints posteriors. Per això `objectiu` es valida però encara no canvia el rànquing.
+ * L'índex de les constel·lacions de cada hora (ADR-0041) multiplicat pel factor de l'alçada de la
+ * constel·lació triada en aquell punt i hora (`factorAlcadaConstellacio`, TG-212). Els factors
+ * passen a ser els de `FactorsIndex` (els de l'objectiu més `alcada`). Torna també si la
+ * constel·lació és prou alta de nit (factor Sol > 0) en alguna hora des d'algun punt.
+ *
+ * L'alçada és geomètrica: una constel·lació a 15–25° darrere d'una carena compta igual. Fer servir
+ * el perfil d'horitzó del punt (com la Lluna de la v2) quedaria per a una tasca posterior.
+ */
+export function ajustaPerConstellacio(
+  index: IndexHoraPunt[],
+  punts: Pick<PuntCandidat, 'id' | 'lat' | 'lon'>[],
+  centre: CentreConstellacio,
+): { index: IndexHoraPunt[]; visible: boolean } {
+  const perId = new Map(punts.map((p) => [p.id, p]));
+  const coordenades = { ra: centre.ra * 15, dec: centre.dec };
+  let visible = false;
+  const ajustat = index.flatMap((fila) => {
+    const punt = perId.get(fila.puntId);
+    if (!punt) return [];
+    const alcada = factorAlcadaConstellacio(
+      posicioJ2000({ lat: punt.lat, lon: punt.lon }, fila.hora, coordenades).alcada,
+    );
+    const valor = Math.round(fila.valor * alcada);
+    // Les files de l'objectiu porten `condicio` i `qualitat` a més de les peces de la v2.
+    const f = fila.factors as IndexHora['factors'] & { condicio?: number };
+    // Visible vol dir prou alta **de nit**: si només és amunt de dia, el rànquing surt a 0 i cal l'avís.
+    if (alcada > 0 && (f.sol ?? f.condicio ?? 0) > 0) visible = true;
+    return [
+      {
+        ...fila,
+        valor,
+        franja: franjaDe(valor),
+        factors: {
+          nuvols: f.nuvols,
+          sol: f.sol ?? f.condicio ?? 0,
+          foscor: f.foscor,
+          lluna: f.lluna,
+          ...(f.humitat === undefined ? {} : { humitat: f.humitat }),
+          alcada: Math.round(alcada * 100) / 100,
+        },
+      },
+    ];
+  });
+  return { index: ajustat, visible };
+}
+
+/**
+ * El rànquing fa servir l'índex del cel estrellat (la v2, ADR-0038) per a tots els objectius:
+ * `objectiu` es valida però encara no canvia el rànquing (llegir l'índex de cada fenomen és la
+ * TG-273). L'excepció és `constellacio`, que llegeix el de les constel·lacions (ADR-0041).
  *
  * Amb `esdevenimentId` (HU11, TG-140), el rànquing és el de la finestra de l'esdeveniment
  * (`finestraEsdeveniment`). L'índex **màxim** de la finestra
  * (`millorHora`) es combina amb la proximitat: dins de ras/jus/tap, es resten
  * fins a 10 punts d’índex, a raó d’un punt per cada 30 km (només per ordenar).
  * Sense `tempsMaxim`, es considera tot el catàleg publicat, sense tall de distància.
+ *
+ * Amb `constellacio` («On veure-la», HU34, TG-212), l'objectiu és `constellacions` i l'índex de
+ * cada hora es multiplica pel factor de l'alçada de la constel·lació en aquell punt
+ * (`ajustaPerConstellacio`); el rànquing és l'habitual.
  */
 export function createRecomanacionsService(
   repository: RecomanacionsRepository,
@@ -227,7 +303,13 @@ export function createRecomanacionsService(
         parametres.esdevenimentId === undefined
           ? undefined
           : await finestraDe(esdeveniments, parametres.esdevenimentId, now);
-      const { franja, ...consulta } = resolConsulta(parametres, now, delEsdeveniment?.finestra);
+      const constellacio =
+        parametres.constellacio === undefined ? undefined : constellacioDe(parametres.constellacio);
+      const { franja, ...consulta } = resolConsulta(
+        constellacio ? { ...parametres, objectiu: 'constellacions' } : parametres,
+        now,
+        delEsdeveniment?.finestra,
+      );
       const horaActual = iniciHora(now);
       if (franja.finsA <= horaActual) {
         throw new ApiError(400, 'franja_passada', 'La franja horària demanada ja ha passat');
@@ -238,13 +320,16 @@ export function createRecomanacionsService(
       const punts = await fromDatabase(() =>
         repository.puntsDinsRadi(parametres.origen, radiKm === null ? null : radiKm * 1000),
       );
-      const index = await fromDatabase(() =>
+      const llegit = await fromDatabase(() =>
         repository.indexHores(
           punts.map((p) => p.id),
           desDe,
           franja.finsA,
+          constellacio ? 'constellacions' : 'cel_estrellat',
         ),
       );
+      const ajust = constellacio ? ajustaPerConstellacio(llegit, punts, constellacio) : null;
+      const index = ajust?.index ?? llegit;
 
       const resposta: RecomanacionsResposta = {
         data: consulta.data,
@@ -259,6 +344,14 @@ export function createRecomanacionsService(
           delEsdeveniment ? compareEventRecommendations : comparaRecomanacions,
         ).slice(0, consulta.limit),
       };
+      if (constellacio) {
+        resposta.constellacio = { codi: constellacio.codi, nomLlati: constellacio.nomLlati };
+        if (punts.length > 0 && index.length === 0) resposta.avis = 'sense_previsio';
+        else if (ajust && index.length > 0 && !ajust.visible) {
+          resposta.avis = 'constellacio_no_visible';
+        }
+        return resposta;
+      }
       if (!delEsdeveniment) return resposta;
       resposta.esdeveniment = delEsdeveniment.esdeveniment;
       // Cap hora amb índex (més enllà de la previsió): els punts ja surten per distància.

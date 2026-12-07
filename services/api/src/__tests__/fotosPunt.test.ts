@@ -115,7 +115,7 @@ const puja = async (com: string, puntId = MONTSEC, body: unknown = { tipus: 'ima
     .send(body as object);
 
 describe('POST /api/v1/punts/{id}/fotos', () => {
-  it('201 amb la pujada a la carpeta del perfil, pendent de moderació', async () => {
+  it('201 amb la pujada a la carpeta del punt, pendent de moderació', async () => {
     const res = await puja(MARIA.auth, MONTSEC, { tipus: 'image/webp' });
 
     expect(res.status).toBe(201);

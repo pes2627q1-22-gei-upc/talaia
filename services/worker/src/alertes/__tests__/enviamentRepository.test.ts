@@ -44,6 +44,7 @@ describe('createKyselyEnviamentRepository', () => {
         'from "alertes" as "a", "perfils" as "pf", "punts_observacio" as "p", "index_visibilitat" as "iv" ' +
         'where "a"."id" = "n"."alerta_id" and "pf"."id" = "a"."perfil_id" and "p"."id" = "n"."punt_id" ' +
         'and "iv"."punt_id" = "n"."punt_id" and "iv"."hora" = "n"."hora" ' +
+        `and "iv"."objectiu" = 'cel_estrellat' ` +
         'and "n"."enviada_el" is null and "n"."hora" >= $2 and "a"."activa" = $3 ' +
         'and "pf"."bloquejat" = $4 and "p"."estat" = $5 and "iv"."valor" > $6 ' +
         'and "iv"."valor" >= "a"."index_minim" ' +

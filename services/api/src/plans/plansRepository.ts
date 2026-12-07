@@ -1,5 +1,5 @@
 import type { DB, createDb } from '@talaia/db';
-import type { Pla, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
+import type { Pla, PlaCanvis, PlaNou, QuanPlans, RolAlPla } from '@talaia/shared';
 import { sql, type ExpressionBuilder } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
@@ -76,6 +76,14 @@ export type PlansRepository = {
   list(perfilId: string, quan: QuanPlans | undefined, ara: Date): Promise<PlaAmbTextos[]>;
   /** El pla, si és del perfil; `undefined` si no existeix o és d'un altre usuari. */
   findById(perfilId: string, id: string): Promise<PlaAmbTextos | undefined>;
+  /**
+   * El pla si el perfil n'és el creador o hi participa (HU50, ADR-0044), amb el rol; `undefined` per
+   * a qualsevol altre, igual que si no existís.
+   */
+  findVisible(
+    perfilId: string,
+    id: string,
+  ): Promise<(PlaAmbTextos & { rol: RolAlPla }) | undefined>;
   /** Només actualitza el vincle al calendari d’un pla propi; false si no existeix. */
   setCalendarEvent(perfilId: string, id: string, eventId: string): Promise<boolean>;
   /** Esborra un pla propi (TG-162); false si no existeix o és d'un altre usuari. */
@@ -90,10 +98,10 @@ export type PlansRepository = {
 
 export function createPlansRepository(db: Db): PlansRepository {
   /**
-   * Els plans del perfil amb el seu punt. Sense filtrar per l'estat del punt: el pla d'un punt
-   * retirat no ha de desaparèixer: a l'edició (TG-161) se'n tria un altre.
+   * Els plans amb el seu punt. Sense filtrar per l'estat del punt: el pla d'un punt retirat no ha de
+   * desaparèixer: a l'edició (TG-161) se'n tria un altre.
    */
-  const plansDelPerfil = (conn: Db, perfilId: string) =>
+  const plansAmbPunt = (conn: Db) =>
     conn
       .selectFrom('plans as pl')
       .innerJoin('puntsObservacio as p', 'p.id', 'pl.puntId')
@@ -118,8 +126,11 @@ export function createPlansRepository(db: Db): PlansRepository {
         'pl.notes',
         'pl.dataCreacio',
         'pl.dataActualitzacio',
-      ])
-      .where('pl.perfilId', '=', perfilId);
+      ]);
+
+  /** Els plans del perfil: tota lectura d'un pla propi hi filtra (RNF06). */
+  const plansDelPerfil = (conn: Db, perfilId: string) =>
+    plansAmbPunt(conn).where('pl.perfilId', '=', perfilId);
 
   return {
     async create(perfilId, pla, ara) {
@@ -204,6 +215,21 @@ export function createPlansRepository(db: Db): PlansRepository {
     async findById(perfilId, id) {
       const fila = await plansDelPerfil(db, perfilId).where('pl.id', '=', id).executeTakeFirst();
       return fila && toPla(fila);
+    },
+
+    async findVisible(perfilId, id) {
+      // Les regles de `rolAlPla` (accesPla.ts) en la mateixa consulta que el pla.
+      const fila = await plansAmbPunt(db)
+        .leftJoin('plansParticipants as pp', (join) =>
+          join.onRef('pp.plaId', '=', 'pl.id').on('pp.perfilId', '=', perfilId),
+        )
+        .select('pl.perfilId as creadorId')
+        .where('pl.id', '=', id)
+        .where((eb) => eb.or([eb('pl.perfilId', '=', perfilId), eb('pp.perfilId', 'is not', null)]))
+        .executeTakeFirst();
+      if (!fila) return undefined;
+      const { creadorId, ...pla } = fila;
+      return { ...toPla(pla), rol: creadorId === perfilId ? 'creador' : 'participant' };
     },
 
     async setCalendarEvent(perfilId, id, eventId) {

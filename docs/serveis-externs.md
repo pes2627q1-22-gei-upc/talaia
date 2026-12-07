@@ -6,7 +6,7 @@ tasca **TG-109** (Victor, límit 14/10) cobreix dues integracions independents:
 | Integració | Rol de Talaia | Estat del contracte |
 |---|---|---|
 | Aprop | Proveïdor d'esdeveniments astronòmics | **Acordat** per correu i confirmat en persona; endpoint implementat a TG-108 |
-| Mobilicat | Consumidor de rutes sostenibles | **Especificació rebuda per correu; client de Talaia implementat a TG-135.** L'especificació rebuda encara marca `/routes` com a no implementat (`501`). |
+| Mobilicat | Consumidor de rutes sostenibles | Client de Talaia implementat a TG-135; Mobilicat ha comunicat que `/routes` és accessible i s'han observat rutes a l'app. |
 
 ## Oferim a Aprop: esdeveniments astronòmics
 
@@ -130,9 +130,9 @@ No es va forçar el límit de peticions durant aquesta comprovació.
 
 El 17/11/2026, Mobilicat va enviar l'especificació OpenAPI completa de
 `https://api.mobili.cat`. La seva documentació és a <https://api.mobili.cat/docs>; en l'especificació
-rebuda l'operació `/routes` encara porta `x-not-implemented: true` i pot respondre 501. El client de
-Talaia està implementat, però cal que Mobilicat activi l'endpoint per poder comprovar-ne la
-disponibilitat en viu.
+rebuda l'operació `/routes` portava `x-not-implemented: true`. El 04/12 Mobilicat va comunicar
+que ja era accessible; Víctor ha observat rutes a l'app. Encara no s'han contrastat tots els
+casos de retorn directe a Maps ni una resposta amb avisos en viu.
 
 ### Contracte de Mobilicat
 
@@ -192,8 +192,12 @@ resposta porta `Cache-Control: private, no-store`.
 La resposta `RutesPunt` a `@talaia/shared` conserva fins a cinc alternatives en l'ordre de
 Mobilicat. Cada alternativa conté `sortida`, `arribada`, `duradaSegons`, `distanciaMetres`,
 `transbordaments` i `trams` amb `sequence`, `mode` i, quan hi són, `transitMode`, `lineShortName`,
-`lineLongName` i `agencyName`. No s'hi exposen geometries, coordenades dels trams, alertes ni una
-fiabilitat que el proveïdor encara no calcula.
+`lineLongName` i `agencyName`. El camp opcional `efectesAvisos` conté els efectes únics del tram
+en l'ordre rebut, com `["DETOUR", "UNKNOWN_EFFECT"]`: una llista buida reflecteix la llista
+buida rebuda i el camp absent indica informació no interpretable. Un efecte desconegut o
+invàlid d'un objecte d'avís es normalitza a `UNKNOWN_EFFECT`. No s'exposen els textos, causes,
+severitat ni URL de les alertes, ni geometries o coordenades dels trams. No rebre avisos no
+garanteix que no hi hagi incidències; el planificador depèn de les dades dels operadors.
 
 ```json
 {

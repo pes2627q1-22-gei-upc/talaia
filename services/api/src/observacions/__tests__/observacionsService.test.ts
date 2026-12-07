@@ -12,6 +12,7 @@ function setup() {
   const repository: jest.Mocked<ObservacionsRepository> = {
     create: jest.fn(async (_perfilId, r) => ({
       ok: true as const,
+      trofeusNous: [{ familiaCodi: 'observador', nivell: 1 }],
       registre: {
         id: r.id,
         punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },
@@ -79,6 +80,7 @@ describe('createObservacionsService.create', () => {
       `${PERFIL}/id-1/id-3.webp`,
     ]);
     expect(creat.pujades.map((p) => p.fotoId)).toEqual(['id-2', 'id-3']);
+    expect(creat.trofeusNous).toEqual([{ familiaCodi: 'observador', nivell: 1 }]);
   });
 
   it('no fa servir cap dada del cos per triar el perfil', async () => {
@@ -109,6 +111,7 @@ describe('createObservacionsService.create: errors del repositori', () => {
     ['limit', 409, 'observation_limit_reached', '500'],
     ['punt_not_found', 422, 'punt_not_found', PUNT],
     ['event_not_found', 422, 'event_not_found', 'geminides-2026'],
+    ['event_outside_observation_window', 422, 'event_outside_observation_window', 'període'],
   ] as const)('%s → %i %s', async (reason, status, code, missatge) => {
     const { repository, service } = setup();
     repository.create.mockResolvedValueOnce({ ok: false, reason });

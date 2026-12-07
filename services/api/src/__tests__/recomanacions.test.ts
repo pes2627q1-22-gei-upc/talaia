@@ -346,6 +346,7 @@ describe('GET /api/v1/recomanacions', () => {
       'finsA',
       'tempsMaxim',
       'esdevenimentId',
+      'constellacio',
       'limit',
     ]);
     expect(params.lat).toMatchObject({ required: true, type: 'number', minimum: -90, maximum: 90 });
@@ -371,7 +372,10 @@ describe('GET /api/v1/recomanacions', () => {
     // TG-140: camps opcionals, no trenquen el contracte.
     expect(recomanacions.required).not.toContain('esdeveniment');
     expect(recomanacions.required).not.toContain('avis');
-    expect(recomanacions.properties.avis.enum).toEqual(['sense_previsio']);
+    expect(recomanacions.properties.avis.enum).toEqual([
+      'sense_previsio',
+      'constellacio_no_visible',
+    ]);
     expect(params.esdevenimentId).toMatchObject({ required: false, type: 'string' });
     expect(res.body.paths['/recomanacions'].get.responses['404']).toBeDefined();
   });

@@ -45,10 +45,19 @@ export function RecommendationsSheet({ sheet }: { sheet: Sheet }) {
       onLayout={drag.onLayout}
       style={[
         styles.sheet,
-        { maxHeight: height * MAX_HEIGHT, paddingBottom: spacing.sm },
+        { maxHeight: height * (sheet.fullList ? 0.9 : MAX_HEIGHT), paddingBottom: spacing.sm },
         drag.panelStyle,
       ]}
     >
+      <PressableScale
+        onPress={sheet.onShowList}
+        accessibilityLabel={sheet.listLabel}
+        style={styles.listAction}
+      >
+        <AppText variant="link" color="far">
+          {sheet.listLabel}
+        </AppText>
+      </PressableScale>
       {/* Només la nansa captura el gest: la llista conserva el seu desplaçament vertical. */}
       <GestureDetector gesture={drag.pan}>
         <PressableScale
@@ -221,6 +230,13 @@ const useStyles = makeStyles(({ colors }) => ({
     minHeight: sizes.touch,
     // La zona de gest continua fent 44 pt, però ocupa 20 pt al disseny.
     marginVertical: -spacing.ms,
+  },
+  listAction: {
+    position: 'absolute',
+    right: spacing.md,
+    top: spacing.xs,
+    zIndex: 1,
+    padding: spacing.sm,
   },
   content: { flexShrink: 1, gap: spacing.ms },
   results: { flexShrink: 1 },

@@ -108,6 +108,73 @@ describe('createMobilicatRoutesClient', () => {
     ]);
   });
 
+  it('conserva efectes únics i tolera avisos incomplets sense invalidar la ruta', async () => {
+    fetchMock.mockResolvedValue(
+      responseWith({
+        routes: [
+          {
+            ...ROUTE,
+            stretches: [
+              { sequence: 0, mode: 'WALK', alerts: [] },
+              {
+                sequence: 1,
+                mode: 'PUBLIC_TRANSPORT',
+                alerts: [
+                  { effect: 'DETOUR', description: 'text privat del proveïdor' },
+                  { effect: 'DETOUR' },
+                  { effect: 'FUTURE_EFFECT' },
+                  {},
+                  null,
+                ],
+              },
+              { sequence: 2, mode: 'WALK', alerts: [null, 12] },
+            ],
+          },
+        ],
+      }),
+    );
+    const client = createMobilicatRoutesClient({
+      baseUrl: 'https://api.mobili.cat',
+      fetch: fetchMock,
+    });
+
+    const [route] = await client.getRoutes(QUERY);
+    expect(route?.stretches[0]?.alerts).toEqual([]);
+    expect(route?.stretches[1]?.alerts).toEqual(['DETOUR', 'UNKNOWN_EFFECT']);
+    expect(route?.stretches[2]?.alerts).toBeUndefined();
+  });
+
+  it.each([
+    ['absents', undefined, undefined],
+    ['nuls', null, undefined],
+    ['llista invàlida', 'alerta', undefined],
+    ['entrades no interpretables', [null, 42, 'text', []], undefined],
+    ['llista buida', [], []],
+    [
+      'efectes desconeguts o invàlids',
+      [{ effect: 'NEW' }, { effect: null }, {}],
+      ['UNKNOWN_EFFECT'],
+    ],
+    [
+      'barreja i ordre',
+      [null, { effect: 'NO_SERVICE' }, { effect: 'DETOUR' }, { effect: 'NO_SERVICE' }],
+      ['NO_SERVICE', 'DETOUR'],
+    ],
+  ])('interpreta avisos %s sense descartar la ruta', async (_label, alerts, expected) => {
+    fetchMock.mockResolvedValue(
+      responseWith({
+        routes: [{ ...ROUTE, stretches: [{ sequence: 0, mode: 'PUBLIC_TRANSPORT', alerts }] }],
+      }),
+    );
+    const client = createMobilicatRoutesClient({
+      baseUrl: 'https://api.mobili.cat',
+      fetch: fetchMock,
+    });
+
+    const [route] = await client.getRoutes(QUERY);
+    expect(route?.stretches[0]?.alerts).toEqual(expected);
+  });
+
   it('accepta durades i distàncies decimals i les normalitza a enters', async () => {
     const routeWithoutWalkDistance: Record<string, unknown> = {
       ...ROUTE,

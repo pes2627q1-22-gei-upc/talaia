@@ -1,6 +1,6 @@
 # ADR-0039: Accés a Supabase Storage amb URL signades per l'API
 
-**Estat:** Proposada · **Data:** 2026-11-29 · TG-200 · Complementa l'[ADR-0013](0013-acces-bd-kysely.md)
+**Estat:** Acceptada · **Data:** 2026-11-29 · TG-200 · Complementa l'[ADR-0013](0013-acces-bd-kysely.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ Opcions:
 
 ## Decisió
 
-Opció **A**.
+Opció **A**, acordada per l'equip.
 
 - **Bucket `observacions`** creat a la migració (`storage.buckets`): `public = false`, 5 MB per fitxer i només `image/jpeg`, `image/png`, `image/webp` i `image/heic`. Sense polítiques a `storage.objects`: amb la clau anònima o amb el JWT d'un usuari no s'hi pot llegir ni escriure res.
 - **Camí dels objectes:** `<perfil_id>/<registre_id>/<foto_id>.<ext>`. L'extensió surt del tipus que declara l'app (`image/jpeg` → `jpg`…), que l'API valida amb la mateixa llista que el bucket. El perfil surt sempre del JWT.

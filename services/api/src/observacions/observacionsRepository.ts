@@ -3,6 +3,9 @@ import { MAX_FOTOS_REGISTRE, type RegistreObservacio } from '@talaia/shared';
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
+import { createTrofeusRepository, type TrofeuNou } from '../trofeus/trofeusRepository';
+import { createTrofeusService } from '../trofeus/trofeusService';
+import { observationEventFromRow, observationMatchesEvent } from './eventWindow';
 import { BUCKET_OBSERVACIONS } from './storageGateway';
 
 type Db = ReturnType<typeof createDb>;
@@ -38,8 +41,16 @@ export type RegistreACrear = {
 };
 
 export type CreateRegistreResult =
-  | { ok: true; registre: RegistreDesat }
-  | { ok: false; reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate' };
+  | { ok: true; registre: RegistreDesat; trofeusNous: TrofeuNou[] }
+  | {
+      ok: false;
+      reason:
+        | 'punt_not_found'
+        | 'event_not_found'
+        | 'event_outside_observation_window'
+        | 'limit'
+        | 'duplicate';
+    };
 
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
@@ -158,11 +169,22 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         if (registre.esdevenimentId) {
           // Els mateixos filtres que `GET /esdeveniments/{id}`.
           const esdeveniment = await esdevenimentsPublics(trx)
-            .select('e.codi')
+            .select([
+              'e.codi',
+              'e.inici',
+              'e.fi',
+              'e.precisio',
+              sql<boolean>`(f.tipus_codi = 'pluja_estels' and exists (select 1 from public.fonts_astronomiques font where font.codi = e.font_codi and font.organitzacio = 'IMO'))`.as(
+                'diesImoUtc',
+              ),
+            ])
             .where('e.codi', '=', registre.esdevenimentId)
             .forShare()
             .executeTakeFirst();
           if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
+          if (!observationMatchesEvent(observationEventFromRow(esdeveniment), registre.dataHora)) {
+            return { ok: false, reason: 'event_outside_observation_window' } as const;
+          }
         }
 
         const { total } = await trx
@@ -197,11 +219,26 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             .execute();
         }
 
+        // Un esborrat concurrent no pot eliminar una fila mentre es compta per atorgar
+        // trofeus. Si ja l'està esborrant, esperem i el recompte veu el resultat confirmat.
+        // Ordre de bloqueig compartit amb TG-205: perfil primer, després registres.
+        await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('perfilId', '=', perfilId)
+          .orderBy('id')
+          .forShare()
+          .execute();
+
+        const trofeusNous = await createTrofeusService(createTrofeusRepository(trx)).avalua(
+          perfilId,
+        );
+
         const fila = await registresDelPerfil(trx, perfilId)
           .where('r.id', '=', registre.id)
           .executeTakeFirstOrThrow();
         const fotos = await fotosDe(trx, [registre.id]);
-        return { ok: true, registre: toRegistre(fila, fotos) } as const;
+        return { ok: true, registre: toRegistre(fila, fotos), trofeusNous } as const;
       });
     },
 

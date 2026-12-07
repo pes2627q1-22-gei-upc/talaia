@@ -88,7 +88,7 @@ function memoryRepository(objectes: Set<string>) {
         dataActualitzacio: ARA.toISOString(),
       };
       files.push({ perfilId, registre });
-      return { ok: true, registre: ambPujades(registre) } as const;
+      return { ok: true as const, registre: ambPujades(registre), trofeusNous: [] };
     }),
     addFoto: jest.fn(async (perfilId, registreId, foto, abansDe) => {
       const fila = delPerfil(perfilId, registreId);
@@ -138,6 +138,7 @@ let memory: ReturnType<typeof memoryRepository>;
 let storage: ReturnType<typeof fakeStorage>;
 let ara: Date;
 let app: ReturnType<typeof createApp>;
+let observationEvents: { list: jest.Mock };
 
 beforeAll(async () => {
   const keyPair = await generateKeyPair('ES256');
@@ -152,12 +153,14 @@ beforeEach(() => {
   objectes = new Set();
   memory = memoryRepository(objectes);
   storage = fakeStorage(objectes);
+  observationEvents = { list: jest.fn(async () => ({ data: [] })) };
   ara = ARA;
   app = createApp({
     supabaseUrl,
     jwks,
     profileStore,
     observacions: createObservacionsService(memory.repo, storage, { now: () => ara }),
+    observationEvents,
   });
 });
 
@@ -187,6 +190,52 @@ const llegeix = async (com: string, path: string) =>
   request(app)
     .get(`/api/v1/observacions${path}`)
     .set('Authorization', `Bearer ${await tokenFor(com)}`);
+
+describe('GET /observacions/esdeveniments-disponibles', () => {
+  it('retorna la llista amb la data i idioma demanats', async () => {
+    const res = await request(app)
+      .get('/api/v1/observacions/esdeveniments-disponibles')
+      .query({ dataHora: '2026-10-10T23:00:00+02:00' })
+      .set('Accept-Language', 'es')
+      .set('Authorization', `Bearer ${await tokenFor(MARIA.auth)}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ data: [] });
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(observationEvents.list).toHaveBeenCalledWith(new Date('2026-10-10T21:00:00Z'), 'es');
+  });
+
+  it('rebutja dates sense zona i requereix autenticació', async () => {
+    const invalid = await llegeix(MARIA.auth, '/esdeveniments-disponibles?dataHora=2026-10-10');
+    expect(invalid.status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .get('/api/v1/observacions/esdeveniments-disponibles')
+          .query({ dataHora: '2026-10-10T21:00:00Z' })
+      ).status,
+    ).toBe(401);
+    expect(observationEvents.list).not.toHaveBeenCalled();
+  });
+
+  it('rebutja comptes bloquejats', async () => {
+    bloquejats.add(MARIA.auth);
+    expect(
+      (await llegeix(MARIA.auth, '/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z'))
+        .status,
+    ).toBe(403);
+  });
+
+  it('requereix perfil i documenta la ruta a OpenAPI', async () => {
+    const res = await llegeix(
+      SENSE_PERFIL,
+      '/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z',
+    );
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('profile_not_found');
+    const spec = await request(app).get('/api/v1/openapi.json');
+    expect(spec.body.paths['/observacions/esdeveniments-disponibles'].get).toBeDefined();
+  });
+});
 
 const afegeixFoto = async (com: string, id: string, tipus = 'image/jpeg') =>
   request(app)
@@ -315,6 +364,21 @@ describe('POST /api/v1/observacions', () => {
     const event = await crea(MARIA.auth, { ...NOU, esdevenimentId: 'no-hi-es-2026' });
     expect(event.status).toBe(422);
     expect(event.body.error.code).toBe('event_not_found');
+  });
+
+  it('422 si l’esdeveniment és fora de la finestra, sense desar el registre', async () => {
+    memory.repo.create.mockResolvedValueOnce({
+      ok: false,
+      reason: 'event_outside_observation_window',
+    });
+    const res = await crea(MARIA.auth, {
+      ...NOU,
+      esdevenimentId: GEMINIDES,
+      fotos: [{ tipus: 'image/png' }],
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('event_outside_observation_window');
+    expect((await llegeix(MARIA.auth, '')).body).toEqual([]);
   });
 
   it('503 storage_unavailable si Storage falla, i no desa cap registre', async () => {
