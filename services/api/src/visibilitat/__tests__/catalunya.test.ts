@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { CATALUNYA, isInCataloniaBox } from '@talaia/shared';
+
 import { MARGE_M, distanciaACatalunyaM, isInCatalonia } from '../catalunya';
 import { CONTORN_CATALUNYA, TOLERANCIA_CONTORN_M } from '../contornCatalunya';
 
@@ -140,6 +142,47 @@ describe('contornCatalunya (generat)', () => {
       expect(lon).toBeLessThan(3.4);
       expect(lat).toBeGreaterThan(40.5);
       expect(lat).toBeLessThan(42.9);
+    }
+  });
+});
+
+describe('isInCataloniaBox (la caixa de @talaia/shared, TG-215)', () => {
+  it.each([
+    ['la cantonada sud-oest', CATALUNYA.minLat, CATALUNYA.minLon],
+    ['la cantonada nord-est', CATALUNYA.maxLat, CATALUNYA.maxLon],
+    ['la cantonada nord-oest', CATALUNYA.maxLat, CATALUNYA.minLon],
+    ['la cantonada sud-est', CATALUNYA.minLat, CATALUNYA.maxLon],
+  ])('inclou els límits: %s', (_cas, lat, lon) => {
+    expect(isInCataloniaBox(lat, lon)).toBe(true);
+  });
+
+  it.each([
+    ['al sud', CATALUNYA.minLat - 0.001, 1.5],
+    ['al nord', CATALUNYA.maxLat + 0.001, 1.5],
+    ['a ponent', 41.5, CATALUNYA.minLon - 0.001],
+    ['a llevant', 41.5, CATALUNYA.maxLon + 0.001],
+  ])('just a fora %s, no', (_cas, lat, lon) => {
+    expect(isInCataloniaBox(lat, lon)).toBe(false);
+  });
+
+  it.each([
+    ['Saragossa', 41.6488, -0.8891],
+    ['Vinaròs', 40.4705, 0.4747],
+    ['Palma', 39.5696, 2.6502],
+    ['Tolosa', 43.6047, 1.4442],
+  ])('%s, fora', (_cas, lat, lon) => {
+    expect(isInCataloniaBox(lat, lon)).toBe(false);
+  });
+
+  it('amb lat i lon intercanviades, fora', () => {
+    // Tavertet: [42.0, 2.42]. Al revés, la «latitud» 2,42 és lluny de la caixa.
+    expect(isInCataloniaBox(42.0, 2.42)).toBe(true);
+    expect(isInCataloniaBox(2.42, 42.0)).toBe(false);
+  });
+
+  it('tots els llocs de Catalunya dels tests del contorn hi són dins', () => {
+    for (const [lat, lon] of Object.values(DINS)) {
+      expect(isInCataloniaBox(lat, lon)).toBe(true);
     }
   });
 });

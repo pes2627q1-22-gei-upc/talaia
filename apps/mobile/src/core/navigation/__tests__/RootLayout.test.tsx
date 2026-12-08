@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react-native';
-import type { PropsWithChildren } from 'react';
+import { Children, isValidElement, type PropsWithChildren } from 'react';
 import { Platform } from 'react-native';
 
 import RootLayout from '@/app/_layout';
@@ -85,5 +85,22 @@ describe('RootLayout en mode nit', () => {
     expect(mockStatusBar).toHaveBeenLastCalledWith(
       expect.objectContaining({ style: 'light', hidden: true }),
     );
+  });
+
+  it('els plans, les alertes i el registre són tasques que pugen des de baix (TG-314)', async () => {
+    await render(<RootLayout />);
+    // Les `Stack.Screen` que declara el layout, amb les seves opcions.
+    const screens = Children.toArray(mockStack.mock.lastCall?.[0].children).filter(
+      isValidElement<{ name: string; options?: object }>,
+    );
+    const options = (name: string) =>
+      screens.find(({ props }) => props.name === name)?.props.options;
+    for (const task of ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]', 'observacio']) {
+      expect(options(task)).toEqual({ presentation: 'modal', animation: 'slide_from_bottom' });
+    }
+    // Les pantalles de consulta continuen amb el lliscament de la pila (`screenOptions`).
+    for (const consult of ['punt/[id]', 'plans', 'alertes', 'favorits', 'el-meu-perfil']) {
+      expect(options(consult)).toBeUndefined();
+    }
   });
 });

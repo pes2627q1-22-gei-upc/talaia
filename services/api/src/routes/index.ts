@@ -14,6 +14,7 @@ import type {
 } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
+import type { FotosPuntService } from '../fotosPunt/fotosPuntService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
@@ -30,6 +31,8 @@ import type { ProfileStore } from '../services/profileService';
 import type { PushDeviceStore } from '../services/pushDeviceService';
 import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import type { TrofeusConsultaService } from '../trofeus/trofeusConsultaService';
+import type { InsigniesConsultaService } from '../trofeus/insigniesConsultaService';
+import { createInsigniesRouter } from './insignies';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
@@ -39,6 +42,7 @@ import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
+import { createFotosPuntRouter } from './fotosPunt';
 import { healthRouter } from './health';
 import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
@@ -87,12 +91,15 @@ export type ApiDeps = {
   observacions?: ObservacionsService;
   observationEvents?: ObservationEventsService;
   trofeus?: TrofeusConsultaService;
+  insignies?: InsigniesConsultaService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
   propostes?: PropostesService;
   /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
   moderacio?: ModeracioService;
+  /** `POST /punts/{id}/fotos` (TG-216): fotos dels punts, pendents de moderació. */
+  fotosPunt?: FotosPuntService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -118,9 +125,11 @@ export function createApiRouter({
   observacions,
   observationEvents,
   trofeus,
+  insignies,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
+  fotosPunt,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -136,6 +145,7 @@ export function createApiRouter({
   router.use('/punts', createPropostesRouter({ requireUser, service: propostes }));
   router.use('/punts', createPuntIndexRouter(breakdown));
   router.use('/punts', createRutesRouter(rutes, requireUser));
+  router.use('/punts', createFotosPuntRouter({ requireUser, service: fotosPunt }));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
   router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));
@@ -158,6 +168,7 @@ export function createApiRouter({
   router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
   router.use('/trofeus', createTrofeusRouter({ requireUser, service: trofeus }));
+  router.use('/insignies', createInsigniesRouter({ requireUser, service: insignies }));
   router.use(
     '/observacions',
     createObservacionsRouter({ requireUser, service: observacions, observationEvents }),

@@ -51,7 +51,7 @@ export function usePlanLoader(planId: string) {
     state,
     plan,
     title: t('plans.edit.title'),
-    back: { label: t('plans.new.back'), onPress: () => router.back() },
+    close: { onPress: () => router.back() },
     error: {
       title: t('plans.edit.errorTitle'),
       action: { label: t('plans.new.retry'), onPress: () => void query.refetch() },
@@ -228,9 +228,8 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
   const working = busy || update.isPending || calendar.syncing;
 
   return {
-    header: t('plans.edit.header'),
     title: readOnly ? t('plans.edit.readOnlyTitle') : t('plans.edit.title'),
-    back: { label: t('plans.new.back'), onPress: () => router.back() },
+    close: { onPress: () => router.back() },
     busy: working,
     readOnly,
     readOnlyMessage: readOnly ? t('plans.edit.readOnly') : null,
@@ -250,7 +249,8 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
           ? null
           : {
               label: t('plans.edit.viewPoint'),
-              onPress: () => router.push({ pathname: '/punt/[id]', params: { id: point.id } }),
+              onPress: () =>
+                router.push({ pathname: '/punt/[id]', params: { id: point.id, des: 'pla' } }),
             },
     },
     day: form.day,
@@ -296,7 +296,23 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
           }
         : null,
     save: readOnly
-      ? null
+      ? pointRetired
+        ? null
+        : {
+            label: t('observation.open'),
+            disabled: false,
+            onPress: () =>
+              router.push({
+                pathname: '/observacio',
+                params: {
+                  puntId: saved.punt.id,
+                  nom: saved.punt.nom,
+                  dataHora: saved.dataHoraInici,
+                  ...(saved.esdevenimentId ? { esdevenimentId: saved.esdevenimentId } : {}),
+                  ...(saved.esdeveniment?.nom ? { nomFenomen: saved.esdeveniment.nom } : {}),
+                },
+              }),
+          }
       : {
           label: working
             ? t('plans.new.saving')

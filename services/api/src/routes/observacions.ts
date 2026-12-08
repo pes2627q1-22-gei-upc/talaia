@@ -21,7 +21,7 @@ import type { ObservationEventsService } from '../esdeveniments/esdevenimentsSer
 import { EsdevenimentsResponseSchema } from './esdeveniments.contract';
 import { registry } from '../openapi';
 import { ERRORS_AUTH, errorResponse, profileNotFound } from './auth';
-import { TrofeuNouSchema } from './trofeus.contract';
+import { InsigniaNovaSchema, TrofeuNouSchema } from './trofeus.contract';
 
 export type ObservacionsRouterOptions = {
   /** `requireAuth` amb `accountStatus`: JWT vàlid i compte no bloquejat (`routes/index.ts`). */
@@ -148,6 +148,9 @@ const RegistreObservacioCreatSchema: z.ZodType<RegistreObservacioCreat> = z
     trofeusNous: z.array(TrofeuNouSchema).meta({
       description: 'Nivells atorgats en crear aquest registre; pot ser una llista buida.',
     }),
+    insigniesNoves: z
+      .array(InsigniaNovaSchema)
+      .meta({ description: 'Insígnies i edicions acabades de descobrir.' }),
   })
   .meta({ id: 'RegistreObservacioCreat' });
 
@@ -311,7 +314,7 @@ registry.registerPath({
 });
 
 /** El perfil de l'usuari del JWT, que `requireUser` ha llegit. Mai no surt de la petició. */
-function currentPerfilId(req: Request): string {
+export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
   if (!perfilId) throw profileNotFound();
   return perfilId;

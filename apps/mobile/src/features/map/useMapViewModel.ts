@@ -1,11 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { AppState, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
+import { proposalConfirmation } from '../proposals/proposalConfirmation';
 import {
   type NearbyOrigin,
   parseQuery,
@@ -37,6 +39,9 @@ export const camera: MapCamera = {
   maxBounds: [-7, 35, 11, 49],
 };
 
+/** El temps que la confirmació d'una proposta (TG-215) ocupa el lloc de l'avís del mapa. */
+export const CONFIRMATION_MS = 5000;
+
 /**
  * «A prop meu» (HU02) des del mapa sense cerca: `waiting` mentre es busca on és l'usuari i
  * `picking` si no se sap, per triar l'origen tocant el mapa.
@@ -58,6 +63,18 @@ function openNearby(origin: NearbyOrigin, lat: number, lon: number, place = '') 
       ...(place ? { lloc: place } : {}),
     },
   });
+}
+
+/**
+ * On tornen els resultats: la fitxa del fenomen, «A prop meu» del Mapa o «Què vols veure?»
+ * d'Explora. El nom del fenomen ja és sencer a la capçalera: l'enrere diu «Fenomen».
+ */
+function resultsBack(params: RecommendationParams, t: TFunction) {
+  if (params.esdevenimentId) {
+    return { to: t('nav.origins.event'), fallback: `/calendari/${params.esdevenimentId}` as const };
+  }
+  if (params.aprop) return { to: t('tabs.map'), fallback: '/mapa' as const };
+  return { to: t('tabs.explore'), fallback: '/' as const };
 }
 
 export function useMapViewModel() {
@@ -116,32 +133,60 @@ export function useMapViewModel() {
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null);
   const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
+  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
+  const spot = useMapSpot(place, points);
+
+  // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
+  // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
+  const [confirmed, setConfirmed] = useState(false);
+  const clearSpot = spot.clear;
+  useFocusEffect(
+    useCallback(() => {
+      if (!proposalConfirmation.consume()) return;
+      clearSpot();
+      setConfirmed(true);
+      if (Platform.OS === 'ios') {
+        AccessibilityInfo.announceForAccessibility(
+          `${t('proposePoint.sent.title')}. ${t('proposePoint.sent.description')}`,
+        );
+      }
+    }, [clearSpot, t]),
+  );
+  useEffect(() => {
+    if (!confirmed) return;
+    const timer = setTimeout(() => setConfirmed(false), CONFIRMATION_MS);
+    return () => clearTimeout(timer);
+  }, [confirmed]);
   const isLoading =
     query.isPending || ((query.isError || points.features.length === 0) && query.isFetching);
   const notice = recommendations
     ? null
-    : isLoading
-      ? { kind: 'loading' as const, title: t('map.pointsLoading'), description: null }
-      : query.isError
-        ? { kind: 'error' as const, title: t('map.pointsError'), description: null }
-        : points.features.length === 0
-          ? {
-              kind: 'empty' as const,
-              title: t('map.pointsEmpty'),
-              description: t('map.pointsEmptyHint'),
-            }
-          : points.features.some((f) => f.properties.index?.deDia)
+    : confirmed
+      ? {
+          kind: 'confirmation' as const,
+          title: t('proposePoint.sent.title'),
+          description: t('proposePoint.sent.description'),
+        }
+      : isLoading
+        ? { kind: 'loading' as const, title: t('map.pointsLoading'), description: null }
+        : query.isError
+          ? { kind: 'error' as const, title: t('map.pointsError'), description: null }
+          : points.features.length === 0
             ? {
-                kind: 'daytime' as const,
-                title: t('map.daytime'),
-                description: t('map.daytimeHint'),
+                kind: 'empty' as const,
+                title: t('map.pointsEmpty'),
+                description: t('map.pointsEmptyHint'),
               }
-            : null;
+            : points.features.some((f) => f.properties.index?.deDia)
+              ? {
+                  kind: 'daytime' as const,
+                  title: t('map.daytime'),
+                  description: t('map.daytimeHint'),
+                }
+              : null;
   const denied = location.data?.status === 'denied' ? location.data : null;
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
-  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place, points);
   const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
 
   const listByIndex = points.features.some(
@@ -156,9 +201,9 @@ export function useMapViewModel() {
     attributionCloseLabel: t('map.pick.close'),
     listTitle: t('map.listTitle'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
-    listBack: t('map.listBack'),
+    // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
+    listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
     openList: () => router.push({ pathname: '/mapa/recomanacions', params: { catalog: '1' } }),
-    closeList: () => router.back(),
     legend: (['ras', 'jus', 'tap'] as const).map((franja, i) => ({
       franja,
       label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,
@@ -246,8 +291,9 @@ export function useMapViewModel() {
               setHintSeen(true);
               spot.pick(lat, lon);
             },
-    // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar.
-    back: recommendations ? { label: t('map.back'), onPress: () => router.back() } : null,
+    // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
+    // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
+    back: recommendations ? resultsBack(params, t) : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();

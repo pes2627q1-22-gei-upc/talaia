@@ -76,7 +76,7 @@ test('mostra les constel·lacions i permet tornar a Explora', async () => {
   expect(screen.getByText('Índex del cel ara · 23:00')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: base.searchLabel }));
   expect(screen.getByLabelText(base.searchLabel)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Torna a Explora' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Explora' }));
   expect(back).toHaveBeenCalled();
 });
 

@@ -206,7 +206,8 @@ export function useNewAlertViewModel(saved?: Alerta) {
 
   return {
     title: t(`alerts.${mode}.title`),
-    back: { label: t('alerts.new.back'), onPress: () => router.back() },
+    /** Una tasca: la ✕ tanca sense desar (ADR-0043). */
+    close: { onPress: () => router.back() },
     goalTitle: t('alerts.new.goalTitle'),
     goals: GRID_GOALS.map((id) => {
       const soon = SOON_GOALS.includes(id);

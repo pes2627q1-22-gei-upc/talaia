@@ -135,8 +135,8 @@ integration('trofeus amb PostgreSQL', () => {
         id: randomUUID(),
         puntId: punt.id,
         esdevenimentId: null,
-        dataHora: new Date('2026-01-01T22:00:00Z'),
-        nit: '2026-01-01',
+        dataHora: new Date('2026-07-20T22:00:00Z'),
+        nit: '2026-07-20',
         valoracio: 3,
         notes: null,
         fotos: [],
@@ -147,17 +147,21 @@ integration('trofeus amb PostgreSQL', () => {
         repo.create(perfil, {
           ...nou,
           id: randomUUID(),
-          dataHora: new Date('2026-01-01T23:00:00Z'),
+          dataHora: new Date('2026-07-20T23:00:00Z'),
         }),
       ]);
       expect(resultats.every((r) => r.ok)).toBe(true);
       const nous = resultats.flatMap((r) => (r.ok ? r.trofeusNous : []));
-      expect(nous).toHaveLength(3);
+      expect(nous).toHaveLength(4);
+      expect(resultats.flatMap((r) => (r.ok ? r.insigniesNoves : []))).toEqual([
+        { codi: 'petit_pas', anyEdicio: null },
+      ]);
       expect(nous).toEqual(
         expect.arrayContaining([
           { familiaCodi: 'observador', nivell: 1 },
           { familiaCodi: 'explorador', nivell: 1 },
           { familiaCodi: 'habitual', nivell: 1 },
+          { familiaCodi: 'mesos_any', nivell: 1 },
         ]),
       );
       expect(await repo.create(perfil, { ...nou, id: randomUUID() })).toEqual({
@@ -166,7 +170,7 @@ integration('trofeus amb PostgreSQL', () => {
       });
       expect(
         await db.selectFrom('trofeusAssolits').selectAll().where('perfilId', '=', perfil).execute(),
-      ).toHaveLength(3);
+      ).toHaveLength(4);
       const consulta = createTrofeusConsultaService(db);
       const familia = async (idioma?: string) =>
         (await consulta.list(perfil, idioma)).find((f) => f.codi === 'observador')!;
@@ -341,5 +345,86 @@ integration('trofeus amb PostgreSQL', () => {
         throw rollback;
       }),
     ).rejects.toBe(rollback);
+  });
+  it('concedeix el progrés dels mesos i les edicions sense duplicats ni barreja de perfils', async () => {
+    const user = randomUUID();
+    const perfil = randomUUID();
+    const otherUser = randomUUID();
+    const otherProfile = randomUUID();
+    await sql`insert into auth.users(id) values (${user}), (${otherUser})`.execute(db);
+    try {
+      await sql`insert into public.perfils(id, auth_user_id) values (${perfil}, ${user}), (${otherProfile}, ${otherUser})`.execute(
+        db,
+      );
+      const punt = await db
+        .selectFrom('puntsObservacio')
+        .select('id')
+        .where('estat', '=', 'PUBLICAT')
+        .executeTakeFirstOrThrow();
+      for (let month = 1; month <= 11; month++) {
+        const nit = `2027-${String(month).padStart(2, '0')}-15`;
+        await db
+          .insertInto('registresObservacio')
+          .values({
+            perfilId: perfil,
+            puntId: punt.id,
+            dataHora: new Date(`${nit}T22:00:00Z`),
+            nit,
+            valoracio: 3,
+          })
+          .execute();
+      }
+      const repo = createObservacionsRepository(db);
+      const result = await repo.create(perfil, {
+        id: randomUUID(),
+        puntId: punt.id,
+        esdevenimentId: null,
+        dataHora: new Date('2027-12-15T22:00:00Z'),
+        nit: '2027-12-15',
+        valoracio: 3,
+        notes: null,
+        fotos: [],
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error('No s’ha creat el registre');
+      expect(result.insigniesNoves).toEqual(
+        expect.arrayContaining([
+          { codi: 'cel_no_descansa', anyEdicio: null },
+          { codi: 'any_sota_estrelles', anyEdicio: 2027 },
+        ]),
+      );
+      expect(result.trofeusNous).toEqual(
+        expect.arrayContaining([{ familiaCodi: 'mesos_any', nivell: 5 }]),
+      );
+      const again = await repo.create(perfil, {
+        id: randomUUID(),
+        puntId: punt.id,
+        esdevenimentId: null,
+        dataHora: new Date('2027-12-16T22:00:00Z'),
+        nit: '2027-12-16',
+        valoracio: 3,
+        notes: null,
+        fotos: [],
+      });
+      expect(again.ok && again.insigniesNoves).toEqual([]);
+      expect(
+        await db
+          .selectFrom('insigniesAssolides')
+          .selectAll()
+          .where('perfilId', '=', otherProfile)
+          .execute(),
+      ).toEqual([]);
+      await db.deleteFrom('registresObservacio').where('perfilId', '=', perfil).execute();
+      expect(
+        await db
+          .selectFrom('insigniesAssolides')
+          .selectAll()
+          .where('perfilId', '=', perfil)
+          .where('insigniaCodi', '=', 'any_sota_estrelles')
+          .execute(),
+      ).toHaveLength(1);
+    } finally {
+      await sql`delete from auth.users where id in (${user}, ${otherUser})`.execute(db);
+    }
   });
 });

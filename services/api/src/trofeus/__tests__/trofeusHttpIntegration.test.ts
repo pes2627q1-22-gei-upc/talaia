@@ -9,6 +9,7 @@ import { createObservacionsService } from '../../observacions/observacionsServic
 import type { StorageGateway } from '../../observacions/storageGateway';
 import type { ProfileStore } from '../../services/profileService';
 import { createTrofeusConsultaService } from '../trofeusConsultaService';
+import { createInsigniesConsultaService } from '../insigniesConsultaService';
 
 const dbUrl = process.env.TG206_TEST_DATABASE_URL;
 const integration = dbUrl ? describe : describe.skip;
@@ -64,11 +65,12 @@ integration('observacions i trofeus HTTP amb PostgreSQL', () => {
         profileStore,
         observacions: createObservacionsService(createObservacionsRepository(db), storage),
         trofeus: createTrofeusConsultaService(db),
+        insignies: createInsigniesConsultaService(db),
       });
       const auth = `Bearer ${await token(users[0]!)}`;
       const cos = {
         puntId: punt.id,
-        dataHora: '2026-01-01T22:00:00Z',
+        dataHora: '2026-07-20T22:00:00Z',
         valoracio: 3,
         fotos: [{ tipus: 'image/jpeg' }],
       };
@@ -85,7 +87,49 @@ integration('observacions i trofeus HTTP amb PostgreSQL', () => {
         ]),
       );
       expect(created.body.pujades).toHaveLength(1);
+      expect(created.body.insigniesNoves).toEqual([{ codi: 'petit_pas', anyEdicio: null }]);
       expect(created.body.pujades[0].token).toBe('test-token');
+      await db
+        .insertInto('insigniesAssolides')
+        .values([
+          { perfilId: profiles[0]!, insigniaCodi: 'any_sota_estrelles', anyEdicio: 2027 },
+          { perfilId: profiles[0]!, insigniaCodi: 'any_sota_estrelles', anyEdicio: 2028 },
+        ])
+        .execute();
+      const badges = await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', auth)
+        .set('Accept-Language', 'en');
+      expect(badges.status).toBe(200);
+      expect(badges.headers['cache-control']).toBe('no-store');
+      expect(badges.headers.vary).toContain('Accept-Language');
+      expect(badges.body).toMatchObject({
+        total: 22,
+        descobertes: 2,
+        insignies: [
+          { codi: 'any_sota_estrelles', nom: 'A Year Under the Stars', edicions: [2027, 2028] },
+          { codi: 'petit_pas', nom: 'One Small Step', edicions: [] },
+        ],
+      });
+      expect(JSON.stringify(badges.body)).not.toContain('gran_nit');
+      const catala = await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', auth)
+        .set('Accept-Language', 'fr');
+      expect(catala.body.insignies.find((i: { codi: string }) => i.codi === 'petit_pas').nom).toBe(
+        'Un petit pas',
+      );
+      const castella = await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', auth)
+        .set('Accept-Language', 'es');
+      expect(
+        castella.body.insignies.find((i: { codi: string }) => i.codi === 'petit_pas').nom,
+      ).toBe('Un pequeño paso');
+      const otherBadges = await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', `Bearer ${await token(users[1]!)}`);
+      expect(otherBadges.body).toEqual({ total: 22, descobertes: 0, insignies: [] });
       const response = await request(app)
         .get('/api/v1/trofeus')
         .set('Authorization', auth)
@@ -102,6 +146,12 @@ integration('observacions i trofeus HTTP amb PostgreSQL', () => {
         (await request(app).post('/api/v1/observacions').set('Authorization', auth).send(cos))
           .status,
       ).toBe(409);
+      const repetida = await request(app)
+        .post('/api/v1/observacions')
+        .set('Authorization', auth)
+        .send({ ...cos, dataHora: '2026-07-20T23:00:00Z', fotos: [] });
+      expect(repetida.status).toBe(201);
+      expect(repetida.body.insigniesNoves).toEqual([]);
       const altre = await request(app)
         .get('/api/v1/trofeus')
         .set('Authorization', `Bearer ${await token(users[1]!)}`);

@@ -24,5 +24,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// La barra de les pantalles de la pila llegeix l'estat del navegador arrel, i les proves de pantalla
+// no en tenen. Es prova amb un router de debò a `StackTabBar.test.tsx`, que la desfà.
+jest.mock('@/core/navigation/StackTabBar', () => ({ StackTabBar: () => null }));
+
 // Reanimated 4 a Jest: animacions síncrones a 60 fps (docs de Reanimated, «Testing»).
 setUpTests();

@@ -18,7 +18,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
+  router: { canDismiss: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
 }));
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
@@ -71,59 +71,29 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-it('mostra la fitxa: el nom, el tipus, la nit, l’horari, l’explicació i com observar-ho', async () => {
+it('mostra el fenomen, el millor moment i com observar-lo', async () => {
   await renderScreen();
   expect(await screen.findByRole('header', { name: eclipsi.nom })).toBeOnTheScreen();
-  expect(screen.getByText('Esdeveniment')).toBeOnTheScreen();
   expect(screen.getByText('Eclipsi lunar')).toBeOnTheScreen();
-  expect(screen.getByText('Nit del 20 al 21 de febrer')).toBeOnTheScreen();
   expect(screen.getByText('Quan')).toBeOnTheScreen();
-  expect(screen.getByText('De les 22:12 a les 02:13, amb el màxim a les 00:13.')).toBeOnTheScreen();
+  expect(
+    screen.getByText('Nit del 20 al 21 de febrer · de les 22:12 a les 02:13'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Diumenge, 21 de febrer · a les 00:13')).toBeOnTheScreen();
+  expect(screen.getByText('Millor moment')).toBeOnTheScreen();
   expect(screen.getByText('Què veuràs')).toBeOnTheScreen();
   expect(screen.getByText(eclipsi.explicacio.fenomen)).toBeOnTheScreen();
-  expect(screen.getByText('Aquesta vegada')).toBeOnTheScreen();
   expect(screen.getByText(eclipsi.explicacio.particularitat)).toBeOnTheScreen();
+  expect(screen.getByText('Font: NASA')).toBeOnTheScreen();
   expect(screen.getByText('Com observar-ho')).toBeOnTheScreen();
   expect(screen.getByText(howToWatch)).toBeOnTheScreen();
   expect(screen.getByRole('image', { name: 'Font: NASA' })).toBeOnTheScreen();
 });
 
-it('torna al calendari amb el botó enrere', async () => {
+it('torna al calendari amb el botó comú', async () => {
   await renderScreen();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Torna al calendari' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Enrere, Calendari' }));
   expect(router.back).toHaveBeenCalled();
-});
-
-// Tests de presentació (criteri de les tasques de frontend del Sprint 2): res de la fitxa queda
-// tallat ni tapat, encara que el nom i l'explicació siguin llargs.
-it('no talla cap text de la fitxa i les etiquetes passen a la línia següent si no hi caben', async () => {
-  await renderScreen();
-  await screen.findByRole('header', { name: eclipsi.nom });
-  for (const text of [
-    eclipsi.nom,
-    eclipsi.explicacio.fenomen,
-    eclipsi.explicacio.particularitat,
-    howToWatch,
-    'Nit del 20 al 21 de febrer',
-  ]) {
-    expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
-  }
-  expect(StyleSheet.flatten(screen.getByTestId('event-tags').props.style)).toMatchObject({
-    flexWrap: 'wrap',
-  });
-});
-
-it('el botó enrere té la mida mínima de tacte i el títol de la capçalera queda centrat', async () => {
-  await renderScreen();
-  const back = await screen.findByRole('button', { name: 'Torna al calendari' });
-  expect(StyleSheet.flatten(back.props.style)).toMatchObject({
-    width: sizes.touch,
-    height: sizes.touch,
-  });
-  expect(StyleSheet.flatten(screen.getByText('Esdeveniment').props.style)).toMatchObject({
-    flex: 1,
-    textAlign: 'center',
-  });
 });
 
 it('avisa si l’esdeveniment no existeix i deixa tornar-ho a provar si falla la xarxa', async () => {
@@ -170,9 +140,83 @@ it('«On veure-ho» és accessible i obre el rànquing del fenomen sense perdre 
   });
 });
 
-it('desactiva «On veure-ho» per a un esdeveniment passat i explica per què', async () => {
+it('amaga «On veure-ho» per a un esdeveniment passat i ho indica', async () => {
   get.mockResolvedValue({ ...eclipsi, fi: '2020-02-21T01:13:00Z' });
   await renderScreen();
-  expect(await screen.findByRole('button', { name: 'On veure-ho' })).toBeDisabled();
-  expect(screen.getByText(i18n.t('recommendations.pastWindow'))).toBeOnTheScreen();
+  expect(await screen.findByText('Ja ha passat')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'On veure-ho' })).toBeNull();
+});
+
+it('no inventa una hora del màxim si només se sap el dia', async () => {
+  get.mockResolvedValue({
+    ...eclipsi,
+    horari: { ...eclipsi.horari, precisio: { inici: 'dia', fi: 'dia', maxim: 'dia' } },
+  });
+  await renderScreen();
+  expect(await screen.findByText('Quan')).toBeOnTheScreen();
+  expect(screen.getByText('Millor moment')).toBeOnTheScreen();
+  expect(screen.getAllByText('Diumenge, 21 de febrer')).toHaveLength(2);
+  expect(screen.queryByText(/a les 00:13/)).toBeNull();
+});
+
+it('separa el dia i l’hora del màxim si el fenomen passa en un sol dia', async () => {
+  const instants = {
+    inici: '2027-02-20T18:00:00Z',
+    maxim: '2027-02-20T19:00:00Z',
+    fi: '2027-02-20T20:00:00Z',
+  };
+  get.mockResolvedValue({
+    ...eclipsi,
+    ...instants,
+    horari: { ...instants, precisio: { inici: 'minut', maxim: 'minut', fi: 'minut' } },
+  });
+  await renderScreen();
+  expect(
+    await screen.findByText('Dissabte, 20 de febrer · de les 19:00 a les 21:00'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('a les 20:00')).toBeOnTheScreen();
+});
+
+it.each(['ca', 'es', 'en'])(
+  'manté els textos llargs complets i l’enrere accessible en %s',
+  async (language) => {
+    await i18n.changeLanguage(language);
+    await renderScreen();
+    const title = await screen.findByRole('header', { name: eclipsi.nom });
+    expect(title.props.numberOfLines).toBeUndefined();
+    for (const text of [
+      eclipsi.explicacio.fenomen,
+      eclipsi.explicacio.particularitat,
+      howToWatch,
+      i18n.t('event.source', { source: 'NASA' }),
+    ]) {
+      expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
+    }
+    const back = screen.getByRole('button', {
+      name: i18n.t('nav.backTo', { to: i18n.t('tabs.calendar') }),
+    });
+    expect(StyleSheet.flatten(back.props.style)).toMatchObject({
+      minWidth: sizes.touch,
+      height: sizes.touch,
+    });
+  },
+);
+
+it('mostra també la finestra completa d’un eclipsi diürn del mateix dia', async () => {
+  const instants = {
+    inici: '2027-08-02T07:30:00Z',
+    maxim: '2027-08-02T10:07:00Z',
+    fi: '2027-08-02T12:43:00Z',
+  };
+  get.mockResolvedValue({
+    ...eclipsi,
+    tipus: 'eclipsi_solar',
+    ...instants,
+    horari: { ...instants, precisio: { inici: 'minut', maxim: 'minut', fi: 'minut' } },
+  });
+  await renderScreen();
+  expect(
+    await screen.findByText("Dilluns, 2 d'agost · de les 09:30 a les 14:43"),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('a les 12:07')).toBeOnTheScreen();
 });
