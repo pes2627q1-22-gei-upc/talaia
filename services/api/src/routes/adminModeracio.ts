@@ -144,7 +144,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Aprova o rebutja una foto d’un punt (només administradors, HU40)',
   description:
-    'Només es pot moderar una foto `PENDENT` que ja s’ha pujat (la mateixa condició que la cua), i un sol cop: si dos moderadors decideixen alhora, el segon rep 409. **Aprovar-la** (`APROVADA`) la fa sortir a `GET /punts/{id}/fotos` a la petició següent. **Rebutjar-la** (`REBUTJADA`) n’esborra la fila i el fitxer del bucket, de manera que no ocupa cap de les 5 posicions de l’usuari al punt; si Storage falla, no s’esborra res (503 `storage_unavailable`) i la foto continua a la cua.',
+    'Només es pot moderar una foto `PENDENT` que ja s’ha pujat (la mateixa condició que la cua), i un sol cop. **Aprovar-la** (`APROVADA`) la fa sortir a `GET /punts/{id}/fotos` a la petició següent; un segon `PATCH` respon 409. **Rebutjar-la** (`REBUTJADA`) n’esborra el fitxer del bucket i la fila, de manera que no ocupa cap de les 5 posicions de l’usuari al punt. Primer s’esborra el fitxer i després la fila. Si Storage falla abans d’esborrar-lo, no es toca res (503 `storage_unavailable`). Si el fitxer s’ha esborrat però falla la base de dades, la fila queda `PENDENT` sense fitxer: no surt a la cua ni a la galeria, i `addFoto` l’esborra al cap de 2 h. **Després d’un rebuig, la foto ja no existeix: un segon `PATCH` respon 404** (també si dos moderadors decideixen alhora i el primer la rebutja, o si es torna a enviar el rebuig després d’un timeout). Un client l’ha de tractar com si el rebuig s’hagués fet bé.',
   request: {
     params: FotoParamsSchema,
     body: {
@@ -161,14 +161,16 @@ registry.registerPath({
     400: errorResponse(
       '`validation_error`: l’`id` no és un UUID, o l’`estat` no és `APROVADA` ni `REBUTJADA`',
     ),
-    404: errorResponse('`photo_not_found`: cap foto amb aquest `id`'),
+    404: errorResponse(
+      '`photo_not_found`: cap foto amb aquest `id`, també després de rebutjar-la (ja no existeix)',
+    ),
     409: errorResponse(
       '`photo_not_uploaded`: la foto està reservada però encara no se n’ha pujat el fitxer; `already_moderated`: la foto ja no és `PENDENT`',
     ),
     ...ERRORS_ADMIN,
     // Després d'`ERRORS_ADMIN`, que ja en porta un de genèric.
     503: errorResponse(
-      '`storage_unavailable`: no s’ha pogut esborrar el fitxer i la foto no s’ha rebutjat; `database_unavailable`: sense base de dades',
+      '`storage_unavailable`: Storage ha fallat abans d’esborrar el fitxer i no s’ha tocat res; `database_unavailable`: sense base de dades',
     ),
   },
 });
