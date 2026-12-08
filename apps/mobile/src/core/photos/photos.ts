@@ -37,9 +37,7 @@ export async function pickPhoto<T extends string>(
   // A Android, una foto de la galeria (`content://`) pot arribar sense `fileSize`.
   let size = asset.fileSize;
   if (size == null) {
-    const response = await fetch(asset.uri);
-    if (!response.ok) throw new Error('Photo unavailable');
-    size = (await response.arrayBuffer()).byteLength;
+    size = (await readPhoto(asset.uri)).byteLength;
   }
   if (size > MAX_PHOTO_BYTES) return { status: 'tooLarge' };
   return { status: 'ok', photo: { uri: asset.uri, tipus: asset.mimeType as T } };
@@ -84,9 +82,7 @@ export async function uploadPhoto(
 ): Promise<void> {
   const client = getAuthClient();
   if (!client) throw new Error('Storage unavailable');
-  const response = await fetch(photo.uri);
-  if (!response.ok) throw new Error('Photo unavailable');
-  const data = await response.arrayBuffer();
+  const data = await readPhoto(photo.uri);
   const { error } = await client.storage
     .from(bucket)
     .uploadToSignedUrl(upload.path, upload.token, data, { contentType: photo.tipus });
@@ -98,4 +94,15 @@ export function isAlreadyUploaded(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
   return status === 409 || statusCode === '409';
+}
+
+/**
+ * Llegeix un fitxer local (`file://` o `content://`). A Android, `fetch` d'un fitxer local respon
+ * amb `status` 0 i `ok` fals encara que el llegeixi bé: per això es comprova que hi hagi bytes.
+ */
+async function readPhoto(uri: string): Promise<ArrayBuffer> {
+  const response = await fetch(uri);
+  const data = await response.arrayBuffer();
+  if (data.byteLength === 0) throw new Error(`Photo unavailable (status ${response.status})`);
+  return data;
 }

@@ -33,6 +33,33 @@ test('una foto que ja és a Storage compta com a pujada', async () => {
   await expect(uploadPhoto('fotos-punts', photo, target)).resolves.toBeUndefined();
 });
 
+test('a Android, un fitxer local amb status 0 es llegeix igualment', async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    ok: false,
+    status: 0,
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+  }) as never;
+  uploadToSignedUrl.mockResolvedValueOnce({ error: null });
+  await uploadPhoto('fotos-punts', photo, target);
+  expect(uploadToSignedUrl).toHaveBeenLastCalledWith(
+    target.path,
+    target.token,
+    expect.any(ArrayBuffer),
+    {
+      contentType: 'image/jpeg',
+    },
+  );
+});
+
+test('un fitxer buit no es puja', async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    ok: false,
+    status: 0,
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+  }) as never;
+  await expect(uploadPhoto('fotos-punts', photo, target)).rejects.toThrow('Photo unavailable');
+});
+
 test('qualsevol altre error de Storage es propaga', async () => {
   const error = { message: 'jwt expired', status: 400, statusCode: '400' };
   uploadToSignedUrl.mockResolvedValueOnce({ error });
