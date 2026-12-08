@@ -55,6 +55,6 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 - **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** Una sola pantalla de la pila del Perfil, amb la barra. Té, de dalt a baix:
   - tres caselles: nits observades, llocs diferents i trofeus;
   - la graella de trofeus. Els aconseguits, en color; els que falten, apagats i amb què falta («4 de 5»); el nou, amb vora `far` i «Nou!»;
-  - «L'última», l'última observació, que obre l'historial.
+  - «L'última», l'última observació, que obre la seva fitxa. L'historial s'obre amb «Veure tot l’historial».
 
   La TG-203 fa la pantalla i l'historial, i la TG-207 hi posa els trofeus i l'avís quan se'n guanya un. L'avís és una celebració com la de «Pla desat» (13), dins del registre (TG-201). Els trofeus són privats, i el text no compara amb ningú.

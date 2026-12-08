@@ -215,6 +215,7 @@
     "whereToWatch": "Where to watch"
   },
   "profile": {
+    "observations": "Observations and trophies",
     "unsavedTitle": "You have unsaved changes",
     "unsavedMessage": "Are you sure you want to leave?",
     "keepEditing": "Keep editing",
@@ -982,6 +983,31 @@
       "invalid": "Some field isn't valid. Check them and try again.",
       "generic": "It couldn't be sent. Try again."
     }
+  },
+  "observationHistory": {
+    "openDetail": "Open observation at {{place}}",
+    "detailTitle": "Observation",
+    "detailError": "Could not load the observation",
+    "date": "Date and time",
+    "place": "Location",
+    "phenomenon": "Event",
+    "ratingTitle": "Rating",
+    "notes": "Note",
+    "photos": "Photos",
+    "photoLabel": "Photo {{number}}",
+    "photoUnavailable": "Photo unavailable",
+    "previousPhoto": "Previous",
+    "nextPhoto": "Next",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Observation history",
+    "nights": "nights observed",
+    "places": "different places",
+    "latest": "Latest observation",
+    "all": "View all history",
+    "empty": "You have no observations yet",
+    "add": "Add an observation",
+    "error": "Could not load observations",
+    "rating": "{{rating}} out of 5 stars"
   },
   "observation": {
     "add": "Record observation",

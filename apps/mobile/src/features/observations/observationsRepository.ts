@@ -1,8 +1,10 @@
 import type {
   EsdevenimentsResponse,
   PujadaFoto,
+  RegistreObservacio,
   RegistreObservacioCreat,
   RegistreObservacioNou,
+  ResumRegistreObservacio,
   TipusFoto,
 } from '@talaia/shared';
 
@@ -12,6 +14,12 @@ import { getAuthClient } from '@/core/auth/supabase';
 export type SelectedPhoto = { uri: string; tipus: TipusFoto };
 
 export const observationsRepository = {
+  list(signal?: AbortSignal): Promise<ResumRegistreObservacio[]> {
+    return apiGet('/observacions', undefined, { signal });
+  },
+  detail(id: string, signal?: AbortSignal): Promise<RegistreObservacio> {
+    return apiGet(`/observacions/${encodeURIComponent(id)}`, undefined, { signal });
+  },
   events(dataHora: string, signal?: AbortSignal): Promise<EsdevenimentsResponse> {
     return apiGet('/observacions/esdeveniments-disponibles', { dataHora }, { signal });
   },
