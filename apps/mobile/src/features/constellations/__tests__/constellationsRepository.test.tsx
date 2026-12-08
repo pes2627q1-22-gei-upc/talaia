@@ -14,19 +14,38 @@ test('uneix visibilitat i catàleg per codi i demana els noms en l’idioma tria
     return [{ codi: 'Ori', nom: 'Orió' }] as never;
   });
   const { result } = await renderHook(
-    () => useConstellationsQuery({ lat: 41.98, lon: 2.82, name: 'Girona' }, 'ca'),
+    () => useConstellationsQuery({ lat: 41.98, lon: 2.82, name: 'Girona' }, 'ca', '2026-12-06'),
     { wrapper: createQueryWrapper() },
   );
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(result.current.data?.[0]?.name).toBe('Orió');
   expect(apiGet).toHaveBeenCalledWith(
     '/constellacions/visibles',
-    { lat: 41.98, lon: 2.82 },
+    { lat: 41.98, lon: 2.82, nit: '2026-12-06' },
     expect.objectContaining({ signal: expect.anything() }),
   );
   expect(apiGet).toHaveBeenCalledWith(
     '/constellacions',
     undefined,
     expect.objectContaining({ headers: { 'Accept-Language': 'ca' } }),
+  );
+});
+
+test('en canviar la nit torna a consultar les dades', async () => {
+  jest.mocked(apiGet).mockClear();
+  const place = { lat: 41.98, lon: 2.82, name: 'Girona' };
+  let night = '2026-12-06';
+  const { result, rerender } = await renderHook(() => useConstellationsQuery(place, 'ca', night), {
+    wrapper: createQueryWrapper(),
+  });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  night = '2026-12-07';
+  await rerender({});
+  await waitFor(() =>
+    expect(apiGet).toHaveBeenCalledWith(
+      '/constellacions/visibles',
+      { lat: 41.98, lon: 2.82, nit: '2026-12-07' },
+      expect.anything(),
+    ),
   );
 });

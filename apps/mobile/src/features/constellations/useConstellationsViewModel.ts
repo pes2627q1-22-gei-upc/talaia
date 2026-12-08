@@ -1,3 +1,4 @@
+import { upcomingNight } from '@talaia/shared';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -21,7 +22,11 @@ export function useConstellationsViewModel() {
     return () => clearInterval(timer);
   }, []);
   const { origin, place } = useOriginField();
-  const query = useConstellationsQuery(place, i18n.resolvedLanguage ?? 'ca');
+  const query = useConstellationsQuery(
+    place,
+    i18n.resolvedLanguage ?? 'ca',
+    upcomingNight(new Date(now)),
+  );
   const visibility = useVisibilityQuery(place);
   const status =
     origin.state === 'loading' || (place && query.isPending)
@@ -100,27 +105,34 @@ export function useConstellationsViewModel() {
               (range) => Date.parse(range.des) <= now && now <= Date.parse(range.fins),
             )),
       )
-      .map((item) => ({
-        ...item,
-        interval: t('constellations.interval', {
-          start: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }).format(new Date(item.visibleDes)),
-          end: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }).format(new Date(item.visibleFins)),
-        }),
-        maximum: t('constellations.maximum', {
-          direction: t(
-            `constellations.directions.${directions[Math.round((((item.azimut % 360) + 360) % 360) / 45) % 8] ?? 'n'}`,
-          ),
-          time: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }).format(new Date(item.horaMaxima)),
-        }),
-      })),
+      .map((item) => {
+        const active = visibleNow
+          ? item.franges.find(
+              (range) => Date.parse(range.des) <= now && now <= Date.parse(range.fins),
+            )
+          : undefined;
+        return {
+          ...item,
+          interval: t('constellations.interval', {
+            start: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(active?.des ?? item.visibleDes)),
+            end: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(active?.fins ?? item.visibleFins)),
+          }),
+          maximum: t('constellations.maximum', {
+            direction: t(
+              `constellations.directions.${directions[Math.round((((item.azimut % 360) + 360) % 360) / 45) % 8] ?? 'n'}`,
+            ),
+            time: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(item.horaMaxima)),
+          }),
+        };
+      }),
   };
 }
