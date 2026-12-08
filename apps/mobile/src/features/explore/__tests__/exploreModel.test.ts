@@ -71,5 +71,8 @@ describe('exploreModel', () => {
     expect(isNightDate('demà')).toBe(false);
     expect(isNightDate(undefined)).toBe(false);
     expect(isNightDate(['2026-12-13'])).toBe(false);
+    expect(isNightDate('2026-02-30')).toBe(false);
+    expect(isNightDate('2026-13-01')).toBe(false);
+    expect(isNightDate('2028-02-29')).toBe(true);
   });
 });

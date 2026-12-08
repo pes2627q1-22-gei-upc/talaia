@@ -80,7 +80,9 @@ export function usePointDetailViewModel(
   // El context viatja (ADR-0043): la fitxa calcula amb la nit d'on ve, i «Canvia» en tria una altra.
   const tonight = nightOf(new Date());
   const [chosenNight, setChosenNight] = useState<string>();
-  const night = chosenNight ?? (isNightDate(initialNight) ? initialNight : tonight);
+  // Una nit passada (els resultats oberts fins al matí) es torna aquesta nit.
+  const routeNight = isNightDate(initialNight) && initialNight > tonight ? initialNight : tonight;
+  const night = chosenNight ?? routeNight;
   const otherNight = night !== tonight;
   const [nightSheetVisible, setNightSheetVisible] = useState(false);
   const [eventId, setEventId] = useState(initialEventId?.trim() || undefined);

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
 import { eventDate } from '@/features/calendar/calendarModel';
+import { useEventQuery } from '@/features/event/eventRepository';
 import {
   eventAppearance,
   eventTypeLabelKey,
@@ -71,7 +72,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
  * fila obre el full per canviar-la, i el calendari del mòbil fa d'avís per sortir (TG-158).
  */
 export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }: NewPlanParams) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const calendarLabels = useMonthCalendarLabels();
@@ -115,6 +116,13 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
   // carrega no es pot desar, i si falla, el pla porta l'id tal com ha arribat (l'API el valida).
   const eventLoading = !!eventId && !chosenEvent && events.isPending;
   const eventToSave = chosenEvent?.id ?? (events.isSuccess ? null : eventId);
+  // Si la llista falla, el nom del fenomen que es desa surt del seu detall, com a la fitxa.
+  const eventDetail = useEventQuery(
+    eventId ?? '',
+    i18n.resolvedLanguage ?? 'ca',
+    !!eventId && events.isError,
+  ).data;
+  const eventName = chosenEvent?.nom ?? (eventToSave ? eventDetail?.nom : undefined);
 
   // `isPending` arriba un render tard: el ref atura el doble toc del mateix instant.
   const sending = useRef(false);
@@ -213,7 +221,7 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
     sending.current = true;
     calendarRequest.current =
       calendar.enabled && calendar.selectedId
-        ? { calendarId: calendar.selectedId, eventName: chosenEvent?.nom ?? null }
+        ? { calendarId: calendar.selectedId, eventName: eventName ?? null }
         : null;
     create.mutate(buildDraftPlan({ puntId: pointId, esdevenimentId: eventToSave, draft }));
   };
@@ -242,7 +250,7 @@ export function useNewPlanViewModel({ puntId, esdevenimentId, data, inici, fi }:
 
   /** «Pla desat» (13): el nom del pla com a Els meus plans, i les dues sortides. */
   const doneState = (plan: Pla) => {
-    const row = planRow(plan, new Map(chosenEvent ? [[chosenEvent.id, chosenEvent.nom]] : []));
+    const row = planRow(plan, new Map(eventToSave && eventName ? [[eventToSave, eventName]] : []));
     const name = t('plans.list.rowTitle', {
       phenomenon:
         row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky'),

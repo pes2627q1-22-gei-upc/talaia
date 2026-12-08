@@ -515,9 +515,10 @@ it('mentre arriben els fenòmens no es pot desar, i si fallen, el pla conserva e
         fail = reject;
       });
     }
+    if (path === '/esdeveniments/orionides-2026') return orionides;
     return respond()(path, query);
   }) as typeof apiGet);
-  post.mockResolvedValue(plan);
+  post.mockResolvedValue({ ...plan, esdevenimentId: 'orionides-2026' });
   // Sense `renderVm`: espera que no quedi cap consulta en curs, i aquí n'ha de quedar una.
   const client = new QueryClient({
     defaultOptions: {
@@ -545,6 +546,8 @@ it('mentre arriben els fenòmens no es pot desar, i si fallen, el pla conserva e
     '/plans',
     expect.objectContaining({ esdevenimentId: 'orionides-2026' }),
   );
+  // «Pla desat» en diu el nom, que surt del detall del fenomen.
+  await waitFor(() => expect(result.current.done?.message).toMatch(/^Oriònides a Àger/));
 });
 
 it('en desar, invalida els plans i passa a «Pla desat» (13) amb les dues sortides', async () => {

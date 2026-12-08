@@ -181,6 +181,22 @@ describe('el context de la ruta (TG-315)', () => {
     await waitFor(() => expect(result.current.status).toBe('ok'));
     expect(result.current.hoursLabel).toBe('Aquesta nit');
   });
+
+  it.each(['2026-12-04', '2026-02-30'])(
+    'una nit passada o que no existeix (%s) és aquesta nit',
+    async (night) => {
+      const { result } = await renderHook(() => usePointDetailViewModel('montsec', { night }), {
+        wrapper: createQueryWrapper(),
+      });
+      await waitFor(() => expect(result.current.status).toBe('ok'));
+      expect(get).toHaveBeenCalledWith(
+        '/punts/montsec/index',
+        { nit: '2026-12-05' },
+        expect.anything(),
+      );
+      expect(result.current.hoursLabel).toBe('Aquesta nit');
+    },
+  );
 });
 
 it('codifica l’identificador i transmet el senyal de cancel·lació', async () => {
