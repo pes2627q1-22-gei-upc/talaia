@@ -19,6 +19,7 @@ import { Toggle } from '@/shared/ui/Toggle';
 import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
 import { ReachSheet } from './ReachSheet';
 import { useAlertsViewModel } from './useAlertsViewModel';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 type AlertItem = ReturnType<typeof useAlertsViewModel>['items'][number];
 
@@ -31,11 +32,9 @@ const SKELETON_HEIGHT = 88;
 const trashIcon = require('@/assets/images/alerts/paperera.svg');
 
 // El color el posa `tintColor` (`pedra`), perquè canvia amb el tema.
-const bellIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>`,
-  )}`,
-};
+const bellIcon = svgIcon(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>`,
+);
 
 /**
  * Una alerta: fenomen i resum (es prem per editar-la) i interruptor. Una de desactivada s'apaga.

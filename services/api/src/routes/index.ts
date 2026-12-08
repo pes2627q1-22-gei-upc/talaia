@@ -14,6 +14,7 @@ import type {
 } from '../esdeveniments/esdevenimentsService';
 import type { EsdevenimentsAdminService } from '../esdeveniments/esdevenimentsAdminService';
 import type { FavoritsService } from '../favorits/favoritsService';
+import type { FotosPuntService } from '../fotosPunt/fotosPuntService';
 import type { BreakdownService } from '../index/breakdownService';
 import { requireAuth, type JwksSource } from '../middleware/auth';
 import { buildOpenApiDocument } from '../openapi';
@@ -41,6 +42,7 @@ import { createDispositiusRouter } from './dispositius';
 import { createEsdevenimentsRouter } from './esdeveniments';
 import './esdeveniments.contract';
 import { createFavoritsRouter } from './favorits';
+import { createFotosPuntRouter } from './fotosPunt';
 import { healthRouter } from './health';
 import { createObservacionsRouter } from './observacions';
 import { createPlansRouter } from './plans';
@@ -96,6 +98,8 @@ export type ApiDeps = {
   propostes?: PropostesService;
   /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
   moderacio?: ModeracioService;
+  /** `GET` i `POST /punts/{id}/fotos` (TG-218, TG-216): galeria de les aprovades i pujada de fotos. */
+  fotosPunt?: FotosPuntService;
 };
 
 /** Router de `/api/v1`: un router per recurs (punts, recomanacions, visibilitat, esdeveniments…). */
@@ -125,6 +129,7 @@ export function createApiRouter({
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
+  fotosPunt,
 }: ApiDeps & { profileStore: ProfileStore; alertes: AlertesStore }): Router {
   const router = Router();
   // Un sol middleware per a totes les rutes d'usuari (JWT vàlid i compte no bloquejat).
@@ -140,6 +145,7 @@ export function createApiRouter({
   router.use('/punts', createPropostesRouter({ requireUser, service: propostes }));
   router.use('/punts', createPuntIndexRouter(breakdown));
   router.use('/punts', createRutesRouter(rutes, requireUser));
+  router.use('/punts', createFotosPuntRouter({ requireUser, service: fotosPunt }));
   router.use('/recomanacions', createRecomanacionsRouter(recomanacions));
   router.use('/visibilitat', createVisibilitatRouter(visibilitat));
   router.use('/constellacions/visibles', createConstellacionsVisiblesRouter(constellacions));

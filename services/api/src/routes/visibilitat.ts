@@ -13,7 +13,7 @@ import {
   RADI_SQM_M,
   type VisibilitatService,
 } from '../visibilitat/visibilitatService';
-import { secondsToNextHour } from './punts';
+import { HORES_MAX, secondsToNextHour } from './punts';
 import { numeroAmb, senseBuits, type Numero } from './query';
 
 /** La query de la ruta (ADR-0011): la mateixa definició valida (`z.coerce`) i documenta. */
@@ -36,6 +36,16 @@ const queryShape = (numero: Numero) =>
       .meta({
         description: `Instant ISO 8601 amb zona; compta l'hora que el conté (en UTC). Des de l'hora en curs fins a ${HORES_CONSULTABLES} hores endavant. Per defecte, ara.`,
         example: '2026-11-12T21:00:00Z',
+      }),
+    hores: numero(`hores ha de ser un nombre enter de 1 a ${HORES_MAX}`, {
+      min: 1,
+      max: HORES_MAX,
+      int: true,
+    })
+      .optional()
+      .meta({
+        description: `Quantes hores després de \`hora\` es volen també (1–${HORES_MAX}), com a la fitxa d'un punt. La resposta porta \`properesHores\`; compta com una sola consulta per al límit. Per defecte, cap.`,
+        example: 24,
       }),
   });
 
@@ -69,6 +79,12 @@ const VisibilitatSchema: z.ZodType<VisibilitatUbicacio> = z
       description:
         "El Sol encara no s'ha post (factor `sol` 0): l'índex és 0 per l'hora, no pel cel",
     }),
+    properesHores: z
+      .array(IndexHoraSchema)
+      .optional()
+      .meta({
+        description: `Només amb \`hores\`: l'índex de les hores següents a la demanada, en ordre. Les que queden més enllà de la previsió o de les ${HORES_CONSULTABLES} h consultables no hi són.`,
+      }),
   })
   .meta({ id: 'VisibilitatUbicacio' });
 
@@ -76,10 +92,12 @@ registry.registerPath({
   method: 'get',
   path: '/visibilitat',
   tags: ['Visibilitat'],
-  summary: "Índex de visibilitat d'una ubicació qualsevol de Catalunya en una hora (HU05)",
+  summary:
+    "Índex de visibilitat d'una ubicació qualsevol de Catalunya en una hora i, si es demana, en les següents (HU05, HU52)",
   description:
-    "Calcula al moment l'índex v1 (ADR-0018) d'un lloc del mapa que no és al catàleg (ADR-0031): la previsió d'Open-Meteo de la cel·la de 0,01°, " +
+    "Calcula al moment l'índex (v2, ADR-0038) d'un lloc del mapa que no és al catàleg (ADR-0031): la previsió d'Open-Meteo de la cel·la de 0,01°, " +
     "les efemèrides de l'hora i la foscor del punt publicat més proper. " +
+    "Amb `hores` (HU52), també l'índex de les hores següents (`properesHores`), de la mateixa previsió: compta com una sola consulta. " +
     "La previsió de cada cel·la es guarda en memòria fins al minut 5 de l'hora següent: una segona consulta del mateix lloc, de qualsevol hora, surt de la memòria cau (`X-Cache: HIT`). " +
     `Si Open-Meteo falla, se serveix la previsió caducada de la cel·la, si en fa menys de ${MAX_ANTIGUITAT_STALE_MS / 3_600_000} h (\`X-Cache: STALE\`). ` +
     `Com a molt ${MAX_PREVISIONS_PER_CLIENT} consultes noves a Open-Meteo per client i hora, i ${MAX_PREVISIONS_PER_HORA} en total. ` +

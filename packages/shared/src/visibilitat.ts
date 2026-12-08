@@ -7,6 +7,11 @@ export type ConsultaVisibilitat = {
   lon: number;
   /** Instant ISO 8601 amb zona; compta l'hora que el conté. Absent: l'hora en curs. */
   hora?: string;
+  /**
+   * Quantes hores després de `hora` es volen també (1–48), com `?hores=` de la fitxa d'un punt
+   * (HU52, TG-308). Absent: només l'hora demanada, i la resposta no porta `properesHores`.
+   */
+  hores?: number;
 };
 
 /**
@@ -27,4 +32,10 @@ export type VisibilitatUbicacio = {
   index: IndexHora;
   /** El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per l'hora, no pel cel. */
   deDia: boolean;
+  /**
+   * Només amb `hores`: l'índex de les hores següents a la demanada, en ordre i amb els factors (HU52,
+   * TG-308). Totes surten de la mateixa previsió de la cel·la (una sola consulta per al límit). Les
+   * que queden més enllà de la previsió o de les 72 h consultables no hi són.
+   */
+  properesHores?: IndexHora[];
 };

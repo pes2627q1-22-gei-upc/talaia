@@ -10,6 +10,10 @@ import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 
 import type { SpotState } from './useMapSpot';
+import { svgIcon } from '@/shared/ui/svgIcon';
+
+/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
+export type SpotCardAction = { label: string; onPress: () => void };
 
 export type SpotCardModel = {
   title: string;
@@ -19,28 +23,26 @@ export type SpotCardModel = {
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
+  actions: SpotCardAction[];
 };
 
 // El color el posa `tintColor`, perquè canvia amb el tema (mode nit).
-const pinIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const pinIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/>
       <path d="M12 6.6l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9Z"/>
     </svg>
-  `)}`,
-};
+  `);
 
-const closeIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const closeIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round">
       <path d="M7 7L17 17M17 7L7 17"/>
     </svg>
-  `)}`,
-};
+  `);
 
 /**
  * «Punt triat al mapa» (mockup 04): on s'ha tocat, a quant és d'on ets i, en prémer el botó,
@@ -134,6 +136,24 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
           )}
         </View>
       )}
+
+      {card.actions.length > 0 && (
+        <View style={styles.actions}>
+          {card.actions.map((action) => (
+            <PressableScale
+              key={action.label}
+              onPress={action.onPress}
+              accessibilityRole="link"
+              hitSlop={spacing.ms}
+              style={styles.action}
+            >
+              <AppText variant="link" color="far">
+                {action.label}
+              </AppText>
+            </PressableScale>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -165,4 +185,6 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  action: { minHeight: sizes.touch, justifyContent: 'center' },
 }));

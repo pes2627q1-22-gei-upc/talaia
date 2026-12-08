@@ -7,6 +7,7 @@ import { loadEnv } from './config/env';
 import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
 import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
+import { createUbicacioRepository } from './esdeveniments/ubicacioRepository';
 import {
   createEsdevenimentsService,
   createObservationEventsService,
@@ -31,7 +32,13 @@ import { createXatPlaRepository } from './plans/xatPlaRepository';
 import { createXatPlaService } from './plans/xatPlaService';
 import { createObservacionsRepository } from './observacions/observacionsRepository';
 import { createObservacionsService } from './observacions/observacionsService';
-import { createStorageGateway } from './observacions/storageGateway';
+import { createFotosPuntRepository } from './fotosPunt/fotosPuntRepository';
+import { createFotosPuntService } from './fotosPunt/fotosPuntService';
+import {
+  BUCKET_FOTOS_PUNTS,
+  BUCKET_OBSERVACIONS,
+  createStorageGateway,
+} from './observacions/storageGateway';
 import { createPuntsRepository } from './punts/puntsRepository';
 import { createDefaultPuntsService } from './punts/puntsService';
 import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepository';
@@ -65,12 +72,18 @@ let insignies;
 let observationEvents;
 let propostes;
 let moderacio;
+let fotosPunt;
 let sqm;
-// Fotos privades dels registres (ADR-0039); sense la clau, avisa i les fotos responen 503.
-const storage = createStorageGateway({
-  supabaseUrl: env.SUPABASE_URL,
-  serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
-});
+// Fotos privades (ADR-0039), un gateway per bucket: les dels registres i les dels punts, pendents
+// de moderació (TG-216). Sense la clau, avisa i les fotos responen 503.
+const storageDe = (bucket: typeof BUCKET_OBSERVACIONS | typeof BUCKET_FOTOS_PUNTS) =>
+  createStorageGateway({
+    supabaseUrl: env.SUPABASE_URL,
+    serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+    bucket,
+  });
+const storage = storageDe(BUCKET_OBSERVACIONS);
+const fotosPuntsStorage = storageDe(BUCKET_FOTOS_PUNTS);
 
 if (env.DATABASE_URL) {
   // Un sol pool per a tota l'API.
@@ -99,10 +112,10 @@ if (env.DATABASE_URL) {
     undefined,
     esdevenimentsRepository,
   );
-  profileStore = createDatabaseProfileStore(db, { storage });
+  profileStore = createDatabaseProfileStore(db, { storage, fotosPuntsStorage });
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
-  esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  esdeveniments = createEsdevenimentsService(esdevenimentsRepository, createUbicacioRepository(db));
   observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
@@ -116,10 +129,11 @@ if (env.DATABASE_URL) {
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
   trofeus = createTrofeusConsultaService(db);
   insignies = createInsigniesConsultaService(db);
+  fotosPunt = createFotosPuntService(createFotosPuntRepository(db), fotosPuntsStorage);
   sqm = createSqmRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
   );
 }
 
@@ -153,6 +167,7 @@ createApp({
   insignies,
   propostes,
   moderacio,
+  fotosPunt,
 }).listen(env.API_PORT, (error) => {
   if (error) throw error;
   console.log(`Talaia API a http://localhost:${env.API_PORT}/api/v1 (docs: /api/v1/docs)`);

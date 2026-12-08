@@ -51,5 +51,6 @@ Format: **Context → Decisió → Conseqüències**. Estat: `Acceptada`, `Propo
 | [0043](0043-navegacio-app.md) | Navegació de l'app en quatre pestanyes amb una feina cadascuna (Explora, Mapa, Calendari, Perfil), unes regles comunes (un sol botó enrere, barra inferior a totes les pantalles de consulta, enrere que diu on torna, cap atzucac, el context passa a la pantalla següent) i un sol nom per concepte; on entra cada funcionalitat del Sprint 3 a `docs/navegacio.md` (troballa 28) | Proposada |
 | [0044](0044-xat-pla-consultes-periodiques.md) | Xat d'un pla (HU50): codi d'invitació, participants i missatges a la BD; l'app demana els missatges nous a l'API cada 5 s amb un cursor, sense Supabase Realtime ni WebSockets. Només el creador i els participants hi entren (404 per a la resta) | Proposada |
 | [0045](0045-avisos-rutes-mobilicat.md) | Efectes dels avisos de Mobilicat per tram, amb etiquetes locals i sense traducció automàtica | Proposada |
+| [0046](0046-ubicacio-recomanada-aprop.md) | Ubicació recomanada a Aprop segons els índexs disponibles, amb reserva a Àger | Proposada |
 
 Decisions encara obertes: [pendents.md](pendents.md).

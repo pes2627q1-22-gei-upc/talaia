@@ -103,7 +103,8 @@
       "error": {
         "title": "No hem pogut calcular l'índex",
         "description": "Torna-ho a provar d'aquí a una estona."
-      }
+      },
+      "propose": "Proposa aquest lloc"
     }
   },
   "calendar": {
@@ -967,6 +968,53 @@
   "nightMode": {
     "notice": "Mode nit activat: ets a prop de {{point}}.",
     "turnOff": "Desactiva"
+  },
+  "proposePoint": {
+    "header": "Proposa un punt",
+    "back": "Enrere",
+    "title": "Nou punt d'observació",
+    "location": "Ubicació",
+    "coords": "Lat {{lat}} · Lon {{lon}}",
+    "change": "Canvia el lloc",
+    "name": {
+      "label": "Nom",
+      "placeholder": "Mirador del Puig"
+    },
+    "municipality": {
+      "label": "Municipi",
+      "placeholder": "Tavertet"
+    },
+    "description": {
+      "label": "Descripció",
+      "placeholder": "Com s'hi arriba, què s'hi veu, si hi ha on aparcar…"
+    },
+    "counter": "{{count}}/{{max}}",
+    "moderation": "La revisarà un moderador abans que surti al mapa.",
+    "submit": "Envia la proposta",
+    "sending": "S'està enviant…",
+    "retry": "Torna-ho a provar",
+    "backToMap": "Torna al mapa",
+    "invalid": {
+      "title": "No sabem quin lloc vols proposar",
+      "message": "Torna al mapa i toca el lloc que vols proposar."
+    },
+    "outside": {
+      "title": "Aquest lloc és fora de Catalunya",
+      "message": "Només s'hi poden proposar punts de Catalunya. Torna al mapa i toca un lloc de dins."
+    },
+    "sent": {
+      "title": "Proposta enviada",
+      "description": "Quan un moderador l'aprovi, sortirà al mapa."
+    },
+    "errors": {
+      "required": "Omple aquest camp.",
+      "tooLong": "Com a molt, {{max}} caràcters.",
+      "outside": "Aquest lloc és fora de Catalunya. Només s'hi poden proposar punts de Catalunya.",
+      "alreadyExists": "Ja tens una proposta pendent en aquest lloc o amb aquest nom.",
+      "limitReached": "Ja tens 10 propostes pendents. Espera que se'n revisi alguna.",
+      "invalid": "Hi ha algun camp que no és correcte. Revisa'ls i torna-ho a provar.",
+      "generic": "No s'ha pogut enviar. Torna-ho a provar."
+    }
   },
   "observation": {
     "add": "Registra l’observació",
