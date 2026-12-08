@@ -166,7 +166,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
       expect(labels()).toEqual([
         'Els meus plans, 2 propers',
         'Alertes, 2 actives',
-        'Registra l’observació',
+        'Observacions i trofeus',
         'Els meus favorits, 5',
         'Dades del compte, Laia Puig',
         'Idioma, Català',
@@ -174,8 +174,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
       ]),
     );
     expect(screen.getByRole('switch', { name: 'Mode nit' })).toBeOnTheScreen();
-    // Les files que depenen de tasques que encara no hi són no surten (TG-203, TG-207 i TG-300).
-    expect(screen.queryByText('Observacions i trofeus')).toBeNull();
+    // El tutorial encara no està disponible (TG-300).
     expect(screen.queryByText('Tutorial')).toBeNull();
     expect(get).toHaveBeenCalledWith('/plans', { quan: 'futurs' }, expect.anything());
   });
@@ -462,15 +461,15 @@ describe('ProfileScreen · sessió (HU35)', () => {
     expect(screen.queryByRole('button', { name: 'Eliminar el compte' })).toBeNull();
   });
 
-  it('amb sessió, l’entrada temporal obre el registre d’observacions', async () => {
+  it('amb sessió, l’entrada obre les observacions i els trofeus', async () => {
     await renderProfile(auth());
-    await fireEvent.press(screen.getByRole('button', { name: 'Registra l’observació' }));
-    expect(push).toHaveBeenCalledWith('/observacio');
+    await fireEvent.press(screen.getByRole('button', { name: 'Observacions i trofeus' }));
+    expect(push).toHaveBeenCalledWith('/observacions');
   });
 
   it('sense sessió, el registre no apareix', async () => {
     await renderProfile(auth({ user: null, isAuthenticated: false }));
-    expect(screen.queryByRole('button', { name: 'Registra l’observació' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Observacions i trofeus' })).toBeNull();
   });
 
   it('mentre es tanca, el botó ho diu i no es pot tornar a prémer', async () => {

@@ -13,7 +13,12 @@ import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 
-import { IndexLegend, RecommendationsSummary } from '../recommendations/RecommendationsHeader';
+import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
+import {
+  IndexLegend,
+  IndexScaleHint,
+  RecommendationsSummary,
+} from '../recommendations/RecommendationsHeader';
 import { RecommendationsSheet } from '../recommendations/RecommendationsSheet';
 
 import NightMap from './NightMap';
@@ -306,6 +311,7 @@ export function MapScreen() {
         <View style={styles.topRow}>
           {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
+          {recommendations && <RecommendationsFilters />}
           {showMapActions && (
             // Una sola línia: si amb el text gran no hi caben, la fila es desplaça de costat.
             <ScrollView
@@ -370,6 +376,7 @@ export function MapScreen() {
             </AppText>
           </View>
         )}
+        {recommendations && <IndexScaleHint text={recommendations.header.indexScale} />}
         {recommendations && <IndexLegend items={recommendations.header.legend} />}
       </View>
       {recommendations && (

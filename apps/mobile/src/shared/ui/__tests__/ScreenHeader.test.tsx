@@ -39,6 +39,24 @@ describe('ScreenHeader', () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
+  it('permet que el títol passi sota l’enrere si no hi cap', async () => {
+    await render(
+      <ScreenHeader
+        title="Historial d’observacions"
+        back={{ to: 'Observacions i trofeus' }}
+        stacked
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Enrere, Observacions i trofeus' }),
+    ).toBeOnTheScreen();
+    const title = screen.getByRole('header', { name: 'Historial d’observacions' });
+    expect(title.props.numberOfLines).toBeUndefined();
+    expect(title.parent?.props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ flexWrap: 'wrap' })]),
+    );
+  });
+
   it('a una tasca, el títol a l’esquerra i la ✕ a la dreta, que crida `onPress`', async () => {
     const onPress = jest.fn();
     await render(<ScreenHeader title="Nova alerta" close={{ onPress }} />);
