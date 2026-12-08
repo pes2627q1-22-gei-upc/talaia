@@ -2,7 +2,7 @@
 export type TipusFenomen =
   'fase_llunar' | 'pluja_estels' | 'eclipsi_solar' | 'eclipsi_llunar' | 'conjuncio' | 'superlluna';
 
-/** Punt general recomanat perquè Aprop pugui situar l'esdeveniment al seu mapa. */
+/** Punt recomanat amb els índexs disponibles, o punt general de reserva. */
 export type UbicacioEsdeveniment = {
   nom: string;
   latitud: number;

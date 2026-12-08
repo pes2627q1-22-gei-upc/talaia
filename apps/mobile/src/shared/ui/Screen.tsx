@@ -12,7 +12,8 @@ import { type CloseButtonProps, ScreenHeader } from './ScreenHeader';
 
 type ScreenProps = PropsWithChildren<{
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  headerAction?: ReactNode;
   /** Vores on s'aplica l'àrea segura. */
   edges?: Edges;
   /**
@@ -21,6 +22,8 @@ type ScreenProps = PropsWithChildren<{
    * (ADR-0032).
    */
   back?: BackButtonProps;
+  /** Passa el títol sota l’enrere si no hi cap al costat. */
+  stackedHeader?: boolean;
   /** Una tasca (`/pla/[id]` mentre carrega): `ScreenHeader` amb el títol i la ✕. */
   close?: CloseButtonProps;
   /**
@@ -41,7 +44,17 @@ const enter = (delay: number) =>
  * Esquelet comú d'una pantalla: fons de nit, títol i subtítol. Les pestanyes porten el títol de la
  * marca; les pantalles de la pila, la capçalera única (`ScreenHeader`).
  */
-export function Screen({ title, subtitle, edges, back, close, footer, children }: ScreenProps) {
+export function Screen({
+  title,
+  subtitle,
+  edges,
+  back,
+  close,
+  footer,
+  headerAction,
+  stackedHeader,
+  children,
+}: ScreenProps) {
   const styles = useStyles();
   return (
     <SafeAreaView
@@ -50,7 +63,13 @@ export function Screen({ title, subtitle, edges, back, close, footer, children }
     >
       <Animated.View entering={enter(0)} style={styles.header}>
         {back || close ? (
-          <ScreenHeader title={title} back={back} close={close} />
+          <ScreenHeader
+            title={title}
+            back={back}
+            close={close}
+            right={headerAction}
+            stacked={stackedHeader}
+          />
         ) : (
           <AppText variant="display" accessibilityRole="header">
             {title}

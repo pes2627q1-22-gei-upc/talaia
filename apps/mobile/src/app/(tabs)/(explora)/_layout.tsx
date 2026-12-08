@@ -9,6 +9,7 @@ export default function ExploreLayout() {
       <Stack.Screen name="index" />
       {/* La capçalera del mapa (botó enrere i, amb una cerca, el mockup 03) és de `MapScreen`. */}
       <Stack.Screen name="recomanacions" />
+      <Stack.Screen name="constellacions" />
     </Stack>
   );
 }

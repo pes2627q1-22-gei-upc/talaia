@@ -236,3 +236,23 @@ it('no mostra el calendari català mentre espera el detall en una altra llengua'
   await act(() => i18n.changeLanguage('es'));
   expect(result.current.status).toBe('loading');
 });
+
+it('una pluja d’estels porta la campana, que obre la nova alerta amb el fenomen (TG-318)', async () => {
+  const { router } = jest.requireMock('expo-router');
+  const { result } = await renderVm('orionids-2026', [orionids]);
+  if (result.current.status !== 'ok') throw new Error('no s’ha carregat');
+  expect(result.current.alert?.label).toBe("Avisa'm si serà bona nit");
+  result.current.alert?.onPress();
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: '/nova-alerta',
+    params: { objectiu: 'pluja_estels' },
+  });
+});
+
+it('un fenomen sense objectiu a «Què vols veure?» no porta la campana', async () => {
+  const { result } = await renderVm('lluna-plena', [
+    { ...orionids, id: 'lluna-plena', tipus: 'fase_llunar' },
+  ]);
+  if (result.current.status !== 'ok') throw new Error('no s’ha carregat');
+  expect(result.current.alert).toBeNull();
+});

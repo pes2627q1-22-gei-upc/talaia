@@ -220,3 +220,25 @@ it('mostra també la finestra completa d’un eclipsi diürn del mateix dia', as
   ).toBeOnTheScreen();
   expect(screen.getByText('a les 12:07')).toBeOnTheScreen();
 });
+
+it('un eclipsi no porta la campana; una pluja d’estels sí, a dalt, i obre la nova alerta (TG-318)', async () => {
+  await renderScreen();
+  expect(await screen.findByRole('header', { name: eclipsi.nom })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: "Avisa'm si serà bona nit" })).toBeNull();
+  await screen.unmount();
+
+  get.mockResolvedValue({ ...eclipsi, tipus: 'pluja_estels' });
+  await renderScreen();
+  const bell = await screen.findByRole('button', { name: "Avisa'm si serà bona nit" });
+  expect(screen.getByTestId('event-alert-icon')).toBeOnTheScreen();
+  expect(StyleSheet.flatten(bell.props.style)).toMatchObject({
+    position: 'absolute',
+    width: sizes.touch,
+    height: sizes.touch,
+  });
+  await fireEvent.press(bell);
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: '/nova-alerta',
+    params: { objectiu: 'pluja_estels' },
+  });
+});

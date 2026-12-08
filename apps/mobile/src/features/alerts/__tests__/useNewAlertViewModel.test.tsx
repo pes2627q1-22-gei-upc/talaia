@@ -109,7 +109,7 @@ describe('useNewAlertViewModel', () => {
     expect(vm.originModes.options).toEqual(['La meva ubicació', 'Una zona concreta']);
     expect(vm.originModes.selectedIndex).toBe(0);
     expect(vm.origin.state).toBe('loading');
-    expect(vm.travel.label).toBe('2 h 30 min');
+    expect(vm.distance.label).toBe('2 h 30 min');
     expect(vm.minIndex).toMatchObject({ label: '75, cel ras', color: 'ras' });
     expect(vm.notifyOptions.map((option) => [option.label, option.hint, option.selected])).toEqual([
       ['A una hora concreta', 'Cada nit a les 18:00', true],
@@ -119,6 +119,48 @@ describe('useNewAlertViewModel', () => {
     expect(vm.notifyHour?.note).toMatch(/aquella nit no t'avisem/);
     expect(vm.cta).toMatchObject({ label: "Crea l'alerta", disabled: true });
     expect(vm.error).toBeNull();
+  });
+
+  it('a dalt, l’alerta en una frase, que canvia amb cada camp (TG-318)', async () => {
+    const { result } = await readyViewModel();
+    expect(result.current.summary).toBe(
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 2 h 30 min en cotxe de la meva ubicació.",
+    );
+    await act(() => result.current.goals.find((goal) => goal.id === 'pluja_estels')?.onPress());
+    await act(() => result.current.distance.onChange(120));
+    await act(() => result.current.notifyOptions[1]?.onPress());
+    expect(result.current.summary).toBe(
+      "Avisa'm si l'índex de pluja d'estels és de 75 o més a menys de 2 h en cotxe de la meva ubicació.",
+    );
+  });
+
+  it('cada camp té la seva ajuda, i «Així et sortirà» segueix els valors triats', async () => {
+    const { result } = await readyViewModel();
+    expect(result.current.goalHelp).toMatch(/^Tria què vols mirar/);
+    expect(result.current.originHelp).toMatch(/^D'on surts/);
+    expect(result.current.distance.help).toBe("Comptat des d'on surts.");
+    expect(result.current.minIndex.help).toBe(
+      '70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.',
+    );
+    expect(result.current.sample).toEqual({
+      title: 'Així et sortirà',
+      app: 'Talaia',
+      now: 'ara',
+      heading: 'Bona nit per observar a un punt a menys de 2 h 30 min en cotxe',
+      body: 'Índex de visibilitat 75 a les 23:00. Toca per veure el punt.',
+    });
+    await act(() => result.current.minIndex.onChange(80));
+    expect(result.current.sample.body).toMatch(/^Índex de visibilitat 80/);
+  });
+
+  it('el paràmetre objectiu de la ruta tria el fenomen, si es pot triar', async () => {
+    mockedPlace.mockResolvedValue(BARCELONA);
+    const selected = (goal: Parameters<typeof useNewAlertViewModel>[1]) =>
+      renderHook(() => useNewAlertViewModel(undefined, goal), { wrapper: createQueryWrapper() });
+    const meteors = await selected('pluja_estels');
+    expect(meteors.result.current.goals.find((goal) => goal.selected)?.id).toBe('pluja_estels');
+    const soon = await selected('posta_sol');
+    expect(soon.result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
   });
 
   it('el valor de l’índex porta el nom i el color de la franja', async () => {
@@ -149,7 +191,7 @@ describe('useNewAlertViewModel', () => {
     const { result } = await readyViewModel();
 
     await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
-    await act(() => result.current.travel.onChange(240));
+    await act(() => result.current.distance.onChange(240));
     await act(() => result.current.minIndex.onChange(85));
     await act(() => result.current.hourSheet.onChange(21));
     expect(result.current.notifyOptions[0]?.hint).toBe('Cada nit a les 21:00');
@@ -181,7 +223,6 @@ describe('useNewAlertViewModel', () => {
     expect(mockedCreate.mock.calls[0]?.[0]).toEqual({
       objectiu: 'via_lactia',
       origen: { lat: 41.387, lon: 2.169 },
-      // 4 h a 60 km/h amb el desviament ×1,3 de les recomanacions.
       distanciaMaxKm: 185,
       indexMinim: 85,
       avisaEnArribar: false,
@@ -474,7 +515,10 @@ describe('useNewAlertViewModel', () => {
       expect(vm.originModes.selectedIndex).toBe(1);
       expect(mockedName).toHaveBeenCalledWith(42.1, 1.845);
       expect(vm.zoneSheet.center).toEqual({ lat: 42.1, lon: 1.845 });
-      expect(vm.travel.label).toBe('2 h 30 min');
+      expect(vm.distance.label).toBe('2 h 30 min');
+      expect(vm.summary).toBe(
+        "Avisa'm si l'índex de pluja d'estels és de 60 o més a menys de 2 h 30 min en cotxe de Berga.",
+      );
       expect(vm.minIndex.label).toBe('60, justet');
       expect(vm.notifyOptions.map((option) => option.selected)).toEqual([false, true]);
       expect(vm.notifyHour).toBeNull();
@@ -534,7 +578,7 @@ describe('useNewAlertViewModel', () => {
 
       await act(() => result.current.originModes.onChange(0));
       await act(() => result.current.notifyOptions[0]?.onPress());
-      await act(() => result.current.travel.onChange(240));
+      await act(() => result.current.distance.onChange(240));
       await act(() => result.current.cta.onPress());
 
       await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));

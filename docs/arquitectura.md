@@ -58,6 +58,8 @@ Raons clau:
 
 ## Fonts de dades obertes
 
+Les figures de constel·lacions i la seva atribució es documenten a [constellacions-fonts.md](../data/astronomia/constellacions-fonts.md#figures-de-la-llista).
+
 | Dada | Font triada | Descartat | Com s'usa |
 |---|---|---|---|
 | Previsió meteorològica | Open-Meteo | OpenWeather, AEMET | Worker, cada hora, agrupant punts propers |
