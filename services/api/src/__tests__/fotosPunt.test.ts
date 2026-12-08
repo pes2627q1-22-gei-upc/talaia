@@ -1,4 +1,4 @@
-import { MAX_FOTOS_PENDENTS } from '@talaia/shared';
+import { MAX_FOTOS_GALERIA, MAX_FOTOS_PENDENTS, type EstatFotoPunt } from '@talaia/shared';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 
@@ -11,7 +11,7 @@ import type { StorageGateway } from '../observacions/storageGateway';
 import type { ProfileStore } from '../services/profileService';
 
 /**
- * `POST /api/v1/punts/{id}/fotos` (HU30, TG-216) amb JWT locals, el servei de debò, un repositori
+ * `GET` (HU31, TG-218) i `POST /api/v1/punts/{id}/fotos` (HU30, TG-216) amb JWT locals, el servei de debò, un repositori
  * en memòria i un Storage fals. L'SQL es prova a `fotosPuntRepository.test.ts` i les regles de la
  * taula, amb pgTAP (`supabase/tests/fotos_punt.test.sql`).
  */
@@ -36,6 +36,9 @@ const profileStore = {
   },
 } as ProfileStore;
 
+/** Les fotos que ja hi ha a la taula, amb el seu estat, per a la galeria. */
+let galeria: { id: string; puntId: string; estat: EstatFotoPunt; dataCreacio: Date }[];
+
 /**
  * Com la taula: les posicions són per perfil i punt, i només el Montsec és publicat. `pendents`
  * simula les fotos pendents que el perfil ja té en altres punts.
@@ -55,6 +58,14 @@ function memoryRepository() {
       }
       fotos.push({ perfilId, puntId, ordre });
       return { ok: true, foto: { ...foto, ordre } } as const;
+    }),
+    listAprovades: jest.fn(async (puntId, limit) => {
+      if (puntId !== MONTSEC) return null;
+      return galeria
+        .filter((f) => f.puntId === puntId && f.estat === 'APROVADA')
+        .sort((a, b) => +b.dataCreacio - +a.dataCreacio)
+        .slice(0, limit)
+        .map((f) => ({ id: f.id, path: `${puntId}/${f.id}.jpg`, dataCreacio: f.dataCreacio }));
     }),
   };
   return repo;
@@ -79,12 +90,15 @@ beforeAll(async () => {
 beforeEach(() => {
   bloquejats = new Set();
   pendents = new Map();
+  galeria = [];
   repo = memoryRepository();
   storage = {
     signedUploadUrls: jest.fn(async (paths) =>
       paths.map((path) => ({ path, token: `token-${path}` })),
     ),
-    signedUrls: jest.fn(),
+    signedUrls: jest.fn(
+      async (paths) => new Map(paths.map((path) => [path, `https://signed.example/${path}`])),
+    ),
     remove: jest.fn(),
   };
   ids = 0;
@@ -219,11 +233,107 @@ describe('POST /api/v1/punts/{id}/fotos', () => {
   });
 });
 
+describe('GET /api/v1/punts/{id}/fotos', () => {
+  const galeriaDe = (puntId = MONTSEC) => request(app).get(`/api/v1/punts/${puntId}/fotos`);
+
+  it('200 públic amb les aprovades, de la més nova a la més antiga i amb URL signades', async () => {
+    galeria = [
+      { id: 'antiga', puntId: MONTSEC, estat: 'APROVADA', dataCreacio: new Date('2026-11-01') },
+      { id: 'pendent', puntId: MONTSEC, estat: 'PENDENT', dataCreacio: new Date('2026-11-20') },
+      { id: 'rebutjada', puntId: MONTSEC, estat: 'REBUTJADA', dataCreacio: new Date('2026-11-21') },
+      { id: 'nova', puntId: MONTSEC, estat: 'APROVADA', dataCreacio: new Date('2026-11-10') },
+    ];
+    const res = await galeriaDe();
+
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=300');
+    expect(res.body).toEqual([
+      {
+        id: 'nova',
+        url: `https://signed.example/${MONTSEC}/nova.jpg`,
+        dataCreacio: '2026-11-10T00:00:00.000Z',
+      },
+      {
+        id: 'antiga',
+        url: `https://signed.example/${MONTSEC}/antiga.jpg`,
+        dataCreacio: '2026-11-01T00:00:00.000Z',
+      },
+    ]);
+    // Ni les pendents ni les rebutjades arriben a signar-se.
+    expect(storage.signedUrls).toHaveBeenCalledWith([
+      `${MONTSEC}/nova.jpg`,
+      `${MONTSEC}/antiga.jpg`,
+    ]);
+    expect(repo.listAprovades).toHaveBeenCalledWith(MONTSEC, MAX_FOTOS_GALERIA);
+  });
+
+  it('200 amb una llista buida si el punt no té cap foto aprovada', async () => {
+    galeria = [{ id: 'pendent', puntId: MONTSEC, estat: 'PENDENT', dataCreacio: ARA }];
+    const res = await galeriaDe();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('treu les fotos que Storage no troba', async () => {
+    galeria = [
+      { id: 'a', puntId: MONTSEC, estat: 'APROVADA', dataCreacio: ARA },
+      { id: 'b', puntId: MONTSEC, estat: 'APROVADA', dataCreacio: ARA },
+    ];
+    storage.signedUrls.mockResolvedValue(
+      new Map([
+        [`${MONTSEC}/a.jpg`, null],
+        [`${MONTSEC}/b.jpg`, 'https://signed.example/b'],
+      ]),
+    );
+    const res = await galeriaDe();
+    expect(res.body.map((f: { id: string }) => f.id)).toEqual(['b']);
+  });
+
+  it('404 punt_not_found si el punt no és publicat, encara que tingui fotos aprovades', async () => {
+    galeria = [{ id: 'retirada', puntId: RETIRAT, estat: 'APROVADA', dataCreacio: ARA }];
+    const res = await galeriaDe(RETIRAT);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('punt_not_found');
+    expect(storage.signedUrls).not.toHaveBeenCalled();
+  });
+
+  it('400 validation_error si l’id no és un UUID', async () => {
+    const res = await galeriaDe('montsec');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+  });
+
+  it('503 storage_unavailable si Storage falla', async () => {
+    galeria = [{ id: 'a', puntId: MONTSEC, estat: 'APROVADA', dataCreacio: ARA }];
+    storage.signedUrls.mockRejectedValue(
+      new ApiError(503, 'storage_unavailable', 'Storage no respon'),
+    );
+    const res = await galeriaDe();
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('storage_unavailable');
+  });
+
+  it('503 database_unavailable sense DATABASE_URL', async () => {
+    app = createApp({ supabaseUrl, jwks, profileStore });
+    const res = await galeriaDe();
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('database_unavailable');
+  });
+});
+
 describe('/punts/{id}/fotos a l’OpenAPI', () => {
   it('documenta la ruta amb els seus errors', async () => {
     const res = await request(createApp()).get('/api/v1/openapi.json');
     const ruta = res.body.paths['/punts/{id}/fotos'];
-    expect(Object.keys(ruta)).toEqual(['post']);
+    expect(Object.keys(ruta)).toEqual(['get', 'post']);
+    // La galeria és pública; pujar-ne una, no.
+    expect(ruta.get.security).toBeUndefined();
+    expect(Object.keys(ruta.get.responses)).toEqual(['200', '400', '404', '503']);
+    expect(Object.keys(res.body.components.schemas.FotoPunt.properties)).toEqual([
+      'id',
+      'url',
+      'dataCreacio',
+    ]);
     expect(ruta.post.security).toEqual([{ BearerSupabase: [] }]);
     expect(Object.keys(ruta.post.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409', '503']),

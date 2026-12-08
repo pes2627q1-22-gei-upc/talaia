@@ -25,6 +25,8 @@ type ScreenHeaderProps = {
   back?: BackButtonProps;
   /** Tasca, que puja des de baix: el títol a l'esquerra i la ✕ a la dreta. */
   close?: CloseButtonProps;
+  /** Permet que el títol passi a sota quan no cap al costat de l’enrere. */
+  stacked?: boolean;
   /** Una acció a la dreta, abans de la ✕. */
   right?: ReactNode;
 };
@@ -33,14 +35,19 @@ type ScreenHeaderProps = {
  * L'única capçalera de les pantalles de la pila arrel (ADR-0043, docs/redisseny/01-marc-de-navegacio.md):
  * les de consulta tornen amb `BackButton`, i les tasques es tanquen amb la ✕.
  */
-export function ScreenHeader({ title, back, close, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, back, close, right, stacked = false }: ScreenHeaderProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const tint = useNightTint();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, stacked && styles.adaptive]}>
       {back ? <BackButton {...back} style={styles.center} /> : null}
-      <AppText variant="heading" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+      <AppText
+        variant="heading"
+        accessibilityRole="header"
+        numberOfLines={stacked ? undefined : 2}
+        style={[styles.title, stacked && styles.adaptiveTitle]}
+      >
         {title}
       </AppText>
       {right}
@@ -64,6 +71,8 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.ms,
     minHeight: sizes.touch,
   },
+  adaptive: { flexWrap: 'wrap' },
+  adaptiveTitle: { flexGrow: 0, flexShrink: 0, maxWidth: '100%' },
   center: { alignSelf: 'center' },
   // Ocupa el que queda i baixa de línia amb els títols llargs (es, en).
   title: { flexGrow: 1, flexShrink: 1 },

@@ -24,6 +24,7 @@ import { RecommendationsSheet } from '../recommendations/RecommendationsSheet';
 import NightMap from './NightMap';
 import { SpotCard } from './SpotCard';
 import { useMapViewModel } from './useMapViewModel';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 /**
  * Marges de l'enquadrament (mockup 03): la capçalera i la llegenda a dalt, i el full a baix (obert
@@ -57,68 +58,55 @@ const nightMarkerPalette = {
 };
 
 // Les icones porten el traç negre: el color el posa `tintColor`, perquè canvia amb el tema.
-const retryIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const retryIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M11 19.7A7.7 7.7 0 1 1 18.7 12V14.7"/>
       <path d="M16.6 12.6L18.7 14.7L20.8 12.6"/>
     </svg>
-  `)}`,
-};
+  `);
 
-const tapIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8a4 4 0 1 1 6-4M7 16l-2-2a1.5 1.5 0 0 1 2-2l3 2V7a1.5 1.5 0 0 1 3 0v5l5 1a2 2 0 0 1 1.5 2l-.5 3a3 3 0 0 1-3 3h-3a4 4 0 0 1-3-1.5Z"/></svg>',
-  )}`,
-};
+const tapIcon = svgIcon(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8a4 4 0 1 1 6-4M7 16l-2-2a1.5 1.5 0 0 1 2-2l3 2V7a1.5 1.5 0 0 1 3 0v5l5 1a2 2 0 0 1 1.5 2l-.5 3a3 3 0 0 1-3 3h-3a4 4 0 0 1-3-1.5Z"/></svg>',
+);
 
 /** La fletxa de navegació de «Des d'on surts» (mockup 02), del color de la ubicació (`ubicacio`). */
-const nearbyIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const nearbyIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"
       fill="none" stroke="#000" stroke-width="1.83"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M2.75 10.08L19.25 2.75L11.92 19.25L10.08 11.92L2.75 10.08Z"/>
     </svg>
-  `)}`,
-};
+  `);
 
 /** L'agulla de «Toca el mapa» (mockup 03): el punt de sortida que es tria. */
-const pinIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const pinIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/>
       <circle cx="12" cy="10" r="2.3"/>
     </svg>
-  `)}`,
-};
+  `);
 
-const menuIcon = (paths: string) => ({
-  uri:
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-        paths +
-        '</svg>',
-    ),
-});
+const menuIcon = (paths: string) =>
+  svgIcon(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      paths +
+      '</svg>',
+  );
 const listIcon = menuIcon('<path d="M8 6h12M8 12h12M8 18h12M3 6h.1M3 12h.1M3 18h.1"/>');
 const sunIcon = menuIcon(
   '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
 );
 
-const closeIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const closeIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round">
       <path d="M7 7L17 17M17 7L7 17"/>
     </svg>
-  `)}`,
-};
+  `);
 
 /** Entra pujant 6 pt i fos, com els blocs de «Què vols veure?»; surt avall, més de pressa. */
 const enterUp = FadeInDown.duration(motion.base)

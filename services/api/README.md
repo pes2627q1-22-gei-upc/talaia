@@ -24,7 +24,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
 - Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
-- Fotos d'un punt: `POST /api/v1/punts/{id}/fotos` (cal el JWT de Supabase i `SUPABASE_SERVICE_ROLE_KEY`)
+- Fotos d'un punt: `GET /api/v1/punts/{id}/fotos` (pública, les aprovades) i `POST /api/v1/punts/{id}/fotos` (cal el JWT de Supabase); totes dues necessiten `SUPABASE_SERVICE_ROLE_KEY`
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
 - Trofeus: `GET /api/v1/trofeus` (catàleg i progrés privat del perfil autenticat)
 - Insígnies: `GET /api/v1/insignies` (insígnies descobertes pel perfil autenticat)
@@ -52,7 +52,7 @@ Es llegeixen del `.env` de l'**arrel** del repo (`dev` i `start` el carreguen am
 | `API_PORT` | `3000` | Port on escolta l'API |
 | `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/punts/{id}/fotos`, `/favorits`, `/plans` i `/observacions` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | URL del projecte de Supabase. `requireAuth` hi valida els JWT amb el JWKS (`/auth/v1/.well-known/jwks.json`, ADR-0023): 401 si el token és dolent, 503 si Supabase no respon. Al compose de la VM és obligatòria |
-| `SUPABASE_SERVICE_ROLE_KEY` | — | Clau `service_role` del mateix projecte. Només per a Storage (ADR-0039): signa les pujades i les lectures dels buckets privats `observacions` i `fotos-punts` i esborra les fotos d'un compte. **Opcional:** sense ella l'API arrenca amb un avís i crear un registre amb fotos, afegir-n'hi, pujar una foto a un punt i esborrar un compte amb fotos responen 503 `storage_unavailable` (un registre sense fotos es pot crear, els registres es llegeixen amb les URL a `null` i un compte sense fotos es pot esborrar). **Secreta:** salta totes les RLS; mai a l'app ni a la web d'administració. En local, la de `npx supabase status` |
+| `SUPABASE_SERVICE_ROLE_KEY` | — | Clau `service_role` del mateix projecte. Només per a Storage (ADR-0039): signa les pujades i les lectures dels buckets privats `observacions` i `fotos-punts` i esborra les fotos d'un compte. **Opcional:** sense ella l'API arrenca amb un avís i crear un registre amb fotos, afegir-n'hi, pujar una foto a un punt, la galeria d'un punt amb fotos aprovades i esborrar un compte amb fotos responen 503 `storage_unavailable` (un registre sense fotos es pot crear, els registres es llegeixen amb les URL a `null` i un compte sense fotos es pot esborrar). **Secreta:** salta totes les RLS; mai a l'app ni a la web d'administració. En local, la de `npx supabase status` |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1` | URL base d'Open-Meteo, la mateixa que fa servir el worker: `GET /visibilitat` hi demana la previsió de les ubicacions que no són al catàleg |
 | `MOBILICAT_ROUTES_BASE_URL` | `https://api.mobili.cat` | URL base del servei de rutes de Mobilicat. La petició de Talaia a Mobilicat no requereix autenticació. L'API hi afegeix `GET /routes` |
 | `APROP_API_KEY` | — | Secret de l'API assignat a Aprop. No s'inclou al repositori ni a l'app; sense configurar-lo, l'accés amb API key retorna 503, però l'accés JWT continua disponible. |
@@ -80,7 +80,7 @@ src/
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
     xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
-    fotosPunt.ts        POST /punts/{id}/fotos: fotos dels punts, pendents de moderació (HU30)
+    fotosPunt.ts        GET i POST /punts/{id}/fotos: galeria de les aprovades (HU31) i fotos pendents de moderació (HU30)
     observacions.ts     POST i GET /observacions, GET {id} i POST {id}/fotos: registres d'observació amb fotos privades (HU21)
     puntIndex.ts        GET /punts/{id}/index: desglossament de l'índex per hores i factors (HU04)
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
@@ -130,8 +130,8 @@ src/
     observacionsService.ts     Nit de l'observació, camins <perfil>/<registre>/<foto>.<ext>, URL signades i errors (404, 409, 422)
     storageGateway.ts          StorageGateway: un bucket de Supabase Storage amb la service_role (ADR-0039); errors → 503 storage_unavailable (no a les lectures)
   fotosPunt/
-    fotosPuntRepository.ts     Fotos d'un perfil a un punt publicat: posició 0–4, 20 pendents per perfil i fotos sense pujar de més de 2 h
-    fotosPuntService.ts        Camins <punt>/<foto>.<ext>, pujada signada i errors (404, 409)
+    fotosPuntRepository.ts     Fotos d'un perfil a un punt publicat: posició 0–4, 20 pendents per perfil i fotos sense pujar de més de 2 h; les aprovades d'un punt
+    fotosPuntService.ts        Camins <punt>/<foto>.<ext>, pujada signada, URL signades de la galeria i errors (404, 409)
   recomanacions/
     franja.ts           Franja horària local de Catalunya (Europe/Madrid) → UTC, amb el canvi d'hora
     finestra.ts         Finestra horària d'un esdeveniment del calendari (codi pur, TG-140)
@@ -208,6 +208,16 @@ només s'executen si es configura `TG198_TEST_DATABASE_URL`.
 
 El fixture simplifica perfils, punts i plans; aquestes proves no substitueixen una verificació de
 les migracions completes, Supabase Auth, PostGIS ni Expo Go.
+
+## `GET /esdeveniments` (TG-108, TG-281)
+
+El llistat compartit amb Aprop i l'app retorna `ubicacio` amb nom i coordenades. Quan hi ha
+índexs positius per a la finestra d'observació, tria el punt publicat amb el millor valor
+horari disponible; si no n'hi ha o falla la consulta dels índexs, conserva el punt general
+d'Àger. Les pluges i els eclipsis fan servir l'índex corresponent i les altres categories el
+cel estrellat com a aproximació. Per als esdeveniments llargs en curs, es mira la propera nit.
+El valor màxim no garanteix condicions iguals en tota la finestra i la resposta no n'indica
+l'hora. El contracte, les excepcions i els límits són a l'[ADR-0046](../../docs/decisions/0046-ubicacio-recomanada-aprop.md).
 
 ## `GET /esdeveniments/{id}` (HU10, TG-138)
 
@@ -460,7 +470,7 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 
 Errors: paràmetres invàlids → 400 `validation_error`; franja passada → 400 `franja_passada`; esdeveniment inexistent → 404 `event_not_found`; sense base de dades → 503. `Cache-Control` fins a la propera hora.
 
-## `GET /visibilitat` (HU05, TG-130)
+## `GET /visibilitat` (HU05, TG-130; HU52, TG-308)
 
 L'índex de visibilitat d'**una ubicació qualsevol de Catalunya**, la que l'usuari toca al mapa, per a una hora (tipus `ConsultaVisibilitat` → `VisibilitatUbicacio` a `@talaia/shared`). Els punts del catàleg tenen l'índex precalculat pel worker; aquest es calcula **al moment**, amb el mateix codi (`@talaia/index`: Open-Meteo, Astronomy Engine i la fórmula v1). Per què així: [ADR-0031](../../docs/decisions/0031-visibilitat-ubicacio-al-moment.md).
 
@@ -474,6 +484,7 @@ L'índex de visibilitat d'**una ubicació qualsevol de Catalunya**, la que l'usu
 ```
 
 - **Paràmetres:** `lat` i `lon` (graus WGS84, obligatoris) i `hora` (opcional, per defecte ara): un instant ISO 8601 **amb zona** (`2026-11-12T21:00:00Z` o `…+01:00`), del qual compta l'hora UTC que el conté. Des de l'hora en curs fins a **72 hores** endavant.
+- **Diverses hores** (`hores`, 1–48, HU52, TG-308): com `?hores=` de la fitxa d'un punt. La resposta afegeix `properesHores`, l'índex de les hores següents a `hora`, en ordre i amb els factors. Totes surten de la mateixa previsió de la cel·la (memòria cau i `X-Cache` iguals), de manera que **compta com una sola consulta** per al límit del client i el global. Les hores més enllà de la previsió o de les 72 h consultables no hi són. Sense `hores`, la resposta és la d'abans, sense `properesHores`. És el que fa servir el full del lloc consultat (TG-310).
 - **Dins de Catalunya:** el límit oficial de l'ICGC (la unió de les províncies, 1:50.000), simplificat a 200 m i generat per `data/scripts/build-contorn-catalunya.ts` (`visibilitat/contornCatalunya.ts`, no s'edita a mà), amb un marge d'**1,5 km**: un lloc és dins si és dins del contorn o a 1,5 km o menys de la ratlla. Inclou Llívia i deixa fora Andorra.
 - **La cel·la:** la ubicació s'arrodoneix a **0,01°** (~1 km). Hi surten `lat` i `lon`, i és on es demana la previsió i es calculen les efemèrides.
 - **La foscor:** l'SQM del punt publicat més proper, si n'hi ha un a **1 km** o menys (la cel·la del mapa de foscor). Només compta com a **mesurada** si el punt és a la mateixa cel·la de 0,01°; si és d'una de veïna, el valor es fa servir però `index.foscorEstimada` és `true`. Sense cap punt prou a prop, `sqm: null` i la foscor estimada (0,6). La consulta té un timeout d'**1 s**: si la base de dades falla o tarda, la foscor és estimada, no es desa i la petició següent ho torna a provar. Sense `DATABASE_URL`, sempre estimada: la ruta no depèn de la base de dades.
@@ -599,7 +610,7 @@ Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, 
 - `POST /observacions`: cos estricte amb `puntId` (un punt `PUBLICAT`), `dataHora` (ISO 8601 amb zona, com a molt 1 h en el futur), `valoracio` (enter 1–5), i opcionals `notes` (1–2000), `esdevenimentId` (un dels de `GET /esdeveniments/{id}`) i `fotos`: de 0 a 5 `{ "tipus": "image/jpeg" | "image/png" | "image/webp" | "image/heic" }`, els mateixos tipus que el bucket. Respon 201 amb el registre (`nit` calculada amb `defaultNight` de `@talaia/shared`) i una pujada per foto: `{ fotoId, ordre, path, token }`. L'app hi puja el fitxer amb `supabase.storage.from('observacions').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<perfil>/<registre>/<foto>.<ext>`, amb l'extensió del tipus. Les pujades se signen **abans** de desar el registre: si Storage falla, 503 i no queda res desat. Dues observacions al mateix punt i amb la mateixa `dataHora` són un doble toc (`registres_observacio_perfil_punt_hora_key`, 409 `observation_already_exists`); al mateix punt i la mateixa nit n'hi pot haver diverses (una posta i una sortida de sol) i 500 per perfil (`MAX_REGISTRES`, 409 `observation_limit_reached`; el perfil es bloqueja mentre es crea).
 - `POST /observacions/{id}/fotos` (per a la TG-204): `{ "tipus": … }` → 201 amb la pujada, a la primera posició lliure (0–4). 404 `observation_not_found` si no existeix o no és de l'usuari, comprovat **abans** de signar la pujada (sense cridar Storage); després signa i desa, com el `POST`. 409 `photo_limit_reached` amb 5 fotos.
 - `GET /observacions`: les de l'usuari per `dataHora` descendent, sense les fotos però amb la `miniatura` (URL signada d'1 h de la primera foto pujada, o `null`) i `nombreFotos` (les pujades). Si Storage falla, respon igualment 200 amb `miniatura: null` i ho escriu al log.
-- `GET /observacions/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z`: esdeveniments públics elegibles per a l'instant indicat (ISO 8601 amb zona), amb el mateix format i localització que `GET /esdeveniments`. Aplica exactament la finestra del `POST`; una llista buida vol dir que no hi ha candidats. Requereix sessió i perfil. Resposta `Cache-Control: no-store`; sense punt de referència del calendari, 503 `reference_point_unavailable`.
+- `GET /observacions/esdeveniments-disponibles?dataHora=2026-10-10T21%3A00%3A00Z`: esdeveniments públics elegibles per a l'instant indicat (ISO 8601 amb zona), amb el mateix format que `GET /esdeveniments` i el punt general d'Àger. Aplica exactament la finestra del `POST`; una llista buida vol dir que no hi ha candidats. Requereix sessió i perfil. Resposta `Cache-Control: no-store`; sense punt de referència del calendari, 503 `reference_point_unavailable`.
 - `GET /observacions/{id}`: el registre amb totes les fotos; `url` és una URL signada d'1 h, o `null` si el fitxer encara no s'ha pujat o si Storage falla (200 igualment, i l'error al log). Si és d'un altre usuari, 404 com si no existís.
 - **Fotos que no arriben mai.** La fila de `fotos_registre` es crea quan es signa la pujada, i el token dura 2 h. El `GET /{id}` i el `POST /{id}/fotos` esborren les files sense objecte a `storage.objects` de més de 2 h, perquè no ocupin una de les 5 posicions (`purgaPendents`).
 - **Privadesa.** El bucket és privat i sense polítiques a `storage.objects`: amb la clau anònima o amb el JWT d'un usuari no s'hi pot llegir ni escriure res. Només s'hi entra amb les URL que signa l'API (`StorageGateway`, amb la `service_role`). Esborrar el compte n'esborra els fitxers (vegeu `/perfil`). Si un punt s'esborra de debò, els seus registres cauen però les fotos queden al bucket (P23 a `docs/decisions/pendents.md`).
@@ -611,13 +622,15 @@ Errors: 401 `unauthorized`; 403 `account_blocked`; 400 `validation_error`; 404 `
 
 Si una observació s'associa a un esdeveniment, la seva data ha d'estar entre el migdia local del dia anterior al primer dia i el migdia local del dia posterior a l'últim (inici inclòs, fi exclosa; `Europe/Madrid`). Per als límits amb precisió de dia de pluges importades de l'IMO s'interpreta el dia UTC de la font; els altres límits s'interpreten en hora de Catalunya. Els instants es comparen en UTC. La finestra és una tolerància per al registre, no una garantia de visibilitat. Els registres anteriors no es modifiquen.
 
-## `/punts/{id}/fotos` (HU30 · TG-216, ADR-0039)
+## `/punts/{id}/fotos` (HU30 · TG-216, HU31 · TG-218, ADR-0039)
 
-Les fotos que els usuaris pugen a un punt perquè altres vegin què s'hi pot fotografiar (tipus `PujadaFotoPunt`, `EstatFotoPunt` i `FotoPuntNova` a `@talaia/shared`; taula `fotos_punt`). Fan servir el mateix mecanisme que les fotos de `/observacions`, amb un bucket **privat** propi, `fotos-punts`: també és privat perquè una foto pendent no la pugui veure ningú amb l'enllaç. La galeria de la fitxa (TG-218) donarà URL signades de les aprovades.
+Les fotos que els usuaris pugen a un punt perquè altres vegin què s'hi pot fotografiar (tipus `PujadaFotoPunt`, `EstatFotoPunt`, `FotoPuntNova` i `FotoPunt` a `@talaia/shared`; taula `fotos_punt`). Fan servir el mateix mecanisme que les fotos de `/observacions`, amb un bucket **privat** propi, `fotos-punts`: també és privat perquè una foto pendent no la pugui veure ningú amb l'enllaç. La galeria de la fitxa en dona URL signades de les aprovades.
+
+- `GET /punts/{id}/fotos` (TG-218): **pública**, sense JWT. Respon 200 amb `[{ id, url, dataCreacio }]`: les fotos `APROVADA` del punt amb el fitxer a `storage.objects`, de la més nova a la més antiga i com a molt `MAX_FOTOS_GALERIA` (50), perquè cada petició signa totes les URL. Les `PENDENT` i les `REBUTJADA` no surten mai, ni qui ha pujat cap foto. `url` és una URL signada d'1 h (una sola crida a `createSignedUrls`); una foto que Storage no troba no surt. Respon amb `Cache-Control: public, max-age=300`: una còpia desada sempre porta URL vàlides 55 minuts més, i una foto aprovada triga com a molt 5 minuts a sortir. 404 `punt_not_found` si el punt no existeix o no és `PUBLICAT` (també si està retirat i tenia fotos aprovades). A diferència de `/observacions`, si Storage falla respon 503 `storage_unavailable` en lloc de fotos sense URL: la galeria no tindria res a ensenyar, i una llista buida es quedaria a la memòria cau.
 
 - `POST /punts/{id}/fotos`: `requireUser` i cos estricte `{ "tipus": "image/jpeg" | "image/png" | "image/webp" }` (`TIPUS_FOTO_PUNT`: sense HEIC, que la web de moderació no pot mostrar a Chrome ni Firefox; l'app hi puja JPEG) → 201 amb `Cache-Control: no-store` i `{ fotoId, ordre, path, token, estat: "PENDENT" }`. L'app hi puja el fitxer (com a molt 5 MB, el límit del bucket) amb `supabase.storage.from('fotos-punts').uploadToSignedUrl(path, token, fitxer)`. El `path` és `<punt>/<foto>.<ext>`, **sense el perfil**: sortirà a les URL de la galeria i no ha de permetre lligar les fotos d'una mateixa persona. La pujada se signa **abans** de desar la fila: si Storage falla, 503 i no s'ocupa cap posició.
 - **Límits:** cada usuari té com a molt 5 fotos a cada punt (`MAX_FOTOS_PUNT`; `ordre` 0–4, únic per `(perfil_id, punt_id, ordre)`, 409 `photo_limit_reached`) i 20 de pendents de moderació entre tots els punts (`MAX_FOTOS_PENDENTS`, 409 `pending_photo_limit_reached`; no hi compten les que ja no es poden pujar). El perfil es bloqueja mentre es desa. Les que no s'han pujat al cap de 2 h s'esborren en demanar-ne una altra al mateix punt i alliberen la posició. Les `REBUTJADA` també ocupen posició: amb 5 de rebutjades, l'usuari rep `photo_limit_reached` per sempre en aquell punt, i la moderació de fotos (TG-220) ha de decidir si rebutjar n'esborra la fila (i el fitxer) per alliberar-la.
-- **Moderació:** totes entren `PENDENT`; `APROVADA` i `REBUTJADA` les posa la moderació (TG-220), i la fitxa només ensenyarà les aprovades. Una fila `PENDENT` es crea en signar la pujada, abans que hi hagi el fitxer, i només es purga quan el mateix usuari en demana una altra al mateix punt: la cua i l'aprovació (TG-220) han de mirar que el fitxer sigui a `storage.objects` (bucket `fotos-punts`), com fa la purga, perquè la galeria no ensenyi fotos buides.
+- **Moderació:** totes entren `PENDENT`; `APROVADA` i `REBUTJADA` les posa la moderació (TG-220), i la galeria (`GET`) només ensenya les aprovades. Una fila `PENDENT` es crea en signar la pujada, abans que hi hagi el fitxer, i només es purga quan el mateix usuari en demana una altra al mateix punt: la cua i l'aprovació (TG-220) han de mirar que el fitxer sigui a `storage.objects` (bucket `fotos-punts`), com fa la purga, perquè la galeria no ensenyi fotos buides (el `GET` ja se salta les aprovades sense fitxer).
 - **Punt retirat:** el `POST` respon 404 `punt_not_found`, i les fotos que ja tenia es queden (la galeria només mira punts publicats). Si un punt s'esborra de debò, les files cauen però els fitxers queden al bucket (P23 a `docs/decisions/pendents.md`).
 - **Eliminar el compte:** n'esborra totes les fotos, també les aprovades. Com que el camí no porta el perfil, els fitxers es busquen a `fotos_punt` (vegeu `/perfil`).
 
