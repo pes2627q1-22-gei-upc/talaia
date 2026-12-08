@@ -71,9 +71,10 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 ## TG-312, TG-203 i TG-207
 
 - **TG-312 (Vinyet), Els meus miradors.** Substitueix «Punts favorits». És una pantalla de la pila del Perfil, amb `ScreenHeader` (`back.to = "Perfil"`), la barra inferior i, buida, el botó «Obre el mapa». La fila del Perfil (TG-314) hi porta quan estigui fusionada.
-- **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** Una sola pantalla de la pila del Perfil, amb la barra. Té, de dalt a baix:
-  - tres caselles: nits observades, llocs diferents i trofeus;
-  - la graella de trofeus. Els aconseguits, en color; els que falten, apagats i amb què falta («4 de 5»); el nou, amb vora `far` i «Nou!»;
-  - «L'última», l'última observació, que obre la seva fitxa. L'historial s'obre amb «Veure tot l’historial».
+- **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** La TG-203 fa la pantalla de la pila del Perfil i l'historial. La TG-207 hi afegeix el recompte d'assoliments i els accessos a dues pantalles de consulta, amb la barra de navegació:
+  - **Trofeus:** famílies amb icona, nivell assolit i progrés cap al següent; en tocar-ne una, un full en mostra la descripció i els nivells.
+  - **Insígnies:** col·lecció de les descobertes, representades amb icones; en tocar-ne una, un full en mostra el nom, la descripció i quan s'ha aconseguit. Les no descobertes mantenen la sorpresa.
 
-  La TG-203 fa la pantalla i l'historial, i la TG-207 hi posa els trofeus i l'avís quan se'n guanya un. L'avís és una celebració com la de «Pla desat» (13), dins del registre (TG-201). Els trofeus són privats, i el text no compara amb ningú.
+  Aquesta distribució adapta la graella prevista al Figma al model de famílies amb nivells i d'insígnies ocultes. El recompte d'«assoliments» suma els nivells de trofeu assolits i els tipus d'insígnia descoberts; les edicions anuals d'una mateixa insígnia compten com un sol tipus. És informatiu i no obre cap desglossament. Es mantenen les caselles de nits i llocs i «L'última», amb l'accés a l'historial.
+
+  En registrar una observació (TG-201), si es guanyen assoliments, una única celebració com la de «Pla desat» (13) mostra el nom i la icona de cadascun i, per als trofeus, el nivell assolit. Un botó permet continuar. Si no n'hi ha cap, es torna a la pantalla anterior. Els assoliments són privats i el text no compara amb ningú.
