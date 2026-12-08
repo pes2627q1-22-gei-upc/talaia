@@ -216,9 +216,11 @@
     "errorTitle": "Could not load this event",
     "errorMessage": "Check your connection and try again.",
     "retry": "Try again",
-    "whereToWatch": "Where to watch"
+    "whereToWatch": "Where to watch",
+    "alert": "Notify me if it's a good night"
   },
   "profile": {
+    "observations": "Observations and trophies",
     "unsavedTitle": "You have unsaved changes",
     "unsavedMessage": "Are you sure you want to leave?",
     "keepEditing": "Keep editing",
@@ -475,7 +477,15 @@
     "back": "Back to start"
   },
   "explore": {
-    "title": "What do you want to see?",
+    "title": "Explore",
+    "subtitle": "Where and when to look at the sky",
+    "ask": "What do you want to see?",
+    "alerts": "Alerts",
+    "tonightNear": "Tonight, near you",
+    "openPoint": "Open the spot",
+    "bestMoment": "Best time: {{hour}}",
+    "thisWeek": "This week in the sky",
+    "noOrigin": "Tell us where you're starting from",
     "goals": {
       "pluja_estels": "Meteor shower",
       "eclipsi": "Eclipse",
@@ -485,10 +495,8 @@
       "cel_estrellat": "Starry sky",
       "constellacions": "Constellations"
     },
-    "constellationsHint": "With the myth behind them",
     "soon": "Soon",
     "origin": {
-      "title": "Where you start from",
       "current": "Current location",
       "here": "Where you are now",
       "locating": "Finding where you are…",
@@ -499,12 +507,7 @@
       "allow": "Allow"
     },
     "when": {
-      "title": "When",
-      "tonight": "Tonight",
-      "tomorrow": "Tomorrow",
-      "pick": "Pick a day",
       "range": "From {{from}} to {{to}}",
-      "rangeHint": "Time range",
       "picked": "{{weekday}}, {{month}} {{day}}"
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -567,15 +570,32 @@
       "done": "Done"
     },
     "travel": {
-      "title": "How far",
       "minutes": "{{minutes}} min by car",
       "hours": "{{hours}} h by car",
       "hoursMinutes": "{{hours}} h {{minutes}} min by car",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Find the best spot",
-    "createAlert": "Create an alert"
+    "sheet": {
+      "cancel": "Cancel",
+      "hint": "Tap one to go straight there: the best places to watch, or the spot's page.",
+      "goals": "Sky events",
+      "places": "Your favorites"
+    },
+    "adjust": {
+      "title": "Adjust the search",
+      "short": "Adjust",
+      "reset": "Reset",
+      "night": "Which night",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow",
+      "otherDay": "Another day",
+      "hours": "Hours",
+      "allNight": "All night",
+      "origin": "Where you're starting from",
+      "distance": "How far",
+      "cta": "Show the results"
+    }
   },
   "alerts": {
     "title": "Alerts",
@@ -583,8 +603,6 @@
     "new": {
       "title": "New alert",
       "back": "Back",
-      "goalTitle": "What do you want to see",
-      "originTitle": "Where",
       "minIndex": {
         "title": "Minimum index",
         "value": "{{index}}, {{level}}"
@@ -611,12 +629,6 @@
         "change": "Change",
         "unnamed": "Chosen area"
       },
-      "travel": {
-        "title": "Maximum distance",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "When we notify you",
         "hourValue": "Notify me at {{hour}}",
@@ -636,8 +648,6 @@
       "missingTitle": "We couldn't find this alert",
       "missingMessage": "You may have deleted it. Go back to your alerts."
     },
-    "subtitle": "We only notify you when the sky plays along.",
-    "summary": "Within {{travel}}, index {{index}} or higher",
     "toggle": "{{name}} alert",
     "editHint": "Opens the alert to edit it",
     "toggleError": "We couldn't change the alert. Please try again.",
@@ -645,9 +655,7 @@
     "emptyMessage": "Create one and we'll let you know when conditions are good for what you want to see.",
     "errorTitle": "We couldn't load your alerts",
     "retry": "Try again",
-    "pushDenied": "Notifications are turned off: we won't alert you on your phone when conditions are good. You can turn them on in Settings.",
     "pushUnavailable": "This device can’t receive notifications. The rest of the app works as usual.",
-    "openSettings": "Open Settings",
     "notify": {
       "hour": {
         "title": "At a set time",
@@ -658,7 +666,6 @@
         "text": "When the index reaches {{index}}"
       }
     },
-    "summaryTravel": "Under {{travel}}",
     "delete": {
       "action": "Delete alert",
       "rowLabel": "Delete the {{name}} alert",
@@ -683,7 +690,57 @@
       "error": "We couldn't check whether it's already met, but the alert is saved.",
       "note": "We check every hour.",
       "done": "OK"
-    }
+    },
+    "pushOn": "Phone notifications are on",
+    "pushOff": "Phone notifications are off",
+    "pushEnable": "Turn them on",
+    "status": {
+      "on": "On",
+      "off": "Off"
+    },
+    "goals": {
+      "pluja_estels": "meteor shower",
+      "eclipsi": "eclipse",
+      "via_lactia": "Milky Way",
+      "posta_sol": "sunset",
+      "sortida_sol": "sunrise",
+      "cel_estrellat": "starry sky",
+      "constellacions": "constellations"
+    },
+    "place": {
+      "current": "my location",
+      "unnamed": "the chosen area",
+      "empty": "pick a place"
+    },
+    "of": "of {{name}}",
+    "of_vowel": "of {{name}}",
+    "sentence": {
+      "reach": "Notify me if the {{goal}} index is {{index}} or more within a {{travel}} drive of {{place}}.",
+      "hour": "Every night at {{hour}}, notify me if the {{goal}} index is {{index}} or more within a {{travel}} drive of {{place}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "What you want to see",
+        "index": "Minimum index",
+        "distance": "Maximum distance",
+        "place": "Starting from"
+      },
+      "help": {
+        "goal": "Choose what you want to watch. We'll notify you when it's a good night for it.",
+        "index": "70 or more is clear sky: stars are easy to see. 40 to 69 is fair, and below 40, overcast.",
+        "distance": "Measured from where you set off.",
+        "place": "Where you set off: where you are now or an area you pick on the map."
+      }
+    },
+    "sample": {
+      "title": "This is how it will look",
+      "app": "Talaia",
+      "now": "now",
+      "heading": "Good night for stargazing at a spot within a {{travel}} drive",
+      "body": "Visibility index {{index}} at {{hour}}. Tap to see the spot.",
+      "heading_vowel": "Good night for stargazing at a spot within a {{travel}} drive"
+    },
+    "summary": "Index {{index}} or more within a {{travel}} drive of {{place}}"
   },
   "auth": {
     "signOut": "Sign out",
@@ -787,7 +844,8 @@
       "place": "From {{place}}",
       "place_vowel": "From {{place}}",
       "emptyHint": "To go further, choose the distance in “What do you want to see?”."
-    }
+    },
+    "legend": "Index out of 100: the higher, the better the view"
   },
   "plans": {
     "new": {
@@ -987,6 +1045,31 @@
       "generic": "It couldn't be sent. Try again."
     }
   },
+  "observationHistory": {
+    "openDetail": "Open observation at {{place}}",
+    "detailTitle": "Observation",
+    "detailError": "Could not load the observation",
+    "date": "Date and time",
+    "place": "Location",
+    "phenomenon": "Event",
+    "ratingTitle": "Rating",
+    "notes": "Note",
+    "photos": "Photos",
+    "photoLabel": "Photo {{number}}",
+    "photoUnavailable": "Photo unavailable",
+    "previousPhoto": "Previous",
+    "nextPhoto": "Next",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Observation history",
+    "nights": "nights observed",
+    "places": "different places",
+    "latest": "Latest observation",
+    "all": "View all history",
+    "empty": "You have no observations yet",
+    "add": "Add an observation",
+    "error": "Could not load observations",
+    "rating": "{{rating}} out of 5 stars"
+  },
   "observation": {
     "add": "Record observation",
     "addHint": "Choose a place and record your experience",
@@ -1043,5 +1126,40 @@
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
     "open": "Record observation"
+  },
+  "constellations": {
+    "showLicense": "View license",
+    "hideLicense": "Hide license",
+    "illustrationSource": "Figures adapted with AI from d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constellations",
+    "tonight": "Tonight",
+    "from": "<bold>Tonight</bold> from {{place}}",
+    "backDestination": "Explore",
+    "back": "Back to Explore",
+    "error": "Could not load constellations",
+    "retry": "Try again",
+    "empty": "No constellations are visible tonight",
+    "skyIndex": "Sky index now · {{time}}",
+    "skyLoading": "Loading the sky index",
+    "skyError": "Sky index unavailable",
+    "skyDay": "During the day, the sky index is not representative",
+    "search": "Search constellations",
+    "closeSearch": "Close search",
+    "noMatches": "No constellations match your search",
+    "visibleNow": "Visible now",
+    "emptyNowHint": "Turn off the filter to see tonight’s constellations.",
+    "emptyNow": "No constellations are visible now",
+    "interval": "Visible from {{start}} to {{end}}",
+    "directions": {
+      "n": "north",
+      "ne": "northeast",
+      "e": "east",
+      "se": "southeast",
+      "s": "south",
+      "sw": "southwest",
+      "w": "west",
+      "nw": "northwest"
+    },
+    "maximum": "Highest at {{time}} · {{direction}}"
   }
 }

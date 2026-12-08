@@ -216,9 +216,11 @@
     "errorTitle": "No hem pogut carregar l'esdeveniment",
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
-    "whereToWatch": "On veure-ho"
+    "whereToWatch": "On veure-ho",
+    "alert": "Avisa'm si serà bona nit"
   },
   "profile": {
+    "observations": "Observacions i trofeus",
     "unsavedTitle": "Tens canvis sense desar",
     "unsavedMessage": "Segur que vols marxar?",
     "keepEditing": "Continua editant",
@@ -475,7 +477,15 @@
     "back": "Torna a l'inici"
   },
   "explore": {
-    "title": "Què vols veure?",
+    "title": "Explora",
+    "subtitle": "On i quan mirar el cel",
+    "ask": "Què vols veure?",
+    "alerts": "Alertes",
+    "tonightNear": "Aquesta nit, a prop teu",
+    "openPoint": "Obre la fitxa",
+    "bestMoment": "Millor moment: {{hour}}",
+    "thisWeek": "Aquesta setmana al cel",
+    "noOrigin": "Digues d'on surts",
     "goals": {
       "pluja_estels": "Pluja d'estels",
       "eclipsi": "Eclipsi",
@@ -485,10 +495,8 @@
       "cel_estrellat": "Cel estrellat",
       "constellacions": "Constel·lacions"
     },
-    "constellationsHint": "Amb el mite que hi ha al darrere",
     "soon": "Aviat",
     "origin": {
-      "title": "Des d'on surts",
       "current": "Ubicació actual",
       "here": "On ets ara",
       "locating": "Buscant on ets…",
@@ -499,12 +507,7 @@
       "allow": "Permet-ho"
     },
     "when": {
-      "title": "Quan",
-      "tonight": "Aquesta nit",
-      "tomorrow": "Demà",
-      "pick": "Tria el dia",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horària",
       "picked": "{{weekday}} {{day}} {{month}}"
     },
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
@@ -567,15 +570,32 @@
       "done": "Fet"
     },
     "travel": {
-      "title": "Fins a quina distància",
       "minutes": "{{minutes}} min en cotxe",
       "hours": "{{hours}} h en cotxe",
       "hoursMinutes": "{{hours}} h {{minutes}} min en cotxe",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Troba el millor lloc",
-    "createAlert": "Crea una alerta"
+    "sheet": {
+      "cancel": "Cancel·la",
+      "hint": "Toca'n un i hi vas directament: et portem als millors llocs o a la fitxa.",
+      "goals": "Fenòmens",
+      "places": "Els teus favorits"
+    },
+    "adjust": {
+      "title": "Ajusta la cerca",
+      "short": "Ajusta",
+      "reset": "Restableix",
+      "night": "Quina nit",
+      "tonight": "Aquesta nit",
+      "tomorrow": "Demà",
+      "otherDay": "Un altre dia",
+      "hours": "Hores",
+      "allNight": "Tota la nit",
+      "origin": "D'on surts",
+      "distance": "Fins a quina distància",
+      "cta": "Mostra els resultats"
+    }
   },
   "alerts": {
     "title": "Alertes",
@@ -583,8 +603,6 @@
     "new": {
       "title": "Nova alerta",
       "back": "Enrere",
-      "goalTitle": "Què vols veure",
-      "originTitle": "On",
       "minIndex": {
         "title": "Índex mínim",
         "value": "{{index}}, {{level}}"
@@ -611,12 +629,6 @@
         "change": "Canvia",
         "unnamed": "Zona triada"
       },
-      "travel": {
-        "title": "Distància màxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "Quan t'avisem",
         "hourValue": "Avisa'm a les {{hour}}",
@@ -636,8 +648,6 @@
       "missingTitle": "No hem trobat aquesta alerta",
       "missingMessage": "Potser l'has esborrada. Torna a la llista d'alertes."
     },
-    "subtitle": "T'avisem només quan el cel acompanya.",
-    "summary": "A menys de {{travel}}, índex de {{index}} o més",
     "toggle": "Alerta de {{name}}",
     "editHint": "Obre l'alerta per editar-la",
     "toggleError": "No hem pogut canviar l'alerta. Torna-ho a provar.",
@@ -645,9 +655,7 @@
     "emptyMessage": "Crea'n una i t'avisarem quan hi hagi bones condicions per al que vols veure.",
     "errorTitle": "No hem pogut carregar les alertes",
     "retry": "Torna-ho a provar",
-    "pushDenied": "Les notificacions estan desactivades: no t'avisarem al mòbil quan hi hagi bones condicions. Pots activar-les a la configuració.",
     "pushUnavailable": "Aquest dispositiu no pot rebre notificacions. La resta de l'app funciona igual.",
-    "openSettings": "Obre la configuració",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -658,7 +666,6 @@
         "text": "Quan l'índex arribi a {{index}}"
       }
     },
-    "summaryTravel": "A menys de {{travel}}",
     "delete": {
       "action": "Elimina l'alerta",
       "rowLabel": "Elimina l'alerta de {{name}}",
@@ -683,7 +690,57 @@
       "error": "No hem pogut mirar si ja es compleix, però l'alerta està desada.",
       "note": "Ho comprovem cada hora.",
       "done": "D'acord"
-    }
+    },
+    "pushOn": "Els avisos del mòbil estan activats",
+    "pushOff": "Els avisos del mòbil estan desactivats",
+    "pushEnable": "Activa'ls",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "pluja d'estels",
+      "eclipsi": "eclipsi",
+      "via_lactia": "Via Làctia",
+      "posta_sol": "posta de sol",
+      "sortida_sol": "sortida de sol",
+      "cel_estrellat": "cel estrellat",
+      "constellacions": "constel·lacions"
+    },
+    "place": {
+      "current": "la meva ubicació",
+      "unnamed": "la zona triada",
+      "empty": "tria un lloc"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "d'{{name}}",
+    "sentence": {
+      "reach": "Avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}.",
+      "hour": "Cada nit a les {{hour}}, avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "Què vols veure",
+        "index": "Índex mínim",
+        "distance": "Distància màxima",
+        "place": "Des d'on"
+      },
+      "help": {
+        "goal": "Tria què vols mirar. T'avisem quan sigui una bona nit per a això.",
+        "index": "70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.",
+        "distance": "Comptat des d'on surts.",
+        "place": "D'on surts: on ets ara o una zona que triïs al mapa."
+      }
+    },
+    "sample": {
+      "title": "Així et sortirà",
+      "app": "Talaia",
+      "now": "ara",
+      "heading": "Bona nit per observar a un punt a menys de {{travel}} en cotxe",
+      "body": "Índex de visibilitat {{index}} a les {{hour}}. Toca per veure el punt.",
+      "heading_vowel": "Bona nit per observar a un punt a menys d'{{travel}} en cotxe"
+    },
+    "summary": "Índex de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}"
   },
   "auth": {
     "signOut": "Tanca la sessió",
@@ -787,7 +844,8 @@
       "place": "Des de {{place}}",
       "place_vowel": "Des d'{{place}}",
       "emptyHint": "Per anar més lluny, tria la distància a «Què vols veure?»."
-    }
+    },
+    "legend": "Índex sobre 100: com més alt, millor es veu"
   },
   "plans": {
     "new": {
@@ -987,6 +1045,31 @@
       "generic": "No s'ha pogut enviar. Torna-ho a provar."
     }
   },
+  "observationHistory": {
+    "openDetail": "Obre l’observació a {{place}}",
+    "detailTitle": "Observació",
+    "detailError": "No s’ha pogut carregar l’observació",
+    "date": "Dia i hora",
+    "place": "Lloc",
+    "phenomenon": "Fenomen",
+    "ratingTitle": "Valoració",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Següent",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial d’observacions",
+    "nights": "nits observades",
+    "places": "llocs diferents",
+    "latest": "Última observació",
+    "all": "Veure tot l’historial",
+    "empty": "Encara no tens observacions",
+    "add": "Afegeix una observació",
+    "error": "No s’han pogut carregar les observacions",
+    "rating": "{{rating}} de 5 estrelles"
+  },
   "observation": {
     "add": "Registra l’observació",
     "addHint": "Tria el lloc i registra la teva experiència",
@@ -1043,5 +1126,40 @@
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
     "open": "Registra l’observació"
+  },
+  "constellations": {
+    "showLicense": "Veure la llicència",
+    "hideLicense": "Amaga la llicència",
+    "illustrationSource": "Figures adaptades amb IA de d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constel·lacions",
+    "tonight": "Aquesta nit",
+    "from": "<bold>Aquesta nit</bold> des de {{place}}",
+    "backDestination": "Explora",
+    "back": "Torna a Explora",
+    "error": "No s’han pogut carregar les constel·lacions",
+    "retry": "Torna-ho a provar",
+    "empty": "No hi ha constel·lacions visibles aquesta nit",
+    "skyIndex": "Índex del cel ara · {{time}}",
+    "skyLoading": "Carregant l’índex del cel",
+    "skyError": "Índex del cel no disponible",
+    "skyDay": "De dia, l’índex del cel no és representatiu",
+    "search": "Cerca constel·lacions",
+    "closeSearch": "Tanca la cerca",
+    "noMatches": "Cap constel·lació coincideix amb la cerca",
+    "visibleNow": "Visibles ara",
+    "emptyNowHint": "Desactiva el filtre per veure les d’aquesta nit.",
+    "emptyNow": "No hi ha constel·lacions visibles ara",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "nord",
+      "ne": "nord-est",
+      "e": "est",
+      "se": "sud-est",
+      "s": "sud",
+      "sw": "sud-oest",
+      "w": "oest",
+      "nw": "nord-oest"
+    },
+    "maximum": "Més alta a les {{time}} · {{direction}}"
   }
 }

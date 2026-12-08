@@ -9,7 +9,7 @@ import { AppText } from './AppText';
 type IndexIndicatorProps = {
   index: IndexVisibilitat | null;
   /** `md`: xifra amb la franja a sota (llistes). `lg`: només la xifra (detall del punt). */
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   /**
    * Afegeix «/100» petit al costat de la xifra, perquè no sembli un percentatge ni una nota sense
    * escala (troballes 20 i 21 de les proves del Sprint 2, TG-298).
@@ -36,10 +36,13 @@ export function IndexIndicator({ index, size = 'md', withScale = false }: IndexI
     <View
       accessible
       accessibilityLabel={t('index.a11y', { value, level })}
-      style={size === 'md' && styles.md}
+      style={size !== 'lg' && styles.md}
     >
       <View style={styles.value}>
-        <AppText variant={size === 'lg' ? 'indexLg' : 'indexMd'} color={index.franja}>
+        <AppText
+          variant={size === 'lg' ? 'indexLg' : size === 'sm' ? 'title' : 'indexMd'}
+          color={index.franja}
+        >
           {value}
         </AppText>
         {withScale ? (
@@ -48,7 +51,7 @@ export function IndexIndicator({ index, size = 'md', withScale = false }: IndexI
           </AppText>
         ) : null}
       </View>
-      {size === 'md' ? (
+      {size !== 'lg' ? (
         <AppText variant="overline" color={index.franja}>
           {level}
         </AppText>
