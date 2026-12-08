@@ -258,7 +258,7 @@
     },
     "plans": "Els meus plans",
     "alerts": "Alertes",
-    "savedPoints": "Els meus miradors",
+    "savedPoints": "Els meus favorits",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
     "savedPointsEmpty": "Encara no tens cap punt favorit.",

@@ -258,7 +258,7 @@
     },
     "plans": "Mis planes",
     "alerts": "Alertas",
-    "savedPoints": "Mis miradores",
+    "savedPoints": "Mis favoritos",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",

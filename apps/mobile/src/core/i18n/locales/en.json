@@ -258,7 +258,7 @@
     },
     "plans": "My plans",
     "alerts": "Alerts",
-    "savedPoints": "My saved spots",
+    "savedPoints": "My favorites",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
