@@ -63,22 +63,24 @@ it('carrega la fitxa amb l’idioma de l’app i les visibles des d’on és l�
     { signal: expect.anything() },
   );
   expect(result.current).toMatchObject({
-    title: 'Orió',
+    title: 'Constel·lació',
+    name: 'Orió',
     back: { to: 'Constel·lacions' },
     myth: orio.descripcio,
   });
 });
 
-it('diu quan és més alta, cap on mirar i quan es veu, en hora de Catalunya', async () => {
+it('diu quan es veu, quan és més alta i cap on mirar, en hora de Catalunya', async () => {
   const { result } = await renderVm();
   await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
   if (result.current.status !== 'ok') throw new Error('sense fitxa');
   expect(result.current.tonight).toEqual({
     status: 'visible',
     from: "Des d'on ets",
-    highest: 'A la 01:13',
-    direction: "Mira al sud, a 54° sobre l'horitzó",
-    window: 'De les 20:02 a les 06:20',
+    visibility: 'Visible aquesta nit',
+    compass: 'Sud · 54°',
+    when: 'De les 20:02 a les 06:20. És més alta a la 01:13.',
+    find: "Mira al sud, a 54° sobre l'horitzó.",
   });
 });
 
@@ -86,13 +88,10 @@ it('ajunta les franges quan la constel·lació es pon i torna a sortir', async (
   const { result } = await renderVm('Lyr');
   await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
   expect(result.current).toHaveProperty(
-    'tonight.window',
-    'De les 18:00 a les 20:23 i de les 06:03 a les 07:30',
+    'tonight.when',
+    'De les 18:00 a les 20:23 i de les 06:03 a les 07:30. És més alta a les 18:33.',
   );
-  expect(result.current).toHaveProperty(
-    'tonight.direction',
-    "Mira a l'oest, a 31° sobre l'horitzó",
-  );
+  expect(result.current).toHaveProperty('tonight.compass', 'Oest · 31°');
 });
 
 it('avisa si aquesta nit no es veu', async () => {
@@ -193,7 +192,7 @@ it('demana el contingut en l’idioma de l’app', async () => {
     headers: { 'Accept-Language': 'en' },
   });
   expect(result.current).toHaveProperty(
-    'tonight.direction',
-    'Look towards the south, 54° above the horizon',
+    'tonight.find',
+    'Look towards the south, 54° above the horizon.',
   );
 });

@@ -17,17 +17,19 @@ const openLink = (url: string) => {
   Linking.openURL(url).catch(() => undefined);
 };
 
-/** Quan i cap on mirar aquesta nit: la part de la fitxa que depèn d'on és l'usuari. */
+/** Quan i com trobar-la aquesta nit: la part de la fitxa que depèn d'on és l'usuari. */
 export type TonightSection =
   | { status: 'loading' }
   | { status: 'error'; message: string; retryLabel: string; retry: () => void }
-  | { status: 'hidden'; from: string; message: string }
+  | { status: 'hidden'; from: string; visibility: string; message: string }
   | {
       status: 'visible';
       from: string;
-      highest: string;
-      direction: string;
-      window: string;
+      visibility: string;
+      /** «Sud · 54°», a la cantonada del cel. */
+      compass: string;
+      when: string;
+      find: string;
     };
 
 /** Fitxa d'una constel·lació (HU33, TG-211): el mite i quan es veu millor aquesta nit. */
@@ -94,7 +96,12 @@ export function useConstellationDetailViewModel(code: string) {
   } else {
     const found = visible.data.constellacions.find((item) => item.codi === code);
     if (!found) {
-      tonight = { status: 'hidden', from, message: t('constellation.notVisible') };
+      tonight = {
+        status: 'hidden',
+        from,
+        visibility: t('constellation.notVisibleTonight'),
+        message: t('constellation.notVisible'),
+      };
     } else {
       const highestTime = time(found.horaMaxima);
       const ranges = found.franges.map(({ des, fins }) => {
@@ -102,22 +109,25 @@ export function useConstellationDetailViewModel(code: string) {
         const end = time(fins);
         return `${t('event.fromTime', { time: start, context: oneOClock(start) })} ${t('event.toTime', { time: end, context: oneOClock(end) })}`;
       });
+      const window =
+        ranges.length > 1
+          ? `${ranges.slice(0, -1).join(', ')} ${t('point.listAnd')} ${ranges.at(-1)}`
+          : (ranges[0] ?? '');
+      const direction = directionFromAzimuth(found.azimut);
+      const altitude = Math.round(found.alcadaMaxima);
       tonight = {
         status: 'visible',
         from,
-        highest: t('constellation.highestAt', {
+        visibility: t('constellation.visibleTonight'),
+        compass: `${t(`constellation.compass${direction}`)} · ${altitude}°`,
+        when: `${capitalize(window)}. ${t('constellation.highestSentence', {
           time: highestTime,
           context: oneOClock(highestTime),
+        })}`,
+        find: t('constellation.lookTowards', {
+          direction: t(`point.direction${direction}`),
+          altitude,
         }),
-        direction: t('constellation.lookTowards', {
-          direction: t(`point.direction${directionFromAzimuth(found.azimut)}`),
-          altitude: Math.round(found.alcadaMaxima),
-        }),
-        window: capitalize(
-          ranges.length > 1
-            ? `${ranges.slice(0, -1).join(', ')} ${t('point.listAnd')} ${ranges.at(-1)}`
-            : (ranges[0] ?? ''),
-        ),
       };
     }
   }
@@ -126,11 +136,11 @@ export function useConstellationDetailViewModel(code: string) {
   return {
     ...common,
     status: 'ok' as const,
-    title: constellation.nom,
-    tonightTitle: t('constellation.tonight'),
-    highestTitle: t('constellation.highest'),
-    directionTitle: t('constellation.direction'),
-    windowTitle: t('constellation.window'),
+    title: t('constellation.title'),
+    name: constellation.nom,
+    skySeed: constellation.codi,
+    whenTitle: t('constellation.whenTitle'),
+    findTitle: t('constellation.findTitle'),
     tonight,
     mythTitle: t('constellation.myth'),
     myth: constellation.descripcio ?? t('constellation.noMyth'),

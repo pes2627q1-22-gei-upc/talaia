@@ -58,16 +58,18 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-it('mostra el nom, aquesta nit, el mite i la font', async () => {
+it('mostra el cel, el nom, quan la veuràs, com trobar-la i el mite', async () => {
   await renderScreen();
   expect(await screen.findByRole('header', { name: 'Orió' })).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Aquesta nit' })).toBeOnTheScreen();
-  expect(await screen.findByText('A la 01:13')).toBeOnTheScreen();
-  expect(screen.getByText('Quan és més alta')).toBeOnTheScreen();
-  expect(screen.getByText('Cap on mirar')).toBeOnTheScreen();
-  expect(screen.getByText("Mira al sud, a 54° sobre l'horitzó")).toBeOnTheScreen();
-  expect(screen.getByText('Quan es veu')).toBeOnTheScreen();
-  expect(screen.getByText('De les 20:02 a les 06:20')).toBeOnTheScreen();
+  expect(screen.getByText('Constel·lació')).toBeOnTheScreen();
+  expect(await screen.findByText('Visible aquesta nit')).toBeOnTheScreen();
+  expect(screen.getByText("Des d'on ets")).toBeOnTheScreen();
+  expect(screen.getByText('Quan la veuràs')).toBeOnTheScreen();
+  expect(screen.getByText('De les 20:02 a les 06:20. És més alta a la 01:13.')).toBeOnTheScreen();
+  expect(screen.getByText('Com trobar-la')).toBeOnTheScreen();
+  expect(screen.getByText("Mira al sud, a 54° sobre l'horitzó.")).toBeOnTheScreen();
+  // El cel és decoratiu: el lector de pantalla ja llegeix cap on mirar a «Com trobar-la».
+  expect(screen.getByText('Sud · 54°', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByRole('header', { name: 'El mite' })).toBeOnTheScreen();
   expect(screen.getByText(orio.descripcio!)).toBeOnTheScreen();
   expect(screen.getByRole('link', { name: 'Obre la font' })).toBeOnTheScreen();
@@ -98,6 +100,8 @@ it('si aquesta nit no es veu, ho diu i continua ensenyant el mite', async () => 
   expect(
     await screen.findByText("Aquesta nit no s'aixeca prou sobre l'horitzó per veure-la bé."),
   ).toBeOnTheScreen();
+  expect(screen.getByText('No es veu aquesta nit')).toBeOnTheScreen();
+  expect(screen.queryByText('Com trobar-la')).toBeNull();
   expect(screen.getByText(orio.descripcio!)).toBeOnTheScreen();
 });
 
@@ -109,7 +113,7 @@ it('si falla el càlcul de la nit, el botó de reintent el torna a demanar', asy
   ).toBeOnTheScreen();
   api();
   fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
-  expect(await screen.findByText('A la 01:13')).toBeOnTheScreen();
+  expect(await screen.findByText('Visible aquesta nit')).toBeOnTheScreen();
 });
 
 it('una constel·lació inexistent no ofereix reintent', async () => {
@@ -122,8 +126,8 @@ it('una constel·lació inexistent no ofereix reintent', async () => {
 it('en castellà, els textos i el contingut en castellà', async () => {
   await i18n.changeLanguage('es');
   await renderScreen();
-  expect(await screen.findByRole('header', { name: 'Esta noche' })).toBeOnTheScreen();
-  expect(await screen.findByText('Mira hacia el sur, a 54° sobre el horizonte')).toBeOnTheScreen();
+  expect(await screen.findByText('Cuándo la verás')).toBeOnTheScreen();
+  expect(await screen.findByText('Mira hacia el sur, a 54° sobre el horizonte.')).toBeOnTheScreen();
   expect(get).toHaveBeenCalledWith('/constellacions/Ori', undefined, {
     signal: expect.anything(),
     headers: { 'Accept-Language': 'es' },
