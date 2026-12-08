@@ -130,8 +130,9 @@ registry.registerPath({
   description:
     'Les dates són dies civils de Catalunya ' +
     '(Europe/Madrid): [des_de 00:00, fins_a + 1 dia 00:00). Hi entra un esdeveniment si ' +
-    'inici < final i fi > començament. La ubicació és un punt general recomanat per situar ' +
-    "l'esdeveniment al mapa, no una garantia meteorològica. Amb JWT, Accept-Language " +
+    'inici < final i fi > començament. La ubicació és el punt publicat amb millor índex ' +
+    'horari disponible en la finestra d’observació; sense índex positiu, el punt general ' +
+    "d'Àger. No és una garantia meteorològica. Amb JWT, Accept-Language " +
     'selecciona ca, es o en; amb API key el llistat acordat amb Aprop continua en català.',
   security: [{ ApiKeyAprop: [] }, { BearerSupabase: [] }],
   request: {

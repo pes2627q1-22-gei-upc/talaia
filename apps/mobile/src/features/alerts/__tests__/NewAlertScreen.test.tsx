@@ -120,6 +120,38 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
   });
 
+  it('a dalt, l’alerta en una frase; sota cada camp, què vol dir; al final, la mostra de l’avís (TG-318)', async () => {
+    await renderScreen();
+    expect(screen.getByTestId('alert-summary')).toHaveTextContent(
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 2 h 30 min en cotxe de la meva ubicació.",
+    );
+    expect(screen.getByText(/^Tria què vols mirar/)).toBeOnTheScreen();
+    expect(screen.getByText(/^D'on surts/)).toBeOnTheScreen();
+    expect(screen.getByText("Comptat des d'on surts.")).toBeOnTheScreen();
+    expect(screen.getByText(/^70 o més és cel ras/)).toBeOnTheScreen();
+    expect(screen.getByText('Així et sortirà')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Bona nit per observar a un punt a menys de 2 h 30 min en cotxe'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
+    expect(screen.getByTestId('alert-summary')).toHaveTextContent(/l'índex de Via Làctia/);
+  });
+
+  it('el paràmetre objectiu de la ruta tria el fenomen', async () => {
+    const QueryWrapper = createQueryWrapper();
+    await render(<NewAlertScreen goal="pluja_estels" />, {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <GestureHandlerRootView>
+          <SafeAreaProvider initialMetrics={METRICS}>
+            <QueryWrapper>{children}</QueryWrapper>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ),
+    });
+    expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
+  });
+
   it('el títol i la ✕ queden dins de l’àrea segura de dalt i fora del formulari desplaçable', async () => {
     await renderScreen();
     const safeArea = screen.getByTestId('new-alert-safe-area');

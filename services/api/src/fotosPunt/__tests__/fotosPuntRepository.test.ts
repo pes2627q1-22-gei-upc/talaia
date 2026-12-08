@@ -69,3 +69,27 @@ describe('createFotosPuntRepository.addFoto', () => {
     expect(queries.some((q) => q.sql.startsWith('insert'))).toBe(false);
   });
 });
+
+describe('createFotosPuntRepository.listAprovades', () => {
+  it('només les aprovades amb fitxer d’un punt publicat, de la més nova a la més antiga', async () => {
+    const fila = { id: 'foto-1', path: FOTO.path, dataCreacio: ABANS_DE };
+    const { db, queries } = fakeDb([[{ id: PUNT }], [fila]]);
+
+    await expect(createFotosPuntRepository(db).listAprovades(PUNT, 50)).resolves.toEqual([fila]);
+    expect(queries[0]?.parameters).toEqual([PUNT, 'PUBLICAT']);
+    const fotos = queries[1]!;
+    // Ni PENDENT ni REBUTJADA, i només si el fitxer és al bucket.
+    expect(fotos.sql).toContain('"f"."estat" = $2');
+    expect(fotos.sql).toContain(
+      'exists (select 1 from storage.objects o where o.bucket_id = $3 and o.name = f.path)',
+    );
+    expect(fotos.sql).toMatch(/order by "f"\."data_creacio" desc, "f"\."id" limit \$4$/);
+    expect(fotos.parameters).toEqual([PUNT, 'APROVADA', 'fotos-punts', 50]);
+  });
+
+  it('null si el punt no és publicat, sense llegir les fotos', async () => {
+    const { db, queries } = fakeDb([[]]);
+    await expect(createFotosPuntRepository(db).listAprovades(PUNT, 50)).resolves.toBeNull();
+    expect(queries).toHaveLength(1);
+  });
+});

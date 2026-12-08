@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
@@ -150,6 +151,18 @@ export function useEventDetailViewModel(eventId: string) {
     icon: eventAppearance(event).icon,
     typeColor: filterColors[eventAppearance(event).filter],
     meteors: event.tipus === 'pluja_estels',
+    /**
+     * «Avisa'm si serà bona nit» (TG-318): una campana a dalt, com a Explora, només si el fenomen té
+     * objectiu a «Què vols veure?». Avui, les pluges d'estels; els eclipsis encara són «Aviat».
+     */
+    alert:
+      event.tipus === 'pluja_estels'
+        ? {
+            label: t('event.alert'),
+            onPress: () =>
+              router.push({ pathname: '/nova-alerta', params: { objectiu: 'pluja_estels' } }),
+          }
+        : null,
     /** Cada esdeveniment té el seu cel, sempre el mateix. */
     skySeed: event.id,
   };

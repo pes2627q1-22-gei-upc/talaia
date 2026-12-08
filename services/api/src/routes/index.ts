@@ -102,7 +102,7 @@ export type ApiDeps = {
   propostes?: PropostesService;
   /** `/admin/moderacio` (TG-220): ha de descartar el document del mapa de `punts` en aprovar. */
   moderacio?: ModeracioService;
-  /** `POST /punts/{id}/fotos` (TG-216): fotos dels punts, pendents de moderació. */
+  /** `GET` i `POST /punts/{id}/fotos` (TG-218, TG-216): galeria de les aprovades i pujada de fotos. */
   fotosPunt?: FotosPuntService;
 };
 
