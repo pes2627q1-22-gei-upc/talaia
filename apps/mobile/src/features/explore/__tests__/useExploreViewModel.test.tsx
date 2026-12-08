@@ -254,6 +254,7 @@ describe('useExploreViewModel (TG-316)', () => {
       "Pluja d'estels",
       'Via Làctia',
     ]);
+    expect(sheet.placesTitle).toBe('Els teus favorits');
     expect(sheet.places.map((place) => place.name)).toEqual(['Punt a', 'Punt b', 'Punt c']);
     await act(async () => sheet.places[0]!.onPress());
     expect(push).toHaveBeenCalledWith({

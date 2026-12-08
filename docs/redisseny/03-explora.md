@@ -65,7 +65,7 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
 | `explore.tonightNear` · `explore.openPoint` | Aquesta nit, a prop teu · Obre la fitxa |
 | `explore.thisWeek` | Aquesta setmana al cel |
 | `explore.noOrigin` | Digues d'on surts |
-| `explore.sheet.cancel` · `explore.sheet.goals` · `explore.sheet.places` | Cancel·la · Què vols veure · Llocs |
+| `explore.sheet.cancel` · `explore.sheet.goals` · `explore.sheet.places` | Cancel·la · Fenòmens · Els teus favorits (canviat a la prova del 08/12: «Què vols veure» repetia el títol, i «Llocs» no deia d'on surten) |
 | `explore.adjust.title` · `explore.adjust.reset` | Ajusta la cerca · Restableix |
 | `explore.adjust.night` · `…tonight` · `…tomorrow` · `…otherDay` | Quina nit · Aquesta nit · Demà · Un altre dia |
 | `explore.adjust.hours` · `…allNight` | Hores · Tota la nit |
