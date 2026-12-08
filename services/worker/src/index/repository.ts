@@ -45,8 +45,10 @@ export function createKyselyIndexRepository(db: Kysely<DB>): IndexRepository {
             humitatCorregida: h.humitatCorregida ?? false,
           })),
         )
+        // Amb la migració de l'índex per fenomen (ADR-0041) la clau és (punt, objectiu, hora). Aquest
+        // worker només escriu el cel estrellat, que és el valor per defecte d'`objectiu`.
         .onConflict((oc) =>
-          oc.columns(['puntId', 'hora']).doUpdateSet((eb) => ({
+          oc.columns(['puntId', 'objectiu', 'hora']).doUpdateSet((eb) => ({
             valor: eb.ref('excluded.valor'),
             franja: eb.ref('excluded.franja'),
             factors: eb.ref('excluded.factors'),
