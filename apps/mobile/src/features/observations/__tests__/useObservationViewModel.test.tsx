@@ -43,6 +43,54 @@ test('una pujada fallida es reprèn sense crear una segona observació', async (
   expect(observationsRepository.upload).toHaveBeenCalledTimes(2);
 });
 
+test('després de reintentar les fotos conserva tots els assoliments nous', async () => {
+  jest.mocked(router.back).mockClear();
+  const resultCreated = {
+    pujades: [{ ordre: 0, path: 'path', token: 'token', fotoId: 'photo' }],
+    trofeusNous: [{ familiaCodi: 'observador', nivell: 1 }],
+    insigniesNoves: [{ codi: 'petit_pas', anyEdicio: null }],
+  };
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue(resultCreated as never);
+  jest
+    .mocked(observationsRepository.upload)
+    .mockReset()
+    .mockRejectedValueOnce(new Error('xarxa'))
+    .mockResolvedValueOnce();
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(4);
+    result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(result.current.celebration).toBeNull();
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(observationsRepository.create).toHaveBeenCalledTimes(1);
+  expect(result.current.celebration).toEqual(resultCreated);
+  expect(router.back).not.toHaveBeenCalled();
+});
+
+test('si no hi ha assoliments torna a la pantalla anterior', async () => {
+  jest.mocked(router.back).mockClear();
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [], trofeusNous: [], insigniesNoves: [] } as never);
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => result.current.setRating(4));
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(result.current.celebration).toBeNull();
+  expect(router.back).toHaveBeenCalledTimes(1);
+});
+
 test('en canviar el dia es neteja el fenomen i es desa la data escollida', async () => {
   jest
     .mocked(observationsRepository.create)

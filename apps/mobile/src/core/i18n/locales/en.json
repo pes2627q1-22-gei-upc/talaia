@@ -1023,6 +1023,10 @@
     }
   },
   "achievements": {
+    "trophyType": "Trophy",
+    "badgeType": "Badge",
+    "unlocked": "You've unlocked new achievements!",
+    "continue": "Continue",
     "section": "Your achievements",
     "trophies": "Trophies",
     "badges": "Badges",

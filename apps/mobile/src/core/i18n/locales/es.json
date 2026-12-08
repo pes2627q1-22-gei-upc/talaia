@@ -1023,6 +1023,10 @@
     }
   },
   "achievements": {
+    "trophyType": "Trofeo",
+    "badgeType": "Insignia",
+    "unlocked": "¡Has conseguido nuevos logros!",
+    "continue": "Continuar",
     "section": "Tus logros",
     "trophies": "Trofeos",
     "badges": "Insignias",

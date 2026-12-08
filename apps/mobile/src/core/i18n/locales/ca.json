@@ -1023,6 +1023,10 @@
     }
   },
   "achievements": {
+    "trophyType": "Trofeu",
+    "badgeType": "Insígnia",
+    "unlocked": "Has aconseguit nous assoliments!",
+    "continue": "Continua",
     "section": "Els teus assoliments",
     "trophies": "Trofeus",
     "badges": "Insígnies",

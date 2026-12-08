@@ -43,7 +43,7 @@ const icons: Record<string, number> = {
 };
 const defaultIcon = require('@/assets/images/point/sparkle.svg');
 
-function AchievementIcon({ name }: { name: string }) {
+export function AchievementIcon({ name }: { name: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
