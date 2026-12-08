@@ -50,8 +50,9 @@ describe('useRecommendationsFiltersViewModel (TG-316, pantalla 07B)', () => {
     await act(async () => result.current.onPress());
     const { sheet } = result.current.adjust;
     expect(sheet.visible).toBe(true);
-    // Aquesta nit, demà, la data de la ruta i «Un altre dia»: la triada és la de la ruta.
-    expect(sheet.night.options).toHaveLength(4);
+    // Sempre tres: aquesta nit, demà i, al lloc d'«Un altre dia», la data de la ruta, triada.
+    expect(sheet.night.options).toHaveLength(3);
+    expect(sheet.night.options[2]).toMatch(/^(dg|dl|dt|dc|dj|dv|ds)\. 13 des\.$/);
     expect(sheet.night.selectedIndex).toBe(2);
     expect(sheet.hours.label).toBe('De 23:00 a 04:00');
     expect(sheet.travel.label).toBe('1 h 30 min en cotxe');

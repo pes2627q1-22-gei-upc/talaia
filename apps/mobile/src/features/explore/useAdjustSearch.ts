@@ -63,9 +63,10 @@ export function useAdjustSearch(
         ? t('explore.adjust.tomorrow')
         : dateLabel(date);
 
-  // «Aquesta nit», «Demà», la data triada (si n'hi ha una altra) i «Un altre dia».
+  // Sempre tres botons: «Aquesta nit», «Demà» i el tercer, que diu «Un altre dia» fins que se'n tria
+  // un i llavors en mostra la data (si n'aparegués un quart, la fila canviaria de mida).
   const picked = night !== tonight && night !== tomorrow;
-  const nights = [tonight, tomorrow, ...(picked ? [night] : [])];
+  const nights = [tonight, tomorrow];
   const update = (changes: Partial<SearchSettings>) =>
     setSettings((current) => ({ ...current, ...changes }));
 
@@ -109,8 +110,12 @@ export function useAdjustSearch(
       },
       night: {
         title: t('explore.adjust.night'),
-        options: [...nights.map(nightLabel), t('explore.adjust.otherDay')],
-        selectedIndex: nights.indexOf(night),
+        options: [
+          ...nights.map(nightLabel),
+          picked ? dateLabel(night) : t('explore.adjust.otherDay'),
+        ],
+        selectedIndex: picked ? nights.length : nights.indexOf(night),
+        // El tercer obre el calendari; fins que no s'hi tria un dia, es queda la nit d'abans.
         onChange: (index: number) => {
           const chosen = nights[index];
           if (chosen) update({ night: chosen });

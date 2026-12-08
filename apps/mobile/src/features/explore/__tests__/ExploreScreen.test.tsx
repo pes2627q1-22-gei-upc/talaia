@@ -11,6 +11,7 @@ import { type ThemeName, ThemeProvider } from '@/core/theme/theme';
 import { colorsVermell } from '@/core/theme/tokens';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
+import { addDays, nightOf } from '../exploreModel';
 import { ExploreScreen } from '../ExploreScreen';
 import { getCurrentPlace } from '../locationRepository';
 
@@ -192,6 +193,32 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Un altre dia' }));
     expect(screen.getByRole('header', { name: 'Tria el dia' })).toBeOnTheScreen();
+  });
+
+  it('en triar un altre dia, el tercer botó en mostra la data: sempre n’hi ha tres', async () => {
+    await renderScreen();
+    await screen.findByTestId('tonight-skeleton');
+    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Un altre dia' }));
+
+    // D'aquí a tres nits (si és el mes que ve, primer s'hi passa).
+    const tonight = nightOf(new Date());
+    const target = addDays(tonight, 3);
+    const monthsOf = i18n.t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
+    const label = i18n.t('explore.calendar.day', {
+      day: Number(target.slice(8, 10)),
+      month: monthsOf[Number(target.slice(5, 7)) - 1],
+    });
+    if (target.slice(0, 7) !== tonight.slice(0, 7)) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Mes següent' }));
+    }
+    await fireEvent.press(screen.getByRole('button', { name: label }));
+
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.queryByRole('tab', { name: 'Un altre dia' })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: /^(dg|dl|dt|dc|dj|dv|ds)\. \d{1,2} \S+$/ }),
+    ).toBeSelected();
   });
 
   it('«Mostra els resultats» busca amb els valors ajustats', async () => {
