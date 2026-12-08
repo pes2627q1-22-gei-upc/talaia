@@ -1,4 +1,9 @@
-import { type IndexHora, type IndexVisibilitat, isInCataloniaBox } from '@talaia/shared';
+import {
+  defaultNight,
+  type IndexHora,
+  type IndexVisibilitat,
+  isInCataloniaBox,
+} from '@talaia/shared';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useMemo, useState } from 'react';
@@ -6,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
 
-import { nightOf } from '../explore/exploreModel';
 import type { Place } from '../explore/locationRepository';
 import type { IndexBreakdown } from '../point/IndexBreakdown';
 import { useCurrentHour, useIndexHours } from '../point/useIndexHours';
@@ -138,7 +142,7 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
       ];
       const { bestPeriod, bestWindow } = forecast;
       // Amb 48 h, la millor franja pot ser la nit de demà: llavors ho diu.
-      const bestNight = bestPeriod && nightOf(new Date(bestPeriod.start));
+      const bestNight = bestPeriod && defaultNight(new Date(bestPeriod.start));
       return {
         kind: 'result',
         index: deDia ? null : { valor: index.valor, franja: index.franja },
@@ -149,7 +153,7 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
                 label: t('map.spot.best', {
                   ...bestWindow,
                   night: forecast.nightLabel(bestNight),
-                  context: bestNight === nightOf(new Date()) ? undefined : 'night',
+                  context: bestNight === defaultNight() ? undefined : 'night',
                 }),
                 level: forecast.hours.find((hour) => hour.id === bestPeriod.start)?.level ?? 'ras',
               }

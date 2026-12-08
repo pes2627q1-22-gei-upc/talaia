@@ -1,8 +1,8 @@
-import type { IndexHora } from '@talaia/shared';
+import { defaultNight, type IndexHora } from '@talaia/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { dayParts, nightOf } from '@/features/explore/exploreModel';
+import { dayParts } from '@/features/explore/exploreModel';
 
 import { twoDigitHours } from './pointModel';
 
@@ -209,9 +209,11 @@ export function useIndexHours(
               : undefined,
         isBest: bestPeriod?.hourIds.has(hour.id) ?? false,
         // Amb més d'una nit (el full d'un lloc, 48 h), la primera hora de cada nit diu de quin dia és.
+        // La nit va de migdia a migdia: al desembre, les 07:00 encara són de la nit d'abans.
         dayLabel:
-          dayLabels && nightOf(new Date(hour.id)) !== nightOf(new Date(hours[index - 1]?.id ?? 0))
-            ? nightLabel(nightOf(new Date(hour.id)))
+          dayLabels &&
+          defaultNight(new Date(hour.id)) !== defaultNight(new Date(hours[index - 1]?.id ?? 0))
+            ? nightLabel(defaultNight(new Date(hour.id)))
             : undefined,
         accessibilityLabel: bestPeriod?.hourIds.has(hour.id)
           ? t('point.bestHourWithStatusA11y', { label: hour.accessibilityLabel })

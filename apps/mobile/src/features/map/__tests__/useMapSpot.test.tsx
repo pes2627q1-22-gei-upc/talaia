@@ -257,6 +257,29 @@ describe('la previsió de 48 h (HU52, full 10)', () => {
     });
   });
 
+  it('les hores fosques després de les 06:00 són de la nit d’abans', async () => {
+    const state = await open(
+      result({
+        deDia: true,
+        index: hour('2026-12-08T15:00:00Z', 0, 0),
+        properesHores: [
+          hour('2026-12-08T20:00:00Z', 40),
+          hour('2026-12-09T05:00:00Z', 50),
+          // Les 07:00 de desembre: el Sol encara no ha sortit.
+          hour('2026-12-09T06:00:00Z', 95),
+          hour('2026-12-09T20:00:00Z', 30),
+        ],
+      }),
+    );
+    expect(state.breakdown.hours.map((h) => [h.label, h.dayLabel])).toEqual([
+      ['21', 'dt. 8'],
+      ['06', undefined],
+      ['07', undefined],
+      ['21', 'dc. 9'],
+    ]);
+    expect(state.best?.label).toBe('Millor: de 07:00 a 08:00 · 95/100');
+  });
+
   it('la millor franja diu de quina nit és si no és la d’aquesta nit', async () => {
     expect((await open(forecast(45, 90))).best).toEqual({
       label: 'Millor: nit de dc. 9, de 21:00 a 23:00 · 90/100',
