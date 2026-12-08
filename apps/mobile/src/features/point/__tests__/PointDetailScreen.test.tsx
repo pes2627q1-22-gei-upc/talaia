@@ -21,8 +21,10 @@ jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery
 // El WebView no existeix a Jest; es comprova la pantalla nativa amb el repository real.
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 const get = jest.mocked(apiGet);
@@ -41,7 +43,7 @@ function mockPlace(data: typeof readyPlace | typeof deniedPlace) {
   return refetch;
 }
 
-async function renderScreen(unavailableDate?: string) {
+async function renderScreen(unavailableDate?: string, fromMap = false) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -52,7 +54,11 @@ async function renderScreen(unavailableDate?: string) {
             insets: { top: 0, left: 0, right: 0, bottom: 34 },
           }}
         >
-          <PointDetailScreen pointId="montsec" unavailableDate={unavailableDate} />
+          <PointDetailScreen
+            pointId="montsec"
+            unavailableDate={unavailableDate}
+            origin={fromMap ? 'mapa' : 'explora'}
+          />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryWrapper>,
@@ -414,4 +420,20 @@ it('explica el 404 sense oferir un reintent inútil', async () => {
   await renderScreen();
   expect(await screen.findByText('No hem trobat aquest punt')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
+});
+
+it('el botó de la capçalera obre el registre amb el punt seleccionat', async () => {
+  mockPush.mockClear();
+  await renderScreen(undefined, true);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Registra l’observació' }));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/observacio',
+    params: { puntId: 'montsec', nom: 'Serra del Montsec' },
+  });
+});
+
+it('la fitxa oberta des d’Explora també mostra el registre', async () => {
+  await renderScreen();
+  await screen.findByRole('header', { name: 'Serra del Montsec' });
+  expect(screen.getByRole('button', { name: 'Registra l’observació' })).toBeOnTheScreen();
 });

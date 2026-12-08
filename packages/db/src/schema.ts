@@ -137,6 +137,16 @@ export interface FontsAstronomiques {
   url: string;
 }
 
+export interface FotosPunt {
+  dataCreacio: Generated<Timestamp>;
+  estat: Generated<string>;
+  id: Generated<string>;
+  ordre: number;
+  path: string;
+  perfilId: string;
+  puntId: string;
+}
+
 export interface FotosRegistre {
   dataCreacio: Generated<Timestamp>;
   id: Generated<string>;
@@ -156,6 +166,20 @@ export interface IndexVisibilitat {
   puntId: string;
   valor: number;
   versio: Generated<number>;
+}
+
+export interface Insignies {
+  codi: string;
+  icona: string;
+  textos: Json;
+}
+
+export interface InsigniesAssolides {
+  anyEdicio: number | null;
+  assolidaEl: Generated<Timestamp>;
+  id: Generated<string>;
+  insigniaCodi: string;
+  perfilId: string;
 }
 
 export interface LecturesXema {
@@ -295,8 +319,11 @@ export interface DB {
   favorits: Favorits;
   fenomensAstronomics: FenomensAstronomics;
   fontsAstronomiques: FontsAstronomiques;
+  fotosPunt: FotosPunt;
   fotosRegistre: FotosRegistre;
   indexVisibilitat: IndexVisibilitat;
+  insignies: Insignies;
+  insigniesAssolides: InsigniesAssolides;
   lecturesXema: LecturesXema;
   miradorsPersonals: MiradorsPersonals;
   nivellsTrofeus: NivellsTrofeus;

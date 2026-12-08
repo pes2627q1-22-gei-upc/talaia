@@ -183,6 +183,7 @@ describe('createObservacionsRepository.create', () => {
         [], // bloqueig dels registres
         [], // progrés
         [], // nivells
+        [], // observacions per a insígnies
         [FILA], // el registre desat
         [FOTO], // les seves fotos
       ),
@@ -192,6 +193,7 @@ describe('createObservacionsRepository.create', () => {
       ok: true,
       registre: REGISTRE_DESAT,
       trofeusNous: [],
+      insigniesNoves: [],
     });
 
     expect(queries[0]?.sql).toContain('for update');
@@ -209,12 +211,12 @@ describe('createObservacionsRepository.create', () => {
     ]);
     expect(queries[5]?.sql).toContain('for share');
     expect(queries[5]?.parameters).toEqual([PERFIL]);
-    expect(queries[8]?.parameters).toEqual([PERFIL, REGISTRE]);
+    expect(queries[9]?.parameters).toEqual([PERFIL, REGISTRE]);
   });
 
   it('sense fotos no en desa cap', async () => {
     const { db, queries } = fakeDb(
-      fins([{ id: PUNT }], [{ total: '0' }], [{ id: REGISTRE }], [], [], [], [FILA], []),
+      fins([{ id: PUNT }], [{ total: '0' }], [{ id: REGISTRE }], [], [], [], [], [FILA], []),
     );
     const result = await createObservacionsRepository(db).create(PERFIL, { ...NOU, fotos: [] });
     expect(result).toMatchObject({ ok: true, registre: { fotos: [] } });
@@ -270,6 +272,7 @@ describe('createObservacionsRepository.create', () => {
         ],
         [{ total: '0' }],
         [{ id: REGISTRE }],
+        [],
         [],
         [],
         [],

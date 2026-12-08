@@ -1,5 +1,31 @@
-import type { FamiliaTrofeu, TrofeuNou } from '@talaia/shared';
+import type { FamiliaTrofeu, TrofeuNou, InsigniaNova, InsigniesResposta } from '@talaia/shared';
 import { z } from 'zod';
+
+export const InsigniaNovaSchema: z.ZodType<InsigniaNova> = z
+  .object({
+    codi: z.string(),
+    anyEdicio: z.number().int().nullable(),
+  })
+  .meta({ id: 'InsigniaNova' });
+
+export const InsigniesRespostaSchema: z.ZodType<InsigniesResposta> = z
+  .object({
+    total: z.number().int().nonnegative(),
+    descobertes: z.number().int().nonnegative(),
+    insignies: z.array(
+      z
+        .object({
+          codi: z.string(),
+          nom: z.string(),
+          descripcio: z.string(),
+          icona: z.string(),
+          assolidaEl: z.iso.datetime(),
+          edicions: z.array(z.number().int()),
+        })
+        .meta({ id: 'InsigniaDescoberta' }),
+    ),
+  })
+  .meta({ id: 'InsigniesResposta' });
 
 export const TrofeuNouSchema: z.ZodType<TrofeuNou> = z
   .object({

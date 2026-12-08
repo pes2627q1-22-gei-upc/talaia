@@ -2,6 +2,8 @@
   "ios": {
     "NSLocationWhenInUseUsageDescription": "Talaia uses your location to recommend the best places to watch the sky near you.",
     "NSCalendarsUsageDescription": "Talaia accesses your calendars so you can choose where to add your observation plans.",
-    "NSCalendarsFullAccessUsageDescription": "Talaia accesses your calendars so you can choose where to add your observation plans."
+    "NSCalendarsFullAccessUsageDescription": "Talaia accesses your calendars so you can choose where to add your observation plans.",
+    "NSCameraUsageDescription": "Talaia accesses your camera to add photos to your private observation.",
+    "NSPhotoLibraryUsageDescription": "Talaia accesses the photos you choose to add them to your private observation."
   }
 }

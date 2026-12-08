@@ -14,8 +14,10 @@ export function useOpenNotifiedPoint(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return undefined;
     pushRepository.showNotificationsWhileOpen();
-    return pushRepository.onPointNotificationOpened((id) =>
-      router.push({ pathname: '/punt/[id]', params: { id } }),
-    );
+    // Sobre Explora, i no sobre la pestanya que hi hagués: l'enrere hi torna (ADR-0043).
+    return pushRepository.onPointNotificationOpened((id) => {
+      router.dismissTo('/');
+      router.push({ pathname: '/punt/[id]', params: { id, des: 'avis' } });
+    });
   }, [enabled, router]);
 }
