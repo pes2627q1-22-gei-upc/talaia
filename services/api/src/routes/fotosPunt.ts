@@ -1,7 +1,9 @@
 import {
+  MAX_FOTOS_GALERIA,
   MAX_FOTOS_PENDENTS,
   MAX_FOTOS_PUNT,
   TIPUS_FOTO_PUNT,
+  type FotoPunt,
   type FotoPuntNova,
   type PujadaFotoPunt,
 } from '@talaia/shared';
@@ -61,6 +63,45 @@ const PujadaFotoPuntSchema: z.ZodType<PujadaFotoPunt> = z
   })
   .meta({ id: 'PujadaFotoPunt' });
 
+const FotoPuntSchema: z.ZodType<FotoPunt> = z
+  .object({
+    id: z.string(),
+    url: z.string().meta({
+      description: 'URL signada del bucket privat `fotos-punts`; val 1 h',
+    }),
+    dataCreacio: z.iso.datetime(),
+  })
+  .meta({ id: 'FotoPunt' });
+
+/**
+ * La resposta es pot desar 5 minuts: les URL signades valen 1 h, i una còpia de la memòria cau
+ * sempre en té 55 minuts com a mínim. Una foto aprovada surt com a molt 5 minuts més tard.
+ */
+const GALERIA_MAX_AGE_S = 5 * 60;
+
+registry.registerPath({
+  method: 'get',
+  path: '/punts/{id}/fotos',
+  tags: ['Punts'],
+  summary: 'Fotos aprovades d’un punt publicat (HU31)',
+  description: `Pública. Les ${MAX_FOTOS_GALERIA} fotos aprovades més noves del punt, de la més nova a la més antiga, amb una URL signada d’1 h del bucket privat \`fotos-punts\` (ADR-0039). No surten les pendents ni les rebutjades, ni qui les ha pujat. Respon amb \`Cache-Control: public, max-age=${GALERIA_MAX_AGE_S}\`: una còpia desada sempre porta URL vàlides 55 minuts més.`,
+  request: { params: ParamsSchema },
+  responses: {
+    200: {
+      description: 'Les fotos aprovades (pot ser una llista buida)',
+      headers: z.object({
+        'Cache-Control': z.string().meta({ example: `public, max-age=${GALERIA_MAX_AGE_S}` }),
+      }),
+      content: { 'application/json': { schema: z.array(FotoPuntSchema) } },
+    },
+    400: errorResponse('`validation_error`: l’`id` no és un UUID'),
+    404: errorResponse('`punt_not_found`: no hi ha cap punt publicat amb aquest `id`'),
+    503: errorResponse(
+      '`database_unavailable`: l’API no té `DATABASE_URL`; `storage_unavailable`: Supabase Storage no respon o l’API no en té la clau',
+    ),
+  },
+});
+
 registry.registerPath({
   method: 'post',
   path: '/punts/{id}/fotos',
@@ -92,15 +133,14 @@ registry.registerPath({
   },
 });
 
-/** `POST /api/v1/punts/{id}/fotos` (HU30, TG-216): les fotos que l'usuari puja a un punt. */
+/**
+ * `/api/v1/punts/{id}/fotos`: `GET` és la galeria pública de les aprovades (HU31, TG-218) i `POST`,
+ * les fotos que l'usuari puja a un punt (HU30, TG-216).
+ */
 export function createFotosPuntRouter({ requireUser, service }: FotosPuntRouterOptions): Router {
   const router = Router();
 
-  // `requireUser` només en aquesta ruta: el router es munta a `/punts`, que té rutes públiques.
-  router.post('/:id/fotos', requireUser, async (req, res) => {
-    const { id } = ParamsSchema.parse(req.params);
-    const foto = FotoPuntNovaSchema.parse(req.body ?? {});
-    const perfilId = currentPerfilId(req);
+  const servei = () => {
     if (!service) {
       throw new ApiError(
         503,
@@ -108,6 +148,21 @@ export function createFotosPuntRouter({ requireUser, service }: FotosPuntRouterO
         "L'API no té DATABASE_URL: les fotos dels punts no estan disponibles",
       );
     }
+    return service;
+  };
+
+  router.get('/:id/fotos', async (req, res) => {
+    const { id } = ParamsSchema.parse(req.params);
+    const fotos = await servei().listAprovades(id);
+    res.set('Cache-Control', `public, max-age=${GALERIA_MAX_AGE_S}`).json(fotos);
+  });
+
+  // `requireUser` només en aquesta ruta: el router es munta a `/punts`, que té rutes públiques.
+  router.post('/:id/fotos', requireUser, async (req, res) => {
+    const { id } = ParamsSchema.parse(req.params);
+    const foto = FotoPuntNovaSchema.parse(req.body ?? {});
+    const perfilId = currentPerfilId(req);
+    const service = servei();
     // Un token de pujada: cap memòria cau no l'ha de desar.
     res
       .set('Cache-Control', 'no-store')

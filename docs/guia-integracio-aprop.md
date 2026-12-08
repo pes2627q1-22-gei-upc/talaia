@@ -45,12 +45,17 @@ La resposta té la forma `{ "data": [...] }`. Cada element conté:
 | `nom`, `descripcio` | Textos en català. |
 | `inici`, `fi` | Instants UTC en format ISO 8601. |
 | `maxim` | Instant de màxima activitat en UTC, o `null` si la font no el publica. |
-| `ubicacio` | Punt general de referència amb `nom`, `latitud` i `longitud`; no és una predicció del millor lloc d'observació. |
+| `ubicacio` | Punt recomanat amb `nom`, `latitud` i `longitud`, o punt general d'Àger si no hi ha índexs positius disponibles. |
 | `font` | Organització o mètode de càlcul d'origen. |
 
 La resposta **no** conté un camp `estat`: Aprop pot derivar si l'esdeveniment és futur,
 actiu o passat a partir de `inici` i `fi`. Per a l'esquema exacte i els possibles valors,
 consulteu l'OpenAPI publicada.
+
+La ubicació recomanada correspon al millor índex horari disponible dins de la finestra
+d'observació i pot canviar amb la previsió. No indica l'hora concreta ni garanteix les
+condicions durant tot l'esdeveniment. Per als esdeveniments llunyans o sense una previsió
+útil, s'hi manté la ubicació general d'Àger.
 
 ## Prova des del backend
 

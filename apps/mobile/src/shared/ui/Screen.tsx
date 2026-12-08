@@ -22,6 +22,8 @@ type ScreenProps = PropsWithChildren<{
    * (ADR-0032).
    */
   back?: BackButtonProps;
+  /** Passa el títol sota l’enrere si no hi cap al costat. */
+  stackedHeader?: boolean;
   /** Una tasca (`/pla/[id]` mentre carrega): `ScreenHeader` amb el títol i la ✕. */
   close?: CloseButtonProps;
   /**
@@ -50,6 +52,7 @@ export function Screen({
   close,
   footer,
   headerAction,
+  stackedHeader,
   children,
 }: ScreenProps) {
   const styles = useStyles();
@@ -60,7 +63,13 @@ export function Screen({
     >
       <Animated.View entering={enter(0)} style={styles.header}>
         {back || close ? (
-          <ScreenHeader title={title} back={back} close={close} right={headerAction} />
+          <ScreenHeader
+            title={title}
+            back={back}
+            close={close}
+            right={headerAction}
+            stacked={stackedHeader}
+          />
         ) : (
           <AppText variant="display" accessibilityRole="header">
             {title}
