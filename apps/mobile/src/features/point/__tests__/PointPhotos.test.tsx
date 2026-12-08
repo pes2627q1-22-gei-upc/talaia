@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Platform } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -9,6 +8,26 @@ import { useAuthState } from '@/features/auth/AuthProvider';
 import { pointPhotosRepository } from '../pointPhotosRepository';
 import { PointPhotos } from '../PointPhotos';
 
+jest.mock('@/shared/ui/Sheet', () => ({
+  // Sense animació: `onClosed` arriba quan el full deixa de ser visible.
+  Sheet: ({
+    visible,
+    children,
+    onClosed,
+  }: {
+    visible: boolean;
+    children: React.ReactNode;
+    onClosed?: () => void;
+  }) => {
+    const { useEffect, useRef } = jest.requireActual('react');
+    const wasVisible = useRef(visible);
+    useEffect(() => {
+      if (wasVisible.current && !visible) onClosed?.();
+      wasVisible.current = visible;
+    }, [visible, onClosed]);
+    return visible ? children : null;
+  },
+}));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuthState: jest.fn() }));
 jest.mock('@/core/photos/photos', () => ({
   ...jest.requireActual('@/core/photos/photos'),
@@ -24,22 +43,13 @@ function signIn(user: { id: string } | null) {
   jest.mocked(useAuthState).mockReturnValue({ user } as ReturnType<typeof useAuthState>);
 }
 
-/** Tria «Galeria» al diàleg d'Android. */
+/** «Afegeix una foto» → «Galeria» al full. */
 async function chooseGallery() {
-  const alert = jest.spyOn(Alert, 'alert');
   await fireEvent.press(screen.getByRole('button', { name: 'Afegeix una foto' }));
-  const buttons = alert.mock.calls.at(-1)![2]!;
-  await act(async () => buttons.find((button) => button.text === 'Galeria')!.onPress!());
+  await fireEvent.press(screen.getByRole('button', { name: 'Galeria' }));
 }
 
-const platform = Platform.OS;
-afterAll(() => {
-  Platform.OS = platform;
-});
-
 beforeEach(async () => {
-  // El diàleg d'Android (`Alert`); a iOS és un full d'accions natiu que Jest no té.
-  Platform.OS = 'android';
   await i18n.changeLanguage('ca');
   signIn({ id: 'u' });
   jest.mocked(pickPhoto).mockResolvedValue({ status: 'ok', photo });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { choosePhotoSource } from '@/core/photos/photos';
+import { PhotoSourceSheet } from '@/core/photos/PhotoSourceSheet';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { eventAppearance, filterIcons } from '@/features/calendar/phenomenonAppearance';
@@ -68,16 +68,8 @@ export function ObservationScreen({
     vm.setPhotos(vm.photos.filter((_, i) => i !== index));
     setPreviewIndex(null);
   };
-  const choosePhoto = () =>
-    choosePhotoSource(
-      {
-        title: vm.t('observation.addPhotos'),
-        camera: vm.t('observation.camera'),
-        gallery: vm.t('observation.gallery'),
-        cancel: vm.t('observation.cancel'),
-      },
-      (camera) => void vm.pick(camera),
-    );
+  const [choosingPhoto, setChoosingPhoto] = useState(false);
+  const choosePhoto = () => setChoosingPhoto(true);
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
@@ -410,6 +402,17 @@ export function ObservationScreen({
           disabled={!point || !vm.rating || vm.saving || vm.eventPending || !!vm.initialEventError}
         />
       </View>
+      <PhotoSourceSheet
+        visible={choosingPhoto}
+        labels={{
+          title: vm.t('observation.addPhotos'),
+          camera: vm.t('observation.camera'),
+          gallery: vm.t('observation.gallery'),
+          cancel: vm.t('observation.cancel'),
+        }}
+        onClose={() => setChoosingPhoto(false)}
+        onPick={(camera) => void vm.pick(camera)}
+      />
     </SafeAreaView>
   );
 }
