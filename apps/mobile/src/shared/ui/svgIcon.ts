@@ -6,5 +6,7 @@
  * `.svg` a `assets/images`; això és per a les que es fan al codi.
  */
 export function svgIcon(svg: string): { uri: string } {
-  return { uri: `data:image/svg+xml;base64,${btoa(svg.trim())}` };
+  // `btoa` només accepta Latin-1: primer, el text a UTF-8 (un `·` o una `’` en un `<title>`).
+  const bytes = new TextEncoder().encode(svg.trim());
+  return { uri: `data:image/svg+xml;base64,${btoa(String.fromCharCode(...bytes))}` };
 }

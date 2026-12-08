@@ -28,6 +28,14 @@ describe('svgIcon', () => {
     expect(atob(uri.slice(uri.indexOf(',') + 1))).toBe(SVG);
   });
 
+  it('accepta text de fora del Latin-1, codificat en UTF-8', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>Cel ras · l’hora</title></svg>';
+    const { uri } = svgIcon(svg);
+    const binary = atob(uri.slice(uri.indexOf(',') + 1));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    expect(new TextDecoder().decode(bytes)).toBe(svg);
+  });
+
   it("cap icona de l'app no fa servir una data: URI d'SVG sense base64", () => {
     // A Android no es pinten (#326): s'han de fer amb `svgIcon` o un fitxer `.svg`.
     const offenders = sourceFiles(join(__dirname, '../../..')).filter((file) =>
