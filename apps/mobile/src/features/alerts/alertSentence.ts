@@ -13,12 +13,12 @@ import { notifyTypeOf } from './newAlertModel';
 export type AlertPlace = { kind: 'current' } | { kind: 'zone'; name: string };
 
 /** El fenomen dins d'una frase, sense article: «pluja d'estels», «Via Làctia». */
-export function goalInSentence(goal: ObjectiuObservacio, t: TFunction): string {
+function goalInSentence(goal: ObjectiuObservacio, t: TFunction): string {
   return t(`alerts.goals.${goal}`);
 }
 
 /** El lloc dins d'una frase: «la meva ubicació», el nom de la zona o «la zona triada». */
-export function placeInSentence(place: AlertPlace, t: TFunction): string {
+function placeInSentence(place: AlertPlace, t: TFunction): string {
   if (place.kind === 'current') return t('alerts.place.current');
   return place.name || t('alerts.place.unnamed');
 }
@@ -47,5 +47,23 @@ export function describeAlert(
     index: alert.indexMinim,
     km: alert.distanciaMaxKm,
     hour: formatHour(alert.horaAvis ?? 0),
+  });
+}
+
+/**
+ * El resum curt de la llista (TG-318): «Índex de 70 o més a menys de 60 km de Barcelona». Quan
+ * avisa ja surt a la seva línia, amb la icona.
+ */
+export function summarizeAlert(
+  alert: Pick<Alerta, 'indexMinim' | 'distanciaMaxKm'>,
+  place: AlertPlace,
+  t: TFunction,
+): string {
+  const placeName = placeInSentence(place, t);
+  return t('alerts.summary', {
+    index: alert.indexMinim,
+    km: alert.distanciaMaxKm,
+    place: placeName,
+    ofPlace: of(placeName, t),
   });
 }

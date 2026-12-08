@@ -16,12 +16,16 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 import { Toggle } from '@/shared/ui/Toggle';
 
+import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
 import { ReachSheet } from './ReachSheet';
 import { useAlertsViewModel } from './useAlertsViewModel';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
 type AlertItem = ReturnType<typeof useAlertsViewModel>['items'][number];
 
+/** Mides del Figma (mockup 10): icona de 26 dins un quadrat de 52. */
+const ICON_BOX = 52;
+const ICON = 26;
 const SKELETON_ROWS = 3;
 const SKELETON_HEIGHT = 88;
 // Un fitxer, com la fletxa enrere: una `data:` URI amb l'SVG no es pintava a Android.
@@ -87,19 +91,43 @@ function AlertRow({ item, index }: { item: AlertItem; index: number }) {
             style={styles.edit}
             testID={`alert-edit-${item.id}`}
           >
-            <View
-              style={[styles.text, !item.active && styles.off]}
-              testID={`alert-text-${item.id}`}
-            >
-              <AppText variant="label">{item.name}</AppText>
-              <AppText variant="small" color="boira">
-                {item.sentence}
-              </AppText>
+            <View style={[styles.iconBox, !item.active && styles.off]}>
+              <Image
+                source={GOAL_ICONS[item.goal]}
+                tintColor={colors.pedra}
+                style={styles.icon}
+                accessible={false}
+              />
             </View>
-            {/* Fora de la part apagada: si és activa es llegeix sempre. */}
-            <AppText variant="tag" color={item.active ? 'ras' : 'boira'}>
-              {item.status}
-            </AppText>
+            <View style={styles.text} testID={`alert-text-${item.id}`}>
+              <View style={styles.titleRow}>
+                <AppText variant="label" style={[styles.shrink, !item.active && styles.off]}>
+                  {item.name}
+                </AppText>
+                {/* Sense apagar: si és activa es llegeix sempre (TG-318). */}
+                <AppText variant="tag" color={item.active ? 'ras' : 'boira'}>
+                  {item.status}
+                </AppText>
+              </View>
+              <View style={[styles.textBody, !item.active && styles.off]}>
+                {/* El tipus d'avís, amb la seva icona: es distingeix d'un cop d'ull (TG-268). */}
+                <View style={styles.notify} testID={`alert-notify-${item.id}`}>
+                  <Image
+                    source={NOTIFY_ICONS[item.notify.type]}
+                    tintColor={colors.far}
+                    style={styles.notifyIcon}
+                    accessible={false}
+                    testID={`alert-notify-icon-${item.id}`}
+                  />
+                  <AppText variant="small" color="far" style={styles.shrink}>
+                    {item.notify.text}
+                  </AppText>
+                </View>
+                <AppText variant="small" color="boira">
+                  {item.summary}
+                </AppText>
+              </View>
+            </View>
           </PressableScale>
           <Toggle
             value={item.active}
@@ -201,9 +229,23 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     gap: spacing.md,
   },
-  // La part que es prem ocupa el que queda i el text baixa de línia: l'interruptor no es tapa mai.
-  edit: { flex: 1, gap: spacing.xs },
-  text: { gap: spacing.xxs },
+  iconBox: {
+    width: ICON_BOX,
+    height: ICON_BOX,
+    borderRadius: radii.md,
+    backgroundColor: colors.vel,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: { width: ICON, height: ICON },
+  // La part que es prem i el text ocupen el que queda i baixen de línia: l'interruptor no es
+  // tapa mai.
+  edit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  text: { flex: 1, gap: spacing.xxs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  textBody: { gap: spacing.xxs },
+  notify: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  notifyIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   shrink: { flexShrink: 1 },
   off: { opacity: 0.5 },
   // Un cercle de la mida d'un botó, centrat al costat de la targeta.

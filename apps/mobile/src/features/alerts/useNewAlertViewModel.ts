@@ -17,9 +17,8 @@ import { useOriginField } from '@/features/explore/useOriginField';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { camera } from '@/features/map/useMapViewModel';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
-import { elision } from '@/features/recommendations/recommendationsModel';
 
-import { type AlertPlace, goalInSentence, placeInSentence } from './alertSentence';
+import { describeAlert } from './alertSentence';
 import { ALERT_LIMIT_REACHED, ALERTS_KEY, alertsRepository } from './alertsRepository';
 import {
   alertChanges,
@@ -41,9 +40,6 @@ type Zone = Coordinates & { name: string };
 const ORIGIN_MODES = ['current', 'zone'] as const;
 type OriginMode = (typeof ORIGIN_MODES)[number];
 
-/** Els buits de la frase (redisseny 21A). */
-type Field = 'goal' | 'index' | 'distance' | 'place';
-
 /** L'hora d'exemple de la mostra de l'avís: la que hi posaria el worker és la millor de la nit. */
 const SAMPLE_HOUR = 23;
 
@@ -51,9 +47,9 @@ const SAMPLE_HOUR = 23;
 const ZONE_ZOOM = 10;
 
 /**
- * «Nova alerta» (HU16, redisseny 21A, TG-318): una frase amb buits, «Avisa'm de [fenomen] quan
- * l'índex sigui de [70 o més], a menys de [60 km] de [lloc].» Cada buit obre el seu full i l'ajuda
- * de sota explica el que s'ha tocat. A sota, quan avisar (TG-268) i una mostra de l'avís.
+ * «Nova alerta» (HU16, mockup 11 i TG-318): fenomen, des d'on, fins on, índex mínim i quan avisar,
+ * cada camp amb una ajuda a sota. A dalt, l'alerta en una frase (`describeAlert`), i al final, una
+ * mostra de l'avís.
  *
  * Amb `saved`, la mateixa pantalla edita aquella alerta (HU18): arrenca amb els seus valors, l'origen
  * desat surt com a zona i desa només el que canvia amb `PATCH /alertes/{id}`. `initialGoal` és el
@@ -81,9 +77,6 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
   const [notifyType, setNotifyType] = useState<NotifyType>(saved ? notifyTypeOf(saved) : 'hour');
   const [notifyHour, setNotifyHour] = useState(saved?.horaAvis ?? DEFAULT_NOTIFY_HOUR);
   const [hourOpen, setHourOpen] = useState(false);
-  // El buit que explica l'ajuda (de primer, l'índex, el que menys s'entén) i el full obert.
-  const [activeField, setActiveField] = useState<Field>('index');
-  const [openField, setOpenField] = useState<Exclude<Field, 'place'> | null>(null);
   const { origin: current, place } = useOriginField();
 
   // On comença el mapa de la zona: la triada abans, on és l'usuari o tota Catalunya.
@@ -187,41 +180,34 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
     setZoneOpen(false);
   };
 
-  // El lloc del darrer buit. Sense ubicació encara (buscant, sense permís), el que diu la fila.
-  const alertPlace: AlertPlace | null =
-    originMode === 'current'
-      ? { kind: 'current' }
-      : zone
-        ? { kind: 'zone', name: zone.name }
-        : null;
-  const placeText =
-    originMode === 'current' && current.state !== 'ready'
-      ? current.label
-      : alertPlace
-        ? placeInSentence(alertPlace, t)
-        : t('alerts.place.empty');
-  const goalText = goalInSentence(goal, t);
-  const band = bandOf(minIndex);
-  const indexText = t('alerts.form.index', { index: minIndex });
-  const distanceText = t('alerts.form.distance', { km: distanceKm });
+  const zoneField = zone
+    ? {
+        state: 'ready' as const,
+        label: zone.name || t('alerts.new.zone.unnamed'),
+        hint: t('alerts.new.zone.change'),
+        onPress: openZone,
+      }
+    : {
+        state: 'empty' as const,
+        label: t('alerts.new.zone.empty'),
+        hint: t('alerts.new.zone.pick'),
+        onPress: openZone,
+      };
 
-  const text = (value: string) => ({ kind: 'text' as const, text: value });
-  const chip = (field: Field, value: string) => ({
-    kind: 'chip' as const,
-    field,
-    text: value,
-    selected: activeField === field,
-    accessibilityLabel: t('alerts.form.chipLabel', {
-      field: t(`alerts.form.fields.${field}`),
-      value,
-    }),
-    accessibilityHint: t('alerts.form.chipHint'),
-    onPress: () => {
-      setActiveField(field);
-      if (field !== 'place') setOpenField(field);
+  const band = bandOf(minIndex);
+  const distanceText = t('alerts.form.distance', { km: distanceKm });
+  // L'alerta tal com quedarà, en una frase de text (TG-318): es llegeix sense saber cap paràmetre.
+  const summary = describeAlert(
+    {
+      objectiu: goal,
+      indexMinim: minIndex,
+      distanciaMaxKm: distanceKm,
+      avisaEnArribar: notifyType === 'reach',
+      horaAvis: notifyType === 'hour' ? notifyHour : null,
     },
-  });
-  const closeField = () => setOpenField(null);
+    originMode === 'current' ? { kind: 'current' } : { kind: 'zone', name: zone?.name ?? '' },
+    t,
+  );
 
   const error = !save.error
     ? null
@@ -231,53 +217,68 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
 
   return {
     title: t(`alerts.${mode}.title`),
-    intro: t('alerts.form.intro'),
     /** Una tasca: la ✕ tanca sense desar (ADR-0043). */
     close: { onPress: () => router.back() },
-    sentence: [
-      text(t('alerts.form.goalBefore', { context: elision(goalText) })),
-      chip('goal', goalText),
-      text(t('alerts.form.indexBefore')),
-      chip('index', indexText),
-      text(t('alerts.form.distanceBefore')),
-      chip('distance', distanceText),
-      text(t('alerts.form.placeBefore', { context: elision(placeText) })),
-      // El lloc obre el full del mapa, que reinicia `namingRequest` (un ref): fora de `chip`, que
-      // s'executa en pintar.
-      {
-        ...chip('place', placeText),
+    summary,
+    goalTitle: t('alerts.form.fields.goal'),
+    goalHelp: t('alerts.form.help.goal'),
+    goals: GRID_GOALS.map((id) => {
+      const soon = SOON_GOALS.includes(id);
+      return {
+        id,
+        label: t(`explore.goals.${id}`),
+        badge: soon ? t('explore.soon') : undefined,
+        disabled: soon,
+        selected: goal === id,
         onPress: () => {
-          setActiveField('place');
-          openZone();
+          if (!soon) setGoal(id);
         },
+      };
+    }),
+    originTitle: t('alerts.form.fields.place'),
+    originHelp: t('alerts.form.help.place'),
+    originModes: {
+      options: ORIGIN_MODES.map((mode) => t(`alerts.new.originModes.${mode}`)),
+      selectedIndex: ORIGIN_MODES.indexOf(originMode),
+      onChange: (index: number) => {
+        const mode = ORIGIN_MODES[index] ?? 'current';
+        setOriginMode(mode);
+        // La primera vegada que es tria una zona, el mapa s'obre de seguida.
+        if (mode === 'zone' && !zone) openZone();
       },
-      text(t('alerts.form.end')),
-    ],
-    help: { label: t('alerts.form.helpLabel'), text: t(`alerts.form.help.${activeField}`) },
-    goalSheet: {
-      visible: openField === 'goal',
-      title: t('alerts.form.fields.goal'),
-      goals: GRID_GOALS.map((id) => {
-        const soon = SOON_GOALS.includes(id);
-        return {
-          id,
-          label: t(`explore.goals.${id}`),
-          badge: soon ? t('explore.soon') : undefined,
-          disabled: soon,
-          selected: goal === id,
-          // Triar-ne un ja omple el buit: el full es tanca.
-          onPress: () => {
-            if (soon) return;
-            setGoal(id);
-            closeField();
-          },
-        };
-      }),
-      doneLabel: t('alerts.form.done'),
-      onClose: closeField,
     },
-    indexSheet: {
-      visible: openField === 'index',
+    origin: originMode === 'current' ? current : zoneField,
+    zoneSheet: {
+      visible: zoneOpen,
+      title: t('alerts.new.zone.title'),
+      hint: t('alerts.new.zone.hint'),
+      mapLabel: t('alerts.new.zone.map'),
+      mapStyle: nightStyle,
+      center: mapStart.center,
+      zoom: mapStart.zoom,
+      // El pont DOM espera una funció asíncrona.
+      onCenterChange: async (center: Coordinates) => setZoneDraft(center),
+      confirm: {
+        label: zoneNaming ? t('alerts.new.zone.naming') : t('alerts.new.zone.confirm'),
+        disabled: zoneNaming,
+        onPress: () => void confirmZone(),
+      },
+      closeLabel: t('alerts.new.zone.close'),
+      onClose: closeZone,
+    },
+    distance: {
+      title: t('alerts.form.fields.distance'),
+      help: t('alerts.form.help.distance'),
+      label: distanceText,
+      value: distanceKm,
+      min: DISTANCE.min,
+      max: DISTANCE.max,
+      step: DISTANCE.step,
+      minLabel: t('alerts.form.distance', { km: DISTANCE.min }),
+      maxLabel: t('alerts.form.distance', { km: DISTANCE.max }),
+      onChange: setDistanceKm,
+    },
+    minIndex: {
       title: t('alerts.form.fields.index'),
       help: t('alerts.form.help.index'),
       label: t('alerts.new.minIndex.value', {
@@ -293,55 +294,6 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
       minLabel: String(MIN_INDEX.min),
       maxLabel: String(MIN_INDEX.max),
       onChange: setMinIndex,
-      doneLabel: t('alerts.form.done'),
-      onClose: closeField,
-    },
-    distanceSheet: {
-      visible: openField === 'distance',
-      title: t('alerts.form.fields.distance'),
-      help: t('alerts.form.help.distance'),
-      label: distanceText,
-      value: distanceKm,
-      min: DISTANCE.min,
-      max: DISTANCE.max,
-      step: DISTANCE.step,
-      minLabel: t('alerts.form.distance', { km: DISTANCE.min }),
-      maxLabel: t('alerts.form.distance', { km: DISTANCE.max }),
-      onChange: setDistanceKm,
-      doneLabel: t('alerts.form.done'),
-      onClose: closeField,
-    },
-    // El full del lloc: la ubicació actual o una zona triada movent el mapa sota l'agulla.
-    placeSheet: {
-      visible: zoneOpen,
-      title: t('alerts.form.fields.place'),
-      modes: {
-        options: ORIGIN_MODES.map((mode) => t(`alerts.new.originModes.${mode}`)),
-        selectedIndex: ORIGIN_MODES.indexOf(originMode),
-        onChange: (index: number) => {
-          const mode = ORIGIN_MODES[index] ?? 'current';
-          setOriginMode(mode);
-          // En passar a una zona, el mapa torna a començar on toca.
-          if (mode === 'zone') openZone();
-        },
-      },
-      mode: originMode,
-      current,
-      hint: t('alerts.new.zone.hint'),
-      mapLabel: t('alerts.new.zone.map'),
-      mapStyle: nightStyle,
-      center: mapStart.center,
-      zoom: mapStart.zoom,
-      // El pont DOM espera una funció asíncrona.
-      onCenterChange: async (center: Coordinates) => setZoneDraft(center),
-      confirm: {
-        label: zoneNaming ? t('alerts.new.zone.naming') : t('alerts.new.zone.confirm'),
-        disabled: zoneNaming,
-        onPress: () => void confirmZone(),
-      },
-      doneLabel: t('alerts.form.done'),
-      closeLabel: t('alerts.new.zone.close'),
-      onClose: closeZone,
     },
     notifyTitle: t('alerts.new.notify.title'),
     // Com un botó de ràdio: se'n tria un, i tornar a prémer el triat no el treu.

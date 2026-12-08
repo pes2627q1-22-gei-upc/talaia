@@ -75,14 +75,6 @@ const BARCELONA = {
   place: { name: 'Barcelona', lat: 41.387412, lon: 2.168569 },
 } as const;
 
-type ViewModel = ReturnType<typeof useNewAlertViewModel>;
-/** El buit `field` de la frase. */
-function chip(vm: ViewModel, field: string) {
-  const part = vm.sentence.find((item) => item.kind === 'chip' && item.field === field);
-  if (part?.kind !== 'chip') throw new Error(`no hi ha el buit ${field}`);
-  return part;
-}
-
 function renderViewModel() {
   return renderHook(() => useNewAlertViewModel(), { wrapper: createQueryWrapper() });
 }
@@ -107,114 +99,84 @@ describe('useNewAlertViewModel', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('arrenca com el 21A: una frase amb cel estrellat, 75 o més, 60 km i la meva ubicació', async () => {
+  it('arrenca com el mockup: cel estrellat, la meva ubicació, 60 km, 75 i a les 18:00', async () => {
     mockedPlace.mockReturnValue(new Promise(() => undefined));
     const { result } = await renderViewModel();
     const vm = result.current;
 
     expect(vm.title).toBe('Nova alerta');
-    expect(vm.intro).toBe('Completa la frase. Toca cada part per canviar-la.');
-    expect(vm.sentence.map((part) => part.text)).toEqual([
-      "Avisa'm de",
-      'cel estrellat',
-      "quan l'índex sigui de",
-      '75 o més',
-      ', a menys de',
-      '60 km',
-      'de',
-      // Mentre busca on ets, el buit ho diu.
-      'Buscant on ets…',
-      '.',
-    ]);
-    expect(vm.goalSheet.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
-    expect(vm.placeSheet.modes.options).toEqual(['La meva ubicació', 'Una zona concreta']);
-    expect(vm.placeSheet.modes.selectedIndex).toBe(0);
-    expect(vm.placeSheet.current.state).toBe('loading');
-    expect(vm.indexSheet).toMatchObject({ label: '75, cel ras', color: 'ras' });
+    expect(vm.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
+    expect(vm.originModes.options).toEqual(['La meva ubicació', 'Una zona concreta']);
+    expect(vm.originModes.selectedIndex).toBe(0);
+    expect(vm.origin.state).toBe('loading');
+    expect(vm.distance.label).toBe('60 km');
+    expect(vm.minIndex).toMatchObject({ label: '75, cel ras', color: 'ras' });
     expect(vm.notifyOptions.map((option) => [option.label, option.hint, option.selected])).toEqual([
       ['A una hora concreta', 'Cada nit a les 18:00', true],
       ["En arribar a l'índex", "Quan l'índex arribi a 75", false],
     ]);
     expect(vm.notifyHour?.label).toBe("Avisa'm a les 18:00");
     expect(vm.notifyHour?.note).toMatch(/aquella nit no t'avisem/);
-    expect(vm.sample).toEqual({
+    expect(vm.cta).toMatchObject({ label: "Crea l'alerta", disabled: true });
+    expect(vm.error).toBeNull();
+  });
+
+  it('a dalt, l’alerta en una frase, que canvia amb cada camp (TG-318)', async () => {
+    const { result } = await readyViewModel();
+    expect(result.current.summary).toBe(
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 60 km de la meva ubicació.",
+    );
+    await act(() => result.current.goals.find((goal) => goal.id === 'pluja_estels')?.onPress());
+    await act(() => result.current.distance.onChange(120));
+    await act(() => result.current.notifyOptions[1]?.onPress());
+    expect(result.current.summary).toBe(
+      "Avisa'm si l'índex de pluja d'estels és de 75 o més a menys de 120 km de la meva ubicació.",
+    );
+  });
+
+  it('cada camp té la seva ajuda, i «Així et sortirà» segueix els valors triats', async () => {
+    const { result } = await readyViewModel();
+    expect(result.current.goalHelp).toMatch(/^Tria què vols mirar/);
+    expect(result.current.originHelp).toMatch(/^D'on surts/);
+    expect(result.current.distance.help).toBe("Comptat des d'on surts.");
+    expect(result.current.minIndex.help).toBe(
+      '70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.',
+    );
+    expect(result.current.sample).toEqual({
       title: 'Així et sortirà',
       app: 'Talaia',
       now: 'ara',
       heading: 'Bona nit per observar a un punt a menys de 60 km',
       body: 'Índex de visibilitat 75 a les 23:00. Toca per veure el punt.',
     });
-    expect(vm.cta).toMatchObject({ label: "Crea l'alerta", disabled: true });
-    expect(vm.error).toBeNull();
+    await act(() => result.current.minIndex.onChange(80));
+    expect(result.current.sample.body).toMatch(/^Índex de visibilitat 80/);
   });
 
-  it('amb la ubicació, el darrer buit és «la meva ubicació»', async () => {
-    const { result } = await readyViewModel();
-    expect(chip(result.current, 'place').text).toBe('la meva ubicació');
-  });
-
-  it('cada buit obre el seu full i l’ajuda explica el que s’ha tocat', async () => {
-    const { result } = await readyViewModel();
-    // De primer, l'índex: el que menys s'entén.
-    expect(chip(result.current, 'index').selected).toBe(true);
-    expect(result.current.help.text).toBe(
-      '70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.',
-    );
-    expect(chip(result.current, 'index').accessibilityLabel).toBe('Índex mínim: 75 o més');
-
-    await act(() => chip(result.current, 'distance').onPress());
-    expect(result.current.distanceSheet.visible).toBe(true);
-    expect(chip(result.current, 'distance').selected).toBe(true);
-    expect(chip(result.current, 'index').selected).toBe(false);
-    expect(result.current.help.text).toBe("Comptat des d'on surts.");
-    await act(() => result.current.distanceSheet.onChange(120));
-    expect(chip(result.current, 'distance').text).toBe('120 km');
-    expect(result.current.sample.heading).toMatch(/a menys de 120 km$/);
-    await act(() => result.current.distanceSheet.onClose());
-    expect(result.current.distanceSheet.visible).toBe(false);
-    // L'ajuda es queda amb l'últim buit tocat.
-    expect(result.current.help.text).toBe("Comptat des d'on surts.");
-
-    await act(() => chip(result.current, 'goal').onPress());
-    expect(result.current.goalSheet.visible).toBe(true);
-    // Triar un fenomen omple el buit i tanca el full.
-    await act(() =>
-      result.current.goalSheet.goals.find((goal) => goal.id === 'pluja_estels')?.onPress(),
-    );
-    expect(result.current.goalSheet.visible).toBe(false);
-    expect(chip(result.current, 'goal').text).toBe("pluja d'estels");
-
-    await act(() => chip(result.current, 'place').onPress());
-    expect(result.current.placeSheet.visible).toBe(true);
-    expect(result.current.help.text).toMatch(/^D'on surts/);
-  });
-
-  it('el paràmetre objectiu de la ruta omple el primer buit, si es pot triar', async () => {
+  it('el paràmetre objectiu de la ruta tria el fenomen, si es pot triar', async () => {
     mockedPlace.mockResolvedValue(BARCELONA);
-    const { result } = await renderHook(() => useNewAlertViewModel(undefined, 'pluja_estels'), {
-      wrapper: createQueryWrapper(),
-    });
-    expect(chip(result.current, 'goal').text).toBe("pluja d'estels");
-    const soon = await renderHook(() => useNewAlertViewModel(undefined, 'posta_sol'), {
-      wrapper: createQueryWrapper(),
-    });
-    expect(chip(soon.result.current, 'goal').text).toBe('cel estrellat');
+    const selected = (goal: Parameters<typeof useNewAlertViewModel>[1]) =>
+      renderHook(() => useNewAlertViewModel(undefined, goal), { wrapper: createQueryWrapper() });
+    const meteors = await selected('pluja_estels');
+    expect(meteors.result.current.goals.find((goal) => goal.selected)?.id).toBe('pluja_estels');
+    const soon = await selected('posta_sol');
+    expect(soon.result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
   });
 
   it('el valor de l’índex porta el nom i el color de la franja', async () => {
     const { result } = await readyViewModel();
-    await act(() => result.current.indexSheet.onChange(40));
-    expect(result.current.indexSheet).toMatchObject({ label: '40, justet', color: 'jus' });
-    await act(() => result.current.indexSheet.onChange(35));
-    expect(result.current.indexSheet).toMatchObject({ label: '35, tapat', color: 'tap' });
+    await act(() => result.current.minIndex.onChange(40));
+    expect(result.current.minIndex).toMatchObject({ label: '40, justet', color: 'jus' });
+    await act(() => result.current.minIndex.onChange(35));
+    expect(result.current.minIndex).toMatchObject({ label: '35, tapat', color: 'tap' });
   });
 
   it('no deixa triar els fenòmens que encara no tenen índex', async () => {
     const { result } = await readyViewModel();
-    const posta = result.current.goalSheet.goals.find((goal) => goal.id === 'posta_sol');
+    const posta = result.current.goals.find((goal) => goal.id === 'posta_sol');
     expect(posta).toMatchObject({ disabled: true, badge: 'Aviat' });
     await act(() => posta?.onPress());
-    expect(result.current.goalSheet.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
+    expect(result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
   });
 
   it('crea l’alerta amb la distància en km i els avisos, i diu quants punts ja hi arriben', async () => {
@@ -228,11 +190,9 @@ describe('useNewAlertViewModel', () => {
     );
     const { result } = await readyViewModel();
 
-    await act(() =>
-      result.current.goalSheet.goals.find((goal) => goal.id === 'via_lactia')?.onPress(),
-    );
-    await act(() => result.current.distanceSheet.onChange(185));
-    await act(() => result.current.indexSheet.onChange(85));
+    await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
+    await act(() => result.current.distance.onChange(185));
+    await act(() => result.current.minIndex.onChange(85));
     await act(() => result.current.hourSheet.onChange(21));
     expect(result.current.notifyOptions[0]?.hint).toBe('Cada nit a les 21:00');
     await act(() => result.current.cta.onPress());
@@ -321,7 +281,7 @@ describe('useNewAlertViewModel', () => {
     // Tornar a prémer el triat no el treu: sempre n'hi ha un.
     await act(() => result.current.notifyOptions[1]?.onPress());
     expect(result.current.notifyOptions.map((option) => option.selected)).toEqual([false, true]);
-    await act(() => result.current.indexSheet.onChange(90));
+    await act(() => result.current.minIndex.onChange(90));
     expect(result.current.notifyOptions[1]?.hint).toBe("Quan l'índex arribi a 90");
 
     await act(() => result.current.cta.onPress());
@@ -337,17 +297,17 @@ describe('useNewAlertViewModel', () => {
     mockedCreate.mockResolvedValue({} as never);
     const { result } = await readyViewModel();
 
-    await act(() => result.current.placeSheet.modes.onChange(1));
-    expect(result.current.placeSheet.visible).toBe(true);
+    await act(() => result.current.originModes.onChange(1));
+    expect(result.current.zoneSheet.visible).toBe(true);
     // El mapa comença on és l'usuari.
-    expect(result.current.placeSheet.center).toEqual({ lat: 41.387412, lon: 2.168569 });
+    expect(result.current.zoneSheet.center).toEqual({ lat: 41.387412, lon: 2.168569 });
     expect(result.current.cta.disabled).toBe(true);
 
-    await act(() => result.current.placeSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
-    await act(() => result.current.placeSheet.confirm.onPress());
-    await waitFor(() => expect(result.current.placeSheet.visible).toBe(false));
+    await act(() => result.current.zoneSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
+    await act(() => result.current.zoneSheet.confirm.onPress());
+    await waitFor(() => expect(result.current.zoneSheet.visible).toBe(false));
     expect(mockedName).toHaveBeenCalledWith(42.1034, 1.8456);
-    expect(chip(result.current, 'place').text).toBe('Berga');
+    expect(result.current.origin).toMatchObject({ label: 'Berga', hint: 'Canvia' });
 
     await act(() => result.current.cta.onPress());
     await waitFor(() => expect(mockedCreate).toHaveBeenCalledTimes(1));
@@ -357,14 +317,14 @@ describe('useNewAlertViewModel', () => {
   it('moure el mapa, tancar-lo sense triar i reobrir-lo desa el centre que es veu', async () => {
     mockedName.mockResolvedValue('Barcelona');
     const { result } = await readyViewModel();
-    await act(() => result.current.placeSheet.modes.onChange(1));
-    await act(() => result.current.placeSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
-    await act(() => result.current.placeSheet.onClose());
+    await act(() => result.current.originModes.onChange(1));
+    await act(() => result.current.zoneSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
+    await act(() => result.current.zoneSheet.onClose());
 
-    await act(() => chip(result.current, 'place').onPress());
-    expect(result.current.placeSheet.center).toEqual({ lat: 41.387412, lon: 2.168569 });
-    await act(() => result.current.placeSheet.confirm.onPress());
-    await waitFor(() => expect(result.current.placeSheet.visible).toBe(false));
+    await act(() => result.current.origin.onPress?.());
+    expect(result.current.zoneSheet.center).toEqual({ lat: 41.387412, lon: 2.168569 });
+    await act(() => result.current.zoneSheet.confirm.onPress());
+    await waitFor(() => expect(result.current.zoneSheet.visible).toBe(false));
     expect(mockedName).toHaveBeenCalledWith(41.387412, 2.168569);
   });
 
@@ -373,14 +333,14 @@ describe('useNewAlertViewModel', () => {
     mockedPlace.mockReturnValue(new Promise((resolve) => (locate = resolve)));
     mockedName.mockResolvedValue('');
     const { result } = await renderViewModel();
-    await act(() => result.current.placeSheet.modes.onChange(1));
+    await act(() => result.current.originModes.onChange(1));
     const shown = { lat: camera.center[1], lon: camera.center[0] };
-    expect(result.current.placeSheet.center).toEqual(shown);
+    expect(result.current.zoneSheet.center).toEqual(shown);
 
     await act(async () => locate(BARCELONA));
-    await waitFor(() => expect(result.current.placeSheet.zoom).toBe(10));
-    await act(() => result.current.placeSheet.confirm.onPress());
-    await waitFor(() => expect(result.current.placeSheet.visible).toBe(false));
+    await waitFor(() => expect(result.current.zoneSheet.zoom).toBe(10));
+    await act(() => result.current.zoneSheet.confirm.onPress());
+    await waitFor(() => expect(result.current.zoneSheet.visible).toBe(false));
     expect(mockedName).toHaveBeenCalledWith(shown.lat, shown.lon);
   });
 
@@ -388,26 +348,26 @@ describe('useNewAlertViewModel', () => {
     let name: (value: string) => void = () => undefined;
     mockedName.mockReturnValueOnce(new Promise((resolve) => (name = resolve)));
     const { result } = await readyViewModel();
-    await act(() => result.current.placeSheet.modes.onChange(1));
-    await act(() => result.current.placeSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
-    await act(() => result.current.placeSheet.confirm.onPress());
-    await act(() => result.current.placeSheet.onClose());
-    await act(() => chip(result.current, 'place').onPress());
+    await act(() => result.current.originModes.onChange(1));
+    await act(() => result.current.zoneSheet.onCenterChange({ lat: 42.1034, lon: 1.8456 }));
+    await act(() => result.current.zoneSheet.confirm.onPress());
+    await act(() => result.current.zoneSheet.onClose());
+    await act(() => result.current.origin.onPress?.());
 
     await act(async () => name('Berga'));
-    expect(result.current.placeSheet.visible).toBe(true);
-    expect(result.current.placeSheet.confirm.disabled).toBe(false);
-    expect(chip(result.current, 'place').text).toBe('tria un lloc');
+    expect(result.current.zoneSheet.visible).toBe(true);
+    expect(result.current.zoneSheet.confirm.disabled).toBe(false);
+    expect(result.current.origin).toMatchObject({ label: 'Cap zona triada' });
   });
 
   it('si es tanca el mapa sense triar, no hi ha zona i no es pot crear', async () => {
     const { result } = await readyViewModel();
-    await act(() => result.current.placeSheet.modes.onChange(1));
-    await act(() => result.current.placeSheet.onClose());
-    expect(chip(result.current, 'place').text).toBe('tria un lloc');
+    await act(() => result.current.originModes.onChange(1));
+    await act(() => result.current.zoneSheet.onClose());
+    expect(result.current.origin).toMatchObject({ label: 'Cap zona triada', hint: 'Tria-la' });
     expect(result.current.cta.disabled).toBe(true);
 
-    await act(() => result.current.placeSheet.modes.onChange(0));
+    await act(() => result.current.originModes.onChange(0));
     expect(result.current.cta.disabled).toBe(false);
   });
 
@@ -505,7 +465,7 @@ describe('useNewAlertViewModel', () => {
   it('sense ubicació no es pot crear', async () => {
     mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: true });
     const { result } = await renderViewModel();
-    await waitFor(() => expect(result.current.placeSheet.current.state).toBe('denied'));
+    await waitFor(() => expect(result.current.origin.state).toBe('denied'));
     expect(result.current.cta.disabled).toBe(true);
     await act(() => result.current.cta.onPress());
     expect(mockedCreate).not.toHaveBeenCalled();
@@ -531,14 +491,14 @@ describe('useNewAlertViewModel', () => {
       const rendered = await renderHook(() => useNewAlertViewModel(saved), {
         wrapper: createQueryWrapper(),
       });
-      await waitFor(() => expect(chip(rendered.result.current, 'place').text).toBe('Berga'));
+      await waitFor(() => expect(rendered.result.current.origin.label).toBe('Berga'));
       return rendered;
     }
 
     it('una alerta desactivada no avisa: en desar-la, torna sense el full', async () => {
       mockedUpdate.mockResolvedValue({} as never);
       const { result } = await editViewModel({ ...SAVED, activa: false });
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.minIndex.onChange(80));
       await act(() => result.current.cta.onPress());
 
       await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
@@ -551,14 +511,15 @@ describe('useNewAlertViewModel', () => {
       const vm = result.current;
 
       expect(vm.title).toBe("Edita l'alerta");
-      expect(vm.goalSheet.goals.find((goal) => goal.selected)?.id).toBe('pluja_estels');
-      expect(vm.placeSheet.modes.selectedIndex).toBe(1);
+      expect(vm.goals.find((goal) => goal.selected)?.id).toBe('pluja_estels');
+      expect(vm.originModes.selectedIndex).toBe(1);
       expect(mockedName).toHaveBeenCalledWith(42.1, 1.845);
-      expect(vm.placeSheet.center).toEqual({ lat: 42.1, lon: 1.845 });
-      expect(chip(vm, 'distance').text).toBe('115 km');
-      expect(chip(vm, 'goal').text).toBe("pluja d'estels");
-      expect(chip(vm, 'index').text).toBe('60 o més');
-      expect(vm.indexSheet.label).toBe('60, justet');
+      expect(vm.zoneSheet.center).toEqual({ lat: 42.1, lon: 1.845 });
+      expect(vm.distance.label).toBe('115 km');
+      expect(vm.summary).toBe(
+        "Avisa'm si l'índex de pluja d'estels és de 60 o més a menys de 115 km de Berga.",
+      );
+      expect(vm.minIndex.label).toBe('60, justet');
       expect(vm.notifyOptions.map((option) => option.selected)).toEqual([false, true]);
       expect(vm.notifyHour).toBeNull();
       // Sense cap canvi no hi ha res a desar.
@@ -571,10 +532,8 @@ describe('useNewAlertViewModel', () => {
       mockedReach.mockResolvedValue(ranking({ nom: 'Cadí', millorHora: { valor: 79 } }));
       const { result } = await editViewModel();
 
-      await act(() =>
-        result.current.goalSheet.goals.find((goal) => goal.id === 'via_lactia')?.onPress(),
-      );
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
+      await act(() => result.current.minIndex.onChange(80));
       expect(result.current.cta.disabled).toBe(false);
       await act(() => result.current.cta.onPress());
 
@@ -605,7 +564,7 @@ describe('useNewAlertViewModel', () => {
       mockedUpdate.mockResolvedValue({} as never);
       const { result } = await editViewModel();
 
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.minIndex.onChange(80));
       await act(() => result.current.cta.onPress());
 
       // Desada: surt el full de HU48.
@@ -617,9 +576,9 @@ describe('useNewAlertViewModel', () => {
       mockedUpdate.mockResolvedValue({} as never);
       const { result } = await editViewModel();
 
-      await act(() => result.current.placeSheet.modes.onChange(0));
+      await act(() => result.current.originModes.onChange(0));
       await act(() => result.current.notifyOptions[0]?.onPress());
-      await act(() => result.current.distanceSheet.onChange(185));
+      await act(() => result.current.distance.onChange(185));
       await act(() => result.current.cta.onPress());
 
       await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));
@@ -639,20 +598,20 @@ describe('useNewAlertViewModel', () => {
         () => useNewAlertViewModel({ ...SAVED, avisaEnArribar: true, horaAvis: 21 }),
         { wrapper: createQueryWrapper() },
       );
-      await waitFor(() => expect(chip(result.current, 'place').text).toBe('Berga'));
+      await waitFor(() => expect(result.current.origin.label).toBe('Berga'));
       expect(result.current.notifyOptions.map((option) => option.selected)).toEqual([false, true]);
       expect(result.current.cta.disabled).toBe(true);
 
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.minIndex.onChange(80));
       await act(() => result.current.cta.onPress());
       await waitFor(() => expect(mockedUpdate).toHaveBeenCalledWith('a1', { indexMinim: 80 }));
     });
 
     it('tornar al valor desat deixa el botó desactivat', async () => {
       const { result } = await editViewModel();
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.minIndex.onChange(80));
       expect(result.current.cta.disabled).toBe(false);
-      await act(() => result.current.indexSheet.onChange(60));
+      await act(() => result.current.minIndex.onChange(60));
       expect(result.current.cta.disabled).toBe(true);
     });
 
@@ -660,7 +619,7 @@ describe('useNewAlertViewModel', () => {
       mockedUpdate.mockRejectedValue(new Error('network'));
       const { result } = await editViewModel();
 
-      await act(() => result.current.indexSheet.onChange(80));
+      await act(() => result.current.minIndex.onChange(80));
       await act(() => result.current.cta.onPress());
 
       await waitFor(() =>

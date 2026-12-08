@@ -77,7 +77,7 @@ describe('useAlertsViewModel', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('carrega cada alerta com una frase, amb el nom del lloc i si és activa (TG-318)', async () => {
+  it('carrega cada alerta amb quan avisa, un resum amb el nom del lloc i si és activa (TG-318)', async () => {
     jest.mocked(placeName).mockImplementation(async (lat) => (lat === 41.39 ? 'Barcelona' : ''));
     mockedList.mockResolvedValue([
       alert(),
@@ -101,8 +101,9 @@ describe('useAlertsViewModel', () => {
       expect(result.current.items).toMatchObject([
         {
           name: "Pluja d'estels",
-          sentence:
-            "Cada nit a les 18:00, avisa'm si l'índex de pluja d'estels és de 70 o més a menys de 115 km de Barcelona.",
+          goal: 'pluja_estels',
+          notify: { type: 'hour', text: 'Cada nit a les 18:00' },
+          summary: 'Índex de 70 o més a menys de 115 km de Barcelona',
           active: true,
           status: 'Activa',
           toggleLabel: "Alerta de Pluja d'estels",
@@ -110,8 +111,8 @@ describe('useAlertsViewModel', () => {
         // Sense nom del lloc (el geocodificador no en dona), «la zona triada».
         {
           name: 'Via Làctia',
-          sentence:
-            "Avisa'm si l'índex de Via Làctia és de 80 o més a menys de 35 km de la zona triada.",
+          notify: { type: 'reach', text: "Quan l'índex arribi a 80" },
+          summary: 'Índex de 80 o més a menys de 35 km de la zona triada',
           active: false,
           status: 'Desactivada',
         },

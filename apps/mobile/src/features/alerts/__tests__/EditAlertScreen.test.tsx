@@ -115,7 +115,7 @@ describe('EditAlertScreen', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('mostra la frase de «Nova alerta» amb els valors de l’alerta', async () => {
+  it('mostra el formulari de «Nova alerta» amb els valors de l’alerta', async () => {
     mockedList.mockResolvedValue([SAVED]);
     await renderScreen();
 
@@ -123,12 +123,11 @@ describe('EditAlertScreen', () => {
     await screen.findByRole('button', { name: 'Desa els canvis' });
     expect(screen.getByRole('header', { name: "Edita l'alerta" })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: "Què vols veure: pluja d'estels" }),
-    ).toBeOnTheScreen();
-    expect(await screen.findByRole('button', { name: "Des d'on: Berga" })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Distància màxima: 115 km' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Índex mínim: 60 o més' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
+    expect(await screen.findByText('Berga')).toBeOnTheScreen();
+    expect(screen.getByText('115 km')).toBeOnTheScreen();
+    expect(screen.getByText('60, justet')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'A una hora concreta. Cada nit a les 21:00' }),
     ).toBeSelected();
@@ -144,9 +143,6 @@ describe('EditAlertScreen', () => {
     } as never);
     await renderScreen();
 
-    await fireEvent.press(
-      await screen.findByRole('button', { name: "Què vols veure: pluja d'estels" }),
-    );
     await fireEvent.press(await screen.findByRole('button', { name: 'Via Làctia' }));
     const save = screen.getByRole('button', { name: 'Desa els canvis' });
     expect(save).toBeEnabled();

@@ -600,7 +600,11 @@
         "map": "Mapa per triar la zona",
         "confirm": "Tria aquesta zona",
         "naming": "Buscant el nom…",
-        "close": "Tanca"
+        "close": "Tanca",
+        "empty": "Cap zona triada",
+        "pick": "Tria-la",
+        "change": "Canvia",
+        "unnamed": "Zona triada"
       },
       "notify": {
         "title": "Quan t'avisem",
@@ -692,18 +696,7 @@
       "hour": "Cada nit a les {{hour}}, avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys de {{km}} km {{ofPlace}}."
     },
     "form": {
-      "intro": "Completa la frase. Toca cada part per canviar-la.",
-      "goalBefore": "Avisa'm de",
-      "goalBefore_vowel": "Avisa'm d'",
-      "indexBefore": "quan l'índex sigui de",
-      "index": "{{index}} o més",
-      "distanceBefore": ", a menys de",
       "distance": "{{km}} km",
-      "placeBefore": "de",
-      "placeBefore_vowel": "d'",
-      "end": ".",
-      "chipLabel": "{{field}}: {{value}}",
-      "chipHint": "Toca per canviar-ho",
       "fields": {
         "goal": "Què vols veure",
         "index": "Índex mínim",
@@ -715,9 +708,7 @@
         "index": "70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.",
         "distance": "Comptat des d'on surts.",
         "place": "D'on surts: on ets ara o una zona que triïs al mapa."
-      },
-      "helpLabel": "Ajuda",
-      "done": "Fet"
+      }
     },
     "sample": {
       "title": "Així et sortirà",
@@ -725,7 +716,8 @@
       "now": "ara",
       "heading": "Bona nit per observar a un punt a menys de {{km}} km",
       "body": "Índex de visibilitat {{index}} a les {{hour}}. Toca per veure el punt."
-    }
+    },
+    "summary": "Índex de {{index}} o més a menys de {{km}} km {{ofPlace}}"
   },
   "auth": {
     "signOut": "Tanca la sessió",

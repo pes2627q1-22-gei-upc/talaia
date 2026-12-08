@@ -600,7 +600,11 @@
         "map": "Mapa para elegir la zona",
         "confirm": "Elegir esta zona",
         "naming": "Buscando el nombre…",
-        "close": "Cerrar"
+        "close": "Cerrar",
+        "empty": "Ninguna zona elegida",
+        "pick": "Elígela",
+        "change": "Cambiar",
+        "unnamed": "Zona elegida"
       },
       "notify": {
         "title": "Cuándo te avisamos",
@@ -692,18 +696,7 @@
       "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{km}} km de {{place}}."
     },
     "form": {
-      "intro": "Completa la frase. Toca cada parte para cambiarla.",
-      "goalBefore": "Avísame de",
-      "goalBefore_vowel": "Avísame de",
-      "indexBefore": "cuando el índice sea de",
-      "index": "{{index}} o más",
-      "distanceBefore": ", a menos de",
       "distance": "{{km}} km",
-      "placeBefore": "de",
-      "placeBefore_vowel": "de",
-      "end": ".",
-      "chipLabel": "{{field}}: {{value}}",
-      "chipHint": "Toca para cambiarlo",
       "fields": {
         "goal": "Qué quieres ver",
         "index": "Índice mínimo",
@@ -715,9 +708,7 @@
         "index": "70 o más es cielo despejado: las estrellas se ven bien. De 40 a 69 es justo, y por debajo de 40, tapado.",
         "distance": "Contado desde donde sales.",
         "place": "Desde dónde sales: donde estás ahora o una zona que elijas en el mapa."
-      },
-      "helpLabel": "Ayuda",
-      "done": "Hecho"
+      }
     },
     "sample": {
       "title": "Así te llegará",
@@ -725,7 +716,8 @@
       "now": "ahora",
       "heading": "Buena noche para observar en un punto a menos de {{km}} km",
       "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto."
-    }
+    },
+    "summary": "Índice de {{index}} o más a menos de {{km}} km de {{place}}"
   },
   "auth": {
     "signOut": "Cerrar sesión",

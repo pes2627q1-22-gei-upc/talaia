@@ -16,6 +16,7 @@ import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
 import { AlertsScreen } from '../AlertsScreen';
+import { NOTIFY_ICONS } from '../goalIcons';
 
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
@@ -150,7 +151,7 @@ describe('AlertsScreen', () => {
     expect(screen.getByTestId('alerts-loading')).toBeOnTheScreen();
   });
 
-  it('cada alerta es llegeix com una frase i diu si és activa, amb l’interruptor (TG-318)', async () => {
+  it('cada alerta diu quan avisa, un resum curt i si és activa, amb l’interruptor (TG-318)', async () => {
     jest.mocked(placeName).mockResolvedValue('Barcelona');
     mockedList.mockResolvedValue([
       alert({}),
@@ -166,15 +167,16 @@ describe('AlertsScreen', () => {
     await renderScreen();
     expect(await screen.findByText("Pluja d'estels")).toBeOnTheScreen();
     expect(
-      await screen.findByText(
-        "Cada nit a les 18:00, avisa'm si l'índex de pluja d'estels és de 70 o més a menys de 115 km de Barcelona.",
-      ),
+      await screen.findByText('Índex de 70 o més a menys de 115 km de Barcelona'),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        "Avisa'm si l'índex de Via Làctia és de 70 o més a menys de 35 km de Barcelona.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Índex de 70 o més a menys de 35 km de Barcelona')).toBeOnTheScreen();
+    // Cada tipus d'avís amb la seva icona i el seu text (TG-268).
+    const hour = screen.getByTestId('alert-notify-a1');
+    expect(within(hour).getByText('Cada nit a les 18:00')).toBeOnTheScreen();
+    expect(screen.getByTestId('alert-notify-icon-a1').props.source).toEqual([NOTIFY_ICONS.hour]);
+    const reach = screen.getByTestId('alert-notify-a2');
+    expect(within(reach).getByText("Quan l'índex arribi a 70")).toBeOnTheScreen();
+    expect(screen.getByTestId('alert-notify-icon-a2').props.source).toEqual([NOTIFY_ICONS.reach]);
     expect(within(screen.getByTestId('alert-edit-a1')).getByText('Activa')).toBeOnTheScreen();
     expect(within(screen.getByTestId('alert-edit-a2')).getByText('Desactivada')).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: "Alerta de Pluja d'estels" })).toBeChecked();
@@ -203,9 +205,11 @@ describe('AlertsScreen', () => {
     mockedList.mockResolvedValue([alert({ activa: false })]);
     await renderScreen();
     await screen.findByText("Pluja d'estels");
-    expect(StyleSheet.flatten(screen.getByTestId('alert-text-a1').props.style)).toMatchObject({
+    expect(StyleSheet.flatten(screen.getByText("Pluja d'estels").props.style)).toMatchObject({
       opacity: 0.5,
     });
+    // «Desactivada» no s'apaga: es llegeix d'un cop d'ull (TG-318).
+    expect(StyleSheet.flatten(screen.getByText('Desactivada').props.style).opacity).toBeUndefined();
     const toggle = screen.getByRole('switch', { name: "Alerta de Pluja d'estels" });
     expect(StyleSheet.flatten(toggle.props.style).opacity).toBeUndefined();
   });

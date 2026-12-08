@@ -1,6 +1,6 @@
 import i18n from '@/core/i18n';
 
-import { describeAlert } from '../alertSentence';
+import { describeAlert, summarizeAlert } from '../alertSentence';
 
 const alert = {
   objectiu: 'pluja_estels' as const,
@@ -65,6 +65,28 @@ describe('describeAlert (TG-318)', () => {
     );
     expect(describeAlert({ ...alert, avisaEnArribar: false, horaAvis: 21 }, current, t)).toBe(
       'Every night at 21:00, notify me if the meteor shower index is 70 or more within 60 km of my location.',
+    );
+  });
+});
+
+describe('summarizeAlert (TG-318)', () => {
+  afterAll(() => i18n.changeLanguage('ca'));
+
+  it('el resum curt de la llista, en les tres llengües', async () => {
+    await i18n.changeLanguage('ca');
+    expect(summarizeAlert(alert, barcelona, i18n.t.bind(i18n))).toBe(
+      'Índex de 70 o més a menys de 60 km de Barcelona',
+    );
+    expect(summarizeAlert(alert, { kind: 'zone', name: 'Olot' }, i18n.t.bind(i18n))).toBe(
+      "Índex de 70 o més a menys de 60 km d'Olot",
+    );
+    await i18n.changeLanguage('es');
+    expect(summarizeAlert(alert, barcelona, i18n.t.bind(i18n))).toBe(
+      'Índice de 70 o más a menos de 60 km de Barcelona',
+    );
+    await i18n.changeLanguage('en');
+    expect(summarizeAlert(alert, barcelona, i18n.t.bind(i18n))).toBe(
+      'Index 70 or more within 60 km of Barcelona',
     );
   });
 });

@@ -5,11 +5,13 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
+import { formatHour } from '@/features/explore/exploreModel';
 import { placeName } from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 
-import { describeAlert } from './alertSentence';
+import { summarizeAlert } from './alertSentence';
 import { ALERTS_KEY, alertsRepository, useAlertsQuery } from './alertsRepository';
+import { notifyTypeOf } from './newAlertModel';
 import { useDeleteAlert } from './useDeleteAlert';
 import { useReachSheet } from './useReachSheet';
 
@@ -123,10 +125,20 @@ export function useAlertsViewModel() {
     state,
     items: (alerts.data ?? []).map((alert, index) => {
       const name = t(`explore.goals.${alert.objectiu}`);
+      const notifyType = notifyTypeOf(alert);
       return {
         id: alert.id,
+        goal: alert.objectiu,
         name,
-        sentence: describeAlert(alert, { kind: 'zone', name: names[index]?.data ?? '' }, t),
+        // El tipus d'avís, amb la seva icona: «Cada nit a les 21:00» o «Quan l'índex arribi a 70».
+        notify: {
+          type: notifyType,
+          text: t(`alerts.notify.${notifyType}.text`, {
+            hour: formatHour(alert.horaAvis ?? 0),
+            index: alert.indexMinim,
+          }),
+        },
+        summary: summarizeAlert(alert, { kind: 'zone', name: names[index]?.data ?? '' }, t),
         active: alert.activa,
         status: t(alert.activa ? 'alerts.status.on' : 'alerts.status.off'),
         toggleLabel: t('alerts.toggle', { name }),

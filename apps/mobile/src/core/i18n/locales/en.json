@@ -600,7 +600,11 @@
         "map": "Map to choose the area",
         "confirm": "Choose this area",
         "naming": "Looking up the name…",
-        "close": "Close"
+        "close": "Close",
+        "empty": "No area chosen",
+        "pick": "Choose",
+        "change": "Change",
+        "unnamed": "Chosen area"
       },
       "notify": {
         "title": "When we notify you",
@@ -692,18 +696,7 @@
       "hour": "Every night at {{hour}}, notify me if the {{goal}} index is {{index}} or more within {{km}} km of {{place}}."
     },
     "form": {
-      "intro": "Complete the sentence. Tap each part to change it.",
-      "goalBefore": "Notify me about",
-      "goalBefore_vowel": "Notify me about",
-      "indexBefore": "when the index is",
-      "index": "{{index}} or more",
-      "distanceBefore": ", within",
       "distance": "{{km}} km",
-      "placeBefore": "of",
-      "placeBefore_vowel": "of",
-      "end": ".",
-      "chipLabel": "{{field}}: {{value}}",
-      "chipHint": "Tap to change it",
       "fields": {
         "goal": "What you want to see",
         "index": "Minimum index",
@@ -715,9 +708,7 @@
         "index": "70 or more is clear sky: stars are easy to see. 40 to 69 is fair, and below 40, overcast.",
         "distance": "Measured from where you set off.",
         "place": "Where you set off: where you are now or an area you pick on the map."
-      },
-      "helpLabel": "Help",
-      "done": "Done"
+      }
     },
     "sample": {
       "title": "This is how it will look",
@@ -725,7 +716,8 @@
       "now": "now",
       "heading": "Good night for stargazing at a spot within {{km}} km",
       "body": "Visibility index {{index}} at {{hour}}. Tap to see the spot."
-    }
+    },
+    "summary": "Index {{index}} or more within {{km}} km of {{place}}"
   },
   "auth": {
     "signOut": "Sign out",
