@@ -12,7 +12,8 @@ import { type CloseButtonProps, ScreenHeader } from './ScreenHeader';
 
 type ScreenProps = PropsWithChildren<{
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  headerAction?: ReactNode;
   /** Vores on s'aplica l'àrea segura. */
   edges?: Edges;
   /**
@@ -50,6 +51,7 @@ export function Screen({
   back,
   close,
   footer,
+  headerAction,
   stackedHeader,
   children,
 }: ScreenProps) {
@@ -61,7 +63,13 @@ export function Screen({
     >
       <Animated.View entering={enter(0)} style={styles.header}>
         {back || close ? (
-          <ScreenHeader title={title} back={back} close={close} stacked={stackedHeader} />
+          <ScreenHeader
+            title={title}
+            back={back}
+            close={close}
+            right={headerAction}
+            stacked={stackedHeader}
+          />
         ) : (
           <AppText variant="display" accessibilityRole="header">
             {title}

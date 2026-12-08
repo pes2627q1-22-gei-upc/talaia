@@ -1103,5 +1103,40 @@
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
     "open": "Registra la observación"
+  },
+  "constellations": {
+    "showLicense": "Ver la licencia",
+    "hideLicense": "Ocultar la licencia",
+    "illustrationSource": "Figuras adaptadas con IA de d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constelaciones",
+    "tonight": "Esta noche",
+    "from": "<bold>Esta noche</bold> desde {{place}}",
+    "backDestination": "Explora",
+    "back": "Volver a Explora",
+    "error": "No se han podido cargar las constelaciones",
+    "retry": "Volver a intentarlo",
+    "empty": "No hay constelaciones visibles esta noche",
+    "skyIndex": "Índice del cielo ahora · {{time}}",
+    "skyLoading": "Cargando el índice del cielo",
+    "skyError": "Índice del cielo no disponible",
+    "skyDay": "De día, el índice del cielo no es representativo",
+    "search": "Busca constelaciones",
+    "closeSearch": "Cerrar búsqueda",
+    "noMatches": "Ninguna constelación coincide con la búsqueda",
+    "visibleNow": "Visibles ahora",
+    "emptyNowHint": "Desactiva el filtro para ver las de esta noche.",
+    "emptyNow": "No hay constelaciones visibles ahora",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "norte",
+      "ne": "noreste",
+      "e": "este",
+      "se": "sureste",
+      "s": "sur",
+      "sw": "suroeste",
+      "w": "oeste",
+      "nw": "noroeste"
+    },
+    "maximum": "Más alta a las {{time}} · {{direction}}"
   }
 }
