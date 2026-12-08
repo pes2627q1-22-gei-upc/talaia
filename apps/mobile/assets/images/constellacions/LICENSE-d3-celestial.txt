@@ -1,4 +1,4 @@
-The constellation diagrams are adapted from constellation line coordinates in d3-celestial, https://github.com/ofrohn/d3-celestial/blob/master/data/constellations.lines.json. The coordinates were projected, scaled and restyled for Talaia.
+The constellation diagrams are adapted from constellation line coordinates in d3-celestial, https://github.com/ofrohn/d3-celestial/blob/master/data/constellations.lines.json. The diagrams were adapted for Talaia with AI assistance.
 
 Copyright (c) 2015, Olaf Frohn
 All rights reserved.

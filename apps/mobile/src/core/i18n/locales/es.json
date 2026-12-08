@@ -1041,7 +1041,7 @@
     "open": "Registra la observación"
   },
   "constellations": {
-    "illustrationSource": "Figuras: d3-celestial (Olaf Frohn, BSD-3).",
+    "illustrationSource": "Figuras adaptadas con IA de d3-celestial (Olaf Frohn, BSD-3).",
     "title": "Constelaciones",
     "tonight": "Esta noche",
     "from": "<bold>Esta noche</bold> desde {{place}}",
