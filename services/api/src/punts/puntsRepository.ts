@@ -132,10 +132,16 @@ export function indexMapa(
 }
 
 /**
- * Les condicions del mapa sense objectiu (TG-273, ADR-0041) a partir dels factors de la fila
- * `cel_estrellat` (`FactorsIndex`): `null` si el worker encara no l'ha calculada.
+ * Les condicions del mapa sense objectiu (TG-273, ADR-0041) a partir de la fila `cel_estrellat`:
+ * els factors v2 (`FactorsIndex`) i les columnes `foscor_estimada` i `humitat_corregida`. `null`
+ * si el worker encara no l'ha calculada.
  */
-export function condicionsPunt(factors: unknown): CondicionsPunt | null {
+export function condicionsPunt(fila: {
+  factors: unknown;
+  foscorEstimada: boolean | null;
+  humitatCorregida: boolean | null;
+}): CondicionsPunt | null {
+  const { factors } = fila;
   if (factors === null || factors === undefined) return null;
   // jsonb sense tipus: l'escriu només el worker, amb `FactorsIndex` (ADR-0018, ADR-0038).
   const f = factors as IndexHora['factors'];
@@ -145,6 +151,8 @@ export function condicionsPunt(factors: unknown): CondicionsPunt | null {
     foscor: f.foscor,
     humitat: f.humitat ?? null,
     deDia: f.sol === 0,
+    foscorEstimada: fila.foscorEstimada ?? false,
+    humitatCorregida: fila.humitatCorregida ?? false,
   };
 }
 
@@ -169,15 +177,24 @@ export function createPuntsRepository(db: Db): PuntsRepository {
           'iv.valor',
           'iv.franja',
           'iv.factors',
+          'iv.foscorEstimada',
+          'iv.humitatCorregida',
         ])
         .where('p.estat', '=', 'PUBLICAT')
         .orderBy('p.slug')
         .execute();
-      return files.map(({ valor, franja, factors, ...punt }) => {
+      return files.map(({ valor, franja, factors, foscorEstimada, humitatCorregida, ...punt }) => {
         const index = indexMapa({ valor, franja, factors }, objectiu);
         return objectiu
           ? { ...punt, index }
-          : { ...punt, index, condicions: valor === null ? null : condicionsPunt(factors) };
+          : {
+              ...punt,
+              index,
+              condicions:
+                valor === null
+                  ? null
+                  : condicionsPunt({ factors, foscorEstimada, humitatCorregida }),
+            };
       });
     },
     async indexVersion() {

@@ -259,7 +259,15 @@ describe('versió del worker (ADR-0012)', () => {
 });
 
 describe('GET /api/v1/punts?objectiu= (TG-273)', () => {
-  const CONDICIONS = { nuvols: 0.8, lluna: 0.4, foscor: 0.9, humitat: 1, deDia: false };
+  const CONDICIONS = {
+    nuvols: 0.8,
+    lluna: 0.4,
+    foscor: 0.9,
+    humitat: 1,
+    deDia: false,
+    foscorEstimada: true,
+    humitatCorregida: false,
+  };
   const VALORS: Partial<Record<ObjectiuIndex, number>> = { cel_estrellat: 61, posta_sol: 95 };
 
   /**
@@ -562,7 +570,15 @@ describe('OpenAPI de GET /punts', () => {
     const propietats =
       res.body.components.schemas.PuntsMapa.properties.features.items.properties.properties;
     expect(Object.keys(propietats.properties.condicions.properties).sort()).toEqual(
-      ['deDia', 'foscor', 'humitat', 'lluna', 'nuvols'].sort(),
+      [
+        'deDia',
+        'foscor',
+        'foscorEstimada',
+        'humitat',
+        'humitatCorregida',
+        'lluna',
+        'nuvols',
+      ].sort(),
     );
     expect(propietats.required).not.toContain('condicions');
     expect(propietats.properties.index.description).toMatch(/deprecated/i);

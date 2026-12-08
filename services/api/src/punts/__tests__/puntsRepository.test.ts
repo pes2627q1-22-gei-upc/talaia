@@ -25,7 +25,7 @@ describe('puntsRepository.listPublished', () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
-      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2 where "p"."estat" = $3 order by "p"."slug"',
+      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors", "iv"."foscor_estimada", "iv"."humitat_corregida" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2 where "p"."estat" = $3 order by "p"."slug"',
     );
     expect(queries[0]?.parameters).toEqual(['cel_estrellat', HORA, 'PUBLICAT']);
   });
@@ -76,7 +76,16 @@ describe('puntsRepository.listPublished', () => {
     });
 
     it('sense objectiu llegeix cel_estrellat i en treu les condicions dels factors v2', async () => {
-      const { db, queries } = dummyDb([{ ...punt, valor: 61, franja: 'jus', factors: V2 }]);
+      const { db, queries } = dummyDb([
+        {
+          ...punt,
+          valor: 61,
+          franja: 'jus',
+          factors: V2,
+          foscorEstimada: false,
+          humitatCorregida: false,
+        },
+      ]);
 
       const [p] = await createPuntsRepository(db).listPublished(HORA);
 
@@ -84,8 +93,33 @@ describe('puntsRepository.listPublished', () => {
       expect(p).toEqual({
         ...punt,
         index: { valor: 61, franja: 'jus', deDia: false },
-        condicions: { nuvols: 0.8, lluna: 0.4, foscor: 0.9, humitat: 0.95, deDia: false },
+        condicions: {
+          nuvols: 0.8,
+          lluna: 0.4,
+          foscor: 0.9,
+          humitat: 0.95,
+          deDia: false,
+          foscorEstimada: false,
+          humitatCorregida: false,
+        },
       });
+    });
+
+    it('condicions: foscor_estimada i humitat_corregida de la fila surten a true', async () => {
+      const { db } = dummyDb([
+        {
+          ...punt,
+          valor: 61,
+          franja: 'jus',
+          factors: V2,
+          foscorEstimada: true,
+          humitatCorregida: true,
+        },
+      ]);
+
+      const [p] = await createPuntsRepository(db).listPublished(HORA);
+
+      expect(p?.condicions).toMatchObject({ foscorEstimada: true, humitatCorregida: true });
     });
 
     it('condicions: humitat null a les files de la v1 i deDia amb el Sol amunt', async () => {
@@ -95,7 +129,15 @@ describe('puntsRepository.listPublished', () => {
 
       const [p] = await createPuntsRepository(db).listPublished(HORA);
 
-      expect(p?.condicions).toEqual({ nuvols: 1, lluna: 1, foscor: 1, humitat: null, deDia: true });
+      expect(p?.condicions).toEqual({
+        nuvols: 1,
+        lluna: 1,
+        foscor: 1,
+        humitat: null,
+        deDia: true,
+        foscorEstimada: false,
+        humitatCorregida: false,
+      });
     });
 
     it('amb objectiu no porta condicions', async () => {

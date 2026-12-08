@@ -22,6 +22,16 @@ export type CondicionsPunt = {
   humitat: number | null;
   /** El Sol encara no s'ha post (factor `sol` 0). */
   deDia: boolean;
+  /**
+   * El punt no té SQM del mapa de contaminació lumínica i `foscor` és l'estimada (ADR-0020,
+   * ADR-0031): no s'ha de presentar com si fos mesurada.
+   */
+  foscorEstimada: boolean;
+  /**
+   * La humitat s'ha corregit amb el biaix de l'estació de la XEMA més propera (ADR-0025,
+   * ADR-0038): cal citar el Servei Meteorològic de Catalunya.
+   */
+  humitatCorregida: boolean;
 };
 
 /**
