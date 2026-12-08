@@ -215,6 +215,7 @@
     "whereToWatch": "On veure-ho"
   },
   "profile": {
+    "observations": "Observacions i trofeus",
     "unsavedTitle": "Tens canvis sense desar",
     "unsavedMessage": "Segur que vols marxar?",
     "keepEditing": "Continua editant",
@@ -982,6 +983,31 @@
       "invalid": "Hi ha algun camp que no és correcte. Revisa'ls i torna-ho a provar.",
       "generic": "No s'ha pogut enviar. Torna-ho a provar."
     }
+  },
+  "observationHistory": {
+    "openDetail": "Obre l’observació a {{place}}",
+    "detailTitle": "Observació",
+    "detailError": "No s’ha pogut carregar l’observació",
+    "date": "Dia i hora",
+    "place": "Lloc",
+    "phenomenon": "Fenomen",
+    "ratingTitle": "Valoració",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Següent",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial d’observacions",
+    "nights": "nits observades",
+    "places": "llocs diferents",
+    "latest": "Última observació",
+    "all": "Veure tot l’historial",
+    "empty": "Encara no tens observacions",
+    "add": "Afegeix una observació",
+    "error": "No s’han pogut carregar les observacions",
+    "rating": "{{rating}} de 5 estrelles"
   },
   "observation": {
     "add": "Registra l’observació",

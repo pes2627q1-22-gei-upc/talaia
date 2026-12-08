@@ -215,6 +215,7 @@
     "whereToWatch": "Dónde verlo"
   },
   "profile": {
+    "observations": "Observaciones y trofeos",
     "unsavedTitle": "Tienes cambios sin guardar",
     "unsavedMessage": "¿Seguro que quieres salir?",
     "keepEditing": "Seguir editando",
@@ -982,6 +983,31 @@
       "invalid": "Algún campo no es correcto. Revísalos y vuelve a intentarlo.",
       "generic": "No se ha podido enviar. Vuelve a intentarlo."
     }
+  },
+  "observationHistory": {
+    "openDetail": "Abre la observación en {{place}}",
+    "detailTitle": "Observación",
+    "detailError": "No se ha podido cargar la observación",
+    "date": "Día y hora",
+    "place": "Lugar",
+    "phenomenon": "Fenómeno",
+    "ratingTitle": "Valoración",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Siguiente",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial de observaciones",
+    "nights": "noches observadas",
+    "places": "lugares diferentes",
+    "latest": "Última observación",
+    "all": "Ver todo el historial",
+    "empty": "Todavía no tienes observaciones",
+    "add": "Añade una observación",
+    "error": "No se han podido cargar las observaciones",
+    "rating": "{{rating}} de 5 estrellas"
   },
   "observation": {
     "add": "Registra la observación",
