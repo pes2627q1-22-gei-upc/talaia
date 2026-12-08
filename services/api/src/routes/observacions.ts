@@ -42,14 +42,20 @@ const FotoNovaSchema: z.ZodType<FotoNova> = z
   .meta({ id: 'FotoNova' });
 
 /**
- * HU21: punt, data i hora, valoració, notes, fenomen opcional i les fotos que es pujaran.
- * Estricte: un camp desconegut (per exemple un `perfilId`) és un 400. L'usuari surt del JWT.
+ * HU21: el lloc (un punt o un mirador personal, TG-321), data i hora, valoració, notes, fenomen
+ * opcional i les fotos que es pujaran. Estricte: un camp desconegut (per exemple un `perfilId`) és
+ * un 400. L'usuari surt del JWT.
  */
 const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
   .strictObject({
-    puntId: z
-      .uuid({ error: 'puntId ha de ser un UUID' })
-      .meta({ description: 'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa)' }),
+    puntId: z.uuid({ error: 'puntId ha de ser un UUID' }).optional().meta({
+      description:
+        'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa). Exactament un de `puntId` i `miradorId`.',
+    }),
+    miradorId: z.uuid({ error: 'miradorId ha de ser un UUID' }).optional().meta({
+      description:
+        'Un mirador personal de l’usuari que no s’ha esborrat (`id` de `GET /perfil/miradors`). Exactament un de `puntId` i `miradorId`.',
+    }),
     dataHora: z.iso
       .datetime({ offset: true, error: 'dataHora ha de ser una data ISO 8601 amb zona' })
       // Fora d'aquests anys, `defaultNight` no pot calcular la nit (`NightSchema`).
@@ -90,6 +96,9 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
         description: 'Les fotos que l’app pujarà (0–5): se’n retorna una pujada per cada una',
       }),
   })
+  .refine((registre) => (registre.puntId === undefined) !== (registre.miradorId === undefined), {
+    error: 'Cal exactament un de puntId i miradorId',
+  })
   .meta({ id: 'RegistreObservacioNou' });
 
 const FotoRegistreSchema: z.ZodType<FotoRegistre> = z
@@ -110,9 +119,22 @@ const PuntRegistreSchema = z.object({
   publicat: z.boolean().meta({ description: '`false` si el punt s’ha retirat després' }),
 });
 
+const MiradorRegistreSchema = z.object({
+  id: z.string().meta({ description: 'Id del mirador: el de `GET /perfil/miradors`' }),
+  nom: z.string(),
+  esborrat: z.boolean().meta({
+    description: '`true` si l’usuari l’ha esborrat després: ja no és a «Els meus miradors»',
+  }),
+});
+
 const campsRegistre = {
   id: z.string(),
-  punt: PuntRegistreSchema,
+  punt: PuntRegistreSchema.nullable().meta({
+    description: 'El punt del catàleg; `null` si l’observació és d’un mirador personal',
+  }),
+  mirador: MiradorRegistreSchema.nullable().meta({
+    description: 'El mirador personal (TG-321); `null` si l’observació és d’un punt',
+  }),
   esdevenimentId: z.string().nullable(),
   dataHora: z.iso.datetime(),
   nit: z.iso.date().meta({
@@ -215,7 +237,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Registra una observació de l’usuari autenticat (HU21)',
   description:
-    'Només en un punt publicat i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. La data de l’observació ha d’estar entre el migdia local anterior al primer dia i el migdia posterior a l’últim (inici inclòs, fi exclosa; Europe/Madrid). N’hi pot haver diverses al mateix punt i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
+    'En un punt publicat o en un mirador personal de l’usuari que no s’ha esborrat (`puntId` o `miradorId`, exactament un dels dos) i, si n’hi ha, amb un esdeveniment que `GET /esdeveniments/{id}` retorni. La data de l’observació ha d’estar entre el migdia local anterior al primer dia i el migdia posterior a l’últim (inici inclòs, fi exclosa; Europe/Madrid). N’hi pot haver diverses al mateix lloc i la mateixa nit (una posta i una sortida de sol), però no dues a la mateixa `dataHora`: és un doble toc. Com a molt 500 per usuari. Les fotos no viatgen aquí: la resposta porta una pujada per foto demanada, i l’app hi puja el fitxer directament al bucket privat (ADR-0039). Una foto que no s’ha pujat al cap de 2 h s’esborra.',
   request: {
     headers: AcceptLanguageHeaders,
     body: {
@@ -229,14 +251,14 @@ registry.registerPath({
       content: { 'application/json': { schema: RegistreObservacioCreatSchema } },
     },
     400: errorResponse(
-      '`validation_error`: el cos no és vàlid (valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
+      '`validation_error`: el cos no és vàlid (cap o tots dos de `puntId` i `miradorId`, valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(
-      '`observation_already_exists`: ja té una observació en aquest punt amb la mateixa `dataHora` (un doble toc); `observation_limit_reached`: ja en té 500',
+      '`observation_already_exists`: ja té una observació en aquest lloc amb la mateixa `dataHora` (un doble toc); `observation_limit_reached`: ja en té 500',
     ),
     422: errorResponse(
-      '`punt_not_found`: cap punt publicat amb aquest id; `event_not_found`: cap esdeveniment públic amb aquest id; `event_outside_observation_window`: observació fora de la finestra del seu esdeveniment',
+      '`punt_not_found`: cap punt publicat amb aquest id; `viewpoint_not_found`: l’usuari no té cap mirador amb aquest id (o l’ha esborrat); `event_not_found`: cap esdeveniment públic amb aquest id; `event_outside_observation_window`: observació fora de la finestra del seu esdeveniment',
     ),
     ...ERRORS_AUTH,
     503: errorResponse(UNAVAILABLE),

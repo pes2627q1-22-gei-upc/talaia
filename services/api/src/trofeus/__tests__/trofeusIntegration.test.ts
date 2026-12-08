@@ -134,6 +134,7 @@ integration('trofeus amb PostgreSQL', () => {
       const nou: RegistreACrear = {
         id: randomUUID(),
         puntId: punt.id,
+        miradorId: null,
         esdevenimentId: null,
         dataHora: new Date('2026-07-20T22:00:00Z'),
         nit: '2026-07-20',
@@ -255,6 +256,7 @@ integration('trofeus amb PostgreSQL', () => {
       const creacio = createObservacionsRepository(db).create(perfil, {
         id: randomUUID(),
         puntId: punt.id,
+        miradorId: null,
         esdevenimentId: null,
         dataHora: new Date('2026-01-05T00:00:00Z'),
         nit: '2026-01-01',
@@ -378,6 +380,7 @@ integration('trofeus amb PostgreSQL', () => {
       const result = await repo.create(perfil, {
         id: randomUUID(),
         puntId: punt.id,
+        miradorId: null,
         esdevenimentId: null,
         dataHora: new Date('2027-12-15T22:00:00Z'),
         nit: '2027-12-15',
@@ -399,6 +402,7 @@ integration('trofeus amb PostgreSQL', () => {
       const again = await repo.create(perfil, {
         id: randomUUID(),
         puntId: punt.id,
+        miradorId: null,
         esdevenimentId: null,
         dataHora: new Date('2027-12-16T22:00:00Z'),
         nit: '2027-12-16',

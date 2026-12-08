@@ -26,14 +26,16 @@ export type FotoDesada = {
 
 /** Un registre amb els textos traduïts del punt i les fotos sense signar: el servei hi posa les URL. */
 export type RegistreDesat = Omit<RegistreObservacio, 'punt' | 'fotos'> & {
-  punt: RegistreObservacio['punt'] & { textos?: unknown };
+  punt: (NonNullable<RegistreObservacio['punt']> & { textos?: unknown }) | null;
   fotos: FotoDesada[];
 };
 
 /** El que el servei ja ha validat i calculat: la nit, els identificadors i els camins. */
 export type RegistreACrear = {
   id: string;
-  puntId: string;
+  /** Exactament un de `puntId` i `miradorId` (la ruta ho valida i la taula ho exigeix). */
+  puntId: string | null;
+  miradorId: string | null;
   esdevenimentId: string | null;
   dataHora: Date;
   nit: string;
@@ -48,6 +50,7 @@ export type CreateRegistreResult =
       ok: false;
       reason:
         | 'punt_not_found'
+        | 'viewpoint_not_found'
         | 'event_not_found'
         | 'event_outside_observation_window'
         | 'limit'
@@ -66,9 +69,9 @@ export type AddFotoResult =
  */
 export type ObservacionsRepository = {
   /**
-   * Crea el registre i les files de les seves fotos si el punt és publicat, l'esdeveniment (si n'hi
-   * ha) és públic, l'usuari no ha arribat a `MAX_REGISTRES` i no en té cap altre al mateix punt i
-   * a la mateixa `dataHora` (un doble toc).
+   * Crea el registre i les files de les seves fotos si el punt és publicat (o el mirador és del
+   * perfil i no s'ha esborrat), l'esdeveniment (si n'hi ha) és públic, l'usuari no ha arribat a
+   * `MAX_REGISTRES` i no en té cap altre al mateix lloc i a la mateixa `dataHora` (un doble toc).
    */
   create(perfilId: string, registre: RegistreACrear): Promise<CreateRegistreResult>;
   /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
@@ -100,7 +103,9 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
   const registresDelPerfil = (conn: Db, perfilId: string) =>
     conn
       .selectFrom('registresObservacio as r')
-      .innerJoin('puntsObservacio as p', 'p.id', 'r.puntId')
+      // Exactament un dels dos (TG-321): l'altre surt amb les columnes a `null`.
+      .leftJoin('puntsObservacio as p', 'p.id', 'r.puntId')
+      .leftJoin('miradorsPersonals as m', 'm.id', 'r.miradorId')
       .select([
         'r.id',
         'p.id as puntId',
@@ -108,6 +113,9 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         'p.municipi as puntMunicipi',
         'p.textos as puntTextos',
         'p.estat as puntEstat',
+        'm.id as miradorId',
+        'm.nom as miradorNom',
+        'm.dataEsborrat as miradorDataEsborrat',
         'r.esdevenimentId',
         'r.dataHora',
         // `pg` llegeix un `date` a la mitjanit local del procés: millor com a text (ADR-0033).
@@ -159,14 +167,28 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
           .forUpdate()
           .executeTakeFirst();
 
-        const punt = await trx
-          .selectFrom('puntsObservacio')
-          .select('id')
-          .where('id', '=', registre.puntId)
-          .where('estat', '=', 'PUBLICAT')
-          .forShare()
-          .executeTakeFirst();
-        if (!punt) return { ok: false, reason: 'punt_not_found' } as const;
+        if (registre.puntId !== null) {
+          const punt = await trx
+            .selectFrom('puntsObservacio')
+            .select('id')
+            .where('id', '=', registre.puntId)
+            .where('estat', '=', 'PUBLICAT')
+            .forShare()
+            .executeTakeFirst();
+          if (!punt) return { ok: false, reason: 'punt_not_found' } as const;
+        } else {
+          // Bloqueja el mirador: esborrar-lo alhora (`miradorsRepository.remove`) espera, i llavors
+          // ja veu aquesta observació i el marca com a esborrat en lloc d'esborrar-lo.
+          const mirador = await trx
+            .selectFrom('miradorsPersonals')
+            .select('id')
+            .where('id', '=', registre.miradorId!)
+            .where('perfilId', '=', perfilId)
+            .where('dataEsborrat', 'is', null)
+            .forShare()
+            .executeTakeFirst();
+          if (!mirador) return { ok: false, reason: 'viewpoint_not_found' } as const;
+        }
 
         if (registre.esdevenimentId) {
           // Els mateixos filtres que `GET /esdeveniments/{id}`.
@@ -202,14 +224,20 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             id: registre.id,
             perfilId,
             puntId: registre.puntId,
+            miradorId: registre.miradorId,
             esdevenimentId: registre.esdevenimentId,
             dataHora: registre.dataHora,
             nit: registre.nit,
             valoracio: registre.valoracio,
             notes: registre.notes,
           })
-          // `registres_observacio_perfil_punt_hora_key`: un doble toc a «Desa» no en crea dues.
-          .onConflict((oc) => oc.columns(['perfilId', 'puntId', 'dataHora']).doNothing())
+          // `registres_observacio_perfil_punt_hora_key` o `…_perfil_mirador_hora_key`: un doble toc
+          // a «Desa» no en crea dues.
+          .onConflict((oc) =>
+            oc
+              .columns(['perfilId', registre.puntId !== null ? 'puntId' : 'miradorId', 'dataHora'])
+              .doNothing(),
+          )
           .returning('id')
           .executeTakeFirst();
         if (!inserit) return { ok: false, reason: 'duplicate' } as const;
@@ -333,11 +361,14 @@ function iso(value: unknown): string {
 function toRegistre(
   fila: {
     id: string;
-    puntId: string;
-    puntNom: string;
-    puntMunicipi: string;
+    puntId: string | null;
+    puntNom: string | null;
+    puntMunicipi: string | null;
     puntTextos: unknown;
-    puntEstat: string;
+    puntEstat: string | null;
+    miradorId: string | null;
+    miradorNom: string | null;
+    miradorDataEsborrat: unknown;
     esdevenimentId: string | null;
     dataHora: unknown;
     nit: string;
@@ -350,13 +381,24 @@ function toRegistre(
 ): RegistreDesat {
   return {
     id: fila.id,
-    punt: {
-      id: fila.puntId,
-      nom: fila.puntNom,
-      municipi: fila.puntMunicipi,
-      publicat: fila.puntEstat === 'PUBLICAT',
-      textos: fila.puntTextos,
-    },
+    punt:
+      fila.puntId === null
+        ? null
+        : {
+            id: fila.puntId,
+            nom: fila.puntNom!,
+            municipi: fila.puntMunicipi!,
+            publicat: fila.puntEstat === 'PUBLICAT',
+            textos: fila.puntTextos,
+          },
+    mirador:
+      fila.miradorId === null
+        ? null
+        : {
+            id: fila.miradorId,
+            nom: fila.miradorNom!,
+            esborrat: fila.miradorDataEsborrat !== null,
+          },
     esdevenimentId: fila.esdevenimentId,
     dataHora: iso(fila.dataHora),
     nit: fila.nit,
