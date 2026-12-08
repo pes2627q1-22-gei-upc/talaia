@@ -212,9 +212,11 @@
     "errorTitle": "No hemos podido cargar el evento",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
-    "whereToWatch": "Dónde verlo"
+    "whereToWatch": "Dónde verlo",
+    "alert": "Avísame si será buena noche"
   },
   "profile": {
+    "observations": "Observaciones y trofeos",
     "unsavedTitle": "Tienes cambios sin guardar",
     "unsavedMessage": "¿Seguro que quieres salir?",
     "keepEditing": "Seguir editando",
@@ -600,8 +602,6 @@
     "new": {
       "title": "Nueva alerta",
       "back": "Atrás",
-      "goalTitle": "Qué quieres ver",
-      "originTitle": "Dónde",
       "minIndex": {
         "title": "Índice mínimo",
         "value": "{{index}}, {{level}}"
@@ -628,12 +628,6 @@
         "change": "Cambiar",
         "unnamed": "Zona elegida"
       },
-      "travel": {
-        "title": "Distancia máxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "Cuándo te avisamos",
         "hourValue": "Avísame a las {{hour}}",
@@ -653,8 +647,6 @@
       "missingTitle": "No hemos encontrado esta alerta",
       "missingMessage": "Quizá la has borrado. Vuelve a la lista de alertas."
     },
-    "subtitle": "Te avisamos solo cuando el cielo acompaña.",
-    "summary": "A menos de {{travel}}, índice de {{index}} o más",
     "toggle": "Alerta de {{name}}",
     "editHint": "Abre la alerta para editarla",
     "toggleError": "No hemos podido cambiar la alerta. Vuelve a intentarlo.",
@@ -662,9 +654,7 @@
     "emptyMessage": "Crea una y te avisaremos cuando haya buenas condiciones para lo que quieres ver.",
     "errorTitle": "No hemos podido cargar las alertas",
     "retry": "Volver a intentarlo",
-    "pushDenied": "Las notificaciones están desactivadas: no te avisaremos en el móvil cuando haya buenas condiciones. Puedes activarlas en los ajustes.",
     "pushUnavailable": "Este dispositivo no puede recibir notificaciones. El resto de la app funciona igual.",
-    "openSettings": "Abrir ajustes",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -675,7 +665,6 @@
         "text": "Cuando el índice llegue a {{index}}"
       }
     },
-    "summaryTravel": "A menos de {{travel}}",
     "delete": {
       "action": "Eliminar la alerta",
       "rowLabel": "Eliminar la alerta de {{name}}",
@@ -700,7 +689,57 @@
       "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
       "note": "Lo comprobamos cada hora.",
       "done": "De acuerdo"
-    }
+    },
+    "pushOn": "Los avisos del móvil están activados",
+    "pushOff": "Los avisos del móvil están desactivados",
+    "pushEnable": "Actívalos",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "lluvia de estrellas",
+      "eclipsi": "eclipse",
+      "via_lactia": "Vía Láctea",
+      "posta_sol": "puesta de sol",
+      "sortida_sol": "salida del sol",
+      "cel_estrellat": "cielo estrellado",
+      "constellacions": "constelaciones"
+    },
+    "place": {
+      "current": "mi ubicación",
+      "unnamed": "la zona elegida",
+      "empty": "elige un lugar"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "de {{name}}",
+    "sentence": {
+      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}.",
+      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "Qué quieres ver",
+        "index": "Índice mínimo",
+        "distance": "Distancia máxima",
+        "place": "Desde dónde"
+      },
+      "help": {
+        "goal": "Elige qué quieres mirar. Te avisamos cuando sea una buena noche para ello.",
+        "index": "70 o más es cielo despejado: las estrellas se ven bien. De 40 a 69 es justo, y por debajo de 40, tapado.",
+        "distance": "Contado desde donde sales.",
+        "place": "Desde dónde sales: donde estás ahora o una zona que elijas en el mapa."
+      }
+    },
+    "sample": {
+      "title": "Así te llegará",
+      "app": "Talaia",
+      "now": "ahora",
+      "heading": "Buena noche para observar en un punto a menos de {{travel}} en coche",
+      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto.",
+      "heading_vowel": "Buena noche para observar en un punto a menos de {{travel}} en coche"
+    },
+    "summary": "Índice de {{index}} o más a menos de {{travel}} en coche de {{place}}"
   },
   "auth": {
     "signOut": "Cerrar sesión",
@@ -1003,6 +1042,31 @@
       "invalid": "Algún campo no es correcto. Revísalos y vuelve a intentarlo.",
       "generic": "No se ha podido enviar. Vuelve a intentarlo."
     }
+  },
+  "observationHistory": {
+    "openDetail": "Abre la observación en {{place}}",
+    "detailTitle": "Observación",
+    "detailError": "No se ha podido cargar la observación",
+    "date": "Día y hora",
+    "place": "Lugar",
+    "phenomenon": "Fenómeno",
+    "ratingTitle": "Valoración",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Siguiente",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial de observaciones",
+    "nights": "noches observadas",
+    "places": "lugares diferentes",
+    "latest": "Última observación",
+    "all": "Ver todo el historial",
+    "empty": "Todavía no tienes observaciones",
+    "add": "Añade una observación",
+    "error": "No se han podido cargar las observaciones",
+    "rating": "{{rating}} de 5 estrellas"
   },
   "observation": {
     "add": "Registra la observación",

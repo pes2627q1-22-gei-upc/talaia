@@ -1,4 +1,4 @@
-import type { Alerta } from '@talaia/shared';
+import type { Alerta, ObjectiuObservacio } from '@talaia/shared';
 import type { PropsWithChildren } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -10,6 +10,7 @@ import { FieldRow } from '@/features/explore/FieldRow';
 import { GoalCard } from '@/features/explore/GoalCard';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { SegmentedControl } from '@/shared/ui/SegmentedControl';
@@ -47,14 +48,24 @@ type SliderFieldProps = {
   step: number;
   minLabel: string;
   maxLabel: string;
+  /** Què vol dir el valor, a sota de la barra (TG-318). */
+  help: string;
   /** Color del valor (la franja de l'índex). */
   color?: ColorToken;
   segments?: readonly { until: number; color: ColorToken }[];
   onChange: (value: number) => void;
 };
 
-/** Títol i valor a dalt, barra i límits a sota (com «Fins a quina distància» d'Explora). */
-function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: SliderFieldProps) {
+/** Títol i valor a dalt, barra, límits i què vol dir a sota (com la distància d'Explora). */
+function SliderField({
+  title,
+  label,
+  minLabel,
+  maxLabel,
+  help,
+  color,
+  ...slider
+}: SliderFieldProps) {
   const styles = useStyles();
   return (
     <>
@@ -75,17 +86,31 @@ function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: Sli
           {maxLabel}
         </AppText>
       </View>
+      <Help text={help} />
     </>
   );
 }
 
-/**
- * «Nova alerta» (HU16, mockup 11): s'hi arriba des de la pestanya Alertes. Amb `alert`, edita
- * aquella alerta (HU18).
- */
-export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
+/** L'ajuda de sota cada camp (TG-318): què vol dir, sense haver de saber cap paràmetre. */
+function Help({ text }: { text: string }) {
   const styles = useStyles();
-  const vm = useNewAlertViewModel(alert);
+  return (
+    <AppText variant="caption" color="boira" style={styles.help}>
+      {text}
+    </AppText>
+  );
+}
+
+/**
+ * «Nova alerta» (HU16, mockup 11): s'hi arriba des d'Alertes, Explora i la fitxa d'un fenomen. Amb
+ * `alert`, edita aquella alerta (HU18); `goal` ve del paràmetre `objectiu` de la ruta (TG-318).
+ */
+export function NewAlertScreen({
+  alert,
+  goal,
+}: { alert?: Alerta; goal?: ObjectiuObservacio } = {}) {
+  const styles = useStyles();
+  const vm = useNewAlertViewModel(alert, goal);
   const [firstRow, secondRow] = [vm.goals.slice(0, 3), vm.goals.slice(3)];
 
   return (
@@ -109,6 +134,12 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
           testID="new-alert-scroll"
         >
           <Enter index={1}>
+            {/* L'alerta tal com quedarà, en una frase: canvia amb cada camp (TG-318). */}
+            <Card style={styles.summary}>
+              <AppText variant="body" accessibilityLiveRegion="polite" testID="alert-summary">
+                {vm.summary}
+              </AppText>
+            </Card>
             <AppText variant="link" color="boira" style={styles.sectionTitle}>
               {vm.goalTitle}
             </AppText>
@@ -129,6 +160,7 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
                 </View>
               ))}
             </View>
+            <Help text={vm.goalHelp} />
           </Enter>
 
           <Enter index={2}>
@@ -150,10 +182,11 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
                 onPress={vm.origin.onPress}
               />
             </View>
+            <Help text={vm.originHelp} />
           </Enter>
 
           <Enter index={3}>
-            <SliderField {...vm.travel} />
+            <SliderField {...vm.distance} />
             <SliderField {...vm.minIndex} />
           </Enter>
 
@@ -190,6 +223,24 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
           </Enter>
 
           <Enter index={5}>
+            <AppText variant="link" color="boira" style={styles.sectionTitle}>
+              {vm.sample.title}
+            </AppText>
+            {/* «Així et sortirà»: una mostra de l'avís amb els valors triats (TG-318). */}
+            <Card style={styles.sample}>
+              <View style={styles.sampleTop}>
+                <AppText variant="overline" color="boira">
+                  {vm.sample.app}
+                </AppText>
+                <AppText variant="caption" color="boira">
+                  {vm.sample.now}
+                </AppText>
+              </View>
+              <AppText variant="label">{vm.sample.heading}</AppText>
+              <AppText variant="small" color="boira">
+                {vm.sample.body}
+              </AppText>
+            </Card>
             {vm.error ? (
               <Animated.View entering={FadeIn.duration(motion.fast)} style={styles.error}>
                 <AppText variant="small" color="tap" accessibilityRole="alert">
@@ -244,6 +295,10 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.sm,
   },
   limits: { flexDirection: 'row', justifyContent: 'space-between' },
+  help: { marginTop: spacing.sm },
+  summary: { marginTop: spacing.sm },
+  sample: { gap: spacing.xs },
+  sampleTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   error: { marginTop: spacing.ml },
   cta: { marginTop: spacing.ml },
   remove: { marginTop: spacing.ml, alignSelf: 'center' },

@@ -13,13 +13,14 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 
 import { useRankingSheetMotion } from './useRankingSheetMotion';
 import type { RecommendationsViewModel } from './useRecommendationsViewModel';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 type Sheet = RecommendationsViewModel['sheet'];
 type Row = Sheet['rows'][number];
 
 const clockIcon = require('@/assets/images/explora/rellotge.svg');
-const carIcon = (stroke: string) => ({
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const carIcon = (stroke: string) =>
+  svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
       stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5 16.5V12l1.8-4.4A1.6 1.6 0 0 1 8.3 6.6h7.4a1.6 1.6 0 0 1 1.5 1L19 12v4.5"/>
@@ -27,8 +28,7 @@ const carIcon = (stroke: string) => ({
       <circle cx="7.6" cy="14.2" r=".6"/><circle cx="16.4" cy="14.2" r=".6"/>
       <path d="M6.5 16.5v1.6M17.5 16.5v1.6"/>
     </svg>
-  `)}`,
-});
+  `);
 
 /** Desplegat, el full no passa de la meitat de la pantalla: el mapa s'ha de continuar veient. */
 const MAX_HEIGHT = 0.5;

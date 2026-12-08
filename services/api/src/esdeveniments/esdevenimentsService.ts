@@ -11,6 +11,8 @@ import { observationEventFromRow, observationMatchesEvent } from '../observacion
 import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { puntLocalitzat } from '../punts/localitzacio';
 import { intervalCatala } from './dates';
+import { finestraUbicacio, millorUbicacio } from './ubicacioRecomanada';
+import type { UbicacioRepository } from './ubicacioRepository';
 import type {
   EsdevenimentsRepository,
   FilaEsdeveniment,
@@ -188,6 +190,8 @@ export function createObservationEventsService(
 
 export function createEsdevenimentsService(
   repository: EsdevenimentsRepository,
+  ubicacions?: UbicacioRepository,
+  ara: () => Date = () => new Date(),
 ): EsdevenimentsService {
   return {
     async getById(id, acceptLanguage) {
@@ -246,7 +250,30 @@ export function createEsdevenimentsService(
           'Falta el punt oficial de referència del calendari',
         );
       }
-      return { data: files.map((fila) => mapEsdeveniment(fila, ubicacio, acceptLanguage)) };
+      const instant = ara();
+      const finestres = files.map((fila) => finestraUbicacio(fila, instant));
+      const actives = finestres.filter((finestra) => finestra !== null);
+      let indexs: Awaited<ReturnType<UbicacioRepository['indexs']>> = [];
+      if (ubicacions && actives.length > 0) {
+        const desDe = new Date(Math.min(...actives.map((f) => f.desDe.getTime())));
+        const finsA = new Date(Math.max(...actives.map((f) => f.finsA.getTime())));
+        const objectius = [...new Set(actives.map((f) => f.objectiu))];
+        try {
+          indexs = await ubicacions.indexs(desDe, finsA, objectius);
+        } catch (error) {
+          console.error(
+            '[esdeveniments] no es poden consultar els índexs per recomanar ubicacions',
+            error,
+          );
+        }
+      }
+      return {
+        data: files.map((fila, i) => {
+          const finestra = finestres[i];
+          const recomanada = finestra ? millorUbicacio(finestra, indexs) : undefined;
+          return mapEsdeveniment(fila, recomanada ?? ubicacio, acceptLanguage);
+        }),
+      };
     },
   };
 }

@@ -84,11 +84,12 @@ amb Aprop; no s'amplia l'enum públic en silenci.
 
 Decisions incorporades arran de la resposta d'Aprop:
 
-- Cada esdeveniment conté una ubicació general recomanada (`nom`, `latitud`, `longitud`) perquè
-  el puguin representar al mapa. Al MVP s'obté del punt oficial amb slug
-  `centre-observacio-univers`; no es copien coordenades als esdeveniments. Aprop ha confirmat
-  que una ubicació general els serveix: no prometem que sigui l'únic lloc d'observació ni el
-  millor segons els núvols o la geometria de cada fenomen en temps real.
+- Cada esdeveniment conté `ubicacio` (`nom`, `latitud`, `longitud`). Si hi ha índexs positius
+  per a la finestra d'observació, és el punt publicat amb el millor valor horari disponible;
+  en cas contrari és el punt general `centre-observacio-univers` d'Àger. L'índex és de pluja
+  o eclipsi si correspon, i de cel estrellat per a les altres categories. Per a una pluja llarga
+  en curs es fa servir la pròxima nit. La ubicació pot canviar amb la previsió i no garanteix
+  bones condicions durant tota la finestra. Vegeu [ADR-0046](decisions/0046-ubicacio-recomanada-aprop.md).
 - Els textos es retornen en català. Aprop va plantejar castellà i anglès, amb
   `?idioma=ca|es|en`, com una possibilitat opcional i disposa de traducció pròpia. No formen part
   de la primera versió del contracte; si s'afegeixen, caldrà versionar-ne la documentació.
@@ -103,8 +104,8 @@ Decisions incorporades arran de la resposta d'Aprop:
   la base de dades o del JWKS de Supabase és 503. El límit general de Nginx pot retornar 429
   abans que la petició arribi a l'API.
 
-La ubicació forma part del contracte públic, però no del dataset estàtic de TG-106: TG-108
-la llegeix del catàleg de punts oficials. Si el punt de referència no existeix o no és publicat,
+La ubicació forma part del contracte públic, però no del dataset estàtic de TG-106: es llegeix
+del catàleg de punts. Si el punt de referència no existeix o no és publicat,
 el servei ha de fallar explícitament en lloc de retornar una ubicació inventada o `null`.
 
 El contracte amb Aprop es pot integrar i revisar independentment del de Mobilicat: aquest darrer
