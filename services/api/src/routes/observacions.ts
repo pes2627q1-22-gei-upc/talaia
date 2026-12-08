@@ -75,6 +75,8 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
       .string({ error: 'notes ha de ser un text' })
       .min(1, { error: 'notes no pot ser buit' })
       .max(2000, { error: 'notes pot tenir com a molt 2000 caràcters' })
+      // Postgres no desa el caràcter nul en un `text`: sense això, 503 en lloc de 400.
+      .refine((text) => !text.includes('\u0000'), { error: 'notes no pot tenir el caràcter nul' })
       .nullable()
       .optional(),
     esdevenimentId: z

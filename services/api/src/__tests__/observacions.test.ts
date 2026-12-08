@@ -301,6 +301,7 @@ describe('POST /api/v1/observacions', () => {
     ['un perfilId al cos', { ...NOU, perfilId: PERE.perfil }],
     ['dataHora sense zona', { ...NOU, dataHora: '2026-11-28T21:00:00' }],
     ['notes de més de 2000 caràcters', { ...NOU, notes: 'x'.repeat(2001) }],
+    ['notes amb el caràcter nul', { ...NOU, notes: 'Cel\u0000net' }],
     ['un punt i un mirador alhora', { ...NOU, miradorId: CASA }],
     ['cap lloc', { ...NOU, puntId: undefined }],
     ['un miradorId que no és un UUID', { ...NOU, puntId: undefined, miradorId: 'casa' }],

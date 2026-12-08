@@ -31,6 +31,8 @@ const NomSchema = z
   .trim()
   .min(1, { error: 'nom no pot ser buit' })
   .max(MAX_NOM_MIRADOR, { error: `nom pot tenir com a molt ${MAX_NOM_MIRADOR} caràcters` })
+  // Postgres no desa el caràcter nul en un `text`: sense això, 503 en lloc de 400.
+  .refine((nom) => !nom.includes('\u0000'), { error: 'nom no pot tenir el caràcter nul' })
   .meta({
     description: `D’1 a ${MAX_NOM_MIRADOR} caràcters, sense els espais dels extrems. No n’hi pot haver dos d’iguals (sense mirar majúscules).`,
     example: 'Turó de casa',
