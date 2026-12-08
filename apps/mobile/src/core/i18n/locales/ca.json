@@ -572,11 +572,13 @@
     },
     "sheet": {
       "cancel": "Cancel·la",
-      "goals": "Què vols veure",
+      "hint": "Toca'n un i hi vas directament: et portem als millors llocs o a la fitxa.",
+      "goals": "Fenòmens",
       "places": "Llocs"
     },
     "adjust": {
       "title": "Ajusta la cerca",
+      "short": "Ajusta",
       "reset": "Restableix",
       "night": "Quina nit",
       "tonight": "Aquesta nit",

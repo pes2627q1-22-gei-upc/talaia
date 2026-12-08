@@ -572,11 +572,13 @@
     },
     "sheet": {
       "cancel": "Cancel",
-      "goals": "What do you want to see",
+      "hint": "Tap one to go straight there: the best places to watch, or the spot's page.",
+      "goals": "Sky events",
       "places": "Places"
     },
     "adjust": {
       "title": "Adjust the search",
+      "short": "Adjust",
       "reset": "Reset",
       "night": "Which night",
       "tonight": "Tonight",

@@ -572,11 +572,13 @@
     },
     "sheet": {
       "cancel": "Cancelar",
-      "goals": "Qué quieres ver",
+      "hint": "Toca uno y vas directamente: te llevamos a los mejores lugares o a la ficha.",
+      "goals": "Fenómenos",
       "places": "Lugares"
     },
     "adjust": {
       "title": "Ajusta la búsqueda",
+      "short": "Ajustar",
       "reset": "Restablecer",
       "night": "Qué noche",
       "tonight": "Esta noche",

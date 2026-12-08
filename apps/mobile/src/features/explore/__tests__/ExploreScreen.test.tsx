@@ -96,7 +96,12 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
     const buttons = screen.getAllByRole('button');
     expect(buttons[0]).toHaveAccessibleName('Alertes');
     expect(buttons[1]).toHaveAccessibleName('Què vols veure?');
-    expect(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' })).toBeOnTheScreen();
+    // Es llegeix com un cercador: amb exemples, i la nit a part, a sota (proposta A, 08/12).
+    expect(screen.getByText("Cel estrellat, Pluja d'estels, Via Làctia")).toBeOnTheScreen();
+    expect(screen.getByText('Ajusta')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Ajusta la cerca: Aquesta nit · 2 h 30 min en cotxe' }),
+    ).toBeOnTheScreen();
   });
 
   it('ja no hi ha el formulari, «Aviat» ni «Troba el millor lloc»', async () => {
@@ -164,7 +169,9 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');
     await fireEvent.press(screen.getByRole('button', { name: 'Què vols veure?' }));
-    expect(screen.getByRole('header', { name: 'Què vols veure' })).toBeOnTheScreen();
+    // El títol del full i, a sota, els apartats: «Fenòmens», no una altra vegada «Què vols veure».
+    expect(screen.getByRole('header', { name: 'Fenòmens' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Toca'n un i hi vas directament/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cancel·la' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
     expect(push).toHaveBeenCalledWith({
@@ -176,7 +183,9 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
   it('el xip de la nit obre «Ajusta la cerca», amb el calendari i les hores', async () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ajusta la cerca: Aquesta nit · 2 h 30 min en cotxe' }),
+    );
     expect(screen.getByRole('header', { name: 'Ajusta la cerca' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Aquesta nit' })).toBeSelected();
     expect(screen.getByText('2 h 30 min en cotxe')).toBeOnTheScreen();
@@ -198,7 +207,9 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
   it('en triar un altre dia, el tercer botó en mostra la data: sempre n’hi ha tres', async () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ajusta la cerca: Aquesta nit · 2 h 30 min en cotxe' }),
+    );
     await fireEvent.press(screen.getByRole('tab', { name: 'Un altre dia' }));
 
     // D'aquí a tres nits (si és el mes que ve, primer s'hi passa).
@@ -224,13 +235,17 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
   it('«Mostra els resultats» busca amb els valors ajustats', async () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');
-    await fireEvent.press(screen.getByRole('button', { name: 'Quina nit: Aquesta nit' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ajusta la cerca: Aquesta nit · 2 h 30 min en cotxe' }),
+    );
     await fireEvent.press(screen.getByRole('tab', { name: 'Demà' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Mostra els resultats' }));
     expect(push).toHaveBeenCalledWith({
       pathname: '/recomanacions',
       params: expect.objectContaining({ objectiu: 'cel_estrellat', tempsMaxim: '150' }),
     });
-    expect(screen.getByRole('button', { name: 'Quina nit: Demà' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Ajusta la cerca: Demà · 2 h 30 min en cotxe' }),
+    ).toBeOnTheScreen();
   });
 });

@@ -79,37 +79,46 @@ export function ExploreScreen() {
           <TonightPlanCard />
 
           <Enter index={1}>
-            <View style={styles.ask}>
-              <PressableScale
-                haptic
-                onPress={vm.ask.onPress}
-                accessibilityLabel={vm.ask.label}
-                style={styles.askButton}
-              >
-                <Image
-                  source={searchIcon}
-                  tintColor={colors.far}
-                  style={styles.icon}
-                  accessible={false}
-                />
-                <AppText variant="label" numberOfLines={1} style={styles.flex}>
+            <PressableScale
+              haptic
+              onPress={vm.ask.onPress}
+              accessibilityLabel={vm.ask.label}
+              accessibilityHint={vm.ask.hint}
+              style={styles.ask}
+            >
+              <Image
+                source={searchIcon}
+                tintColor={colors.far}
+                style={styles.icon}
+                accessible={false}
+              />
+              <View style={styles.flex}>
+                <AppText variant="label" numberOfLines={1}>
                   {vm.ask.label}
                 </AppText>
-              </PressableScale>
-              <PressableScale
-                onPress={vm.ask.night.onPress}
-                accessibilityLabel={vm.ask.night.accessibilityLabel}
-                style={styles.nightChip}
-              >
-                <AppText variant="chip">{vm.ask.night.label}</AppText>
-                <Image
-                  source={chevronIcon}
-                  tintColor={tint}
-                  style={styles.chevron}
-                  accessible={false}
-                />
-              </PressableScale>
-            </View>
+                <AppText variant="small" color="boira" numberOfLines={1}>
+                  {vm.ask.hint}
+                </AppText>
+              </View>
+              <Image
+                source={chevronIcon}
+                tintColor={tint}
+                style={styles.chevron}
+                accessible={false}
+              />
+            </PressableScale>
+            <PressableScale
+              onPress={vm.ask.settings.onPress}
+              accessibilityLabel={vm.ask.settings.accessibilityLabel}
+              style={styles.settings}
+            >
+              <AppText variant="small" color="boira" numberOfLines={1} style={styles.flex}>
+                {vm.ask.settings.summary}
+              </AppText>
+              <AppText variant="label" color="far">
+                {vm.ask.settings.actionLabel}
+              </AppText>
+            </PressableScale>
           </Enter>
 
           <Enter index={2}>
@@ -201,35 +210,29 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.sheet,
   },
   icon: { width: sizes.icon, height: sizes.icon },
+  // El cercador mana a la pantalla: vora en `far` i més alt que una fila (proposta A, 08/12).
   ask: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: sizes.button + spacing.xs,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.sm,
+    gap: spacing.ms,
+    minHeight: sizes.button + spacing.ms,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.vora,
+    borderWidth: 1.5,
+    borderColor: colors.far,
     backgroundColor: colors.sheet,
   },
-  askButton: {
-    flex: 1,
+  settings: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.ms,
+    gap: spacing.sm,
     minHeight: sizes.touch,
   },
-  nightChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: sizes.chip,
-    paddingHorizontal: spacing.ms,
-    borderRadius: radii.pill,
-    backgroundColor: colors.crep,
+  chevron: {
+    width: sizes.iconSmall,
+    height: sizes.iconSmall,
+    transform: [{ rotate: '-90deg' }],
   },
-  chevron: { width: sizes.iconSmall, height: sizes.iconSmall },
   section: { gap: spacing.ms },
   // La llista horitzontal arriba fins a les vores de la pantalla.
   weekScroll: { marginHorizontal: -spacing.ml },

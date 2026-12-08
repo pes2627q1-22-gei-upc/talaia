@@ -124,7 +124,8 @@ describe('useExploreViewModel (TG-316)', () => {
     expect(result.current.title).toBe('Explora');
     expect(result.current.subtitle).toBe('On i quan mirar el cel');
     expect(result.current.ask.label).toBe('Què vols veure?');
-    expect(result.current.ask.night.label).toBe('Aquesta nit');
+    expect(result.current.ask.settings.summary).toBe('Aquesta nit · 2 h 30 min en cotxe');
+    expect(result.current.ask.hint).toBe("Cel estrellat, Pluja d'estels, Via Làctia");
     expect(result.current.alerts.label).toBe('Alertes');
     await act(async () => result.current.alerts.onPress());
     expect(push).toHaveBeenCalledWith('/alertes');
@@ -314,7 +315,7 @@ describe('useExploreViewModel (TG-316)', () => {
     mockedPlace.mockResolvedValue(BARCELONA);
     const { result } = await renderViewModel();
     await waitFor(() => expect(result.current.adjust.sheet.origin.state).toBe('ready'));
-    await act(async () => result.current.ask.night.onPress());
+    await act(async () => result.current.ask.settings.onPress());
     expect(result.current.adjust.sheet.visible).toBe(true);
     await act(async () => result.current.adjust.sheet.night.onChange(1));
     await act(async () => result.current.adjust.sheet.travel.onChange(60));
@@ -322,7 +323,7 @@ describe('useExploreViewModel (TG-316)', () => {
 
     const tomorrow = addDays(nightOf(new Date()), 1);
     expect(result.current.adjust.sheet.visible).toBe(false);
-    expect(result.current.ask.night.label).toBe('Demà');
+    expect(result.current.ask.settings.summary).toBe('Demà · 1 h en cotxe');
     expect(push).toHaveBeenCalledWith({
       pathname: '/recomanacions',
       params: expect.objectContaining({ data: tomorrow, tempsMaxim: '60' }),

@@ -185,9 +185,13 @@ export function useExploreViewModel() {
     ask: {
       label: t('explore.ask'),
       onPress: () => setAskOpen(true),
-      night: {
-        label: adjust.nightLabel,
-        accessibilityLabel: `${t('explore.adjust.night')}: ${adjust.nightLabel}`,
+      // Exemples del que s'hi pot triar, perquè es llegeixi com un cercador (redisseny, proposta A).
+      hint: SEARCH_GOALS.map((id) => t(`explore.goals.${id}`)).join(', '),
+      // La nit i la distància van a part, sota el cercador: dins, semblaven el botó (prova del 08/12).
+      settings: {
+        summary: adjust.summary,
+        actionLabel: t('explore.adjust.short'),
+        accessibilityLabel: `${t('explore.adjust.title')}: ${adjust.summary}`,
         onPress: adjust.open,
       },
     },
@@ -202,6 +206,8 @@ export function useExploreViewModel() {
       title: t('explore.ask'),
       closeLabel: t('explore.sheet.cancel'),
       cancelLabel: t('explore.sheet.cancel'),
+      // Cada opció porta directament als resultats o a la fitxa: no es tria per buscar després.
+      hint: t('explore.sheet.hint'),
       onClose: () => setAskOpen(false),
       // Sense ubicació no es pot buscar: la fila d'origen ho diu i hi dona permís o ho torna a provar.
       origin: place

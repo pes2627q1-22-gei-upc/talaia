@@ -3,7 +3,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/core/theme/theme';
+import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -20,12 +20,13 @@ export const GOAL_ICONS: Partial<Record<ObjectiuObservacio, number>> = {
   cel_estrellat: require('@/assets/images/explora/cel-estrellat.svg'),
 };
 const placeIcon = require('@/assets/images/explora/ubicacio.svg');
+const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
 
 /**
- * El que ocupen la nansa, el títol i els marges del full: la resta és per al contingut, perquè el
+ * El que ocupen la nansa, el títol, la frase d'ajuda i els marges del full: la resta és per al contingut, perquè el
  * full arribi gairebé a dalt de tot, com la pantalla 06.
  */
-const SHEET_CHROME = sizes.button * 2;
+const SHEET_CHROME = sizes.button * 2 + spacing.xl;
 
 /** La caixa de la icona d'una fila (mockup 06), amb la icona en `far`. */
 function IconBox({ icon }: { icon: ImageSource | number }) {
@@ -35,6 +36,22 @@ function IconBox({ icon }: { icon: ImageSource | number }) {
     <View style={styles.iconBox}>
       <Image source={icon} tintColor={colors.far} style={styles.icon} accessible={false} />
     </View>
+  );
+}
+
+/** Fletxa a la dreta: cada opció porta directament a algun lloc, no es marca per buscar després. */
+function Chevron() {
+  const styles = useStyles();
+  const tint = useNightTint();
+  return <Image source={chevronIcon} tintColor={tint} style={styles.chevron} accessible={false} />;
+}
+
+/** Nom d'un apartat: petit i en gris, perquè es distingeixi del títol del full. */
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <AppText variant="link" color="boira" accessibilityRole="header">
+      {children}
+    </AppText>
   );
 }
 
@@ -68,6 +85,7 @@ function SheetRow({
           </AppText>
         ) : null}
       </View>
+      <Chevron />
     </PressableScale>
   );
 }
@@ -86,7 +104,11 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
       title={sheet.title}
       closeLabel={sheet.closeLabel}
       headerAction={<SheetLink label={sheet.cancelLabel} onPress={sheet.onClose} />}
+      titleVariant="title"
     >
+      <AppText variant="small" color="boira">
+        {sheet.hint}
+      </AppText>
       <ScrollView
         style={{ height: contentHeight }}
         contentContainerStyle={styles.content}
@@ -108,9 +130,7 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
         )}
         {sheet.week.length > 0 && (
           <View style={styles.section}>
-            <AppText variant="heading" accessibilityRole="header">
-              {sheet.weekTitle}
-            </AppText>
+            <SectionTitle>{sheet.weekTitle}</SectionTitle>
             {sheet.week.map((event) => (
               <SheetRow
                 key={event.id}
@@ -123,9 +143,7 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
           </View>
         )}
         <View style={styles.section}>
-          <AppText variant="heading" accessibilityRole="header">
-            {sheet.goalsTitle}
-          </AppText>
+          <SectionTitle>{sheet.goalsTitle}</SectionTitle>
           <View style={styles.grid}>
             {sheet.goals.map((goal) => (
               <PressableScale
@@ -144,15 +162,14 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
                 <AppText variant="label" numberOfLines={2} style={styles.flex}>
                   {goal.label}
                 </AppText>
+                <Chevron />
               </PressableScale>
             ))}
           </View>
         </View>
         {sheet.places.length > 0 && (
           <View style={styles.section}>
-            <AppText variant="heading" accessibilityRole="header">
-              {sheet.placesTitle}
-            </AppText>
+            <SectionTitle>{sheet.placesTitle}</SectionTitle>
             {sheet.places.map((place) => (
               <SheetRow
                 key={place.id}
@@ -171,7 +188,18 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
 
 const useStyles = makeStyles(({ colors }) => ({
   content: { gap: spacing.lg, paddingBottom: spacing.md },
-  section: { gap: spacing.ms },
+  // Cada apartat, separat de l'anterior per una línia: són coses diferents, no un formulari.
+  section: {
+    gap: spacing.ms,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.linia,
+  },
+  chevron: {
+    width: sizes.iconSmall,
+    height: sizes.iconSmall,
+    transform: [{ rotate: '-90deg' }],
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.touch },
   iconBox: {
     width: sizes.touch,

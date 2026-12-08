@@ -79,12 +79,14 @@ export function useAdjustSearch(
       return { ...current, range };
     });
 
-  const { hours, minutes } = travelParts(settings.travel);
-  const travelLabel = !hours
-    ? t('explore.travel.minutes', { minutes })
-    : minutes
+  const travelText = (total: number) => {
+    const { hours, minutes } = travelParts(total);
+    if (!hours) return t('explore.travel.minutes', { minutes });
+    return minutes
       ? t('explore.travel.hoursMinutes', { hours, minutes })
       : t('explore.travel.hours', { hours });
+  };
+  const travelLabel = travelText(settings.travel);
   const rangeLabel = t('explore.when.range', {
     from: formatHour(settings.range.from),
     to: formatHour(settings.range.to),
@@ -92,8 +94,8 @@ export function useAdjustSearch(
   const allNight = isDefaultRange(settings.range);
 
   return {
-    /** El text del xip d'Explora: la nit dels valors que s'aplicaran («Aquesta nit»). */
-    nightLabel: nightLabel(initial.night < tonight ? tonight : initial.night),
+    /** Els valors que s'aplicaran, sota el cercador d'Explora: «Aquesta nit · 2 h 30 min en cotxe». */
+    summary: `${nightLabel(initial.night < tonight ? tonight : initial.night)} · ${travelText(initial.travel)}`,
     open: () => {
       setSettings(initial);
       setOpen('adjust');
