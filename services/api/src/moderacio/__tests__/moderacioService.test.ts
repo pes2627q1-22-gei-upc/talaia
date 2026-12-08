@@ -228,6 +228,18 @@ describe('moderacioService.moderaFoto', () => {
     expect(fotos.remove).not.toHaveBeenCalled();
   });
 
+  it.each(['APROVADA', 'REBUTJADA'] as const)(
+    '%s sobre una foto PENDENT que no es modera (sense fitxer): 409 photo_not_uploaded',
+    async (estat) => {
+      const { service, fotos } = setup({ estatFoto: jest.fn(async () => 'PENDENT' as const) });
+      await expect(service.moderaFoto(FOTO_ID, { estat })).rejects.toMatchObject({
+        status: 409,
+        code: 'photo_not_uploaded',
+      });
+      expect(fotos.remove).not.toHaveBeenCalled();
+    },
+  );
+
   it('un error de la base de dades és un 503 database_unavailable', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const { service } = setup({

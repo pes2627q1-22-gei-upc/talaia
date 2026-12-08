@@ -81,7 +81,11 @@ const fotosRepository: FotosPuntRepository = {
   },
 };
 
-/** La mateixa taula des de la moderació. `rebutjaFoto` desfà l'esborrat si `removeFile` llança. */
+/**
+ * La mateixa taula des de la moderació, amb la condició `pujada` de les consultes reals: només es
+ * modera una foto `PENDENT` que té el fitxer al bucket. `rebutjaFoto` desfà l'esborrat si
+ * `removeFile` llança.
+ */
 const moderacioRepository: ModeracioRepository = {
   listPuntsPendents: async () => [],
   moderaPunt: async () => undefined,
@@ -100,7 +104,7 @@ const moderacioRepository: ModeracioRepository = {
         dataCreacio: f.dataCreacio,
       })),
   async aprovaFoto(id) {
-    const fila = taula.find((f) => f.id === id && f.estat === 'PENDENT');
+    const fila = taula.find((f) => f.id === id && f.estat === 'PENDENT' && bucket.has(f.path));
     if (!fila) return undefined;
     fila.estat = 'APROVADA';
     return {
@@ -112,7 +116,7 @@ const moderacioRepository: ModeracioRepository = {
   },
   async rebutjaFoto(id, removeFile) {
     const abans = taula;
-    const fila = taula.find((f) => f.id === id && f.estat === 'PENDENT');
+    const fila = taula.find((f) => f.id === id && f.estat === 'PENDENT' && bucket.has(f.path));
     if (!fila) return false;
     taula = taula.filter((f) => f !== fila);
     try {
@@ -321,6 +325,24 @@ describe('PATCH /api/v1/admin/moderacio/fotos/{id}', () => {
     expect(res.body.error.code).toBe('already_moderated');
     expect(await galeria()).toEqual([foto.fotoId]);
   });
+
+  it.each(['APROVADA', 'REBUTJADA'])(
+    '%s sobre una foto reservada sense fitxer: 409 photo_not_uploaded i continua PENDENT',
+    async (estat) => {
+      const foto = await puja(false);
+
+      const res = await modera(foto.fotoId, { estat });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('photo_not_uploaded');
+      expect(taula.find((f) => f.id === foto.fotoId)?.estat).toBe('PENDENT');
+      expect(storage.remove).not.toHaveBeenCalled();
+      // Quan l'usuari hi puja el fitxer, ja surt a la cua i es pot moderar.
+      bucket.add(foto.path);
+      expect((await cua()).map((f) => f.id)).toEqual([foto.fotoId]);
+      expect((await modera(foto.fotoId, { estat })).status).toBe(estat === 'APROVADA' ? 200 : 204);
+    },
+  );
 
   it('un id que no existeix respon 404 photo_not_found, també una foto ja rebutjada', async () => {
     let res = await modera(NO_EXISTEIX, { estat: 'APROVADA' });

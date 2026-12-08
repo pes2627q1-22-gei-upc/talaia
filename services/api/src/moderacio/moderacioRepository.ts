@@ -41,17 +41,25 @@ export type ModeracioRepository = {
    */
   listFotosPendents(): Promise<FilaFotoPendent[]>;
   /**
-   * Aprova la foto si encara és `PENDENT`, en un sol `update` atòmic. `undefined` si no ha canviat
-   * cap fila (no existeix o ja s'ha moderat).
+   * Aprova la foto si encara és `PENDENT` i ja s'ha pujat (`pujada`, la condició de la cua), en un
+   * sol `update` atòmic. Sense la condició, es podria aprovar una foto reservada sense fitxer, i qui
+   * l'havia reservada hi podria pujar qualsevol cosa amb el token sense que ningú la revisés.
+   * `undefined` si no ha canviat cap fila (no existeix, encara no s'ha pujat o ja s'ha moderat).
    */
   aprovaFoto(id: string): Promise<FotoModerada | undefined>;
   /**
-   * Esborra la foto si encara és `PENDENT` i, dins de la mateixa transacció, crida `removeFile` amb
-   * el seu camí: si llança, es desfà l'esborrat i la fila es queda amb el fitxer. Primer el fitxer i
-   * després el `commit`, com `DELETE /perfil`. `false` si no ha esborrat cap fila.
+   * Esborra la foto si encara és `PENDENT` i ja s'ha pujat (una reservada sense fitxer no es modera:
+   * `addFoto` la neteja al cap de 2 h) i, dins de la mateixa transacció, crida `removeFile` amb el
+   * seu camí. Primer s'esborra el fitxer i després la fila (`commit`), com `DELETE /perfil`. Si
+   * Storage falla abans d'esborrar-lo, no es toca res. Si el fitxer s'ha esborrat però falla la base
+   * de dades (o la resposta de Storage), la fila queda `PENDENT` sense fitxer: no surt a la cua ni a
+   * la galeria, i `addFoto` l'esborra al cap de 2 h. `false` si no ha esborrat cap fila.
    */
   rebutjaFoto(id: string, removeFile: (path: string) => Promise<void>): Promise<boolean>;
-  /** L'estat d'una foto, per distingir el 404 del 409 quan no es modera res. */
+  /**
+   * L'estat d'una foto, per distingir el 404 dels 409 quan no es modera res: si encara és `PENDENT`,
+   * és que no s'ha pujat.
+   */
   estatFoto(id: string): Promise<EstatFotoPunt | undefined>;
 };
 
@@ -129,11 +137,13 @@ export function createModeracioRepository(db: Db): ModeracioRepository {
 
     async aprovaFoto(id) {
       const fila = await db
-        .updateTable('fotosPunt')
+        .updateTable('fotosPunt as f')
         .set({ estat: 'APROVADA' })
-        .where('id', '=', id)
-        .where('estat', '=', 'PENDENT')
-        .returning(['id', 'puntId', 'dataCreacio'])
+        .where('f.id', '=', id)
+        .where('f.estat', '=', 'PENDENT')
+        // La mateixa condició que la cua: només una foto que ja té el fitxer al bucket.
+        .where(pujada)
+        .returning(['f.id', 'f.puntId', 'f.dataCreacio'])
         .executeTakeFirst();
       return (
         fila && {
@@ -148,10 +158,11 @@ export function createModeracioRepository(db: Db): ModeracioRepository {
     rebutjaFoto(id, removeFile) {
       return db.transaction().execute(async (trx) => {
         const fila = await trx
-          .deleteFrom('fotosPunt')
-          .where('id', '=', id)
-          .where('estat', '=', 'PENDENT')
-          .returning('path')
+          .deleteFrom('fotosPunt as f')
+          .where('f.id', '=', id)
+          .where('f.estat', '=', 'PENDENT')
+          .where(pujada)
+          .returning('f.path')
           .executeTakeFirst();
         if (!fila) return false;
         await removeFile(fila.path);

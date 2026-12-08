@@ -144,7 +144,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Aprova o rebutja una foto d’un punt (només administradors, HU40)',
   description:
-    'Només es pot moderar una foto `PENDENT`, i un sol cop: si dos moderadors decideixen alhora, el segon rep 409. **Aprovar-la** (`APROVADA`) la fa sortir a `GET /punts/{id}/fotos` a la petició següent. **Rebutjar-la** (`REBUTJADA`) n’esborra la fila i el fitxer del bucket, de manera que no ocupa cap de les 5 posicions de l’usuari al punt; si Storage falla, no s’esborra res (503 `storage_unavailable`) i la foto continua a la cua.',
+    'Només es pot moderar una foto `PENDENT` que ja s’ha pujat (la mateixa condició que la cua), i un sol cop: si dos moderadors decideixen alhora, el segon rep 409. **Aprovar-la** (`APROVADA`) la fa sortir a `GET /punts/{id}/fotos` a la petició següent. **Rebutjar-la** (`REBUTJADA`) n’esborra la fila i el fitxer del bucket, de manera que no ocupa cap de les 5 posicions de l’usuari al punt; si Storage falla, no s’esborra res (503 `storage_unavailable`) i la foto continua a la cua.',
   request: {
     params: FotoParamsSchema,
     body: {
@@ -162,7 +162,9 @@ registry.registerPath({
       '`validation_error`: l’`id` no és un UUID, o l’`estat` no és `APROVADA` ni `REBUTJADA`',
     ),
     404: errorResponse('`photo_not_found`: cap foto amb aquest `id`'),
-    409: errorResponse('`already_moderated`: la foto ja no és `PENDENT`'),
+    409: errorResponse(
+      '`photo_not_uploaded`: la foto està reservada però encara no se n’ha pujat el fitxer; `already_moderated`: la foto ja no és `PENDENT`',
+    ),
     ...ERRORS_ADMIN,
     // Després d'`ERRORS_ADMIN`, que ja en porta un de genèric.
     503: errorResponse(

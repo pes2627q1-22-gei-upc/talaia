@@ -105,8 +105,9 @@ describe('moderacioRepository.estatPunt', () => {
 });
 
 const FOTO_ID = '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091';
-const PUJADA =
-  'exists (select 1 from storage.objects o where o.bucket_id = $2 and o.name = f.path)';
+/** La condició `pujada` de `fotosPuntRepository`, amb el bucket al paràmetre `$n`. */
+const pujada = (n: number) =>
+  `exists (select 1 from storage.objects o where o.bucket_id = $${n} and o.name = f.path)`;
 
 describe('moderacioRepository.listFotosPendents', () => {
   it('llegeix les fotos PENDENT que ja s’han pujat, de la més antiga a la més nova', async () => {
@@ -133,14 +134,14 @@ describe('moderacioRepository.listFotosPendents', () => {
       },
     ]);
     expect(pla(queries[0]?.sql)).toBe(
-      `select "f"."id", "f"."punt_id", "p"."nom" as "punt_nom", "f"."path", "f"."perfil_id" as "creador_id", "pf"."nom" as "creador_nom", "f"."data_creacio" from "fotos_punt" as "f" inner join "punts_observacio" as "p" on "p"."id" = "f"."punt_id" inner join "perfils" as "pf" on "pf"."id" = "f"."perfil_id" where "f"."estat" = $1 and ${PUJADA} order by "f"."data_creacio", "f"."id"`,
+      `select "f"."id", "f"."punt_id", "p"."nom" as "punt_nom", "f"."path", "f"."perfil_id" as "creador_id", "pf"."nom" as "creador_nom", "f"."data_creacio" from "fotos_punt" as "f" inner join "punts_observacio" as "p" on "p"."id" = "f"."punt_id" inner join "perfils" as "pf" on "pf"."id" = "f"."perfil_id" where "f"."estat" = $1 and ${pujada(2)} order by "f"."data_creacio", "f"."id"`,
     );
     expect(queries[0]?.parameters).toEqual(['PENDENT', 'fotos-punts']);
   });
 });
 
 describe('moderacioRepository.aprovaFoto', () => {
-  it('l’aprova en un sol update, només si encara és PENDENT', async () => {
+  it('l’aprova en un sol update, només si encara és PENDENT i ja s’ha pujat', async () => {
     const { db, queries } = fakeDb([
       { id: FOTO_ID, punt_id: FILA.id, data_creacio: new Date('2026-12-07T18:00:00.000Z') },
     ]);
@@ -153,12 +154,12 @@ describe('moderacioRepository.aprovaFoto', () => {
     });
     expect(queries).toHaveLength(1);
     expect(pla(queries[0]?.sql)).toBe(
-      'update "fotos_punt" set "estat" = $1 where "id" = $2 and "estat" = $3 returning "id", "punt_id", "data_creacio"',
+      `update "fotos_punt" as "f" set "estat" = $1 where "f"."id" = $2 and "f"."estat" = $3 and ${pujada(4)} returning "f"."id", "f"."punt_id", "f"."data_creacio"`,
     );
-    expect(queries[0]?.parameters).toEqual(['APROVADA', FOTO_ID, 'PENDENT']);
+    expect(queries[0]?.parameters).toEqual(['APROVADA', FOTO_ID, 'PENDENT', 'fotos-punts']);
   });
 
-  it('sense fila (no existeix o ja està moderada), undefined', async () => {
+  it('sense fila (no existeix, no s’ha pujat o ja està moderada), undefined', async () => {
     const { db } = fakeDb([]);
     await expect(createModeracioRepository(db).aprovaFoto(FOTO_ID)).resolves.toBeUndefined();
   });
@@ -167,7 +168,7 @@ describe('moderacioRepository.aprovaFoto', () => {
 describe('moderacioRepository.rebutjaFoto', () => {
   const path = `${FILA.id}/${FOTO_ID}.jpg`;
 
-  it('esborra la fila PENDENT i, dins de la transacció, el fitxer del seu camí', async () => {
+  it('esborra la fila PENDENT ja pujada i, dins de la transacció, el fitxer del seu camí', async () => {
     const { db, queries } = fakeDb([{ path }]);
     const removeFile = jest.fn(async () => undefined);
 
@@ -176,9 +177,9 @@ describe('moderacioRepository.rebutjaFoto', () => {
     );
 
     expect(pla(queries[0]?.sql)).toBe(
-      'delete from "fotos_punt" where "id" = $1 and "estat" = $2 returning "path"',
+      `delete from "fotos_punt" as "f" where "f"."id" = $1 and "f"."estat" = $2 and ${pujada(3)} returning "f"."path"`,
     );
-    expect(queries[0]?.parameters).toEqual([FOTO_ID, 'PENDENT']);
+    expect(queries[0]?.parameters).toEqual([FOTO_ID, 'PENDENT', 'fotos-punts']);
     expect(removeFile).toHaveBeenCalledWith(path);
   });
 

@@ -28,8 +28,9 @@ export type ModeracioService = {
   listFotosPendents(): Promise<FotoPendent[]>;
   /**
    * Aprova (torna la foto) o rebutja (esborra la fila i el fitxer; torna `undefined`) una foto
-   * pendent. 404 `photo_not_found`; 409 `already_moderated` si ja no és `PENDENT`; 503
-   * `storage_unavailable` si no es pot esborrar el fitxer, i llavors la foto es queda a la cua.
+   * pendent que ja s'ha pujat. 404 `photo_not_found` (també després d'un rebuig: la foto ja no
+   * existeix); 409 `photo_not_uploaded` si encara no té el fitxer, o `already_moderated` si ja no és
+   * `PENDENT`; 503 `storage_unavailable` si Storage falla abans d'esborrar el fitxer.
    */
   moderaFoto(id: string, decisio: DecisioModeracioFoto): Promise<FotoModerada | undefined>;
 };
@@ -127,11 +128,19 @@ export function createModeracioService(
         );
         if (esborrada) return undefined;
       }
-      // No s'ha moderat res: o no existeix, o ja no és pendent.
+      // No s'ha moderat res: no existeix, encara no s'ha pujat o ja no és pendent.
       const actual = await fromDatabase(`no s'ha pogut llegir la foto ${id}`, () =>
         repository.estatFoto(id),
       );
       if (!actual) throw new ApiError(404, 'photo_not_found', `No hi ha cap foto amb id ${id}`);
+      if (actual === 'PENDENT') {
+        // L'`update` o el `delete` només no toquen una foto `PENDENT` si no té el fitxer al bucket.
+        throw new ApiError(
+          409,
+          'photo_not_uploaded',
+          "La foto encara no s'ha pujat: no es pot moderar",
+        );
+      }
       throw new ApiError(409, 'already_moderated', `La foto ja està moderada (${actual})`);
     },
   };
