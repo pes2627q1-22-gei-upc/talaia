@@ -35,7 +35,9 @@ export function useConstellationsViewModel() {
     nextNight,
   );
   const query =
-    currentNight === nextNight || !current.data || now < Date.parse(current.data.foscor.fi)
+    currentNight === nextNight ||
+    (!current.data && !(current.isError && next.data)) ||
+    (current.data && now < Date.parse(current.data.foscor.fi))
       ? current
       : next;
   const outside = query.error instanceof ApiError && query.error.code === 'fora_de_catalunya';

@@ -133,3 +133,23 @@ test('mostra la Lira fins al final de la foscor i després canvia de nit', async
     jest.useRealTimers();
   }
 });
+
+test('mostra la nit següent si falla la consulta de la nit anterior', async () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-12-16T09:00:00Z'));
+  jest.mocked(useConstellationsQuery).mockImplementation(
+    (_place, _language, night) =>
+      (night === '2026-12-15'
+        ? { isPending: false, isError: true, error: new Error('Error') }
+        : { isPending: false, isError: false, data: { foscor: {}, items: [] } }) as ReturnType<
+        typeof useConstellationsQuery
+      >,
+  );
+  try {
+    const { result } = await renderHook(() => useConstellationsViewModel());
+    expect(result.current.status).toBe('ready');
+    expect(result.current.items).toEqual([]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
