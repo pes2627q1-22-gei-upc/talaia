@@ -167,9 +167,11 @@ describe('AlertsScreen', () => {
     await renderScreen();
     expect(await screen.findByText("Pluja d'estels")).toBeOnTheScreen();
     expect(
-      await screen.findByText('Índex de 70 o més a menys de 115 km de Barcelona'),
+      await screen.findByText('Índex de 70 o més a menys de 2 h 30 min en cotxe de Barcelona'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Índex de 70 o més a menys de 35 km de Barcelona')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Índex de 70 o més a menys de 45 min en cotxe de Barcelona'),
+    ).toBeOnTheScreen();
     // Cada tipus d'avís amb la seva icona i el seu text (TG-268).
     const hour = screen.getByTestId('alert-notify-a1');
     expect(within(hour).getByText('Cada nit a les 18:00')).toBeOnTheScreen();

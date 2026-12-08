@@ -126,7 +126,7 @@ describe('EditAlertScreen', () => {
     expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
     expect(await screen.findByText('Berga')).toBeOnTheScreen();
-    expect(screen.getByText('115 km')).toBeOnTheScreen();
+    expect(screen.getByText('2 h 30 min')).toBeOnTheScreen();
     expect(screen.getByText('60, justet')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'A una hora concreta. Cada nit a les 21:00' }),

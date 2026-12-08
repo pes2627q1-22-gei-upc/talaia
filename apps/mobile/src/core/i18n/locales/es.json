@@ -692,11 +692,10 @@
     "of": "de {{name}}",
     "of_vowel": "de {{name}}",
     "sentence": {
-      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{km}} km de {{place}}.",
-      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{km}} km de {{place}}."
+      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}.",
+      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}."
     },
     "form": {
-      "distance": "{{km}} km",
       "fields": {
         "goal": "Qué quieres ver",
         "index": "Índice mínimo",
@@ -714,10 +713,11 @@
       "title": "Así te llegará",
       "app": "Talaia",
       "now": "ahora",
-      "heading": "Buena noche para observar en un punto a menos de {{km}} km",
-      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto."
+      "heading": "Buena noche para observar en un punto a menos de {{travel}} en coche",
+      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto.",
+      "heading_vowel": "Buena noche para observar en un punto a menos de {{travel}} en coche"
     },
-    "summary": "Índice de {{index}} o más a menos de {{km}} km de {{place}}"
+    "summary": "Índice de {{index}} o más a menos de {{travel}} en coche de {{place}}"
   },
   "auth": {
     "signOut": "Cerrar sesión",

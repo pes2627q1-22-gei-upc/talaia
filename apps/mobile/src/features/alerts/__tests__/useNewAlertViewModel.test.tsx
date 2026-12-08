@@ -99,7 +99,7 @@ describe('useNewAlertViewModel', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('arrenca com el mockup: cel estrellat, la meva ubicació, 60 km, 75 i a les 18:00', async () => {
+  it('arrenca com el mockup: cel estrellat, la meva ubicació, 2 h 30 min, 75 i a les 18:00', async () => {
     mockedPlace.mockReturnValue(new Promise(() => undefined));
     const { result } = await renderViewModel();
     const vm = result.current;
@@ -109,7 +109,7 @@ describe('useNewAlertViewModel', () => {
     expect(vm.originModes.options).toEqual(['La meva ubicació', 'Una zona concreta']);
     expect(vm.originModes.selectedIndex).toBe(0);
     expect(vm.origin.state).toBe('loading');
-    expect(vm.distance.label).toBe('60 km');
+    expect(vm.distance.label).toBe('2 h 30 min');
     expect(vm.minIndex).toMatchObject({ label: '75, cel ras', color: 'ras' });
     expect(vm.notifyOptions.map((option) => [option.label, option.hint, option.selected])).toEqual([
       ['A una hora concreta', 'Cada nit a les 18:00', true],
@@ -124,13 +124,13 @@ describe('useNewAlertViewModel', () => {
   it('a dalt, l’alerta en una frase, que canvia amb cada camp (TG-318)', async () => {
     const { result } = await readyViewModel();
     expect(result.current.summary).toBe(
-      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 60 km de la meva ubicació.",
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 2 h 30 min en cotxe de la meva ubicació.",
     );
     await act(() => result.current.goals.find((goal) => goal.id === 'pluja_estels')?.onPress());
     await act(() => result.current.distance.onChange(120));
     await act(() => result.current.notifyOptions[1]?.onPress());
     expect(result.current.summary).toBe(
-      "Avisa'm si l'índex de pluja d'estels és de 75 o més a menys de 120 km de la meva ubicació.",
+      "Avisa'm si l'índex de pluja d'estels és de 75 o més a menys de 2 h en cotxe de la meva ubicació.",
     );
   });
 
@@ -146,7 +146,7 @@ describe('useNewAlertViewModel', () => {
       title: 'Així et sortirà',
       app: 'Talaia',
       now: 'ara',
-      heading: 'Bona nit per observar a un punt a menys de 60 km',
+      heading: 'Bona nit per observar a un punt a menys de 2 h 30 min en cotxe',
       body: 'Índex de visibilitat 75 a les 23:00. Toca per veure el punt.',
     });
     await act(() => result.current.minIndex.onChange(80));
@@ -179,7 +179,7 @@ describe('useNewAlertViewModel', () => {
     expect(result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
   });
 
-  it('crea l’alerta amb la distància en km i els avisos, i diu quants punts ja hi arriben', async () => {
+  it('crea l’alerta amb el temps convertit a km i els avisos, i diu quants punts ja hi arriben', async () => {
     mockedCreate.mockResolvedValue({} as never);
     mockedReach.mockResolvedValue(
       ranking(
@@ -191,7 +191,7 @@ describe('useNewAlertViewModel', () => {
     const { result } = await readyViewModel();
 
     await act(() => result.current.goals.find((goal) => goal.id === 'via_lactia')?.onPress());
-    await act(() => result.current.distance.onChange(185));
+    await act(() => result.current.distance.onChange(240));
     await act(() => result.current.minIndex.onChange(85));
     await act(() => result.current.hourSheet.onChange(21));
     expect(result.current.notifyOptions[0]?.hint).toBe('Cada nit a les 21:00');
@@ -414,16 +414,16 @@ describe('useNewAlertViewModel', () => {
       "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
     ],
     [
-      'un punt al límit del radi (60 km) i un de just a fora',
+      'un punt al límit del radi (115 km) i un de just a fora',
       ranking(
-        { nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 60.1 },
-        { nom: 'Prades', millorHora: { valor: 80 }, distanciaKm: 60 },
+        { nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 },
+        { nom: 'Prades', millorHora: { valor: 80 }, distanciaKm: 115 },
       ),
       'Ara mateix 1 punt ja hi arriba: Prades, amb índex 80.',
     ],
     [
       'només punts més enllà del radi',
-      ranking({ nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 60.1 }),
+      ranking({ nom: 'Cadí', millorHora: { valor: 95 }, distanciaKm: 115.1 }),
       "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
     ],
   ])('en crear-la, el full ho diu quan hi ha %s', async (_case, response, message) => {
@@ -515,9 +515,9 @@ describe('useNewAlertViewModel', () => {
       expect(vm.originModes.selectedIndex).toBe(1);
       expect(mockedName).toHaveBeenCalledWith(42.1, 1.845);
       expect(vm.zoneSheet.center).toEqual({ lat: 42.1, lon: 1.845 });
-      expect(vm.distance.label).toBe('115 km');
+      expect(vm.distance.label).toBe('2 h 30 min');
       expect(vm.summary).toBe(
-        "Avisa'm si l'índex de pluja d'estels és de 60 o més a menys de 115 km de Berga.",
+        "Avisa'm si l'índex de pluja d'estels és de 60 o més a menys de 2 h 30 min en cotxe de Berga.",
       );
       expect(vm.minIndex.label).toBe('60, justet');
       expect(vm.notifyOptions.map((option) => option.selected)).toEqual([false, true]);
@@ -578,7 +578,7 @@ describe('useNewAlertViewModel', () => {
 
       await act(() => result.current.originModes.onChange(0));
       await act(() => result.current.notifyOptions[0]?.onPress());
-      await act(() => result.current.distance.onChange(185));
+      await act(() => result.current.distance.onChange(240));
       await act(() => result.current.cta.onPress());
 
       await waitFor(() => expect(mockedUpdate).toHaveBeenCalledTimes(1));

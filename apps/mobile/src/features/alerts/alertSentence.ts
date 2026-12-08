@@ -2,9 +2,9 @@ import type { Alerta, ObjectiuObservacio } from '@talaia/shared';
 import type { TFunction } from 'i18next';
 
 import { formatHour } from '@/features/explore/exploreModel';
-import { elision } from '@/features/recommendations/recommendationsModel';
+import { elision, formatTravel } from '@/features/recommendations/recommendationsModel';
 
-import { notifyTypeOf } from './newAlertModel';
+import { kmToTravel, notifyTypeOf } from './newAlertModel';
 
 /**
  * D'on es compta la distància. L'API només desa les coordenades: la llista no sap si l'alerta es va
@@ -29,8 +29,16 @@ function of(name: string, t: TFunction): string {
 }
 
 /**
+ * La distància desada (km) en temps de cotxe, com la barra: «2 h 30 min» i, en català, «d'1 h».
+ */
+function travelParams(km: number, t: TFunction) {
+  const travel = formatTravel(t, kmToTravel(km));
+  return { travel, ofTravel: of(travel, t) };
+}
+
+/**
  * Una alerta en una frase (TG-318, redisseny 20): «Avisa'm si l'índex de pluja d'estels és de 70 o
- * més a menys de 60 km de Barcelona.» Les que avisen a una hora, amb l'hora al davant.
+ * més a menys de 2 h en cotxe de Barcelona.» Les que avisen a una hora, amb l'hora al davant.
  */
 export function describeAlert(
   alert: Pick<Alerta, 'objectiu' | 'indexMinim' | 'distanciaMaxKm' | 'avisaEnArribar' | 'horaAvis'>,
@@ -45,13 +53,13 @@ export function describeAlert(
     place: placeName,
     ofPlace: of(placeName, t),
     index: alert.indexMinim,
-    km: alert.distanciaMaxKm,
+    ...travelParams(alert.distanciaMaxKm, t),
     hour: formatHour(alert.horaAvis ?? 0),
   });
 }
 
 /**
- * El resum curt de la llista (TG-318): «Índex de 70 o més a menys de 60 km de Barcelona». Quan
+ * El resum curt de la llista (TG-318): «Índex de 70 o més a menys de 2 h en cotxe de Barcelona». Quan
  * avisa ja surt a la seva línia, amb la icona.
  */
 export function summarizeAlert(
@@ -62,7 +70,7 @@ export function summarizeAlert(
   const placeName = placeInSentence(place, t);
   return t('alerts.summary', {
     index: alert.indexMinim,
-    km: alert.distanciaMaxKm,
+    ...travelParams(alert.distanciaMaxKm, t),
     place: placeName,
     ofPlace: of(placeName, t),
   });

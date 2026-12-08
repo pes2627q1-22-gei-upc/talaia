@@ -11,12 +11,14 @@ import {
   HOURS,
   roundCoord,
   SOON_GOALS,
+  TRAVEL,
 } from '@/features/explore/exploreModel';
 import { placeName } from '@/features/explore/locationRepository';
 import { useOriginField } from '@/features/explore/useOriginField';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { camera } from '@/features/map/useMapViewModel';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
+import { elision, formatTravel } from '@/features/recommendations/recommendationsModel';
 
 import { describeAlert } from './alertSentence';
 import { ALERT_LIMIT_REACHED, ALERTS_KEY, alertsRepository } from './alertsRepository';
@@ -24,12 +26,13 @@ import {
   alertChanges,
   bandOf,
   DEFAULT_NOTIFY_HOUR,
-  DISTANCE,
   INDEX_BANDS,
+  kmToTravel,
   MIN_INDEX,
   NOTIFY_TYPES,
   type NotifyType,
   notifyTypeOf,
+  travelToKm,
 } from './newAlertModel';
 import { useDeleteAlert } from './useDeleteAlert';
 import { useReachSheet } from './useReachSheet';
@@ -71,7 +74,9 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
   const [zoneOpen, setZoneOpen] = useState(false);
   const [zoneDraft, setZoneDraft] = useState<Coordinates | null>(null);
   const [zoneNaming, setZoneNaming] = useState(false);
-  const [distanceKm, setDistanceKm] = useState<number>(saved?.distanciaMaxKm ?? DISTANCE.initial);
+  const [travel, setTravel] = useState<number>(
+    saved ? kmToTravel(saved.distanciaMaxKm) : TRAVEL.initial,
+  );
   const [minIndex, setMinIndex] = useState<number>(saved?.indexMinim ?? MIN_INDEX.initial);
   // Un sol tipus d'avís (TG-268). Una alerta nova avisa a una hora, com al mockup 11.
   const [notifyType, setNotifyType] = useState<NotifyType>(saved ? notifyTypeOf(saved) : 'hour');
@@ -109,14 +114,14 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
         objectiu: goal,
         // Tres decimals (~100 m): prou per a un radi en km i no guarda on viu l'usuari exactament.
         origen: { lat: roundCoord(originPoint.lat), lon: roundCoord(originPoint.lon) },
-        distanciaMaxKm: distanceKm,
+        distanciaMaxKm: travelToKm(travel),
         indexMinim: minIndex,
         avisaEnArribar: notifyType === 'reach',
         horaAvis: notifyType === 'hour' ? notifyHour : null,
       }
     : null;
   // En editar, només el que ha canviat; sense cap canvi, no hi ha res a desar.
-  const changes = saved && form ? alertChanges(saved, form) : null;
+  const changes = saved && form ? alertChanges(saved, form, travel) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
 
   // Abans de tornar a la llista, diu si l'alerta ja es compleix (HU48).
@@ -195,13 +200,13 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
       };
 
   const band = bandOf(minIndex);
-  const distanceText = t('alerts.form.distance', { km: distanceKm });
+  const travelText = formatTravel(t, travel);
   // L'alerta tal com quedarà, en una frase de text (TG-318): es llegeix sense saber cap paràmetre.
   const summary = describeAlert(
     {
       objectiu: goal,
       indexMinim: minIndex,
-      distanciaMaxKm: distanceKm,
+      distanciaMaxKm: travelToKm(travel),
       avisaEnArribar: notifyType === 'reach',
       horaAvis: notifyType === 'hour' ? notifyHour : null,
     },
@@ -269,14 +274,14 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
     distance: {
       title: t('alerts.form.fields.distance'),
       help: t('alerts.form.help.distance'),
-      label: distanceText,
-      value: distanceKm,
-      min: DISTANCE.min,
-      max: DISTANCE.max,
-      step: DISTANCE.step,
-      minLabel: t('alerts.form.distance', { km: DISTANCE.min }),
-      maxLabel: t('alerts.form.distance', { km: DISTANCE.max }),
-      onChange: setDistanceKm,
+      label: travelText,
+      value: travel,
+      min: TRAVEL.min,
+      max: TRAVEL.max,
+      step: TRAVEL.step,
+      minLabel: t('explore.travel.min'),
+      maxLabel: t('explore.travel.max'),
+      onChange: setTravel,
     },
     minIndex: {
       title: t('alerts.form.fields.index'),
@@ -328,7 +333,10 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
       title: t('alerts.sample.title'),
       app: t('alerts.sample.app'),
       now: t('alerts.sample.now'),
-      heading: t('alerts.sample.heading', { km: distanceKm }),
+      heading: t('alerts.sample.heading', {
+        travel: travelText,
+        context: elision(travelText),
+      }),
       body: t('alerts.sample.body', { index: minIndex, hour: formatHour(SAMPLE_HOUR) }),
     },
     error,

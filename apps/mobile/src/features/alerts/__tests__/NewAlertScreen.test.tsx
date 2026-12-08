@@ -109,7 +109,7 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeOnTheScreen();
     expect(await ready()).toBeOnTheScreen();
     expect(screen.getByRole('adjustable', { name: 'Distància màxima' })).toBeOnTheScreen();
-    expect(screen.getByText('60 km')).toBeOnTheScreen();
+    expect(screen.getByText('2 h 30 min')).toBeOnTheScreen();
     expect(screen.getByRole('adjustable', { name: 'Índex mínim' })).toBeOnTheScreen();
     expect(screen.getByText("Quan t'avisem")).toBeOnTheScreen();
     expect(
@@ -123,14 +123,16 @@ describe('NewAlertScreen', () => {
   it('a dalt, l’alerta en una frase; sota cada camp, què vol dir; al final, la mostra de l’avís (TG-318)', async () => {
     await renderScreen();
     expect(screen.getByTestId('alert-summary')).toHaveTextContent(
-      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 60 km de la meva ubicació.",
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 2 h 30 min en cotxe de la meva ubicació.",
     );
     expect(screen.getByText(/^Tria què vols mirar/)).toBeOnTheScreen();
     expect(screen.getByText(/^D'on surts/)).toBeOnTheScreen();
     expect(screen.getByText("Comptat des d'on surts.")).toBeOnTheScreen();
     expect(screen.getByText(/^70 o més és cel ras/)).toBeOnTheScreen();
     expect(screen.getByText('Així et sortirà')).toBeOnTheScreen();
-    expect(screen.getByText('Bona nit per observar a un punt a menys de 60 km')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Bona nit per observar a un punt a menys de 2 h 30 min en cotxe'),
+    ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
     expect(screen.getByTestId('alert-summary')).toHaveTextContent(/l'índex de Via Làctia/);
@@ -212,7 +214,7 @@ describe('NewAlertScreen', () => {
       'accessibilityAction',
       increment,
     );
-    expect(screen.getByText('65 km')).toBeOnTheScreen();
+    expect(screen.getByText('2 h 45 min')).toBeOnTheScreen();
 
     // Els dos tipus d'avís s'exclouen: triar-ne un desmarca l'altre i amaga l'hora.
     const reach = "En arribar a l'índex. Quan l'índex arribi a 75";
@@ -267,7 +269,7 @@ describe('NewAlertScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: "Crea l'alerta" }));
     expect(mockedCreate.mock.calls[0]?.[0]).toMatchObject({
       objectiu: 'cel_estrellat',
-      distanciaMaxKm: 60,
+      distanciaMaxKm: 115,
       indexMinim: 75,
       avisaEnArribar: false,
       horaAvis: 18,

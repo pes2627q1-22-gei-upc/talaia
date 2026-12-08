@@ -103,7 +103,7 @@ describe('useAlertsViewModel', () => {
           name: "Pluja d'estels",
           goal: 'pluja_estels',
           notify: { type: 'hour', text: 'Cada nit a les 18:00' },
-          summary: 'Índex de 70 o més a menys de 115 km de Barcelona',
+          summary: 'Índex de 70 o més a menys de 2 h 30 min en cotxe de Barcelona',
           active: true,
           status: 'Activa',
           toggleLabel: "Alerta de Pluja d'estels",
@@ -112,7 +112,7 @@ describe('useAlertsViewModel', () => {
         {
           name: 'Via Làctia',
           notify: { type: 'reach', text: "Quan l'índex arribi a 80" },
-          summary: 'Índex de 80 o més a menys de 35 km de la zona triada',
+          summary: 'Índex de 80 o més a menys de 45 min en cotxe de la zona triada',
           active: false,
           status: 'Desactivada',
         },

@@ -692,11 +692,10 @@
     "of": "de {{name}}",
     "of_vowel": "d'{{name}}",
     "sentence": {
-      "reach": "Avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys de {{km}} km {{ofPlace}}.",
-      "hour": "Cada nit a les {{hour}}, avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys de {{km}} km {{ofPlace}}."
+      "reach": "Avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}.",
+      "hour": "Cada nit a les {{hour}}, avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}."
     },
     "form": {
-      "distance": "{{km}} km",
       "fields": {
         "goal": "Què vols veure",
         "index": "Índex mínim",
@@ -714,10 +713,11 @@
       "title": "Així et sortirà",
       "app": "Talaia",
       "now": "ara",
-      "heading": "Bona nit per observar a un punt a menys de {{km}} km",
-      "body": "Índex de visibilitat {{index}} a les {{hour}}. Toca per veure el punt."
+      "heading": "Bona nit per observar a un punt a menys de {{travel}} en cotxe",
+      "body": "Índex de visibilitat {{index}} a les {{hour}}. Toca per veure el punt.",
+      "heading_vowel": "Bona nit per observar a un punt a menys d'{{travel}} en cotxe"
     },
-    "summary": "Índex de {{index}} o més a menys de {{km}} km {{ofPlace}}"
+    "summary": "Índex de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}"
   },
   "auth": {
     "signOut": "Tanca la sessió",
