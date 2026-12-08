@@ -460,7 +460,7 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 
 Errors: paràmetres invàlids → 400 `validation_error`; franja passada → 400 `franja_passada`; esdeveniment inexistent → 404 `event_not_found`; sense base de dades → 503. `Cache-Control` fins a la propera hora.
 
-## `GET /visibilitat` (HU05, TG-130)
+## `GET /visibilitat` (HU05, TG-130; HU52, TG-308)
 
 L'índex de visibilitat d'**una ubicació qualsevol de Catalunya**, la que l'usuari toca al mapa, per a una hora (tipus `ConsultaVisibilitat` → `VisibilitatUbicacio` a `@talaia/shared`). Els punts del catàleg tenen l'índex precalculat pel worker; aquest es calcula **al moment**, amb el mateix codi (`@talaia/index`: Open-Meteo, Astronomy Engine i la fórmula v1). Per què així: [ADR-0031](../../docs/decisions/0031-visibilitat-ubicacio-al-moment.md).
 
@@ -474,6 +474,7 @@ L'índex de visibilitat d'**una ubicació qualsevol de Catalunya**, la que l'usu
 ```
 
 - **Paràmetres:** `lat` i `lon` (graus WGS84, obligatoris) i `hora` (opcional, per defecte ara): un instant ISO 8601 **amb zona** (`2026-11-12T21:00:00Z` o `…+01:00`), del qual compta l'hora UTC que el conté. Des de l'hora en curs fins a **72 hores** endavant.
+- **Diverses hores** (`hores`, 1–48, HU52, TG-308): com `?hores=` de la fitxa d'un punt. La resposta afegeix `properesHores`, l'índex de les hores següents a `hora`, en ordre i amb els factors. Totes surten de la mateixa previsió de la cel·la (memòria cau i `X-Cache` iguals), de manera que **compta com una sola consulta** per al límit del client i el global. Les hores més enllà de la previsió o de les 72 h consultables no hi són. Sense `hores`, la resposta és la d'abans, sense `properesHores`. És el que fa servir el full del lloc consultat (TG-310).
 - **Dins de Catalunya:** el límit oficial de l'ICGC (la unió de les províncies, 1:50.000), simplificat a 200 m i generat per `data/scripts/build-contorn-catalunya.ts` (`visibilitat/contornCatalunya.ts`, no s'edita a mà), amb un marge d'**1,5 km**: un lloc és dins si és dins del contorn o a 1,5 km o menys de la ratlla. Inclou Llívia i deixa fora Andorra.
 - **La cel·la:** la ubicació s'arrodoneix a **0,01°** (~1 km). Hi surten `lat` i `lon`, i és on es demana la previsió i es calculen les efemèrides.
 - **La foscor:** l'SQM del punt publicat més proper, si n'hi ha un a **1 km** o menys (la cel·la del mapa de foscor). Només compta com a **mesurada** si el punt és a la mateixa cel·la de 0,01°; si és d'una de veïna, el valor es fa servir però `index.foscorEstimada` és `true`. Sense cap punt prou a prop, `sqm: null` i la foscor estimada (0,6). La consulta té un timeout d'**1 s**: si la base de dades falla o tarda, la foscor és estimada, no es desa i la petició següent ho torna a provar. Sense `DATABASE_URL`, sempre estimada: la ruta no depèn de la base de dades.
