@@ -18,6 +18,7 @@ import { illustrationLicense } from './illustrationLicense';
 import { useConstellationsViewModel } from './useConstellationsViewModel';
 
 const searchIcon = require('@/assets/images/explora/cerca.svg');
+const infoIcon = require('@/assets/images/point/info.svg');
 const icon = require('@/assets/images/explora/constellacions.svg');
 const constellationIcons: Record<string, number> = {
   And: require('@/assets/images/constellacions/And.svg'),
@@ -226,12 +227,31 @@ export function ConstellationsScreen() {
                 ))}
               </>
             )}
-            <AppText variant="small" color="boira">
-              {vm.illustrationSource}
-            </AppText>
-            <AppText variant="small" color="boira">
-              {illustrationLicense}
-            </AppText>
+            <View style={styles.attribution}>
+              <Image
+                source={infoIcon}
+                tintColor={colors.boira}
+                style={styles.infoIcon}
+                accessible={false}
+              />
+              <AppText variant="small" color="boira" style={styles.copy}>
+                {vm.illustrationSource}
+              </AppText>
+            </View>
+            <PressableScale
+              onPress={vm.toggleLicense}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: vm.licenseOpen }}
+            >
+              <AppText variant="link" color="far">
+                {vm.licenseLabel}
+              </AppText>
+            </PressableScale>
+            {vm.licenseOpen && (
+              <AppText variant="small" color="boira">
+                {illustrationLicense}
+              </AppText>
+            )}
           </ScrollView>
         </>
       )}
@@ -251,6 +271,8 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   searchIcon: { width: sizes.icon, height: sizes.icon },
+  attribution: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  infoIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   sky: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderColor: colors.far },
   filters: { flexDirection: 'row' },
   list: { gap: spacing.sm, paddingBottom: spacing.lg },

@@ -1041,6 +1041,8 @@
     "open": "Record observation"
   },
   "constellations": {
+    "showLicense": "View license",
+    "hideLicense": "Hide license",
     "illustrationSource": "Figures adapted with AI from d3-celestial (Olaf Frohn, BSD-3).",
     "title": "Constellations",
     "tonight": "Tonight",

@@ -1041,6 +1041,8 @@
     "open": "Registra l’observació"
   },
   "constellations": {
+    "showLicense": "Veure la llicència",
+    "hideLicense": "Amaga la llicència",
     "illustrationSource": "Figures adaptades amb IA de d3-celestial (Olaf Frohn, BSD-3).",
     "title": "Constel·lacions",
     "tonight": "Aquesta nit",

@@ -17,6 +17,7 @@ export function useConstellationsViewModel() {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const [visibleNow, setVisibleNow] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -74,6 +75,9 @@ export function useConstellationsViewModel() {
               },
     skyRetry: t('constellations.retry'),
     illustrationSource: t('constellations.illustrationSource'),
+    licenseOpen,
+    toggleLicense: () => setLicenseOpen((open) => !open),
+    licenseLabel: t(licenseOpen ? 'constellations.hideLicense' : 'constellations.showLicense'),
     title: t('constellations.title'),
     tonight: t('constellations.tonight'),
     placeName: place?.name,

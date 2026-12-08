@@ -1041,6 +1041,8 @@
     "open": "Registra la observación"
   },
   "constellations": {
+    "showLicense": "Ver la licencia",
+    "hideLicense": "Ocultar la licencia",
     "illustrationSource": "Figuras adaptadas con IA de d3-celestial (Olaf Frohn, BSD-3).",
     "title": "Constelaciones",
     "tonight": "Esta noche",

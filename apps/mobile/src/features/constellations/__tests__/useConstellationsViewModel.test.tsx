@@ -53,6 +53,10 @@ test('utilitza la ubicació i mostra l’hora de màxima alçada', async () => {
   const { result, rerender } = await renderHook(() => useConstellationsViewModel());
   expect(useConstellationsQuery).toHaveBeenCalledWith(place, 'ca', expect.any(String));
   expect(result.current.status).toBe('ready');
+  expect(result.current.licenseOpen).toBe(false);
+  await act(() => result.current.toggleLicense());
+  expect(result.current.licenseOpen).toBe(true);
+  expect(result.current.licenseLabel).toBe('Amaga la llicència');
   expect(result.current.sky).toMatchObject({
     status: 'ready',
     label: 'Índex del cel ara · 23:00',
