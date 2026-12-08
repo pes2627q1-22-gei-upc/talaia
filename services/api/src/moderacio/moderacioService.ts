@@ -1,6 +1,14 @@
-import type { DecisioModeracioPunt, PuntAdmin, PuntPendent } from '@talaia/shared';
+import type {
+  DecisioModeracioFoto,
+  DecisioModeracioPunt,
+  FotoModerada,
+  FotoPendent,
+  PuntAdmin,
+  PuntPendent,
+} from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
+import type { StorageGateway } from '../observacions/storageGateway';
 import type { PuntsService } from '../punts/puntsService';
 import type { ModeracioRepository } from './moderacioRepository';
 
@@ -13,6 +21,17 @@ export type ModeracioService = {
    * `already_moderated` si el punt no és una proposta pendent (ja moderada, o `OFICIAL`).
    */
   moderaPunt(id: string, decisio: DecisioModeracioPunt): Promise<PuntAdmin>;
+  /**
+   * La cua de fotos: les pendents que ja s'han pujat, de la més antiga a la més nova, amb una URL
+   * signada d'1 h. Si Storage no les pot signar, `url: null` i la foto continua a la cua.
+   */
+  listFotosPendents(): Promise<FotoPendent[]>;
+  /**
+   * Aprova (torna la foto) o rebutja (esborra la fila i el fitxer; torna `undefined`) una foto
+   * pendent. 404 `photo_not_found`; 409 `already_moderated` si ja no és `PENDENT`; 503
+   * `storage_unavailable` si no es pot esborrar el fitxer, i llavors la foto es queda a la cua.
+   */
+  moderaFoto(id: string, decisio: DecisioModeracioFoto): Promise<FotoModerada | undefined>;
 };
 
 export type ModeracioServiceDeps = {
@@ -21,13 +40,19 @@ export type ModeracioServiceDeps = {
    * `/punts` a la petició següent.
    */
   mapa: Pick<PuntsService, 'invalidateMapDocument'>;
+  /** El bucket privat `fotos-punts` (ADR-0039): signa les URL de la cua i esborra les rebutjades. */
+  fotos: StorageGateway;
 };
 
-/** Un error de la base de dades arriba al client com a 503, i el detall queda al log. */
+/**
+ * Un error de la base de dades arriba al client com a 503, i el detall queda al log. Un `ApiError`
+ * (el 503 `storage_unavailable` d'esborrar el fitxer dins de la transacció) arriba tal qual.
+ */
 async function fromDatabase<T>(context: string, query: () => Promise<T>): Promise<T> {
   try {
     return await query();
   } catch (err) {
+    if (err instanceof ApiError) throw err;
     console.error(`[admin/moderacio] ${context}`, err);
     throw new ApiError(503, 'database_unavailable', 'Ara mateix no es pot accedir a la moderació');
   }
@@ -35,7 +60,7 @@ async function fromDatabase<T>(context: string, query: () => Promise<T>): Promis
 
 export function createModeracioService(
   repository: ModeracioRepository,
-  { mapa }: ModeracioServiceDeps,
+  { mapa, fotos }: ModeracioServiceDeps,
 ): ModeracioService {
   return {
     listPuntsPendents() {
@@ -65,6 +90,49 @@ export function createModeracioService(
           ? 'El punt és oficial: no és una proposta per moderar'
           : `El punt ja està moderat (${actual.estat})`,
       );
+    },
+
+    async listFotosPendents() {
+      const files = await fromDatabase("no s'ha pogut llegir la cua de fotos", () =>
+        repository.listFotosPendents(),
+      );
+      let urls = new Map<string, string | null>();
+      try {
+        urls = await fotos.signedUrls(files.map((f) => f.path));
+      } catch {
+        // El gateway ja ho deixa al log. Sense URL, el moderador veu la cua i pot tornar-ho a provar.
+      }
+      return files.map((f) => ({
+        id: f.id,
+        puntId: f.puntId,
+        puntNom: f.puntNom,
+        url: urls.get(f.path) ?? null,
+        creador: { id: f.creadorId, nom: f.creadorNom },
+        dataCreacio: new Date(f.dataCreacio).toISOString(),
+      }));
+    },
+
+    async moderaFoto(id, { estat }) {
+      if (estat === 'APROVADA') {
+        // La galeria (TG-218) la llegeix de la base de dades a cada petició: no hi ha res a descartar.
+        const foto = await fromDatabase(`no s'ha pogut aprovar la foto ${id}`, () =>
+          repository.aprovaFoto(id),
+        );
+        if (foto) return foto;
+      } else {
+        // S'esborra en lloc de marcar-la `REBUTJADA`: no ocupa cap de les 5 posicions de l'usuari al
+        // punt i no es guarda un fitxer que no es farà servir mai.
+        const esborrada = await fromDatabase(`no s'ha pogut rebutjar la foto ${id}`, () =>
+          repository.rebutjaFoto(id, (path) => fotos.remove([path])),
+        );
+        if (esborrada) return undefined;
+      }
+      // No s'ha moderat res: o no existeix, o ja no és pendent.
+      const actual = await fromDatabase(`no s'ha pogut llegir la foto ${id}`, () =>
+        repository.estatFoto(id),
+      );
+      if (!actual) throw new ApiError(404, 'photo_not_found', `No hi ha cap foto amb id ${id}`);
+      throw new ApiError(409, 'already_moderated', `La foto ja està moderada (${actual})`);
     },
   };
 }

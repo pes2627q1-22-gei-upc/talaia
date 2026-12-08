@@ -125,7 +125,10 @@ if (env.DATABASE_URL) {
   // Un punt proposat és `PENDENT`: no surt al mapa i no cal descartar-ne el document.
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
-  moderacio = createModeracioService(createModeracioRepository(db), { mapa: punts });
+  moderacio = createModeracioService(createModeracioRepository(db), {
+    mapa: punts,
+    fotos: fotosPuntsStorage,
+  });
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
   trofeus = createTrofeusConsultaService(db);
   insignies = createInsigniesConsultaService(db);

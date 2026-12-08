@@ -1,4 +1,10 @@
-import type { DecisioModeracioPunt, PuntPendent } from '@talaia/shared';
+import type {
+  DecisioModeracioFoto,
+  DecisioModeracioPunt,
+  FotoModerada,
+  FotoPendent,
+  PuntPendent,
+} from '@talaia/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -28,6 +34,45 @@ const DecisioModeracioPuntSchema: z.ZodType<DecisioModeracioPunt> = z
     }),
   })
   .meta({ id: 'DecisioModeracioPunt' });
+
+const FotoPendentSchema: z.ZodType<FotoPendent> = z
+  .object({
+    id: z.string(),
+    puntId: z.string(),
+    puntNom: z.string(),
+    url: z.string().nullable().meta({
+      description:
+        'URL signada d’1 h del bucket privat `fotos-punts` (ADR-0039); `null` si Storage no l’ha pogut signar',
+    }),
+    creador: z
+      .object({ id: z.string(), nom: z.string().nullable() })
+      .nullable()
+      .meta({ description: 'Qui l’ha pujada' }),
+    dataCreacio: z.string().meta({ description: 'ISO 8601: quan es va demanar la pujada' }),
+  })
+  .meta({ id: 'FotoPendent' });
+
+const DecisioModeracioFotoSchema: z.ZodType<DecisioModeracioFoto> = z
+  .strictObject({
+    estat: z.enum(['APROVADA', 'REBUTJADA']).meta({
+      description:
+        '`APROVADA` la publica a la galeria del punt; `REBUTJADA` n’esborra la fila i el fitxer',
+    }),
+  })
+  .meta({ id: 'DecisioModeracioFoto' });
+
+const FotoModeradaSchema: z.ZodType<FotoModerada> = z
+  .object({
+    id: z.string(),
+    puntId: z.string(),
+    estat: z.literal('APROVADA'),
+    dataCreacio: z.string(),
+  })
+  .meta({ id: 'FotoModerada' });
+
+const FotoParamsSchema = z.object({
+  id: z.uuid({ error: 'id ha de ser un UUID' }).meta({ description: 'Id de la foto' }),
+});
 
 registry.registerPath({
   method: 'get',
@@ -75,6 +120,57 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  method: 'get',
+  path: '/admin/moderacio/fotos',
+  tags: ['Admin'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Cua de fotos dels punts pendents de moderació (només administradors, HU40)',
+  description:
+    'Les fotos `PENDENT` que ja s’han pujat al bucket (les que encara no s’han pujat no surten), de la més antiga a la més nova. Si Storage no pot signar les URL, la llista surt igual amb `url: null`.',
+  responses: {
+    200: {
+      description: 'Les fotos pendents',
+      content: { 'application/json': { schema: z.array(FotoPendentSchema) } },
+    },
+    ...ERRORS_ADMIN,
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/admin/moderacio/fotos/{id}',
+  tags: ['Admin'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Aprova o rebutja una foto d’un punt (només administradors, HU40)',
+  description:
+    'Només es pot moderar una foto `PENDENT`, i un sol cop: si dos moderadors decideixen alhora, el segon rep 409. **Aprovar-la** (`APROVADA`) la fa sortir a `GET /punts/{id}/fotos` a la petició següent. **Rebutjar-la** (`REBUTJADA`) n’esborra la fila i el fitxer del bucket, de manera que no ocupa cap de les 5 posicions de l’usuari al punt; si Storage falla, no s’esborra res (503 `storage_unavailable`) i la foto continua a la cua.',
+  request: {
+    params: FotoParamsSchema,
+    body: {
+      required: true,
+      content: { 'application/json': { schema: DecisioModeracioFotoSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Aprovada: la foto amb l’estat nou',
+      content: { 'application/json': { schema: FotoModeradaSchema } },
+    },
+    204: { description: 'Rebutjada: la foto i el fitxer s’han esborrat' },
+    400: errorResponse(
+      '`validation_error`: l’`id` no és un UUID, o l’`estat` no és `APROVADA` ni `REBUTJADA`',
+    ),
+    404: errorResponse('`photo_not_found`: cap foto amb aquest `id`'),
+    409: errorResponse('`already_moderated`: la foto ja no és `PENDENT`'),
+    ...ERRORS_ADMIN,
+    // Després d'`ERRORS_ADMIN`, que ja en porta un de genèric.
+    503: errorResponse(
+      '`storage_unavailable`: no s’ha pogut esborrar el fitxer i la foto no s’ha rebutjat; `database_unavailable`: sense base de dades',
+    ),
+  },
+});
+
 const databaseUnavailable = () =>
   new ApiError(
     503,
@@ -83,8 +179,9 @@ const databaseUnavailable = () =>
   );
 
 /**
- * `/admin/moderacio` (HU40, TG-220). No posa l'autenticació: el munta `createAdminRouter`, després
- * de `requireUser` i `requireAdmin`. Sense `service` (no hi ha `DATABASE_URL`), les rutes responen 503.
+ * `/admin/moderacio` (HU40, TG-220): els punts proposats i les fotos dels punts. No posa
+ * l'autenticació: el munta `createAdminRouter`, després de `requireUser` i `requireAdmin`. Sense
+ * `service` (no hi ha `DATABASE_URL`), les rutes responen 503.
  */
 export function createAdminModeracioRouter(service: ModeracioService | undefined): Router {
   const router = Router();
@@ -103,6 +200,20 @@ export function createAdminModeracioRouter(service: ModeracioService | undefined
     const decisio = DecisioModeracioPuntSchema.parse(req.body ?? {});
     const punt = await servei().moderaPunt(id, decisio);
     res.set('Cache-Control', 'no-store').json(punt);
+  });
+
+  router.get('/fotos', async (_req, res) => {
+    const fotos = await servei().listFotosPendents();
+    res.set('Cache-Control', 'no-store').json(fotos);
+  });
+
+  router.patch('/fotos/:id', async (req, res) => {
+    const { id } = FotoParamsSchema.parse(req.params);
+    const decisio = DecisioModeracioFotoSchema.parse(req.body ?? {});
+    const foto = await servei().moderaFoto(id, decisio);
+    res.set('Cache-Control', 'no-store');
+    if (foto) res.json(foto);
+    else res.status(204).end();
   });
 
   return router;
