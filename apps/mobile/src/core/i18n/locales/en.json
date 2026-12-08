@@ -473,7 +473,15 @@
     "back": "Back to start"
   },
   "explore": {
-    "title": "What do you want to see?",
+    "title": "Explore",
+    "subtitle": "Where and when to look at the sky",
+    "ask": "What do you want to see?",
+    "alerts": "Alerts",
+    "tonightNear": "Tonight, near you",
+    "openPoint": "Open the spot",
+    "bestMoment": "Best time: {{hour}}",
+    "thisWeek": "This week in the sky",
+    "noOrigin": "Tell us where you're starting from",
     "goals": {
       "pluja_estels": "Meteor shower",
       "eclipsi": "Eclipse",
@@ -483,10 +491,8 @@
       "cel_estrellat": "Starry sky",
       "constellacions": "Constellations"
     },
-    "constellationsHint": "With the myth behind them",
     "soon": "Soon",
     "origin": {
-      "title": "Where you start from",
       "current": "Current location",
       "here": "Where you are now",
       "locating": "Finding where you are…",
@@ -497,12 +503,7 @@
       "allow": "Allow"
     },
     "when": {
-      "title": "When",
-      "tonight": "Tonight",
-      "tomorrow": "Tomorrow",
-      "pick": "Pick a day",
       "range": "From {{from}} to {{to}}",
-      "rangeHint": "Time range",
       "picked": "{{weekday}}, {{month}} {{day}}"
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -565,15 +566,32 @@
       "done": "Done"
     },
     "travel": {
-      "title": "How far",
       "minutes": "{{minutes}} min by car",
       "hours": "{{hours}} h by car",
       "hoursMinutes": "{{hours}} h {{minutes}} min by car",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Find the best spot",
-    "createAlert": "Create an alert"
+    "sheet": {
+      "cancel": "Cancel",
+      "hint": "Tap one to go straight there: the best places to watch, or the spot's page.",
+      "goals": "Sky events",
+      "places": "Your favorites"
+    },
+    "adjust": {
+      "title": "Adjust the search",
+      "short": "Adjust",
+      "reset": "Reset",
+      "night": "Which night",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow",
+      "otherDay": "Another day",
+      "hours": "Hours",
+      "allNight": "All night",
+      "origin": "Where you're starting from",
+      "distance": "How far",
+      "cta": "Show the results"
+    }
   },
   "alerts": {
     "title": "Alerts",
@@ -822,7 +840,8 @@
       "place": "From {{place}}",
       "place_vowel": "From {{place}}",
       "emptyHint": "To go further, choose the distance in “What do you want to see?”."
-    }
+    },
+    "legend": "Index out of 100: the higher, the better the view"
   },
   "plans": {
     "new": {

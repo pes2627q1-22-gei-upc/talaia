@@ -28,6 +28,18 @@ export function RecommendationsSummary({ header }: { header: Header }) {
   );
 }
 
+/** Com es llegeix l'índex (redisseny, pantalla 07): sota la cerca, perquè la xifra no s'endevini. */
+export function IndexScaleHint({ text }: { text: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.scaleHint}>
+      <AppText variant="small" color="boira">
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
 /**
  * Què vol dir el color dels marcadors. En mode nit el color no les distingeix, i cada franja té la
  * forma del seu marcador: cel ras, ple; justet, anell; tapat, anell discontinu.
@@ -73,6 +85,15 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+  },
+  scaleHint: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.ms,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.vora,
     backgroundColor: colors.sheet,

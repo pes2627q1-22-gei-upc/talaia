@@ -473,7 +473,15 @@
     "back": "Volver al inicio"
   },
   "explore": {
-    "title": "¿Qué quieres ver?",
+    "title": "Explora",
+    "subtitle": "Dónde y cuándo mirar el cielo",
+    "ask": "¿Qué quieres ver?",
+    "alerts": "Alertas",
+    "tonightNear": "Esta noche, cerca de ti",
+    "openPoint": "Abre la ficha",
+    "bestMoment": "Mejor momento: {{hour}}",
+    "thisWeek": "Esta semana en el cielo",
+    "noOrigin": "Dinos desde dónde sales",
     "goals": {
       "pluja_estels": "Lluvia de estrellas",
       "eclipsi": "Eclipse",
@@ -483,10 +491,8 @@
       "cel_estrellat": "Cielo estrellado",
       "constellacions": "Constelaciones"
     },
-    "constellationsHint": "Con el mito que hay detrás",
     "soon": "Pronto",
     "origin": {
-      "title": "Desde dónde sales",
       "current": "Ubicación actual",
       "here": "Donde estás ahora",
       "locating": "Buscando dónde estás…",
@@ -497,12 +503,7 @@
       "allow": "Permitir"
     },
     "when": {
-      "title": "Cuándo",
-      "tonight": "Esta noche",
-      "tomorrow": "Mañana",
-      "pick": "Elige el día",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horaria",
       "picked": "{{weekday}} {{day}} {{month}}"
     },
     "weekdays": ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
@@ -565,15 +566,32 @@
       "done": "Hecho"
     },
     "travel": {
-      "title": "Hasta qué distancia",
       "minutes": "{{minutes}} min en coche",
       "hours": "{{hours}} h en coche",
       "hoursMinutes": "{{hours}} h {{minutes}} min en coche",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Encuentra el mejor lugar",
-    "createAlert": "Crea una alerta"
+    "sheet": {
+      "cancel": "Cancelar",
+      "hint": "Toca uno y vas directamente: te llevamos a los mejores lugares o a la ficha.",
+      "goals": "Fenómenos",
+      "places": "Tus favoritos"
+    },
+    "adjust": {
+      "title": "Ajusta la búsqueda",
+      "short": "Ajustar",
+      "reset": "Restablecer",
+      "night": "Qué noche",
+      "tonight": "Esta noche",
+      "tomorrow": "Mañana",
+      "otherDay": "Otro día",
+      "hours": "Horas",
+      "allNight": "Toda la noche",
+      "origin": "Desde dónde sales",
+      "distance": "Hasta qué distancia",
+      "cta": "Muestra los resultados"
+    }
   },
   "alerts": {
     "title": "Alertas",
@@ -822,7 +840,8 @@
       "place": "Desde {{place}}",
       "place_vowel": "Desde {{place}}",
       "emptyHint": "Para ir más lejos, elige la distancia en «¿Qué quieres ver?»."
-    }
+    },
+    "legend": "Índice sobre 100: cuanto más alto, mejor se ve"
   },
   "plans": {
     "new": {
