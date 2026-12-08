@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { defaultNight, upcomingNight } from '@talaia/shared';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -16,6 +17,28 @@ const oneOClock = (time: string) => (time.startsWith('01:') ? 'oneOClock' : unde
 const openLink = (url: string) => {
   Linking.openURL(url).catch(() => undefined);
 };
+
+/**
+ * Les visibles de la nit que toca, amb el mateix criteri que la llista (#239): la nit en curs
+ * mentre no s'acabi la foscor, i després la que ve.
+ */
+function useTonightVisible(place: { lat: number; lon: number } | undefined, now: number) {
+  const currentNight = defaultNight(new Date(now));
+  const nextNight = upcomingNight(new Date(now));
+  const current = useVisibleConstellationsQuery(place, currentNight);
+  const next = useVisibleConstellationsQuery(
+    currentNight === nextNight ? undefined : place,
+    nextNight,
+  );
+  return currentNight === nextNight ||
+    (!current.data && !(current.isError && next.data)) ||
+    (current.data && now < Date.parse(current.data.foscor.fi))
+    ? current
+    : next;
+}
+
+const isOutside = (error: unknown) =>
+  error instanceof ApiError && error.code === 'fora_de_catalunya';
 
 /** Quan i com trobar-la aquesta nit: la part de la fitxa que depèn d'on és l'usuari. */
 export type TonightSection =
@@ -37,15 +60,21 @@ export function useConstellationDetailViewModel(code: string) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'ca';
   const query = useConstellationQuery(code, language);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const location = useCurrentPlaceQuery();
-  const located = location.data?.status === 'ready';
-  // Sense permís o sense GPS, des del centre de Catalunya: la fitxa no es queda sense l'horari.
-  const place = location.isPending
-    ? undefined
-    : location.data?.status === 'ready'
-      ? location.data.place
-      : CATALONIA_CENTRE;
-  const visible = useVisibleConstellationsQuery(place);
+  const gps = location.data?.status === 'ready' ? location.data.place : undefined;
+  const here = useTonightVisible(gps, now);
+  // Sense permís, sense GPS o fora de Catalunya (422), des del centre de Catalunya: la fitxa no es
+  // queda sense l'horari ni ofereix un reintent que no se'n sortiria.
+  const outside = isOutside(here.error);
+  const fromCentre = !location.isPending && (!gps || outside);
+  const centre = useTonightVisible(fromCentre ? CATALONIA_CENTRE : undefined, now);
+  const visible = fromCentre ? centre : here;
+  const waiting = location.isPending || (gps !== undefined && here.isPending) || visible.isPending;
 
   const clock = useMemo(
     () =>
@@ -80,9 +109,15 @@ export function useConstellationDetailViewModel(code: string) {
     };
   }
 
-  const from = t(located ? 'constellation.fromHere' : 'constellation.fromCatalonia');
+  const from = t(
+    !fromCentre
+      ? 'constellation.fromHere'
+      : outside
+        ? 'constellation.fromCataloniaOutside'
+        : 'constellation.fromCatalonia',
+  );
   let tonight: TonightSection;
-  if (!place || visible.isPending) {
+  if (waiting) {
     tonight = { status: 'loading' };
   } else if (!visible.data) {
     tonight = {
@@ -120,11 +155,11 @@ export function useConstellationDetailViewModel(code: string) {
         from,
         visibility: t('constellation.visibleTonight'),
         compass: `${t(`constellation.compass${direction}`)} · ${altitude}°`,
-        when: `${capitalize(window)}. ${t('constellation.highestSentence', {
+        when: `${capitalize(window)}.`,
+        // L'azimut i l'alçada són els de l'hora del màxim: el text ho lliga a aquella hora.
+        find: t('constellation.lookTowards', {
           time: highestTime,
           context: oneOClock(highestTime),
-        })}`,
-        find: t('constellation.lookTowards', {
           direction: t(`point.direction${direction}`),
           altitude,
         }),

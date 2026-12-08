@@ -59,7 +59,7 @@ it('carrega la fitxa amb l’idioma de l’app i les visibles des d’on és l�
   });
   expect(get).toHaveBeenCalledWith(
     '/constellacions/visibles',
-    { lat: 41.39, lon: 2.17 },
+    { lat: 41.39, lon: 2.17, nit: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
     { signal: expect.anything() },
   );
   expect(result.current).toMatchObject({
@@ -79,8 +79,8 @@ it('diu quan es veu, quan és més alta i cap on mirar, en hora de Catalunya', a
     from: "Des d'on ets",
     visibility: 'Visible aquesta nit',
     compass: 'Sud · 54°',
-    when: 'De les 20:02 a les 06:20. És més alta a la 01:13.',
-    find: "Mira al sud, a 54° sobre l'horitzó.",
+    when: 'De les 20:02 a les 06:20.',
+    find: "A la 01:13, quan és més alta, mira al sud, a 54° sobre l'horitzó.",
   });
 });
 
@@ -89,7 +89,7 @@ it('ajunta les franges quan la constel·lació es pon i torna a sortir', async (
   await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
   expect(result.current).toHaveProperty(
     'tonight.when',
-    'De les 18:00 a les 20:23 i de les 06:03 a les 07:30. És més alta a les 18:33.',
+    'De les 18:00 a les 20:23 i de les 06:03 a les 07:30.',
   );
   expect(result.current).toHaveProperty('tonight.compass', 'Oest · 31°');
 });
@@ -107,7 +107,11 @@ it('sense ubicació, calcula la nit des del centre de Catalunya i ho diu', async
   locateAt({ status: 'denied', canAskAgain: false });
   const { result } = await renderVm();
   await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
-  expect(get).toHaveBeenCalledWith('/constellacions/visibles', CATALONIA_CENTRE, expect.anything());
+  expect(get).toHaveBeenCalledWith(
+    '/constellacions/visibles',
+    expect.objectContaining(CATALONIA_CENTRE),
+    expect.anything(),
+  );
   expect(result.current).toHaveProperty(
     'tonight.from',
     'Des del centre de Catalunya (no tenim la teva ubicació)',
@@ -193,6 +197,63 @@ it('demana el contingut en l’idioma de l’app', async () => {
   });
   expect(result.current).toHaveProperty(
     'tonight.find',
-    'Look towards the south, 54° above the horizon.',
+    "At 01:13, when it's highest, look towards the south, 54° above the horizon.",
+  );
+});
+
+describe('la nit que toca, com la llista (#239)', () => {
+  // Només l'hora d'ara (`Date.now`): les promeses i els temporitzadors de React Query són reals.
+  const atTime = (iso: string) => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse(iso));
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  /** La nit del 15 té Orió; la del 16, cap. */
+  const byNight = () =>
+    get.mockImplementation(async (path: string, params?: unknown) => {
+      if (path !== '/constellacions/visibles') return orio as never;
+      const { nit } = params as { nit: string };
+      return (nit === '2026-12-15' ? visibles : { ...visibles, nit, constellacions: [] }) as never;
+    });
+
+  it('a les 07:10, abans que s’acabi la foscor, continua amb la nit en curs', async () => {
+    atTime('2026-12-16T06:10:00Z');
+    byNight();
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
+    expect(get).toHaveBeenCalledWith(
+      '/constellacions/visibles',
+      expect.objectContaining({ nit: '2026-12-15' }),
+      expect.anything(),
+    );
+  });
+
+  it('quan s’acaba la foscor, passa a la nit que ve', async () => {
+    atTime('2026-12-16T06:40:00Z');
+    byNight();
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'hidden'));
+    expect(get).toHaveBeenCalledWith(
+      '/constellacions/visibles',
+      expect.objectContaining({ nit: '2026-12-16' }),
+      expect.anything(),
+    );
+  });
+});
+
+it('fora de Catalunya, calcula la nit des del centre i ho diu, sense reintent', async () => {
+  locateAt({ status: 'ready', place: { name: 'Fraga', lat: 41.52, lon: 0.35 } });
+  get.mockImplementation(async (path: string, params?: unknown) => {
+    if (path !== '/constellacions/visibles') return orio as never;
+    if ((params as { lat: number }).lat !== CATALONIA_CENTRE.lat) {
+      throw new ApiError(422, 'fora_de_catalunya', 'x');
+    }
+    return visibles as never;
+  });
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
+  expect(result.current).toHaveProperty(
+    'tonight.from',
+    'Des del centre de Catalunya (ets fora de Catalunya)',
   );
 });
