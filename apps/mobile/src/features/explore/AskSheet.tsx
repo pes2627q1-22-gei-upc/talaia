@@ -1,13 +1,15 @@
 import type { ObjectiuObservacio } from '@talaia/shared';
 import { Image, type ImageSource } from 'expo-image';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { makeStyles, useNightTint } from '@/core/theme/theme';
+import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { FieldRow } from './FieldRow';
 import { SheetLink } from './SheetLink';
 import type { ExploreViewModel } from './useExploreViewModel';
 
@@ -19,8 +21,22 @@ export const GOAL_ICONS: Partial<Record<ObjectiuObservacio, number>> = {
 };
 const placeIcon = require('@/assets/images/explora/ubicacio.svg');
 
-/** El full ocupa gairebé tota la pantalla (pantalla 06): deixa veure una mica d'Explora a dalt. */
-const MAX_HEIGHT = 0.8;
+/**
+ * El que ocupen la nansa, el títol i els marges del full: la resta és per al contingut, perquè el
+ * full arribi gairebé a dalt de tot, com la pantalla 06.
+ */
+const SHEET_CHROME = sizes.button * 2;
+
+/** La caixa de la icona d'una fila (mockup 06), amb la icona en `far`. */
+function IconBox({ icon }: { icon: ImageSource | number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.iconBox}>
+      <Image source={icon} tintColor={colors.far} style={styles.icon} accessible={false} />
+    </View>
+  );
+}
 
 /** Una fila del full: icona en una caixa, nom i detall. */
 function SheetRow({
@@ -35,17 +51,14 @@ function SheetRow({
   onPress: () => void;
 }) {
   const styles = useStyles();
-  const tint = useNightTint();
   return (
     <PressableScale
       onPress={onPress}
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       style={styles.row}
     >
-      <View style={styles.iconBox}>
-        <Image source={icon} tintColor={tint} style={styles.icon} accessible={false} />
-      </View>
-      <View style={styles.rowText}>
+      <IconBox icon={icon} />
+      <View style={styles.flex}>
         <AppText variant="label" numberOfLines={1}>
           {title}
         </AppText>
@@ -62,8 +75,10 @@ function SheetRow({
 /** «Què vols veure?» (pantalla 06): el que passa aquesta setmana, els objectius i els teus llocs. */
 export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
   const styles = useStyles();
-  const tint = useNightTint();
+  const { colors } = useTheme();
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const contentHeight = height - insets.top - insets.bottom - SHEET_CHROME;
   return (
     <Sheet
       visible={sheet.visible}
@@ -73,10 +88,24 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
       headerAction={<SheetLink label={sheet.cancelLabel} onPress={sheet.onClose} />}
     >
       <ScrollView
-        style={{ maxHeight: height * MAX_HEIGHT }}
+        style={{ height: contentHeight }}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {sheet.origin && (
+          <View style={styles.section} accessibilityLiveRegion="polite">
+            <AppText variant="heading" accessibilityRole="header">
+              {sheet.origin.title}
+            </AppText>
+            <FieldRow
+              icon={placeIcon}
+              label={sheet.origin.label}
+              hint={sheet.origin.hint}
+              loading={sheet.origin.loading}
+              onPress={sheet.origin.onPress}
+            />
+          </View>
+        )}
         {sheet.week.length > 0 && (
           <View style={styles.section}>
             <AppText variant="heading" accessibilityRole="header">
@@ -108,11 +137,11 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
               >
                 <Image
                   source={GOAL_ICONS[goal.id]}
-                  tintColor={tint}
+                  tintColor={colors.far}
                   style={styles.icon}
                   accessible={false}
                 />
-                <AppText variant="label" numberOfLines={2} style={styles.rowText}>
+                <AppText variant="label" numberOfLines={2} style={styles.flex}>
                   {goal.label}
                 </AppText>
               </PressableScale>
@@ -150,21 +179,27 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.vora,
     backgroundColor: colors.card,
   },
   icon: { width: sizes.icon, height: sizes.icon },
-  rowText: { flex: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  flex: { flex: 1 },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+  },
   goal: {
-    // Dues columnes: la meitat menys la meitat del buit.
-    flexBasis: '47%',
-    flexGrow: 1,
+    // Dues columnes, com al mockup 06: l'últim objectiu no s'estira si n'hi ha un nombre senar.
+    flexBasis: '48%',
     height: sizes.field + spacing.ms,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.ms,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.field,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.vora,
     backgroundColor: colors.card,

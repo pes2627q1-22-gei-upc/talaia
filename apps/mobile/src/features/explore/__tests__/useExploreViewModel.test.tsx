@@ -219,7 +219,7 @@ describe('useExploreViewModel (TG-316)', () => {
     });
     mockedPlace.mockResolvedValue(BARCELONA);
     const { result } = await renderViewModel();
-    await waitFor(() => expect(result.current.tonight.card.state).toBe('loading'));
+    await waitFor(() => expect(mockRecommendationQueries.at(-1)).not.toBeNull());
     await waitFor(() =>
       expect(result.current.week.items.map((item) => item.id)).toEqual(['lluna-nova', 'geminides']),
     );
@@ -259,6 +259,33 @@ describe('useExploreViewModel (TG-316)', () => {
       pathname: '/punt/[id]',
       params: { id: 'a', des: 'explora' },
     });
+  });
+
+  it('sense ubicació, el full es queda obert i diu d’on surts en lloc de no fer res', async () => {
+    mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: true });
+    const { result } = await renderViewModel();
+    await waitFor(() => expect(result.current.tonight.card.state).toBe('noOrigin'));
+    await act(async () => result.current.ask.onPress());
+    expect(result.current.askSheet.origin).toMatchObject({
+      title: "Digues d'on surts",
+      label: 'Activa la ubicació',
+    });
+    mockedPlace.mockResolvedValue(BARCELONA);
+    await act(async () => result.current.askSheet.goals[0]!.onPress());
+    // No ha tancat el full ni ha buscat: ha tornat a demanar la ubicació.
+    expect(result.current.askSheet.visible).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.askSheet.origin).toBeNull());
+  });
+
+  it('«Què vols veure?» ensenya com a molt tres fenòmens de la setmana', async () => {
+    mockEvents = ready({
+      data: [1, 2, 3, 4, 5].map((days) => event(`e${days}`, 'conjuncio', days)),
+    });
+    mockedPlace.mockResolvedValue(BARCELONA);
+    const { result } = await renderViewModel();
+    await waitFor(() => expect(result.current.week.items).toHaveLength(5));
+    expect(result.current.askSheet.week.map((item) => item.id)).toEqual(['e1', 'e2', 'e3']);
   });
 
   it('un toc en un objectiu va directe als resultats amb els valors per defecte', async () => {

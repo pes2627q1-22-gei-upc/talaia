@@ -28,6 +28,8 @@ import { useOriginField } from './useOriginField';
 
 /** «Llocs» de «Què vols veure?»: com a molt tres favorits. */
 const MAX_PLACES = 3;
+/** Fenòmens de la setmana a «Què vols veure?». */
+const ASK_WEEK_ROWS = 3;
 const HOUR_MS = 60 * 60 * 1000;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -168,7 +170,8 @@ export function useExploreViewModel() {
       detail: `${type} · ${when}`,
       icon: eventAppearance(event).icon,
       onPress: () => {
-        setAskOpen(false);
+        // Sense origen, el full es queda obert: a dalt diu d'on surts i com donar-ho.
+        if (place) setAskOpen(false);
         openEvent(event, when);
       },
     };
@@ -200,16 +203,30 @@ export function useExploreViewModel() {
       closeLabel: t('explore.sheet.cancel'),
       cancelLabel: t('explore.sheet.cancel'),
       onClose: () => setAskOpen(false),
+      // Sense ubicació no es pot buscar: la fila d'origen ho diu i hi dona permís o ho torna a provar.
+      origin: place
+        ? null
+        : {
+            title: t('explore.noOrigin'),
+            label: origin.label,
+            hint: origin.hint,
+            loading: origin.state === 'loading',
+            onPress: origin.onPress,
+          },
       weekTitle: t('explore.thisWeek'),
-      week: weekItems,
+      // Com al mockup 06, poques files: la graella d'objectius es veu sense desplaçar-se.
+      week: weekItems.slice(0, ASK_WEEK_ROWS),
       goalsTitle: t('explore.sheet.goals'),
       goals: SEARCH_GOALS.map((id) => ({
         id,
         label: t(`explore.goals.${id}`),
         onPress: () => {
+          if (!place) {
+            origin.onPress?.();
+            return;
+          }
           setAskOpen(false);
-          if (place) showResults(id, settings);
-          else origin.onPress?.();
+          showResults(id, settings);
         },
       })),
       placesTitle: t('explore.sheet.places'),
