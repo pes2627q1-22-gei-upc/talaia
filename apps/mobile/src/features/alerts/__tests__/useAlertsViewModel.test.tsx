@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Linking } from 'react-native';
 
 import i18n from '@/core/i18n';
+import { placeName } from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import type { PushRegistrationState } from '@/features/notifications/usePushRegistration';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
@@ -12,6 +13,7 @@ import { alertsRepository } from '../alertsRepository';
 import { useAlertsViewModel } from '../useAlertsViewModel';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({ placeName: jest.fn() }));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),
 }));
@@ -75,11 +77,13 @@ describe('useAlertsViewModel', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('carrega i resumeix cada alerta en temps de cotxe i índex', async () => {
+  it('carrega cada alerta com una frase, amb el nom del lloc i si és activa (TG-318)', async () => {
+    jest.mocked(placeName).mockImplementation(async (lat) => (lat === 41.39 ? 'Barcelona' : ''));
     mockedList.mockResolvedValue([
       alert(),
       alert({
         id: 'a2',
+        origen: { lat: 42.1, lon: 1.8 },
         objectiu: 'via_lactia',
         distanciaMaxKm: 35,
         indexMinim: 80,
@@ -93,22 +97,26 @@ describe('useAlertsViewModel', () => {
     await waitFor(() => expect(result.current.state).toBe('list'));
 
     expect(result.current.title).toBe('Alertes');
-    expect(result.current.items).toMatchObject([
-      {
-        name: "Pluja d'estels",
-        summary: 'A menys de 2 h 30 min, índex de 70 o més',
-        notify: { type: 'hour', text: 'Cada nit a les 18:00' },
-        active: true,
-        toggleLabel: "Alerta de Pluja d'estels",
-      },
-      // En arribar-hi, l'índex ja és a l'avís i no es repeteix al resum.
-      {
-        name: 'Via Làctia',
-        summary: 'A menys de 45 min',
-        notify: { type: 'reach', text: "Quan l'índex arribi a 80" },
-        active: false,
-      },
-    ]);
+    await waitFor(() =>
+      expect(result.current.items).toMatchObject([
+        {
+          name: "Pluja d'estels",
+          sentence:
+            "Cada nit a les 18:00, avisa'm si l'índex de pluja d'estels és de 70 o més a menys de 115 km de Barcelona.",
+          active: true,
+          status: 'Activa',
+          toggleLabel: "Alerta de Pluja d'estels",
+        },
+        // Sense nom del lloc (el geocodificador no en dona), «la zona triada».
+        {
+          name: 'Via Làctia',
+          sentence:
+            "Avisa'm si l'índex de Via Làctia és de 80 o més a menys de 35 km de la zona triada.",
+          active: false,
+          status: 'Desactivada',
+        },
+      ]),
+    );
   });
 
   it('sense alertes, l’estat buit; amb error, es pot tornar a provar', async () => {
@@ -196,15 +204,12 @@ describe('useAlertsViewModel', () => {
     expect(push).toHaveBeenCalledWith('/nova-alerta');
   });
 
-  it.each(['granted', 'undetermined', null] as const)(
-    'amb el permís %s no avisa de res',
-    async (p) => {
-      mockedList.mockResolvedValue([]);
-      withPermission(p);
-      const { result } = await renderViewModel();
-      expect(result.current.pushNotice).toBeNull();
-    },
-  );
+  it('mentre es llegeix el permís, no diu res dels avisos', async () => {
+    mockedList.mockResolvedValue([]);
+    withPermission(null);
+    const { result } = await renderViewModel();
+    expect(result.current.pushNotice).toBeNull();
+  });
 
   describe('permís de notificacions en activar una alerta (TG-152)', () => {
     async function toggleFirst(activa: boolean) {
@@ -275,14 +280,40 @@ describe('useAlertsViewModel', () => {
     );
   });
 
-  it('sense permís de notificacions, ho diu i ofereix obrir la configuració', async () => {
+  it('amb permís, diu que els avisos del mòbil estan activats, sense cap acció', async () => {
+    mockedList.mockResolvedValue([]);
+    const { result } = await renderViewModel();
+    expect(result.current.pushNotice).toEqual({
+      on: true,
+      message: 'Els avisos del mòbil estan activats',
+    });
+  });
+
+  it('si el sistema ja l’ha denegat, «Activa’ls» obre la configuració', async () => {
     mockedList.mockResolvedValue([]);
     withPermission('denied');
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     const { result } = await renderViewModel();
-    expect(result.current.pushNotice?.message).toMatch(/notificacions estan desactivades/);
+    expect(result.current.pushNotice).toMatchObject({
+      on: false,
+      message: 'Els avisos del mòbil estan desactivats',
+      action: { label: "Activa'ls" },
+    });
     result.current.pushNotice?.action?.onPress();
     expect(openSettings).toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+
+  it('si encara no s’ha demanat, «Activa’ls» demana el permís', async () => {
+    mockedList.mockResolvedValue([]);
+    withPermission('undetermined');
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    const { result } = await renderViewModel();
+    expect(result.current.pushNotice?.message).toBe('Els avisos del mòbil estan desactivats');
+    result.current.pushNotice?.action?.onPress();
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(openSettings).not.toHaveBeenCalled();
     openSettings.mockRestore();
   });
 
@@ -291,6 +322,7 @@ describe('useAlertsViewModel', () => {
     withPermission('unavailable');
     const { result } = await renderViewModel();
     expect(result.current.pushNotice).toEqual({
+      on: false,
       message: expect.stringMatching(/no pot rebre notificacions/),
     });
   });

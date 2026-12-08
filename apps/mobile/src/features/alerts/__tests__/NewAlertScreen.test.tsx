@@ -82,7 +82,10 @@ function renderScreen() {
 }
 
 const increment = { nativeEvent: { actionName: 'increment' } };
-const ready = () => screen.findByLabelText('Girona, Ubicació actual');
+const PLACE_CHIP = "Des d'on: la meva ubicació";
+const ready = () => screen.findByRole('button', { name: PLACE_CHIP });
+/** La «Fet» del full obert: l'última, perquè els fulls tancats no es pinten. */
+const done = async () => (await screen.findAllByRole('button', { name: 'Fet' })).at(-1)!;
 
 // Pantalla sencera: en paral·lel amb la resta, l'entorn de Skia endarrereix el primer render.
 jest.setTimeout(15_000);
@@ -98,26 +101,46 @@ describe('NewAlertScreen', () => {
     await i18n.changeLanguage('ca');
   });
 
-  it('mostra totes les seccions del mockup 11 amb els valors per defecte', async () => {
+  it('mostra la frase amb buits del 21A, l’ajuda, quan avisar i la mostra de l’avís', async () => {
     await renderScreen();
     expect(screen.getByRole('header', { name: 'Nova alerta' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
-    expect(screen.getByText('Què vols veure')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Posta de sol. Aviat' })).toBeDisabled();
-    expect(screen.getByRole('tab', { name: 'La meva ubicació' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeOnTheScreen();
+    expect(screen.getByText('Completa la frase. Toca cada part per canviar-la.')).toBeOnTheScreen();
+    // Cada buit és un botó que diu què és i quin valor té; el de l'índex, triat de primer.
+    expect(screen.getByRole('button', { name: 'Què vols veure: cel estrellat' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Índex mínim: 75 o més' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Distància màxima: 60 km' })).not.toBeSelected();
     expect(await ready()).toBeOnTheScreen();
-    expect(screen.getByRole('adjustable', { name: 'Distància màxima' })).toBeOnTheScreen();
-    expect(screen.getByText('2 h 30 min')).toBeOnTheScreen();
-    expect(screen.getByRole('adjustable', { name: 'Índex mínim' })).toBeOnTheScreen();
+    for (const word of ["Avisa'm", 'quan', "l'índex", 'sigui', ',', 'menys']) {
+      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByTestId('alert-help')).toHaveTextContent(
+      '70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.',
+    );
     expect(screen.getByText("Quan t'avisem")).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'A una hora concreta. Cada nit a les 18:00' }),
     ).toBeSelected();
     expect(screen.getByLabelText("Avisa'm a les 18:00, Canvia")).toBeOnTheScreen();
-    expect(screen.getByText(/aquella nit no t'avisem/)).toBeOnTheScreen();
+    expect(screen.getByText('Així et sortirà')).toBeOnTheScreen();
+    expect(screen.getByText('Bona nit per observar a un punt a menys de 60 km')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Índex de visibilitat 75 a les 23:00. Toca per veure el punt.'),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
+  });
+
+  it('el buit triat es pinta en far i el text en nit; els altres, en crep', async () => {
+    await renderScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('alert-chip-goal').props.style)).toMatchObject({
+      backgroundColor: colors.crep,
+    });
+    expect(StyleSheet.flatten(screen.getByText('75 o més').props.style)).toMatchObject({
+      color: colors.nit,
+    });
+    expect(StyleSheet.flatten(screen.getByText('cel estrellat').props.style)).toMatchObject({
+      color: colors.lluna,
+    });
   });
 
   it('el títol i la ✕ queden dins de l’àrea segura de dalt i fora del formulari desplaçable', async () => {
@@ -140,18 +163,10 @@ describe('NewAlertScreen', () => {
     expect(screen.queryByRole('button', { name: "Elimina l'alerta" })).toBeNull();
   });
 
-  it('els rètols llargs es poden partir en lloc de tapar el valor o sortir de la pantalla', async () => {
-    await i18n.changeLanguage('es');
+  it('el buit de l’índex obre un full amb la barra de les franges i l’explicació', async () => {
     await renderScreen();
-    for (const text of ['Nueva alerta', 'Distancia máxima', 'Índice mínimo']) {
-      expect(StyleSheet.flatten(screen.getByText(text).props.style)).toMatchObject({
-        flexShrink: 1,
-      });
-    }
-  });
-
-  it('la barra de l’índex té els tres colors de les franges i el valor, el de la seva', async () => {
-    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Índex mínim: 75 o més' }));
+    const slider = await screen.findByRole('adjustable', { name: 'Índex mínim' });
     const segments = screen.getAllByTestId('slider-segment');
     expect(segments.map((segment) => StyleSheet.flatten(segment.props.style))).toEqual([
       { flex: 40, backgroundColor: colors.tap },
@@ -161,28 +176,36 @@ describe('NewAlertScreen', () => {
     expect(StyleSheet.flatten(screen.getByText('75, cel ras').props.style)).toMatchObject({
       color: colors.ras,
     });
-    await fireEvent(
-      screen.getByRole('adjustable', { name: 'Índex mínim' }),
-      'accessibilityAction',
-      { nativeEvent: { actionName: 'decrement' } },
-    );
-    expect(StyleSheet.flatten(screen.getByText('70, cel ras').props.style)).toMatchObject({
-      color: colors.ras,
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(StyleSheet.flatten(screen.getByText('65, justet').props.style)).toMatchObject({
+      color: colors.jus,
     });
+    await fireEvent.press(await done());
+    expect(await screen.findByRole('button', { name: 'Índex mínim: 65 o més' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Índex de visibilitat 65 a les 23:00. Toca per veure el punt.'),
+    ).toBeOnTheScreen();
   });
 
-  it('el fenomen, la distància i els avisos reflecteixen la selecció', async () => {
+  it('el fenomen i la distància s’omplen des dels seus fulls, i l’ajuda canvia', async () => {
     await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Què vols veure: cel estrellat' }));
+    expect(await screen.findByRole('button', { name: 'Posta de sol. Aviat' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
     await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
-    expect(screen.getByRole('button', { name: 'Via Làctia' })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Cel estrellat' })).not.toBeSelected();
+    expect(
+      await screen.findByRole('button', { name: 'Què vols veure: Via Làctia' }),
+    ).toBeSelected();
+    expect(screen.getByTestId('alert-help')).toHaveTextContent(/^Tria què vols mirar/);
 
-    await fireEvent(
-      screen.getByRole('adjustable', { name: 'Distància màxima' }),
-      'accessibilityAction',
-      increment,
-    );
-    expect(screen.getByText('2 h 45 min')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Distància màxima: 60 km' }));
+    const slider = await screen.findByRole('adjustable', { name: 'Distància màxima' });
+    await fireEvent(slider, 'accessibilityAction', increment);
+    expect(screen.getAllByText("Comptat des d'on surts.").length).toBeGreaterThan(0);
+    await fireEvent.press(await done());
+    expect(await screen.findByRole('button', { name: 'Distància màxima: 65 km' })).toBeSelected();
+    expect(screen.getByTestId('alert-help')).toHaveTextContent("Comptat des d'on surts.");
 
     // Els dos tipus d'avís s'exclouen: triar-ne un desmarca l'altre i amaga l'hora.
     const reach = "En arribar a l'índex. Quan l'índex arribi a 75";
@@ -192,7 +215,22 @@ describe('NewAlertScreen', () => {
       screen.getByRole('button', { name: 'A una hora concreta. Cada nit a les 18:00' }),
     ).not.toBeSelected();
     expect(screen.queryByLabelText("Avisa'm a les 18:00, Canvia")).toBeNull();
-    expect(screen.queryByText(/aquella nit no t'avisem/)).toBeNull();
+  });
+
+  it('el paràmetre objectiu de la ruta omple el primer buit', async () => {
+    const QueryWrapper = createQueryWrapper();
+    await render(<NewAlertScreen goal="pluja_estels" />, {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <GestureHandlerRootView>
+          <SafeAreaProvider initialMetrics={METRICS}>
+            <QueryWrapper>{children}</QueryWrapper>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ),
+    });
+    expect(
+      screen.getByRole('button', { name: "Què vols veure: pluja d'estels" }),
+    ).toBeOnTheScreen();
   });
 
   it('l’hora de l’avís s’obre en un full amb una roda', async () => {
@@ -203,14 +241,16 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('button', { name: 'Fet' })).toBeOnTheScreen();
   });
 
-  it('«Una zona concreta» obre el mapa i, en triar-la, la fila en diu el nom', async () => {
+  it('el buit del lloc obre un full: «Una zona concreta» hi mostra el mapa i en triar-la, el buit en diu el nom', async () => {
     jest.mocked(placeName).mockResolvedValue('Berga');
     await renderScreen();
-    await ready();
+    await fireEvent.press(await ready());
+    expect(await screen.findByLabelText('Girona, Ubicació actual')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
-    expect(await screen.findByText('Tria la zona')).toBeOnTheScreen();
-    expect(screen.getByText("Mou el mapa fins que l'agulla quedi on vols.")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("Mou el mapa fins que l'agulla quedi on vols."),
+    ).toBeOnTheScreen();
     const mapProps = mockZoneMap.mock.lastCall?.[0] as {
       center: unknown;
       onCenterChange: (center: { lat: number; lon: number }) => Promise<void>;
@@ -219,7 +259,7 @@ describe('NewAlertScreen', () => {
 
     await mapProps.onCenterChange({ lat: 42.1, lon: 1.85 });
     await fireEvent.press(screen.getByRole('button', { name: 'Tria aquesta zona' }));
-    expect(await screen.findByLabelText('Berga, Canvia')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: "Des d'on: Berga" })).toBeOnTheScreen();
   });
 
   it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; la ✕ hi torna sense desar', async () => {
@@ -237,7 +277,7 @@ describe('NewAlertScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: "Crea l'alerta" }));
     expect(mockedCreate.mock.calls[0]?.[0]).toMatchObject({
       objectiu: 'cel_estrellat',
-      distanciaMaxKm: 115,
+      distanciaMaxKm: 60,
       indexMinim: 75,
       avisaEnArribar: false,
       horaAvis: 18,
@@ -253,10 +293,12 @@ describe('NewAlertScreen', () => {
     expect(back).toHaveBeenCalledTimes(2);
   });
 
-  it('sense ubicació, el botó està desactivat i la fila demana el permís', async () => {
+  it('sense ubicació, el botó està desactivat i el buit del lloc ho diu', async () => {
     jest.mocked(getCurrentPlace).mockResolvedValue({ status: 'denied', canAskAgain: true });
     await renderScreen();
-    expect(await screen.findByLabelText('Activa la ubicació, Permet-ho')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: "Des d'on: Activa la ubicació" }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeDisabled();
   });
 
@@ -272,10 +314,10 @@ describe('NewAlertScreen', () => {
   });
 
   describe('estats de la ubicació', () => {
-    it('mentre busca on ets, la fila és un esquelet i encara no es pot crear', async () => {
+    it('mentre busca on ets, el buit ho diu i encara no es pot crear', async () => {
       jest.mocked(getCurrentPlace).mockReturnValue(new Promise(() => undefined));
       await renderScreen();
-      expect(screen.getByLabelText('Buscant on ets…')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: "Des d'on: Buscant on ets…" })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeDisabled();
     });
 
@@ -285,10 +327,14 @@ describe('NewAlertScreen', () => {
         .mockRejectedValueOnce(new Error('gps'))
         .mockResolvedValueOnce({ status: 'ready', place: { name: 'Vic', lat: 41.93, lon: 2.25 } });
       await renderScreen();
+      await fireEvent.press(
+        await screen.findByRole('button', { name: "Des d'on: No hem trobat on ets" }),
+      );
       const row = await screen.findByLabelText('No hem trobat on ets, Torna-ho a provar');
       expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeDisabled();
       await fireEvent.press(row);
       expect(await screen.findByLabelText('Vic, Ubicació actual')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: PLACE_CHIP })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
     });
   });
@@ -301,39 +347,28 @@ describe('NewAlertScreen', () => {
       await fireEvent(wheel, 'accessibilityAction', increment);
       await fireEvent(wheel, 'accessibilityAction', increment);
       expect(wheel).toHaveAccessibilityValue({ text: '20:00' });
-      await fireEvent.press(screen.getByRole('button', { name: 'Fet' }));
+      await fireEvent.press(await done());
       expect(await screen.findByLabelText("Avisa'm a les 20:00, Canvia")).toBeOnTheScreen();
     });
 
-    it('si es tanca el mapa sense triar, no hi ha zona: no es pot crear i la fila el torna a obrir', async () => {
+    it('si es tanca el mapa sense triar, no hi ha zona: no es pot crear i el buit el torna a obrir', async () => {
       await renderScreen();
-      await ready();
-      await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
-      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
+      await fireEvent.press(await ready());
+      await fireEvent.press(await screen.findByRole('tab', { name: 'Una zona concreta' }));
+      // El fons del full és l'últim «Tanca»: el primer és la ✕ de la tasca.
       await fireEvent.press(
         (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
           -1,
         )!,
       );
-      const row = await screen.findByLabelText('Cap zona triada, Tria-la');
-      expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
+      const place = await screen.findByRole('button', { name: "Des d'on: tria un lloc" });
       expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeDisabled();
 
-      await fireEvent.press(row);
+      await fireEvent.press(place);
       expect(await screen.findByRole('button', { name: 'Tria aquesta zona' })).toBeOnTheScreen();
-    });
-
-    it('tornar a «La meva ubicació» recupera on ets i torna a deixar crear', async () => {
-      await renderScreen();
-      await ready();
-      await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
-      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
-      await fireEvent.press(
-        (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
-          -1,
-        )!,
-      );
+      // Tornar a «La meva ubicació» recupera on ets i torna a deixar crear.
       await fireEvent.press(screen.getByRole('tab', { name: 'La meva ubicació' }));
+      await fireEvent.press(await done());
       expect(await ready()).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
     });

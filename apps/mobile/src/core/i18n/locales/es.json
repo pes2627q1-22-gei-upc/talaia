@@ -579,8 +579,6 @@
     "new": {
       "title": "Nueva alerta",
       "back": "Atrás",
-      "goalTitle": "Qué quieres ver",
-      "originTitle": "Dónde",
       "minIndex": {
         "title": "Índice mínimo",
         "value": "{{index}}, {{level}}"
@@ -601,17 +599,7 @@
         "map": "Mapa para elegir la zona",
         "confirm": "Elegir esta zona",
         "naming": "Buscando el nombre…",
-        "close": "Cerrar",
-        "empty": "Ninguna zona elegida",
-        "pick": "Elígela",
-        "change": "Cambiar",
-        "unnamed": "Zona elegida"
-      },
-      "travel": {
-        "title": "Distancia máxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
+        "close": "Cerrar"
       },
       "notify": {
         "title": "Cuándo te avisamos",
@@ -632,8 +620,6 @@
       "missingTitle": "No hemos encontrado esta alerta",
       "missingMessage": "Quizá la has borrado. Vuelve a la lista de alertas."
     },
-    "subtitle": "Te avisamos solo cuando el cielo acompaña.",
-    "summary": "A menos de {{travel}}, índice de {{index}} o más",
     "toggle": "Alerta de {{name}}",
     "editHint": "Abre la alerta para editarla",
     "toggleError": "No hemos podido cambiar la alerta. Vuelve a intentarlo.",
@@ -641,9 +627,7 @@
     "emptyMessage": "Crea una y te avisaremos cuando haya buenas condiciones para lo que quieres ver.",
     "errorTitle": "No hemos podido cargar las alertas",
     "retry": "Volver a intentarlo",
-    "pushDenied": "Las notificaciones están desactivadas: no te avisaremos en el móvil cuando haya buenas condiciones. Puedes activarlas en los ajustes.",
     "pushUnavailable": "Este dispositivo no puede recibir notificaciones. El resto de la app funciona igual.",
-    "openSettings": "Abrir ajustes",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -654,7 +638,6 @@
         "text": "Cuando el índice llegue a {{index}}"
       }
     },
-    "summaryTravel": "A menos de {{travel}}",
     "delete": {
       "action": "Eliminar la alerta",
       "rowLabel": "Eliminar la alerta de {{name}}",
@@ -679,6 +662,68 @@
       "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
       "note": "Lo comprobamos cada hora.",
       "done": "De acuerdo"
+    },
+    "pushOn": "Los avisos del móvil están activados",
+    "pushOff": "Los avisos del móvil están desactivados",
+    "pushEnable": "Actívalos",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "lluvia de estrellas",
+      "eclipsi": "eclipse",
+      "via_lactia": "Vía Láctea",
+      "posta_sol": "puesta de sol",
+      "sortida_sol": "salida del sol",
+      "cel_estrellat": "cielo estrellado",
+      "constellacions": "constelaciones"
+    },
+    "place": {
+      "current": "mi ubicación",
+      "unnamed": "la zona elegida",
+      "empty": "elige un lugar"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "de {{name}}",
+    "sentence": {
+      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{km}} km de {{place}}.",
+      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{km}} km de {{place}}."
+    },
+    "form": {
+      "intro": "Completa la frase. Toca cada parte para cambiarla.",
+      "goalBefore": "Avísame de",
+      "goalBefore_vowel": "Avísame de",
+      "indexBefore": "cuando el índice sea de",
+      "index": "{{index}} o más",
+      "distanceBefore": ", a menos de",
+      "distance": "{{km}} km",
+      "placeBefore": "de",
+      "placeBefore_vowel": "de",
+      "end": ".",
+      "chipLabel": "{{field}}: {{value}}",
+      "chipHint": "Toca para cambiarlo",
+      "fields": {
+        "goal": "Qué quieres ver",
+        "index": "Índice mínimo",
+        "distance": "Distancia máxima",
+        "place": "Desde dónde"
+      },
+      "help": {
+        "goal": "Elige qué quieres mirar. Te avisamos cuando sea una buena noche para ello.",
+        "index": "70 o más es cielo despejado: las estrellas se ven bien. De 40 a 69 es justo, y por debajo de 40, tapado.",
+        "distance": "Contado desde donde sales.",
+        "place": "Desde dónde sales: donde estás ahora o una zona que elijas en el mapa."
+      },
+      "helpLabel": "Ayuda",
+      "done": "Hecho"
+    },
+    "sample": {
+      "title": "Así te llegará",
+      "app": "Talaia",
+      "now": "ahora",
+      "heading": "Buena noche para observar en un punto a menos de {{km}} km",
+      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto."
     }
   },
   "auth": {

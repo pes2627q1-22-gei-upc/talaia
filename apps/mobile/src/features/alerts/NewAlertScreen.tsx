@@ -1,28 +1,41 @@
-import type { Alerta } from '@talaia/shared';
-import type { PropsWithChildren } from 'react';
+import type { Alerta, ObjectiuObservacio } from '@talaia/shared';
+import { Image } from 'expo-image';
+import { type PropsWithChildren, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles } from '@/core/theme/theme';
-import { type ColorToken, motion, spacing } from '@/core/theme/tokens';
+import { makeStyles, useTheme } from '@/core/theme/theme';
+import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { GoalCard } from '@/features/explore/GoalCard';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
+import { PressableScale } from '@/shared/ui/PressableScale';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
-import { SegmentedControl } from '@/shared/ui/SegmentedControl';
-import { Slider } from '@/shared/ui/Slider';
 
-import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
+import { GoalSheet, SliderSheet } from './FieldSheets';
+import { NOTIFY_ICONS } from './goalIcons';
 import { NotifyHourSheet } from './NotifyHourSheet';
+import { PlaceSheet } from './PlaceSheet';
 import { ReachSheet } from './ReachSheet';
 import { useNewAlertViewModel } from './useNewAlertViewModel';
-import { ZoneSheet } from './ZoneSheet';
 
-const locationIcon = require('@/assets/images/explora/ubicacio.svg');
-// Un fitxer, com les icones d'Explora: una `data:` URI amb l'SVG no es pintava a Android.
+// Fitxers, com les icones d'Explora: una `data:` URI amb l'SVG no es pintava a Android.
+const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
+const helpIcon = require('@/assets/images/point/info.svg');
+
+type Part = ReturnType<typeof useNewAlertViewModel>['sentence'][number];
+type ChipPart = Extract<Part, { kind: 'chip' }>;
 
 /** Entrada en cascada, com a Explora: fosa i 6 pt, com a molt 6 blocs. */
 function Enter({ index, children }: PropsWithChildren<{ index: number }>) {
@@ -38,65 +51,63 @@ function Enter({ index, children }: PropsWithChildren<{ index: number }>) {
   );
 }
 
-type SliderFieldProps = {
-  title: string;
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  minLabel: string;
-  maxLabel: string;
-  /** Color del valor (la franja de l'índex). */
-  color?: ColorToken;
-  segments?: readonly { until: number; color: ColorToken }[];
-  onChange: (value: number) => void;
-};
-
-/** Títol i valor a dalt, barra i límits a sota (com «Fins a quina distància» d'Explora). */
-function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: SliderFieldProps) {
+/** Un buit de la frase: `crep` i, el triat, `far` (es fon amb una fosa curta, com `GoalCard`). */
+function SentenceChip({ part }: { part: ChipPart }) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const fill = useSharedValue(part.selected ? 1 : 0);
+  useEffect(() => {
+    const target = part.selected ? 1 : 0;
+    fill.set(reduceMotion ? target : withTiming(target, { duration: motion.fast }));
+  }, [part.selected, reduceMotion, fill]);
+  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+
   return (
-    <>
-      <View style={[styles.sliderHeader, styles.sectionTitle]}>
-        <AppText variant="link" color="boira" style={styles.shrink}>
-          {title}
-        </AppText>
-        <AppText variant="label" color={color}>
-          {label}
-        </AppText>
-      </View>
-      <Slider {...slider} accessibilityLabel={title} accessibilityValueText={label} />
-      <View style={styles.limits}>
-        <AppText variant="caption" color="boira">
-          {minLabel}
-        </AppText>
-        <AppText variant="caption" color="boira">
-          {maxLabel}
-        </AppText>
-      </View>
-    </>
+    <PressableScale
+      onPress={part.onPress}
+      haptic="selection"
+      accessibilityRole="button"
+      accessibilityLabel={part.accessibilityLabel}
+      accessibilityHint={part.accessibilityHint}
+      accessibilityState={{ selected: part.selected }}
+      style={styles.chip}
+      testID={`alert-chip-${part.field}`}
+    >
+      <Animated.View style={[styles.chipFill, fillStyle]} />
+      <AppText variant="title" color={part.selected ? 'nit' : 'lluna'}>
+        {part.text}
+      </AppText>
+      <Image
+        source={chevronIcon}
+        tintColor={part.selected ? colors.nit : colors.lluna}
+        style={styles.chevron}
+        accessible={false}
+      />
+    </PressableScale>
   );
 }
 
 /**
- * «Nova alerta» (HU16, mockup 11): s'hi arriba des de la pestanya Alertes. Amb `alert`, edita
- * aquella alerta (HU18).
+ * «Nova alerta» (HU16, redisseny 21A, TG-318): una tasca modal amb l'alerta com una frase amb buits.
+ * Amb `alert`, edita aquella alerta (HU18); `goal` ve del paràmetre `objectiu` de la ruta.
  */
-export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
+export function NewAlertScreen({
+  alert,
+  goal,
+}: { alert?: Alerta; goal?: ObjectiuObservacio } = {}) {
   const styles = useStyles();
-  const vm = useNewAlertViewModel(alert);
-  const [firstRow, secondRow] = [vm.goals.slice(0, 3), vm.goals.slice(3)];
+  const { colors } = useTheme();
+  const vm = useNewAlertViewModel(alert, goal);
 
   return (
     <View style={styles.root}>
       {/*
-        Com a Explora: dalt, l'àrea segura; baix, a iOS la barra de pestanyes es pinta a sobre del
-        contingut i `contentInsetAdjustmentBehavior` hi aparta el final («Crea l'alerta»). A
-        Android no fa res: la barra ja queda fora de la pantalla.
+        Dalt, l'àrea segura; baix, a iOS `contentInsetAdjustmentBehavior` aparta el final del que hi
+        pugui haver a sobre. A Android no fa res.
       */}
       <SafeAreaView edges={['top']} style={styles.safeArea} testID="new-alert-safe-area">
-        {/* Fora del ScrollView, com al pla: la ✕ no marxa en baixar pel formulari. */}
+        {/* Fora del ScrollView, com al pla: la ✕ no marxa en baixar. */}
         <Enter index={0}>
           <View style={styles.header}>
             <ScreenHeader title={vm.title} close={vm.close} />
@@ -109,60 +120,60 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
           testID="new-alert-scroll"
         >
           <Enter index={1}>
-            <AppText variant="link" color="boira" style={styles.sectionTitle}>
-              {vm.goalTitle}
+            <AppText variant="small" color="boira">
+              {vm.intro}
             </AppText>
-            <View style={styles.goals}>
-              {[firstRow, secondRow].map((row, index) => (
-                <View key={index} style={styles.goalRow}>
-                  {row.map((goal) => (
-                    <GoalCard
-                      key={goal.id}
-                      label={goal.label}
-                      icon={GOAL_ICONS[goal.id]}
-                      selected={goal.selected}
-                      onPress={goal.onPress}
-                      badge={goal.badge}
-                      disabled={goal.disabled}
-                    />
-                  ))}
-                </View>
-              ))}
-            </View>
+            <Card style={styles.sentence}>
+              {vm.sentence.map((part, index) =>
+                part.kind === 'chip' ? (
+                  <SentenceChip key={part.field} part={part} />
+                ) : (
+                  // Paraula a paraula: la frase baixa de línia entre els buits com un text.
+                  part.text
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((word, wordIndex) => (
+                      <AppText key={`${index}-${wordIndex}`} variant="title">
+                        {word}
+                      </AppText>
+                    ))
+                ),
+              )}
+            </Card>
           </Enter>
 
           <Enter index={2}>
-            <AppText variant="link" color="boira" style={styles.sectionTitle}>
-              {vm.originTitle}
-            </AppText>
-            <SegmentedControl
-              options={vm.originModes.options}
-              selectedIndex={vm.originModes.selectedIndex}
-              onChange={vm.originModes.onChange}
-              onReselect={vm.originModes.onChange}
-            />
-            <View style={styles.gap}>
-              <FieldRow
-                icon={locationIcon}
-                label={vm.origin.label}
-                hint={vm.origin.hint}
-                loading={vm.origin.state === 'loading'}
-                onPress={vm.origin.onPress}
+            <Card style={styles.help}>
+              <Image
+                source={helpIcon}
+                tintColor={colors.far}
+                style={styles.helpIcon}
+                accessible={false}
               />
-            </View>
+              {/* Canvia amb el buit triat: una fosa curta i el lector de pantalla ho llegeix. */}
+              <Animated.View
+                key={vm.help.text}
+                entering={FadeIn.duration(motion.fast)}
+                style={styles.shrink}
+              >
+                <AppText
+                  variant="small"
+                  accessibilityLabel={`${vm.help.label}. ${vm.help.text}`}
+                  accessibilityLiveRegion="polite"
+                  testID="alert-help"
+                >
+                  {vm.help.text}
+                </AppText>
+              </Animated.View>
+            </Card>
           </Enter>
 
           <Enter index={3}>
-            <SliderField {...vm.travel} />
-            <SliderField {...vm.minIndex} />
-          </Enter>
-
-          <Enter index={4}>
             <AppText variant="link" color="boira" style={styles.sectionTitle}>
               {vm.notifyTitle}
             </AppText>
             {/* Els dos tipus d'avís (TG-268): targetes amples amb la seva icona, se'n tria una. */}
-            <View style={styles.goals}>
+            <View style={styles.options}>
               {vm.notifyOptions.map((option) => (
                 <GoalCard
                   key={option.id}
@@ -187,6 +198,26 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
                 </AppText>
               </Animated.View>
             ) : null}
+          </Enter>
+
+          <Enter index={4}>
+            <AppText variant="link" color="boira" style={styles.sectionTitle}>
+              {vm.sample.title}
+            </AppText>
+            <Card style={styles.sample}>
+              <View style={styles.sampleTop}>
+                <AppText variant="overline" color="boira">
+                  {vm.sample.app}
+                </AppText>
+                <AppText variant="caption" color="boira">
+                  {vm.sample.now}
+                </AppText>
+              </View>
+              <AppText variant="label">{vm.sample.heading}</AppText>
+              <AppText variant="small" color="boira">
+                {vm.sample.body}
+              </AppText>
+            </Card>
           </Enter>
 
           <Enter index={5}>
@@ -218,7 +249,10 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
         </ScrollView>
       </SafeAreaView>
 
-      <ZoneSheet {...vm.zoneSheet} />
+      <GoalSheet {...vm.goalSheet} />
+      <SliderSheet {...vm.indexSheet} />
+      <SliderSheet {...vm.distanceSheet} />
+      <PlaceSheet {...vm.placeSheet} />
       <NotifyHourSheet {...vm.hourSheet} />
       <ConfirmationSheet {...vm.deleteSheet} />
       <ReachSheet {...vm.reachSheet} />
@@ -231,19 +265,42 @@ const useStyles = makeStyles(({ colors }) => ({
   safeArea: { flex: 1 },
   content: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   header: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
-  // Els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
-  shrink: { flexShrink: 1 },
-  sectionTitle: { marginTop: spacing.ml, marginBottom: spacing.sm },
-  goals: { gap: spacing.sm },
-  goalRow: { flexDirection: 'row', gap: spacing.sm },
-  gap: { marginTop: spacing.sm },
-  sliderHeader: {
+  shrink: { flex: 1 },
+  sentence: {
+    marginTop: spacing.ms,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: spacing.sm,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: spacing.ms,
+    padding: spacing.ml,
   },
-  limits: { flexDirection: 'row', justifyContent: 'space-between' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: sizes.touch,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    backgroundColor: colors.crep,
+    overflow: 'hidden',
+  },
+  chipFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.far,
+  },
+  chevron: { width: sizes.iconSmall, height: sizes.iconSmall },
+  help: { marginTop: spacing.ms, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.ms },
+  helpIcon: { width: sizes.icon, height: sizes.icon },
+  sectionTitle: { marginTop: spacing.ml, marginBottom: spacing.sm },
+  options: { gap: spacing.sm },
+  gap: { marginTop: spacing.sm },
+  sample: { gap: spacing.xs },
+  sampleTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   error: { marginTop: spacing.ml },
   cta: { marginTop: spacing.ml },
   remove: { marginTop: spacing.ml, alignSelf: 'center' },

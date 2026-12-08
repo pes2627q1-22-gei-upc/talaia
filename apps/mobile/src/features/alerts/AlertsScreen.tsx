@@ -16,20 +16,17 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 import { Toggle } from '@/shared/ui/Toggle';
 
-import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
 import { ReachSheet } from './ReachSheet';
 import { useAlertsViewModel } from './useAlertsViewModel';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
 type AlertItem = ReturnType<typeof useAlertsViewModel>['items'][number];
 
-/** Mides del Figma (mockup 10): icona de 26 dins un quadrat de 52. */
-const ICON_BOX = 52;
-const ICON = 26;
 const SKELETON_ROWS = 3;
 const SKELETON_HEIGHT = 88;
 // Un fitxer, com la fletxa enrere: una `data:` URI amb l'SVG no es pintava a Android.
 const trashIcon = require('@/assets/images/alerts/paperera.svg');
+const checkIcon = require('@/assets/images/alerts/check.svg');
 
 // El color el posa `tintColor` (`pedra`), perquè canvia amb el tema.
 const bellIcon = svgIcon(
@@ -37,7 +34,8 @@ const bellIcon = svgIcon(
 );
 
 /**
- * Una alerta: fenomen i resum (es prem per editar-la) i interruptor. Una de desactivada s'apaga.
+ * Una alerta (redisseny 20): el fenomen, la frase, si és activa (es prem per editar-la) i
+ * l'interruptor. Una de desactivada s'apaga.
  * Lliscant-la cap a l'esquerra apareix una paperera (HU20), que demana confirmació; amb el lector de
  * pantalla, és una acció de la fila.
  */
@@ -89,36 +87,19 @@ function AlertRow({ item, index }: { item: AlertItem; index: number }) {
             style={styles.edit}
             testID={`alert-edit-${item.id}`}
           >
-            <View style={[styles.iconBox, !item.active && styles.off]}>
-              <Image
-                source={GOAL_ICONS[item.goal]}
-                tintColor={colors.pedra}
-                style={styles.icon}
-                accessible={false}
-              />
-            </View>
             <View
               style={[styles.text, !item.active && styles.off]}
               testID={`alert-text-${item.id}`}
             >
               <AppText variant="label">{item.name}</AppText>
-              {/* El tipus d'avís, amb la seva icona: es distingeix d'un cop d'ull (TG-268). */}
-              <View style={styles.notify} testID={`alert-notify-${item.id}`}>
-                <Image
-                  source={NOTIFY_ICONS[item.notify.type]}
-                  tintColor={colors.far}
-                  style={styles.notifyIcon}
-                  accessible={false}
-                  testID={`alert-notify-icon-${item.id}`}
-                />
-                <AppText variant="small" color="far" style={styles.shrink}>
-                  {item.notify.text}
-                </AppText>
-              </View>
               <AppText variant="small" color="boira">
-                {item.summary}
+                {item.sentence}
               </AppText>
             </View>
+            {/* Fora de la part apagada: si és activa es llegeix sempre. */}
+            <AppText variant="tag" color={item.active ? 'ras' : 'boira'}>
+              {item.status}
+            </AppText>
           </PressableScale>
           <Toggle
             value={item.active}
@@ -132,26 +113,38 @@ function AlertRow({ item, index }: { item: AlertItem; index: number }) {
   );
 }
 
-/** Pestanya «Alertes» (HU19, mockup 10): les alertes de l'usuari i el camí a «Nova alerta». */
+/** «Alertes» (HU19, redisseny 20): l'estat dels avisos, les alertes i «Nova alerta». */
 export function AlertsScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const vm = useAlertsViewModel();
   const createButton = (
     <Button label={vm.create.label} onPress={vm.create.onPress} haptic style={styles.create} />
   );
 
   return (
-    <Screen
-      title={vm.title}
-      subtitle={vm.subtitle}
-      back={vm.back}
-      footer={<StackTabBar fallback="perfil" />}
-    >
+    <Screen title={vm.title} back={vm.back} footer={<StackTabBar fallback="perfil" />}>
+      {/* Si el mòbil deixa enviar avisos, i si no, com arreglar-ho (TG-318). */}
       {vm.pushNotice ? (
         <Card style={styles.notice}>
-          <AppText variant="small" color="boira">
-            {vm.pushNotice.message}
-          </AppText>
+          <View style={styles.noticeText}>
+            {vm.pushNotice.on ? (
+              <Image
+                source={checkIcon}
+                tintColor={colors.ras}
+                style={styles.check}
+                accessible={false}
+                testID="alerts-push-on"
+              />
+            ) : null}
+            <AppText
+              variant="small"
+              color={vm.pushNotice.on ? 'lluna' : 'boira'}
+              style={styles.shrink}
+            >
+              {vm.pushNotice.message}
+            </AppText>
+          </View>
           {vm.pushNotice.action ? (
             <Button
               variant="text"
@@ -208,21 +201,9 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     gap: spacing.md,
   },
-  iconBox: {
-    width: ICON_BOX,
-    height: ICON_BOX,
-    borderRadius: radii.md,
-    backgroundColor: colors.vel,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: { width: ICON, height: ICON },
-  // La part que es prem i el text ocupen el que queda i baixen de línia: l'interruptor no es
-  // tapa mai.
-  edit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  text: { flex: 1, gap: spacing.xxs },
-  notify: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  notifyIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
+  // La part que es prem ocupa el que queda i el text baixa de línia: l'interruptor no es tapa mai.
+  edit: { flex: 1, gap: spacing.xs },
+  text: { gap: spacing.xxs },
   shrink: { flexShrink: 1 },
   off: { opacity: 0.5 },
   // Un cercle de la mida d'un botó, centrat al costat de la targeta.
@@ -237,6 +218,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.perill,
   },
   create: { marginTop: spacing.sm },
-  notice: { gap: spacing.sm },
+  notice: { gap: spacing.sm, marginBottom: spacing.ms },
+  noticeText: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  check: { width: sizes.iconSmall, height: sizes.iconSmall },
   deleteIcon: { width: sizes.icon, height: sizes.icon },
 }));

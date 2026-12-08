@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { radii, sizes } from '@/core/theme/tokens';
+import { placeName } from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import type { PushRegistrationState } from '@/features/notifications/usePushRegistration';
 import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
@@ -15,12 +16,12 @@ import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
 import { AlertsScreen } from '../AlertsScreen';
-import { NOTIFY_ICONS } from '../goalIcons';
 
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
   router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
 }));
+jest.mock('@/features/explore/locationRepository', () => ({ placeName: jest.fn() }));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),
 }));
@@ -149,7 +150,8 @@ describe('AlertsScreen', () => {
     expect(screen.getByTestId('alerts-loading')).toBeOnTheScreen();
   });
 
-  it('llista les alertes amb el resum i l’interruptor, i el botó per crear-ne', async () => {
+  it('cada alerta es llegeix com una frase i diu si és activa, amb l’interruptor (TG-318)', async () => {
+    jest.mocked(placeName).mockResolvedValue('Barcelona');
     mockedList.mockResolvedValue([
       alert({}),
       alert({
@@ -163,26 +165,36 @@ describe('AlertsScreen', () => {
     ]);
     await renderScreen();
     expect(await screen.findByText("Pluja d'estels")).toBeOnTheScreen();
-    expect(screen.getByText("T'avisem només quan el cel acompanya.")).toBeOnTheScreen();
-    expect(screen.getByText('A menys de 2 h 30 min, índex de 70 o més')).toBeOnTheScreen();
-    // Cada tipus d'avís amb la seva icona i el seu text (TG-268).
-    const hour = screen.getByTestId('alert-notify-a1');
-    expect(within(hour).getByText('Cada nit a les 18:00')).toBeOnTheScreen();
-    expect(screen.getByTestId('alert-notify-icon-a1').props.source).toEqual([NOTIFY_ICONS.hour]);
-    const reach = screen.getByTestId('alert-notify-a2');
-    expect(within(reach).getByText("Quan l'índex arribi a 70")).toBeOnTheScreen();
-    expect(screen.getByTestId('alert-notify-icon-a2').props.source).toEqual([NOTIFY_ICONS.reach]);
-    expect(screen.getByText('A menys de 45 min')).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        "Cada nit a les 18:00, avisa'm si l'índex de pluja d'estels és de 70 o més a menys de 115 km de Barcelona.",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Avisa'm si l'índex de Via Làctia és de 70 o més a menys de 35 km de Barcelona.",
+      ),
+    ).toBeOnTheScreen();
+    expect(within(screen.getByTestId('alert-edit-a1')).getByText('Activa')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('alert-edit-a2')).getByText('Desactivada')).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: "Alerta de Pluja d'estels" })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Alerta de Via Làctia' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Nova alerta' })).toBeOnTheScreen();
+  });
+
+  it('a dalt, els avisos del mòbil estan activats, amb el ✓', async () => {
+    mockedList.mockResolvedValue([]);
+    await renderScreen();
+    expect(await screen.findByText('Els avisos del mòbil estan activats')).toBeOnTheScreen();
+    expect(screen.getByTestId('alerts-push-on')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: "Activa'ls" })).toBeNull();
   });
 
   it('el text de cada alerta ocupa el que queda i baixa de línia sense tapar l’interruptor', async () => {
     mockedList.mockResolvedValue([alert({})]);
     await renderScreen();
     await screen.findByText("Pluja d'estels");
-    expect(StyleSheet.flatten(screen.getByTestId('alert-text-a1').props.style)).toMatchObject({
+    expect(StyleSheet.flatten(screen.getByTestId('alert-edit-a1').props.style)).toMatchObject({
       flex: 1,
     });
   });
@@ -320,14 +332,15 @@ describe('AlertsScreen', () => {
     expect(within(warning.parent ?? warning).getByText(/No hem pogut canviar/)).toBeOnTheScreen();
   });
 
-  it('sense permís de notificacions, ho indica sobre la llista i obre la configuració (HU17)', async () => {
+  it('sense permís de notificacions, ho indica sobre la llista i «Activa’ls» obre la configuració (HU17)', async () => {
     mockedList.mockResolvedValue([alert({})]);
     withPermission('denied');
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     await renderScreen();
     expect(await screen.findByText("Pluja d'estels")).toBeOnTheScreen();
-    expect(screen.getByText(/notificacions estan desactivades/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Obre la configuració' }));
+    expect(screen.getByText('Els avisos del mòbil estan desactivats')).toBeOnTheScreen();
+    expect(screen.queryByTestId('alerts-push-on')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: "Activa'ls" }));
     expect(openSettings).toHaveBeenCalledTimes(1);
     openSettings.mockRestore();
   });
@@ -337,6 +350,6 @@ describe('AlertsScreen', () => {
     withPermission('unavailable');
     await renderScreen();
     expect(await screen.findByText(/no pot rebre notificacions/)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Obre la configuració' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Activa'ls" })).toBeNull();
   });
 });
