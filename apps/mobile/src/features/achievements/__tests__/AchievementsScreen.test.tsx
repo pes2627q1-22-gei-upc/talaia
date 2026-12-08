@@ -89,3 +89,24 @@ it('mostra només les insígnies descobertes i el detall', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Un petit pas' }));
   expect(screen.getByText('Una nit especial')).toBeOnTheScreen();
 });
+
+it('mostra un estat buit quan encara no hi ha insígnies', async () => {
+  jest.mocked(useAchievements).mockReturnValue({
+    trophies: {},
+    badges: { data: { total: 22, descobertes: 0, insignies: [] } },
+  } as never);
+  await show('badges');
+  expect(screen.getByText('0 de 22 descobertes')).toBeOnTheScreen();
+  expect(screen.getByText('Encara no has descobert cap insígnia')).toBeOnTheScreen();
+});
+
+it('permet tornar a carregar els trofeus si falla la consulta', async () => {
+  const refetch = jest.fn();
+  jest
+    .mocked(useAchievements)
+    .mockReturnValue({ trophies: { isError: true, refetch }, badges: {} } as never);
+  await show('trophies');
+  expect(screen.getByText('No s’han pogut carregar els assoliments')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+});
