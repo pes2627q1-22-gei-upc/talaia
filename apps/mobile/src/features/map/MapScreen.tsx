@@ -307,9 +307,15 @@ export function MapScreen() {
           {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
           {showMapActions && (
-            <View style={styles.mapButtons} pointerEvents="box-none">
+            // Una sola línia: si amb el text gran no hi caben, la fila es desplaça de costat.
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.mapButtonsScroll}
+              contentContainerStyle={styles.mapButtons}
+            >
               <View style={styles.dockButton}>
-                <AppText variant="label" style={styles.dockLabel}>
+                <AppText variant="label" numberOfLines={1} style={styles.dockLabel}>
                   {vm.phenomenonLabel}
                 </AppText>
                 <Image
@@ -343,12 +349,12 @@ export function MapScreen() {
                       accessible={false}
                     />
                   )}
-                  <AppText variant="label" style={styles.dockLabel}>
+                  <AppText variant="label" numberOfLines={1} style={styles.dockLabel}>
                     {vm.nearby.label}
                   </AppText>
                 </PressableScale>
               )}
-            </View>
+            </ScrollView>
           )}
         </View>
         {showMapActions && vm.notice?.kind === 'daytime' && (
@@ -621,7 +627,8 @@ const useStyles = makeStyles(({ colors }) => ({
     shadowRadius: 16,
     elevation: 8,
   },
-  mapButtons: { flexDirection: 'row', gap: spacing.sm, flexShrink: 1 },
+  mapButtonsScroll: { flexGrow: 0, flexShrink: 1 },
+  mapButtons: { flexDirection: 'row', gap: spacing.sm },
   actionIcon: { width: sizes.icon, height: sizes.icon },
   picker: {
     position: 'absolute',
