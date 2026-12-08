@@ -17,6 +17,8 @@ import { createEsdevenimentsAdminService } from './esdeveniments/esdevenimentsAd
 import { createFavoritsRepository } from './favorits/favoritsRepository';
 import { createFavoritsService } from './favorits/favoritsService';
 import { createBreakdownService } from './index/breakdownService';
+import { createMiradorsRepository } from './miradors/miradorsRepository';
+import { createMiradorsService } from './miradors/miradorsService';
 import { createMobilicatRoutesClient, MOBILICAT_ROUTES_TIMEOUT_MS } from './mobilicat/routesClient';
 import { createRutesService } from './mobilicat/rutesService';
 import type { RutesService } from './mobilicat/rutesService';
@@ -63,6 +65,7 @@ let dispositius;
 let esdeveniments;
 let esdevenimentsAdmin;
 let favorits;
+let miradors;
 let rutes: RutesService | undefined;
 let plans;
 let xatPla;
@@ -119,6 +122,7 @@ if (env.DATABASE_URL) {
   observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
+  miradors = createMiradorsService(createMiradorsRepository(db));
   plans = createPlansService(createPlansRepository(db));
   // Les quotes del xat són en memòria: un sol servei per a tota l'API (ADR-0044).
   xatPla = createXatPlaService(createXatPlaRepository(db));
@@ -136,7 +140,7 @@ if (env.DATABASE_URL) {
   sqm = createSqmRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius i /perfil/miradors), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
   );
 }
 
@@ -162,6 +166,7 @@ createApp({
   observationEvents,
   esdevenimentsAdmin,
   favorits,
+  miradors,
   rutes,
   plans,
   xatPla,

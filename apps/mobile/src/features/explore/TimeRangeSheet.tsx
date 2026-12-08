@@ -7,9 +7,9 @@ import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 import { WHEEL_HEIGHT, WHEEL_ITEM, WheelPicker } from '@/shared/ui/WheelPicker';
 
-import type { useExploreViewModel } from './useExploreViewModel';
+import type { AdjustSearch } from './useAdjustSearch';
 
-type TimeRangeSheetProps = ReturnType<typeof useExploreViewModel>['rangeSheet'];
+type TimeRangeSheetProps = AdjustSearch['rangeSheet'];
 
 /** Amplada de la fletxa entre les dues rodes. */
 const ARROW = 32;

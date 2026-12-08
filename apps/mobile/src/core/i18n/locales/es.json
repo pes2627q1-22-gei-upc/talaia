@@ -212,9 +212,11 @@
     "errorTitle": "No hemos podido cargar el evento",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
-    "whereToWatch": "Dónde verlo"
+    "whereToWatch": "Dónde verlo",
+    "alert": "Avísame si será buena noche"
   },
   "profile": {
+    "observations": "Observaciones y trofeos",
     "unsavedTitle": "Tienes cambios sin guardar",
     "unsavedMessage": "¿Seguro que quieres salir?",
     "keepEditing": "Seguir editando",
@@ -471,7 +473,15 @@
     "back": "Volver al inicio"
   },
   "explore": {
-    "title": "¿Qué quieres ver?",
+    "title": "Explora",
+    "subtitle": "Dónde y cuándo mirar el cielo",
+    "ask": "¿Qué quieres ver?",
+    "alerts": "Alertas",
+    "tonightNear": "Esta noche, cerca de ti",
+    "openPoint": "Abre la ficha",
+    "bestMoment": "Mejor momento: {{hour}}",
+    "thisWeek": "Esta semana en el cielo",
+    "noOrigin": "Dinos desde dónde sales",
     "goals": {
       "pluja_estels": "Lluvia de estrellas",
       "eclipsi": "Eclipse",
@@ -481,10 +491,8 @@
       "cel_estrellat": "Cielo estrellado",
       "constellacions": "Constelaciones"
     },
-    "constellationsHint": "Con el mito que hay detrás",
     "soon": "Pronto",
     "origin": {
-      "title": "Desde dónde sales",
       "current": "Ubicación actual",
       "here": "Donde estás ahora",
       "locating": "Buscando dónde estás…",
@@ -495,12 +503,7 @@
       "allow": "Permitir"
     },
     "when": {
-      "title": "Cuándo",
-      "tonight": "Esta noche",
-      "tomorrow": "Mañana",
-      "pick": "Elige el día",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horaria",
       "picked": "{{weekday}} {{day}} {{month}}"
     },
     "weekdays": ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
@@ -563,15 +566,32 @@
       "done": "Hecho"
     },
     "travel": {
-      "title": "Hasta qué distancia",
       "minutes": "{{minutes}} min en coche",
       "hours": "{{hours}} h en coche",
       "hoursMinutes": "{{hours}} h {{minutes}} min en coche",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Encuentra el mejor lugar",
-    "createAlert": "Crea una alerta"
+    "sheet": {
+      "cancel": "Cancelar",
+      "hint": "Toca uno y vas directamente: te llevamos a los mejores lugares o a la ficha.",
+      "goals": "Fenómenos",
+      "places": "Tus favoritos"
+    },
+    "adjust": {
+      "title": "Ajusta la búsqueda",
+      "short": "Ajustar",
+      "reset": "Restablecer",
+      "night": "Qué noche",
+      "tonight": "Esta noche",
+      "tomorrow": "Mañana",
+      "otherDay": "Otro día",
+      "hours": "Horas",
+      "allNight": "Toda la noche",
+      "origin": "Desde dónde sales",
+      "distance": "Hasta qué distancia",
+      "cta": "Muestra los resultados"
+    }
   },
   "alerts": {
     "title": "Alertas",
@@ -579,8 +599,6 @@
     "new": {
       "title": "Nueva alerta",
       "back": "Atrás",
-      "goalTitle": "Qué quieres ver",
-      "originTitle": "Dónde",
       "minIndex": {
         "title": "Índice mínimo",
         "value": "{{index}}, {{level}}"
@@ -607,12 +625,6 @@
         "change": "Cambiar",
         "unnamed": "Zona elegida"
       },
-      "travel": {
-        "title": "Distancia máxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "Cuándo te avisamos",
         "hourValue": "Avísame a las {{hour}}",
@@ -632,8 +644,6 @@
       "missingTitle": "No hemos encontrado esta alerta",
       "missingMessage": "Quizá la has borrado. Vuelve a la lista de alertas."
     },
-    "subtitle": "Te avisamos solo cuando el cielo acompaña.",
-    "summary": "A menos de {{travel}}, índice de {{index}} o más",
     "toggle": "Alerta de {{name}}",
     "editHint": "Abre la alerta para editarla",
     "toggleError": "No hemos podido cambiar la alerta. Vuelve a intentarlo.",
@@ -641,9 +651,7 @@
     "emptyMessage": "Crea una y te avisaremos cuando haya buenas condiciones para lo que quieres ver.",
     "errorTitle": "No hemos podido cargar las alertas",
     "retry": "Volver a intentarlo",
-    "pushDenied": "Las notificaciones están desactivadas: no te avisaremos en el móvil cuando haya buenas condiciones. Puedes activarlas en los ajustes.",
     "pushUnavailable": "Este dispositivo no puede recibir notificaciones. El resto de la app funciona igual.",
-    "openSettings": "Abrir ajustes",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -654,7 +662,6 @@
         "text": "Cuando el índice llegue a {{index}}"
       }
     },
-    "summaryTravel": "A menos de {{travel}}",
     "delete": {
       "action": "Eliminar la alerta",
       "rowLabel": "Eliminar la alerta de {{name}}",
@@ -679,7 +686,57 @@
       "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
       "note": "Lo comprobamos cada hora.",
       "done": "De acuerdo"
-    }
+    },
+    "pushOn": "Los avisos del móvil están activados",
+    "pushOff": "Los avisos del móvil están desactivados",
+    "pushEnable": "Actívalos",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "lluvia de estrellas",
+      "eclipsi": "eclipse",
+      "via_lactia": "Vía Láctea",
+      "posta_sol": "puesta de sol",
+      "sortida_sol": "salida del sol",
+      "cel_estrellat": "cielo estrellado",
+      "constellacions": "constelaciones"
+    },
+    "place": {
+      "current": "mi ubicación",
+      "unnamed": "la zona elegida",
+      "empty": "elige un lugar"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "de {{name}}",
+    "sentence": {
+      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}.",
+      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "Qué quieres ver",
+        "index": "Índice mínimo",
+        "distance": "Distancia máxima",
+        "place": "Desde dónde"
+      },
+      "help": {
+        "goal": "Elige qué quieres mirar. Te avisamos cuando sea una buena noche para ello.",
+        "index": "70 o más es cielo despejado: las estrellas se ven bien. De 40 a 69 es justo, y por debajo de 40, tapado.",
+        "distance": "Contado desde donde sales.",
+        "place": "Desde dónde sales: donde estás ahora o una zona que elijas en el mapa."
+      }
+    },
+    "sample": {
+      "title": "Así te llegará",
+      "app": "Talaia",
+      "now": "ahora",
+      "heading": "Buena noche para observar en un punto a menos de {{travel}} en coche",
+      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto.",
+      "heading_vowel": "Buena noche para observar en un punto a menos de {{travel}} en coche"
+    },
+    "summary": "Índice de {{index}} o más a menos de {{travel}} en coche de {{place}}"
   },
   "auth": {
     "signOut": "Cerrar sesión",
@@ -783,7 +840,8 @@
       "place": "Desde {{place}}",
       "place_vowel": "Desde {{place}}",
       "emptyHint": "Para ir más lejos, elige la distancia en «¿Qué quieres ver?»."
-    }
+    },
+    "legend": "Índice sobre 100: cuanto más alto, mejor se ve"
   },
   "plans": {
     "new": {
@@ -983,6 +1041,31 @@
       "generic": "No se ha podido enviar. Vuelve a intentarlo."
     }
   },
+  "observationHistory": {
+    "openDetail": "Abre la observación en {{place}}",
+    "detailTitle": "Observación",
+    "detailError": "No se ha podido cargar la observación",
+    "date": "Día y hora",
+    "place": "Lugar",
+    "phenomenon": "Fenómeno",
+    "ratingTitle": "Valoración",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Siguiente",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial de observaciones",
+    "nights": "noches observadas",
+    "places": "lugares diferentes",
+    "latest": "Última observación",
+    "all": "Ver todo el historial",
+    "empty": "Todavía no tienes observaciones",
+    "add": "Añade una observación",
+    "error": "No se han podido cargar las observaciones",
+    "rating": "{{rating}} de 5 estrellas"
+  },
   "observation": {
     "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
@@ -1039,5 +1122,40 @@
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
     "open": "Registra la observación"
+  },
+  "constellations": {
+    "showLicense": "Ver la licencia",
+    "hideLicense": "Ocultar la licencia",
+    "illustrationSource": "Figuras adaptadas con IA de d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constelaciones",
+    "tonight": "Esta noche",
+    "from": "<bold>Esta noche</bold> desde {{place}}",
+    "backDestination": "Explora",
+    "back": "Volver a Explora",
+    "error": "No se han podido cargar las constelaciones",
+    "retry": "Volver a intentarlo",
+    "empty": "No hay constelaciones visibles esta noche",
+    "skyIndex": "Índice del cielo ahora · {{time}}",
+    "skyLoading": "Cargando el índice del cielo",
+    "skyError": "Índice del cielo no disponible",
+    "skyDay": "De día, el índice del cielo no es representativo",
+    "search": "Busca constelaciones",
+    "closeSearch": "Cerrar búsqueda",
+    "noMatches": "Ninguna constelación coincide con la búsqueda",
+    "visibleNow": "Visibles ahora",
+    "emptyNowHint": "Desactiva el filtro para ver las de esta noche.",
+    "emptyNow": "No hay constelaciones visibles ahora",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "norte",
+      "ne": "noreste",
+      "e": "este",
+      "se": "sureste",
+      "s": "sur",
+      "sw": "suroeste",
+      "w": "oeste",
+      "nw": "noroeste"
+    },
+    "maximum": "Más alta a las {{time}} · {{direction}}"
   }
 }

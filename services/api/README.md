@@ -22,6 +22,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Alertes: `GET` i `POST /api/v1/alertes` i `PATCH` i `DELETE /api/v1/alertes/{id}` (cal el JWT de Supabase)
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
+- Miradors personals: `GET` i `POST /api/v1/perfil/miradors` i `PATCH` i `DELETE /api/v1/perfil/miradors/{id}` (cal el JWT de Supabase)
 - Plans: `POST` i `GET /api/v1/plans` (`?quan=futurs|passats`), i `GET`, `PATCH` i `DELETE /api/v1/plans/{id}` (cal el JWT de Supabase)
 - Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Fotos d'un punt: `GET /api/v1/punts/{id}/fotos` (pública, les aprovades) i `POST /api/v1/punts/{id}/fotos` (cal el JWT de Supabase); totes dues necessiten `SUPABASE_SERVICE_ROLE_KEY`
@@ -50,7 +51,7 @@ Es llegeixen del `.env` de l'**arrel** del repo (`dev` i `start` el carreguen am
 | Variable | Per defecte | Què és |
 |---|---|---|
 | `API_PORT` | `3000` | Port on escolta l'API |
-| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/admin`, `/alertes`, `/punts/{id}/fotos`, `/favorits`, `/plans` i `/observacions` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| `DATABASE_URL` | — | Postgres (`postgresql://…`). **Opcional:** sense ella l'API arrenca amb un avís, `/health` funciona i `/punts`, `/punts/{id}`, `/punts/comparacio`, `/punts/{id}/index`, `/punts/{id}/rutes`, `/recomanacions`, `/perfil`, `/perfil/dispositius`, `/perfil/miradors`, `/admin`, `/alertes`, `/punts/{id}/fotos`, `/favorits`, `/plans` i `/observacions` responen 503 `database_unavailable`, i `/visibilitat` funciona amb la foscor estimada. Amb Supabase local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | URL del projecte de Supabase. `requireAuth` hi valida els JWT amb el JWKS (`/auth/v1/.well-known/jwks.json`, ADR-0023): 401 si el token és dolent, 503 si Supabase no respon. Al compose de la VM és obligatòria |
 | `SUPABASE_SERVICE_ROLE_KEY` | — | Clau `service_role` del mateix projecte. Només per a Storage (ADR-0039): signa les pujades i les lectures dels buckets privats `observacions` i `fotos-punts` i esborra les fotos d'un compte. **Opcional:** sense ella l'API arrenca amb un avís i crear un registre amb fotos, afegir-n'hi, pujar una foto a un punt, la galeria d'un punt amb fotos aprovades i esborrar un compte amb fotos responen 503 `storage_unavailable` (un registre sense fotos es pot crear, els registres es llegeixen amb les URL a `null` i un compte sense fotos es pot esborrar). **Secreta:** salta totes les RLS; mai a l'app ni a la web d'administració. En local, la de `npx supabase status` |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1` | URL base d'Open-Meteo, la mateixa que fa servir el worker: `GET /visibilitat` hi demana la previsió de les ubicacions que no són al catàleg |
@@ -78,6 +79,7 @@ src/
     dispositius.ts      PUT i DELETE /perfil/dispositius: Expo push tokens (ADR-0028)
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
+    miradors.ts         POST, GET, PATCH {id} i DELETE {id} /perfil/miradors: els miradors personals de l'usuari del JWT (HU51)
     plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
     xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
     fotosPunt.ts        GET i POST /punts/{id}/fotos: galeria de les aprovades (HU31) i fotos pendents de moderació (HU30)
@@ -118,6 +120,9 @@ src/
   favorits/
     favoritsRepository.ts  Favorits d'un perfil amb @talaia/db: sempre filtrats pel perfil i pels punts publicats
     favoritsService.ts     Hora en curs de l'índex, 404 si el punt no és publicat i errors de la BD → 503
+  miradors/
+    miradorsRepository.ts  Miradors personals d'un perfil amb @talaia/db: límit i mateix lloc en una transacció, nom repetit per l'índex únic
+    miradorsService.ts     Contorn de Catalunya (422), errors 404 i 409 i errors de la BD → 503
   plans/
     plansRepository.ts  Plans d'un perfil amb @talaia/db: sempre filtrats pel perfil, amb el punt (també si s'ha retirat)
     plansService.ts     Nom del punt per idioma, regles de temps de l'edició (validaCanvis), 422 si el punt o l'esdeveniment no hi són, 404 i errors de la BD → 503
@@ -504,7 +509,7 @@ El perfil de l'usuari autenticat (tipus `Perfil` a `@talaia/shared`, taula `perf
 - `POST /perfil`: el crea en el primer accés (201) o torna el que ja hi ha (200). L'app la crida després de cada login, amb `{ nom }` opcional (Apple no posa el nom al token).
 - `GET /perfil`: el perfil, o 404 `profile_not_found` si encara no s'ha fet el `POST`.
 - `PATCH /perfil`: de moment només es pot editar el nom: `{ "nom": "Martina" }` (1–100 caràcters, sense els espais dels extrems). Un camp que no es pot editar és un 400, no s'ignora. Torna el perfil amb el canvi; `data_actualitzacio` la posa el trigger de la taula.
-- `DELETE /perfil`: elimina el compte i totes les dades de l'usuari (RGPD) i respon **204** sense cos. Primer esborra del bucket `observacions` (TG-200) tots els objectes de la carpeta `<perfil_id>/` (llegits de `storage.objects`) i del bucket `fotos-punts` (TG-216) totes les fotos del perfil, també les aprovades (llegides de `fotos_punt`, perquè el camí no porta el perfil): si Storage falla, respon 503 `storage_unavailable` i el compte no s'esborra (el que ja s'hagi esborrat de Storage no hi torna, i un reintent continua). Després fa `delete from auth.users` amb la connexió de `DATABASE_URL` (l'usuari `postgres` hi té permís; la service role key només serveix per a Storage); si això falla, respon 500 i el compte es queda i la resta cau en cascada: sessions, refresh tokens i identitats d'Auth, i `perfils` amb tot el que en penja (favorits, alertes, dispositius push…). Els punts que hagi creat es queden al catàleg sense creador: el creador només s'exigeix en crear un punt de la comunitat (trigger `punts_observacio_exigeix_creador`), no després. La cascada la prova `supabase/tests/eliminar_compte.test.sql` (pgTAP), que **la CI no executa**: cal passar-lo a mà amb `npx supabase test db` i Supabase local quan es toqui l'esquema de `perfils` o de les taules que en pengen (els tests de Jest simulen `deleteAccount`). Si l'usuari ja no hi era, també 204. Un compte bloquejat rep 403 i no es pot esborrar. El JWT que ja té l'app és vàlid fins que caduca: l'app ha de tancar la sessió en rebre el 204 (TG-168); si mentrestant torna a cridar `POST /perfil`, rep 401 `unauthorized`, no un perfil nou. **Atenció:** no comprova si és l'últim `admin`; si s'esborra, ningú no podrà desbloquejar comptes fins que se'n faci un altre amb SQL (ADR-0029).
+- `DELETE /perfil`: elimina el compte i totes les dades de l'usuari (RGPD) i respon **204** sense cos. Primer esborra del bucket `observacions` (TG-200) tots els objectes de la carpeta `<perfil_id>/` (llegits de `storage.objects`) i del bucket `fotos-punts` (TG-216) totes les fotos del perfil, també les aprovades (llegides de `fotos_punt`, perquè el camí no porta el perfil): si Storage falla, respon 503 `storage_unavailable` i el compte no s'esborra (el que ja s'hagi esborrat de Storage no hi torna, i un reintent continua). Després fa `delete from auth.users` amb la connexió de `DATABASE_URL` (l'usuari `postgres` hi té permís; la service role key només serveix per a Storage); si això falla, respon 500 i el compte es queda i la resta cau en cascada: sessions, refresh tokens i identitats d'Auth, i `perfils` amb tot el que en penja (favorits, miradors personals, alertes, dispositius push…). Els punts que hagi creat es queden al catàleg sense creador: el creador només s'exigeix en crear un punt de la comunitat (trigger `punts_observacio_exigeix_creador`), no després. La cascada la prova `supabase/tests/eliminar_compte.test.sql` (pgTAP), que **la CI no executa**: cal passar-lo a mà amb `npx supabase test db` i Supabase local quan es toqui l'esquema de `perfils` o de les taules que en pengen (els tests de Jest simulen `deleteAccount`). Si l'usuari ja no hi era, també 204. Un compte bloquejat rep 403 i no es pot esborrar. El JWT que ja té l'app és vàlid fins que caduca: l'app ha de tancar la sessió en rebre el 204 (TG-168); si mentrestant torna a cridar `POST /perfil`, rep 401 `unauthorized`, no un perfil nou. **Atenció:** no comprova si és l'últim `admin`; si s'esborra, ningú no podrà desbloquejar comptes fins que se'n faci un altre amb SQL (ADR-0029).
 
 **Taules noves amb dades d'un usuari** (plans, observacions…): han de penjar de `perfils(id)` amb `on delete cascade`, perquè `DELETE /perfil` les esborri. Les fotos de Storage no cauen en cascada: `deleteAccount` (`services/profileService.ts`) esborra les de `observacions` i `fotos-punts` abans; un bucket nou amb fotos d'usuari també s'hi ha d'afegir.
 
@@ -531,6 +536,28 @@ Els punts favorits de l'usuari autenticat (tipus `Favorit` i `FavoritNou` a `@ta
 - No hi ha límit de favorits: com a molt, un per punt del catàleg (clau primària `(perfil_id, punt_id)`).
 
 Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos o `puntId` invàlids → 400 `validation_error`; usuari sense perfil (no ha fet `POST /perfil`) → 404 `profile_not_found`; `POST` d'un punt que no existeix o no és publicat → 404 `punt_not_found`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
+
+## `/perfil/miradors` (HU51 · TG-309)
+
+Els miradors personals de l'usuari autenticat (tipus `MiradorPersonal`, `MiradorPersonalNou` i `MiradorPersonalCanvis` a `@talaia/shared`, taula `miradors_personals`): una ubicació qualsevol de Catalunya que l'usuari desa amb un nom des del full de «Calcula l'índex aquí» (TG-311). És **privat**: només el veu qui l'ha creat, no passa per moderació i no surt a `/punts`, a la fitxa ni a `/recomanacions` (proposar-lo a la comunitat és `POST /punts`, HU28). Com `/favorits`, les quatre rutes passen per `requireUser` (JWT de Supabase i compte no bloquejat) i responen amb `Cache-Control: no-store`.
+
+- `POST /perfil/miradors` amb `{ "nom": "Turó de casa", "lat": 41.6422, "lon": 2.0187 }`: desa el mirador i respon **201** amb el `MiradorPersonal`. `nom` va d'1 a 60 caràcters (`MAX_NOM_MIRADOR`) i se'n treuen els espais dels extrems. `lat` i `lon` són graus WGS84 (fora de rang, 400) i han de ser dins de Catalunya: el límit de l'ICGC amb 1,5 km de marge (`isInCatalonia`, el mateix de `/visibilitat`), si no 422 `fora_de_catalunya`. Com a molt **50 per usuari** (`MAX_MIRADORS_PERSONALS`, 409 `viewpoint_limit_reached`), cap amb el mateix nom sense mirar majúscules (409 `viewpoint_name_taken`) ni a 10 m o menys d'un altre seu (`MATEIX_LLOC_M`, 409 `viewpoint_already_exists`). El recompte, el control del lloc i la inserció es fan en una transacció que bloqueja el perfil, i el nom el protegeix l'índex únic `miradors_personals_perfil_nom_key` (`perfil_id, lower(nom)`), també contra un doble toc. El cos és estricte: un camp de més (per exemple `perfilId`) és un 400.
+- `GET /perfil/miradors`: els miradors, els més nous primer (`[]` si no en té cap).
+- `PATCH /perfil/miradors/{id}` amb `{ "nom": "Turó del darrere" }`: reanomena el mirador i respon 200 amb el `MiradorPersonal` (`dataActualitzacio` la posa el trigger de la taula). Només es pot canviar el nom: un mirador no es mou (s'esborra i se'n desa un altre), i `lat` o `lon` al cos són un 400. El nom d'un altre mirador seu és un 409 `viewpoint_name_taken`; canviar només les majúscules del propi, no.
+- `DELETE /perfil/miradors/{id}`: l'esborra i respon 204 sense cos.
+
+```json
+[
+  { "id": "7d3f2c1a-…", "nom": "Turó de casa", "lat": 41.6422, "lon": 2.0187,
+    "dataCreacio": "2026-12-06T19:01:00.000Z", "dataActualitzacio": "2026-12-06T19:01:00.000Z" }
+]
+```
+
+- **Només els de l'usuari:** el perfil és el que `requireUser` ja ha llegit a partir del `sub` del JWT (`req.account.perfilId`), mai el de la petició, i les consultes hi filtren a l'SQL. Un mirador d'un altre usuari respon 404 `viewpoint_not_found` igual que un que no existeix (o que ja s'ha esborrat), també al `DELETE`: l'app pot prendre aquest 404 com a esborrat. Esborrar el compte n'esborra els miradors (`on delete cascade`).
+- **Sense índex:** un mirador no és un punt del catàleg i el worker no en calcula l'índex. Per mostrar-lo (TG-311, TG-312), l'app el demana a `GET /visibilitat?lat=…&lon=…` amb les coordenades del mirador, quan cal i no per a tots alhora (aquella ruta té un límit de consultes noves per client).
+- **El mapa i «Els meus miradors»:** els miradors personals surten de `GET /perfil/miradors` i els punts desats de `GET /favorits`; l'app els ajunta. Un mirador no té fitxa: «obrir-lo al mapa» és centrar el mapa a `lat`/`lon` i obrir-hi el full de «Calcula l'índex aquí».
+
+Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `account_blocked`; cos o `id` invàlids → 400 `validation_error`; usuari sense perfil (no ha fet `POST /perfil`) → 404 `profile_not_found`; mirador que no és seu → 404 `viewpoint_not_found`; límit, nom repetit o mateix lloc → 409 (`viewpoint_limit_reached`, `viewpoint_name_taken`, `viewpoint_already_exists`); fora de Catalunya → 422 `fora_de_catalunya`; sense `DATABASE_URL` o amb la base de dades caiguda → 503 `database_unavailable`.
 
 ## `/plans` (HU12 · TG-156, HU14 · TG-161)
 
@@ -765,12 +792,16 @@ Tota resposta d'error té el format `{ error: { code, message } }`:
 | 404 | `not_found` | La ruta no existeix |
 | 404 | `usuari_not_found` | `PATCH /admin/usuaris/{id}`: cap perfil amb aquest `id` |
 | 404 | `punt_not_found` | `/punts/{id}`, `/punts/{id}/index` i `POST /favorits`: cap punt publicat amb aquest `id`. `/admin/punts/{id}`: cap punt amb aquest `id` |
+| 404 | `viewpoint_not_found` | `PATCH` i `DELETE /perfil/miradors/{id}`: l'usuari no té cap mirador amb aquest `id` (tampoc si és d'un altre) |
 | 404 | `event_not_found` | `GET /esdeveniments/{id}` i `GET /recomanacions?esdevenimentId=`: cap esdeveniment publicable amb aquest `id` |
 | 409 | `slug_already_exists` | `POST /admin/punts`: ja hi ha un punt amb aquest `slug` |
 | 409 | `moderation_required` | `PATCH /admin/punts/{id}`: es vol canviar l'estat d'un punt `PENDENT` o `REBUTJAT`, que es fa des de la moderació |
+| 409 | `viewpoint_limit_reached` | `POST /perfil/miradors`: l'usuari ja té 50 miradors |
+| 409 | `viewpoint_name_taken` | `POST` i `PATCH /perfil/miradors`: l'usuari ja té un mirador amb aquest nom (sense mirar majúscules) |
+| 409 | `viewpoint_already_exists` | `POST /perfil/miradors`: l'usuari ja té un mirador a 10 m o menys |
 | 409 | `reference_point_required` | `PATCH /admin/punts/{id}`: es vol retirar el punt de referència de `/esdeveniments` (ADR-0026) |
-| 404 | `profile_not_found` | `/perfil` (`GET` i `PATCH`) i `/favorits`: l'usuari encara no ha fet `POST /perfil` |
-| 422 | `fora_de_catalunya` | `GET /visibilitat` i `GET /constellacions/visibles`: la ubicació és fora de Catalunya |
+| 404 | `profile_not_found` | `/perfil` (`GET` i `PATCH`), `/favorits` i `/perfil/miradors`: l'usuari encara no ha fet `POST /perfil` |
+| 422 | `fora_de_catalunya` | `GET /visibilitat`, `GET /constellacions/visibles` i `POST /perfil/miradors`: la ubicació és fora de Catalunya |
 | 422 | `hora_sense_previsio` | `GET /visibilitat`: l'hora no és entre l'hora en curs i 72 hores endavant (o Open-Meteo no l'ha tornat) |
 | 429 | `too_many_requests` | `GET /visibilitat`: el client ja ha fet 20 consultes noves aquesta hora. Porta `Retry-After` |
 | 503 | `database_unavailable` | No hi ha `DATABASE_URL` o no es pot llegir la base de dades |
