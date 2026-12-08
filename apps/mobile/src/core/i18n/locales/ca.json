@@ -1022,7 +1022,26 @@
       "generic": "No s'ha pogut enviar. Torna-ho a provar."
     }
   },
+  "achievements": {
+    "section": "Els teus assoliments",
+    "trophies": "Trofeus",
+    "badges": "Insígnies",
+    "progressTitle": "El teu progrés",
+    "progressSubtitle": "Cada observació et fa avançar.",
+    "collectionTitle": "La teva col·lecció",
+    "collectionSubtitle": "Descobreix-les observant el cel.",
+    "discovered": "{{count}} de {{total}} descobertes",
+    "level": "Nivell {{level}}",
+    "levels": "Nivells",
+    "levelTarget": "Nivell {{level}} · {{target}}",
+    "earned": "Aconseguida · {{date}}",
+    "empty": "Encara no has descobert cap insígnia",
+    "error": "No s’han pogut carregar els assoliments",
+    "close": "Tanca"
+  },
   "observationHistory": {
+    "achievements": "assoliments",
+    "achievementsError": "No s’han pogut carregar els assoliments",
     "openDetail": "Obre l’observació a {{place}}",
     "detailTitle": "Observació",
     "detailError": "No s’ha pogut carregar l’observació",

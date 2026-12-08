@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from '@/core/i18n';
 import { ThemeProvider } from '@/core/theme/theme';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+import { achievementsRepository } from '@/features/achievements/achievementsRepository';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
@@ -18,6 +19,10 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
+jest.mock('@/features/achievements/achievementsRepository', () => ({
+  ...jest.requireActual('@/features/achievements/achievementsRepository'),
+  achievementsRepository: { trophies: jest.fn(), badges: jest.fn() },
+}));
 jest.mock('../observationsRepository', () => ({ observationsRepository: { list: jest.fn() } }));
 
 async function show(history = false) {
@@ -40,6 +45,8 @@ async function show(history = false) {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  jest.mocked(achievementsRepository.trophies).mockResolvedValue([{ nivellAssolit: 3 }] as never);
+  jest.mocked(achievementsRepository.badges).mockResolvedValue({ descobertes: 2 } as never);
   jest
     .mocked(useAuthViewModel)
     .mockReturnValue({ user: { id: 'one' } } as ReturnType<typeof useAuthViewModel>);
@@ -60,6 +67,12 @@ it('mostra el resum i obre l’historial i el registre', async () => {
   await show();
   expect(await screen.findByText('Montsec')).toBeOnTheScreen();
   expect(screen.getByText('nits observades')).toBeOnTheScreen();
+  expect(await screen.findByText('5')).toBeOnTheScreen();
+  expect(screen.getByText('assoliments')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Trofeus' }));
+  expect(mockPush).toHaveBeenCalledWith('/trofeus');
+  await fireEvent.press(screen.getByRole('button', { name: 'Insígnies' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
   expect(screen.getByLabelText('4 de 5 estrelles')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Última observació, Montsec' }));
   expect(mockPush).toHaveBeenCalledWith({

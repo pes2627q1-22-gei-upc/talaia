@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import i18n from '@/core/i18n';
+import { ThemeProvider } from '@/core/theme/theme';
+import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+
+import { AchievementsScreen } from '../AchievementsScreen';
+import { useAchievements } from '../useAchievements';
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useSegments: () => [],
+  router: { back: jest.fn() },
+}));
+jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
+jest.mock('../useAchievements', () => ({ useAchievements: jest.fn() }));
+jest.mock('@/shared/ui/Sheet', () => ({
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+    visible ? <>{children}</> : null,
+}));
+
+beforeEach(async () => {
+  await i18n.changeLanguage('ca');
+  jest.mocked(useAuthViewModel).mockReturnValue({ user: { id: 'one' } } as never);
+  jest.mocked(useAchievements).mockReturnValue({
+    trophies: {
+      data: [
+        {
+          codi: 'observador',
+          nom: 'Observador',
+          descripcio: 'Registra observacions',
+          icona: 'estels',
+          nivellAssolit: 1,
+          progres: 3,
+          objectiu: 5,
+          nivells: [
+            { nivell: 1, objectiu: 1, assolit: true },
+            { nivell: 2, objectiu: 5, assolit: false },
+          ],
+        },
+      ],
+    },
+    badges: {
+      data: {
+        total: 22,
+        descobertes: 1,
+        insignies: [
+          {
+            codi: 'petit_pas',
+            nom: 'Un petit pas',
+            descripcio: 'Una nit especial',
+            icona: 'lluna',
+            assolidaEl: '2026-07-20T12:00:00Z',
+            edicions: [],
+          },
+        ],
+      },
+    },
+  } as never);
+});
+
+function show(kind: 'trophies' | 'badges') {
+  return render(
+    <ThemeProvider name="normal">
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 320, height: 568 },
+          insets: { top: 20, bottom: 0, left: 0, right: 0 },
+        }}
+      >
+        <AchievementsScreen kind={kind} />
+      </SafeAreaProvider>
+    </ThemeProvider>,
+  );
+}
+
+it('mostra el progrés i els detalls de la família', async () => {
+  await show('trophies');
+  expect(screen.getByText('3 / 5')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Observador' }));
+  expect(screen.getByText('Registra observacions')).toBeOnTheScreen();
+  expect(screen.getByText('○ Nivell 2 · 5')).toBeOnTheScreen();
+});
+
+it('mostra només les insígnies descobertes i el detall', async () => {
+  await show('badges');
+  expect(screen.getByText('1 de 22 descobertes')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Un petit pas' }));
+  expect(screen.getByText('Una nit especial')).toBeOnTheScreen();
+});

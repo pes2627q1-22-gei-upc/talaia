@@ -1022,7 +1022,26 @@
       "generic": "It couldn't be sent. Try again."
     }
   },
+  "achievements": {
+    "section": "Your achievements",
+    "trophies": "Trophies",
+    "badges": "Badges",
+    "progressTitle": "Your progress",
+    "progressSubtitle": "Every observation moves you forward.",
+    "collectionTitle": "Your collection",
+    "collectionSubtitle": "Discover them by observing the sky.",
+    "discovered": "{{count}} of {{total}} discovered",
+    "level": "Level {{level}}",
+    "levels": "Levels",
+    "levelTarget": "Level {{level}} · {{target}}",
+    "earned": "Earned · {{date}}",
+    "empty": "You haven't discovered any badges yet",
+    "error": "Could not load achievements",
+    "close": "Close"
+  },
   "observationHistory": {
+    "achievements": "achievements",
+    "achievementsError": "Could not load achievements",
     "openDetail": "Open observation at {{place}}",
     "detailTitle": "Observation",
     "detailError": "Could not load the observation",

@@ -4,17 +4,19 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+import { useAchievements } from '@/features/achievements/useAchievements';
 import { eventTypeLabelKey } from '@/features/calendar/phenomenonAppearance';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { ListCard, ListRow } from '@/shared/ui/ListRow';
 import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -22,6 +24,8 @@ import { StateMessage } from '@/shared/ui/StateMessage';
 import { observationsRepository } from './observationsRepository';
 
 const historyIcon = require('@/assets/images/calendar/history.svg');
+const trophyIcon = require('@/assets/images/achievements/trophy.svg');
+const medalIcon = require('@/assets/images/achievements/medal.svg');
 
 function ObservationRow({
   observation,
@@ -94,16 +98,26 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { user } = useAuthViewModel();
+  const achievements = useAchievements(
+    history ? undefined : user?.id,
+    i18n.resolvedLanguage ?? 'ca',
+  );
   const query = useQuery({
     queryKey: ['observacions', user?.id, i18n.resolvedLanguage],
     queryFn: ({ signal }) => observationsRepository.list(signal),
     enabled: !!user,
   });
   const { refetch } = query;
+  const refetchTrophies = achievements.trophies.refetch;
+  const refetchBadges = achievements.badges.refetch;
   useFocusEffect(
     useCallback(() => {
       if (user) void refetch();
-    }, [refetch, user]),
+      if (user && !history) {
+        void refetchTrophies();
+        void refetchBadges();
+      }
+    }, [history, refetch, refetchTrophies, refetchBadges, user]),
   );
   const observations = query.data ?? [];
   const nights = new Set(observations.map((observation) => observation.nit)).size;
@@ -152,11 +166,12 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
           <StateMessage fill title={t('observationHistory.empty')} />
         )
       ) : (
-        <View style={styles.summary}>
+        <ScrollView style={styles.summary} contentContainerStyle={styles.summaryContent}>
           <View style={styles.stats}>
             {[
               { value: nights, label: t('observationHistory.nights') },
               { value: places, label: t('observationHistory.places') },
+              { value: achievements.count ?? '—', label: t('observationHistory.achievements') },
             ].map((stat) => (
               <View key={stat.label} style={styles.stat}>
                 <AppText variant="indexMd" color="far">
@@ -168,6 +183,18 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </View>
             ))}
           </View>
+          {achievements.trophies.isError || achievements.badges.isError ? (
+            <StateMessage
+              title={t('observationHistory.achievementsError')}
+              action={{
+                label: t('profile.retry'),
+                onPress: () => {
+                  void refetchTrophies();
+                  void refetchBadges();
+                },
+              }}
+            />
+          ) : null}
           {observations[0] ? (
             <>
               <View style={styles.sectionHeader}>
@@ -207,9 +234,30 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </PressableScale>
             </>
           ) : (
-            <StateMessage title={t('observationHistory.empty')} />
+            <View style={styles.emptySummary}>
+              <AppText variant="small" color="boira">
+                {t('observationHistory.empty')}
+              </AppText>
+            </View>
           )}
-        </View>
+          <AppText variant="label" accessibilityRole="header">
+            {t('achievements.section')}
+          </AppText>
+          <ListCard>
+            <ListRow
+              icon={trophyIcon}
+              title={t('achievements.trophies')}
+              onPress={() => router.push('/trofeus')}
+            />
+          </ListCard>
+          <ListCard>
+            <ListRow
+              icon={medalIcon}
+              title={t('achievements.badges')}
+              onPress={() => router.push('/insignies')}
+            />
+          </ListCard>
+        </ScrollView>
       )}
       <Button label={t('observationHistory.add')} onPress={() => router.push('/observacio')} />
     </Screen>
@@ -217,7 +265,9 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  summary: { flex: 1, gap: spacing.md },
+  summary: { flex: 1 },
+  summaryContent: { gap: spacing.md, paddingBottom: spacing.md },
+  emptySummary: { paddingVertical: spacing.sm },
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
