@@ -1,5 +1,6 @@
 import type { FotoPunt } from '@talaia/shared';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Pressable } from 'react-native';
 
 import i18n from '@/core/i18n';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
@@ -20,25 +21,32 @@ beforeEach(async () => {
 });
 
 function renderGallery() {
-  return render(<PointGallery pointId="punt" />, { wrapper: createQueryWrapper() });
+  const addTile = <Pressable accessibilityRole="button" accessibilityLabel="Afegeix una foto" />;
+  return render(<PointGallery pointId="punt" addTile={addTile} />, {
+    wrapper: createQueryWrapper(),
+  });
 }
 
 test('ensenya l’esquelet i després les miniatures amb etiqueta', async () => {
   list.mockResolvedValue(fotos);
   await renderGallery();
   expect(screen.getByLabelText('Carregant les fotos…')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Afegeix una foto' })).toBeOnTheScreen();
   expect(
     await screen.findByRole('imagebutton', { name: 'Foto 1 de 2, del 3 de desembre del 2026' }),
   ).toBeOnTheScreen();
   expect(
     screen.getByRole('imagebutton', { name: 'Foto 2 de 2, del 28 de novembre del 2026' }),
   ).toBeOnTheScreen();
+  // El quadrat d'afegir és al final de la fila.
+  expect(screen.getByRole('button', { name: 'Afegeix una foto' })).toBeOnTheScreen();
 });
 
-test('sense fotos aprovades, ho diu', async () => {
+test('sense fotos aprovades, ho diu i continua oferint el quadrat d’afegir-ne', async () => {
   list.mockResolvedValue([]);
   await renderGallery();
   expect(await screen.findByText('Encara no hi ha cap foto d’aquest punt.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Afegeix una foto' })).toBeOnTheScreen();
 });
 
 test('si falla, avisa i permet tornar-ho a provar', async () => {

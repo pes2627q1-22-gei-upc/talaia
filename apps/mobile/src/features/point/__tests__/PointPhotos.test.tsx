@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ApiError } from '@/core/api/httpClient';
@@ -33,8 +34,10 @@ jest.mock('@/core/photos/photos', () => ({
   ...jest.requireActual('@/core/photos/photos'),
   pickPhoto: jest.fn(),
 }));
-// La galeria (TG-219) té els seus tests: aquí només «Afegeix una foto».
-jest.mock('../PointGallery', () => ({ PointGallery: () => null }));
+// La galeria (TG-219) té els seus tests: aquí només el quadrat «Afegeix una foto», que hi va a dins.
+jest.mock('../PointGallery', () => ({
+  PointGallery: ({ addTile }: { addTile: ReactElement }) => addTile,
+}));
 jest.mock('../pointPhotosRepository', () => ({
   pointPhotosRepository: { requestUpload: jest.fn(), upload: jest.fn() },
 }));

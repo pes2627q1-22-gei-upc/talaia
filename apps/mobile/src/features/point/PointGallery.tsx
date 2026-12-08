@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useRef } from 'react';
+import { useRef, type ReactElement } from 'react';
 import {
   FlatList,
   Modal,
@@ -24,72 +24,77 @@ const SKELETONS = [0, 1, 2];
 /**
  * Galeria horitzontal de les fotos aprovades (TG-219, docs/redisseny/05-fitxa-i-pla.md). Tocar una
  * miniatura l'obre a pantalla completa, on es llisca entre les fotos o es passa amb els botons.
+ * `addTile` («Afegeix una foto») surt sempre al final de la fila, també sense fotos.
  */
-export function PointGallery({ pointId }: { pointId: string }) {
+export function PointGallery({ pointId, addTile }: { pointId: string; addTile: ReactElement }) {
   const vm = usePointGalleryViewModel(pointId);
   const styles = useStyles();
 
-  if (vm.status === 'loading') {
-    return (
-      <View
-        style={styles.row}
-        accessible
-        accessibilityLabel={vm.labels.loading}
-        accessibilityState={{ busy: true }}
-      >
-        {SKELETONS.map((key) => (
-          <Skeleton key={key} width={sizes.pointPhoto} height={sizes.pointPhoto} radius="field" />
-        ))}
-      </View>
-    );
-  }
-
-  if (vm.status === 'error') {
-    return (
-      <View style={styles.message}>
-        <AppText variant="small" color="boira" accessibilityRole="alert">
-          {vm.labels.error}
-        </AppText>
-        <Button variant="text" label={vm.labels.retry} onPress={vm.retry} />
-      </View>
-    );
-  }
-
-  if (vm.status === 'empty') {
-    return (
-      <AppText variant="small" color="boira">
-        {vm.labels.empty}
-      </AppText>
-    );
-  }
-
   return (
-    <>
-      <FlatList
-        horizontal
-        data={vm.photos}
-        keyExtractor={(photo) => photo.id}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        renderItem={({ item, index }) => (
-          <PressableScale
-            accessibilityRole="imagebutton"
-            accessibilityLabel={item.label}
-            accessibilityHint={vm.labels.openHint}
-            onPress={() => vm.open(index)}
-          >
-            <Image
-              source={{ uri: item.uri, cacheKey: item.cacheKey }}
-              recyclingKey={item.id}
-              contentFit="cover"
-              transition={motion.fast}
-              onError={vm.onImageError}
-              accessible={false}
-              style={styles.thumbnail}
-            />
-          </PressableScale>
-        )}
-      />
+    <View style={styles.gallery}>
+      {vm.status === 'ready' ? (
+        <FlatList
+          horizontal
+          data={vm.photos}
+          keyExtractor={(photo) => photo.id}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+          // «Afegeix una foto» és l'últim quadrat de la fila.
+          ListFooterComponent={addTile}
+          renderItem={({ item, index }) => (
+            <PressableScale
+              accessibilityRole="imagebutton"
+              accessibilityLabel={item.label}
+              accessibilityHint={vm.labels.openHint}
+              onPress={() => vm.open(index)}
+            >
+              <Image
+                source={{ uri: item.uri, cacheKey: item.cacheKey }}
+                recyclingKey={item.id}
+                contentFit="cover"
+                transition={motion.fast}
+                onError={vm.onImageError}
+                accessible={false}
+                style={styles.thumbnail}
+              />
+            </PressableScale>
+          )}
+        />
+      ) : (
+        <View style={styles.row}>
+          {vm.status === 'loading' ? (
+            <View
+              style={styles.row}
+              accessible
+              accessibilityLabel={vm.labels.loading}
+              accessibilityState={{ busy: true }}
+            >
+              {SKELETONS.map((key) => (
+                <Skeleton
+                  key={key}
+                  width={sizes.pointPhoto}
+                  height={sizes.pointPhoto}
+                  radius="field"
+                />
+              ))}
+            </View>
+          ) : null}
+          {addTile}
+        </View>
+      )}
+      {vm.status === 'empty' ? (
+        <AppText variant="small" color="boira">
+          {vm.labels.empty}
+        </AppText>
+      ) : null}
+      {vm.status === 'error' ? (
+        <View style={styles.message}>
+          <AppText variant="small" color="boira" accessibilityRole="alert">
+            {vm.labels.error}
+          </AppText>
+          <Button variant="text" label={vm.labels.retry} onPress={vm.retry} />
+        </View>
+      ) : null}
       <Modal
         visible={vm.viewerIndex !== null}
         onRequestClose={vm.close}
@@ -107,7 +112,7 @@ export function PointGallery({ pointId }: { pointId: string }) {
           />
         ) : null}
       </Modal>
-    </>
+    </View>
   );
 }
 
@@ -185,6 +190,7 @@ function Viewer({ photos, index, onIndexChange, onClose, onImageError, labels }:
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  gallery: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   message: { gap: spacing.sm, alignItems: 'flex-start' },
   thumbnail: {
