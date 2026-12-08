@@ -4,11 +4,12 @@ import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/core/theme/theme';
+import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
+import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
@@ -17,12 +18,15 @@ import { useEventDetailViewModel } from './useEventDetailViewModel';
 
 const appear = FadeIn.duration(motion.base).reduceMotion(ReduceMotion.System);
 const infoIcon = require('@/assets/images/point/info.svg');
+const alertIcon = require('@/assets/images/profile/alerts.svg');
 
 /** Fitxa d'un esdeveniment del calendari (HU10, mockup 09). El mite, el millor lloc i els plans són d'altres històries. */
 export function EventDetailScreen({ eventId }: { eventId: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { colors, gradients } = useTheme();
+  // El color de la icona, com el de l'enrere: vermell en mode nit.
+  const tint = useNightTint();
   const vm = useEventDetailViewModel(eventId);
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.root}>
@@ -151,6 +155,23 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
         style={[styles.statusScrim, { height: insets.top + spacing.sm }]}
       />
       <BackButton {...vm.back} style={[styles.back, { top: insets.top + spacing.sm }]} />
+      {/* Com la campana d'Explora: a sota, al costat de «On veure-ho», no es veia (TG-318). */}
+      {vm.status === 'ok' && vm.alert ? (
+        <PressableScale
+          onPress={vm.alert.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={vm.alert.label}
+          style={[styles.alert, { top: insets.top + spacing.sm }]}
+        >
+          <Image
+            source={alertIcon}
+            tintColor={tint}
+            style={styles.alertIcon}
+            testID="event-alert-icon"
+            accessible={false}
+          />
+        </PressableScale>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -158,6 +179,19 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   back: { position: 'absolute', left: spacing.md },
+  alert: {
+    position: 'absolute',
+    right: spacing.md,
+    width: sizes.touch,
+    height: sizes.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+  },
+  alertIcon: { width: sizes.icon, height: sizes.icon },
   statusScrim: { position: 'absolute', top: 0, left: 0, right: 0 },
   error: { flex: 1 },
   scroll: { backgroundColor: colors.nit },

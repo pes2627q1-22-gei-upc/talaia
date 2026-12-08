@@ -212,7 +212,8 @@
     "errorTitle": "No hem pogut carregar l'esdeveniment",
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
-    "whereToWatch": "On veure-ho"
+    "whereToWatch": "On veure-ho",
+    "alert": "Avisa'm si serà bona nit"
   },
   "profile": {
     "unsavedTitle": "Tens canvis sense desar",

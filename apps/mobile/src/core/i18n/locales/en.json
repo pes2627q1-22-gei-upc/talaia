@@ -212,7 +212,8 @@
     "errorTitle": "Could not load this event",
     "errorMessage": "Check your connection and try again.",
     "retry": "Try again",
-    "whereToWatch": "Where to watch"
+    "whereToWatch": "Where to watch",
+    "alert": "Notify me if it's a good night"
   },
   "profile": {
     "unsavedTitle": "You have unsaved changes",

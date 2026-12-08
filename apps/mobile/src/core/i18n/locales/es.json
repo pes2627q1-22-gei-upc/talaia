@@ -212,7 +212,8 @@
     "errorTitle": "No hemos podido cargar el evento",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
-    "whereToWatch": "Dónde verlo"
+    "whereToWatch": "Dónde verlo",
+    "alert": "Avísame si será buena noche"
   },
   "profile": {
     "unsavedTitle": "Tienes cambios sin guardar",
