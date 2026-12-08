@@ -1,4 +1,4 @@
-import type { PuntProposat, PuntProposatNou } from '@talaia/shared';
+import { CATALUNYA, type PuntProposat, type PuntProposatNou } from '@talaia/shared';
 import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -8,7 +8,7 @@ import { registry } from '../openapi';
 import { MAX_PROPOSTES_PENDENTS } from '../punts/propostesRepository';
 import type { PropostesService } from '../punts/propostesService';
 import { MATEIX_LLOC_M } from '../punts/puntsAdminRepository';
-import { CATALUNYA, MARGE_M } from '../visibilitat/catalunya';
+import { MARGE_M } from '../visibilitat/catalunya';
 import { ERRORS_AUTH, errorResponse, profileNotFound } from './auth';
 
 export type PropostesRouterOptions = {

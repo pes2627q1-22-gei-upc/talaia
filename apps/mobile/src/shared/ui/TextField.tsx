@@ -1,10 +1,13 @@
-import { type ReactElement, useState } from 'react';
+import { type ComponentRef, type ReactElement, type Ref, useState } from 'react';
 import { TextInput, type TextInputProps, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing, typography } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
+
+/** La instància del camp, per a `ref` (p. ex. `focus()`). */
+export type TextFieldInput = ComponentRef<typeof TextInput>;
 
 /** Alçada mínima d'un camp de diverses línies. */
 const MULTILINE_MIN_HEIGHT = 96;
@@ -15,6 +18,8 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   leadingIcon?: ReactElement;
   /** Text d'error sota el camp; també pinta la vora. */
   error?: string | null;
+  /** Per passar el focus d'un camp al següent amb «Següent» del teclat. */
+  ref?: Ref<TextFieldInput>;
 };
 
 /**
@@ -28,6 +33,7 @@ export function TextField({
   error,
   onFocus,
   onBlur,
+  ref,
   ...rest
 }: TextFieldProps) {
   const styles = useStyles();
@@ -42,6 +48,7 @@ export function TextField({
       )}
       <View>
         <TextInput
+          ref={ref}
           accessibilityLabel={label}
           placeholderTextColor={colors.boira}
           selectionColor={colors.far}

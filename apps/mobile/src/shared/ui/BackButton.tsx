@@ -19,6 +19,8 @@ export type BackButtonProps = {
   /** Etiqueta d'accessibilitat quan no hi ha `to` i «Enrere» no n'hi ha prou. */
   label?: string;
   onPress?: () => void;
+  /** P. ex. mentre s'envia un formulari, que no es pot abandonar a mitges. */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -26,7 +28,14 @@ export type BackButtonProps = {
  * L'únic enrere de l'app, del tema. Va en lloc del de la capçalera nativa, que des d'iOS 26 és de
  * vidre i en mode nit no es pot posar en vermell (ADR-0032).
  */
-export function BackButton({ to, fallback, label, onPress, style }: BackButtonProps) {
+export function BackButton({
+  to,
+  fallback,
+  label,
+  onPress,
+  disabled = false,
+  style,
+}: BackButtonProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const tint = useNightTint();
@@ -39,8 +48,10 @@ export function BackButton({ to, fallback, label, onPress, style }: BackButtonPr
   return (
     <PressableScale
       onPress={onPress ?? goBack}
+      disabled={disabled}
       accessibilityLabel={to ? t('nav.backTo', { to }) : (label ?? t('nav.back'))}
-      style={[styles.back, to ? styles.withText : null, style]}
+      accessibilityState={{ disabled }}
+      style={[styles.back, to ? styles.withText : null, disabled && styles.disabled, style]}
     >
       <Image tintColor={tint} source={backIcon} style={styles.icon} accessible={false} />
       {to ? (
@@ -68,4 +79,6 @@ const useStyles = makeStyles(({ colors }) => ({
   withText: { gap: spacing.xs, paddingLeft: spacing.sm, paddingRight: spacing.md },
   icon: { width: sizes.icon, height: sizes.icon },
   text: { flexShrink: 1 },
+  // La mateixa opacitat que un `Button` desactivat.
+  disabled: { opacity: 0.4 },
 }));

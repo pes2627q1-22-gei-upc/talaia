@@ -103,12 +103,24 @@
       "error": {
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
-      }
+      },
+      "propose": "Proponer este lugar"
     }
   },
   "calendar": {
     "title": "Calendario",
-    "subtitle": "Fenómenos astronómicos del mes: lluvias de estrellas, eclipses y fases de la Luna.",
+    "subtitle": "Qué pasa en el cielo",
+    "thisWeek": "En los próximos días",
+    "nextEvent": "Próximo fenómeno",
+    "monthToggle": "Mes",
+    "selectedDay": "Día {{day}}",
+    "viewMonth": "Ver este mes",
+    "viewDay": "Ver este día",
+    "closeMonth": "Cerrar el calendario",
+    "showDescription": "Mostrar la descripción",
+    "hideDescription": "Ocultar la descripción",
+    "currentMonth": "Volver al mes actual",
+    "done": "Listo",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "goToday": "Volver a hoy",
@@ -119,10 +131,14 @@
       "tomorrow": "Mañana",
       "past": "Pasado"
     },
+    "activePeriod": "{{from}} – {{to}}",
+    "multipleFilters": "{{count}} categorías",
     "filterLabel": "Filtrar fenómenos: {{filter}}",
     "filterTitle": "Filtrar fenómenos",
     "closeFilter": "Cerrar filtros",
     "showPast": "Mostrar los pasados",
+    "pastMonthExplanation": "En los meses pasados se muestran siempre.",
+    "hiddenPastDay": "Activa «Mostrar los pasados» en los filtros para ver los fenómenos de este día.",
     "filterShort": {
       "all": "Todos",
       "meteor": "Estrellas",
@@ -159,6 +175,9 @@
     }
   },
   "event": {
+    "radiant": "Radiante",
+    "past": "Ya ha pasado",
+    "bestMoment": "Mejor momento",
     "title": "Evento",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
@@ -916,6 +935,53 @@
   "nightMode": {
     "notice": "Modo noche activado: estás cerca de {{point}}.",
     "turnOff": "Desactivar"
+  },
+  "proposePoint": {
+    "header": "Proponer un punto",
+    "back": "Atrás",
+    "title": "Nuevo punto de observación",
+    "location": "Ubicación",
+    "coords": "Lat {{lat}} · Lon {{lon}}",
+    "change": "Cambiar el lugar",
+    "name": {
+      "label": "Nombre",
+      "placeholder": "Mirador del Puig"
+    },
+    "municipality": {
+      "label": "Municipio",
+      "placeholder": "Tavertet"
+    },
+    "description": {
+      "label": "Descripción",
+      "placeholder": "Cómo se llega, qué se ve, si hay donde aparcar…"
+    },
+    "counter": "{{count}}/{{max}}",
+    "moderation": "La revisará un moderador antes de que aparezca en el mapa.",
+    "submit": "Enviar la propuesta",
+    "sending": "Enviando…",
+    "retry": "Volver a intentarlo",
+    "backToMap": "Volver al mapa",
+    "invalid": {
+      "title": "No sabemos qué lugar quieres proponer",
+      "message": "Vuelve al mapa y toca el lugar que quieres proponer."
+    },
+    "outside": {
+      "title": "Este lugar está fuera de Cataluña",
+      "message": "Solo se pueden proponer puntos de Cataluña. Vuelve al mapa y toca un lugar de dentro."
+    },
+    "sent": {
+      "title": "Propuesta enviada",
+      "description": "Cuando un moderador la apruebe, aparecerá en el mapa."
+    },
+    "errors": {
+      "required": "Rellena este campo.",
+      "tooLong": "Como máximo, {{max}} caracteres.",
+      "outside": "Este lugar está fuera de Cataluña. Solo se pueden proponer puntos de Cataluña.",
+      "alreadyExists": "Ya tienes una propuesta pendiente en este lugar o con este nombre.",
+      "limitReached": "Ya tienes 10 propuestas pendientes. Espera a que se revise alguna.",
+      "invalid": "Algún campo no es correcto. Revísalos y vuelve a intentarlo.",
+      "generic": "No se ha podido enviar. Vuelve a intentarlo."
+    }
   },
   "observation": {
     "add": "Registra la observación",
