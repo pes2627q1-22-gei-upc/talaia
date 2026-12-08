@@ -27,7 +27,7 @@ Ja hi ha tasques per a parts del problema: la TG-278 (Mapa a la barra i Alertes 
    - **Calendari:** què passa al cel.
    - **Perfil:** el que has desat i el teu compte.
 
-   El Perfil es divideix en dos grups. «El que has desat» té Els meus plans, Alertes, Els meus miradors i Observacions i trofeus. «Compte i preferències» té Dades del compte, Idioma, Mode nit, Tutorial i Tanca la sessió. Tot el Perfil és una sola pila, amb la barra inferior.
+   El Perfil es divideix en dos grups. «El que has desat» té Els meus plans, Alertes, Els meus favorits, Els meus miradors i Observacions i trofeus. «Compte i preferències» té Dades del compte, Idioma, Mode nit, Tutorial i Tanca la sessió. Tot el Perfil és una sola pila, amb la barra inferior.
 2. **Regles de navegació comunes:**
    - Un sol `BackButton`, que diu on torna («‹ Resultats», «‹ Perfil») i torna a la pestanya si no hi ha historial.
    - La barra inferior hi és a totes les pantalles de consulta, també a la fitxa d'un punt i a la d'un pla, amb la pestanya d'on es ve marcada. Només desapareix a les tasques: formularis, vista AR, primer cop i inici de sessió.
@@ -39,7 +39,7 @@ Ja hi ha tasques per a parts del problema: la TG-278 (Mapa a la barra i Alertes 
    - Tocar el mapa només consulta el lloc.
    - No surt res que encara no funcioni.
 3. **Un nom per concepte**, el del vocabulari de `docs/navegacio.md`:
-   - **punt** és el del catàleg, **lloc** és qualsevol altre i **mirador** és el que has desat;
+   - **punt** és el del catàleg, **lloc** és qualsevol altre, **favorit** és un punt que has marcat amb el cor i **mirador** és un lloc que has desat tu amb un nom (HU51). Fins al 08/12 «mirador» també volia dir «favorit»: es van separar perquè els miradors són els que afegeix l'usuari;
    - **fenomen** substitueix «esdeveniment» a la interfície;
    - **Apunta al cel** és la vista AR;
    - **Dades del compte** substitueix «El meu perfil».

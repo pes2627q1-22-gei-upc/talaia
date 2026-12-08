@@ -167,7 +167,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
         'Els meus plans, 2 propers',
         'Alertes, 2 actives',
         'Registra l’observació',
-        'Els meus miradors, 5',
+        'Els meus favorits, 5',
         'Dades del compte, Laia Puig',
         'Idioma, Català',
         'Tanca la sessió',
@@ -201,7 +201,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
       expect(get).toHaveBeenCalledWith('/favorits', undefined, expect.anything()),
     );
     await act(async () => {});
-    for (const name of ['Els meus plans', 'Alertes', 'Els meus miradors', 'Dades del compte']) {
+    for (const name of ['Els meus plans', 'Alertes', 'Els meus favorits', 'Dades del compte']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();
     }
   });
@@ -211,7 +211,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
     const rows = [
       [/^Els meus plans/, '/plans'],
       [/^Alertes/, '/alertes'],
-      [/^Els meus miradors/, '/favorits'],
+      [/^Els meus favorits/, '/favorits'],
       [/^Dades del compte/, '/el-meu-perfil'],
     ] as const;
     for (const [name, route] of rows) {
