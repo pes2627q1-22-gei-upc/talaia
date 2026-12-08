@@ -1,11 +1,15 @@
-import { type IndexVisibilitat, isInCataloniaBox } from '@talaia/shared';
+import { type IndexHora, type IndexVisibilitat, isInCataloniaBox } from '@talaia/shared';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import type { ComponentProps } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
 
+import { nightOf } from '../explore/exploreModel';
 import type { Place } from '../explore/locationRepository';
+import type { IndexBreakdown } from '../point/IndexBreakdown';
+import { useCurrentHour, useIndexHours } from '../point/useIndexHours';
 import { elision, formatTravel, localTime } from '../recommendations/recommendationsModel';
 
 import type { MapPoints } from './pointMarkers';
@@ -31,8 +35,18 @@ export const travelMinutes = (km: number) => Math.round(((km * 1.3) / 60) * 60);
 export type SpotState =
   | { kind: 'idle'; action: { label: string; onPress: () => void } }
   | { kind: 'loading'; label: string }
-  /** `index` és `null` de dia: el Sol encara no s'ha post i l'índex no diu res del cel. */
-  | { kind: 'result'; index: IndexVisibilitat | null; at: string; notes: string[] }
+  /**
+   * `index` és `null` de dia: el Sol encara no s'ha post i l'índex no diu res del cel. `best` és la
+   * millor franja de les 48 h, i `breakdown`, la previsió hora a hora amb els factors (HU52).
+   */
+  | {
+      kind: 'result';
+      index: IndexVisibilitat | null;
+      at: string;
+      best: { label: string; level: IndexHora['franja'] } | null;
+      notes: string[];
+      breakdown: ComponentProps<typeof IndexBreakdown>;
+    }
   | {
       kind: 'problem';
       title: string;
@@ -41,15 +55,22 @@ export type SpotState =
     };
 
 /**
- * Un lloc qualsevol tocat al mapa i el seu índex a l'hora en curs (HU05, mockup 04). L'índex no es
- * demana fins que l'usuari prem «Calcula l'índex aquí»: cada consulta nova compta per al límit
- * horari de l'API (20 per client).
+ * Un lloc qualsevol tocat al mapa (HU05; full 10, HU52): l'índex de l'hora en curs i la previsió de
+ * les 48 h següents, hora a hora i amb els factors, com a la fitxa d'un punt. L'índex no es demana
+ * fins que l'usuari prem «Calcula l'índex aquí»: cada consulta nova compta per al límit horari de
+ * l'API (20 per client), i totes les hores en són una de sola.
  */
 export function useMapSpot(place: Place | null, points?: MapPoints) {
   const { t, i18n } = useTranslation();
   const [spot, setSpot] = useState<Spot | null>(null);
   const [requested, setRequested] = useState(false);
   const query = useVisibilityQuery(requested ? spot : null);
+  const currentHour = useCurrentHour();
+  const entries = useMemo(
+    () => (query.data ? [query.data.index, ...(query.data.properesHores ?? [])] : undefined),
+    [query.data],
+  );
+  const forecast = useIndexHours(entries, query.data?.index.hora, currentHour, { dayLabels: true });
 
   const pick = (lat: number, lon: number) => {
     setSpot({ lat, lon });
@@ -115,11 +136,40 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
         ...(deDia ? [t('map.spot.daytime')] : []),
         ...(index.foscorEstimada ? [t('map.spot.estimated')] : []),
       ];
+      const { bestPeriod, bestWindow } = forecast;
+      // Amb 48 h, la millor franja pot ser la nit de demà: llavors ho diu.
+      const bestNight = bestPeriod && nightOf(new Date(bestPeriod.start));
       return {
         kind: 'result',
         index: deDia ? null : { valor: index.valor, franja: index.franja },
         at: t('map.spot.at', { time: localTime(index.hora) }),
+        best:
+          bestPeriod && bestWindow && bestNight
+            ? {
+                label: t('map.spot.best', {
+                  ...bestWindow,
+                  night: forecast.nightLabel(bestNight),
+                  context: bestNight === nightOf(new Date()) ? undefined : 'night',
+                }),
+                level: forecast.hours.find((hour) => hour.id === bestPeriod.start)?.level ?? 'ras',
+              }
+            : null,
         notes,
+        breakdown: {
+          hours: forecast.hours,
+          defaultHourId: forecast.defaultHourId,
+          hoursLabel: t('map.spot.hours'),
+          timezoneLabel: t('point.timezone'),
+          noHours: t('map.spot.noHours'),
+          indexExplanation: t('point.indexExplanation'),
+          hoursTapHint: t('point.hoursTapHint'),
+          hourA11yHint: t('point.hourA11yHint'),
+          // Les hores arriben amb l'índex: si la consulta falla, la targeta ja ho diu.
+          hoursLoading: false,
+          hoursError: undefined,
+          retryLabel: t('map.retry'),
+          retry: () => void query.refetch(),
+        },
       };
     }
     return { kind: 'loading', label: t('map.spot.loading') };

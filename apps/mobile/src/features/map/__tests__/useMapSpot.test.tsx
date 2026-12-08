@@ -1,4 +1,4 @@
-import type { VisibilitatUbicacio } from '@talaia/shared';
+import type { IndexHora, VisibilitatUbicacio } from '@talaia/shared';
 import { act, renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -91,7 +91,7 @@ describe('useMapSpot (HU05, mockup 04)', () => {
     await act(async () => hook.current.pick(42.01, 1.31));
     expect(hook.current.card?.travel).toBeNull();
     await act(async () => press(hook.current.card));
-    expect(hook.current.card?.state).toEqual({
+    expect(hook.current.card?.state).toMatchObject({
       kind: 'result',
       index: { valor: 81, franja: 'ras' },
       at: "Índex de visibilitat de l'hora en curs (21:00)",
@@ -189,6 +189,92 @@ describe('useMapSpot (HU05, mockup 04)', () => {
     await act(async () => hook.current.pick(42.01, 1.31));
     expect(hook.current.card?.coords).toBe('Lat 42.01 · Lon 1.31');
     expect(hook.current.card?.travel).toMatch(/ from Barcelona$/);
+  });
+});
+
+describe('la previsió de 48 h (HU52, full 10)', () => {
+  const hour = (hora: string, valor: number, sol = 1): IndexHora => ({
+    hora,
+    valor,
+    franja: valor < 40 ? 'tap' : valor < 70 ? 'jus' : 'ras',
+    foscorEstimada: false,
+    factors: { nuvols: valor / 100, foscor: 0.9, lluna: 0.95, sol },
+  });
+  /** Dimarts 8 de desembre a les 16:00: és de dia, i la previsió arriba fins a la nit de dimecres. */
+  const forecast = (tonight: number, tomorrow: number) =>
+    result({
+      deDia: true,
+      index: hour('2026-12-08T15:00:00Z', 0, 0),
+      properesHores: [
+        hour('2026-12-08T20:00:00Z', tonight - 5),
+        hour('2026-12-08T21:00:00Z', tonight),
+        hour('2026-12-09T10:00:00Z', 0, 0),
+        hour('2026-12-09T20:00:00Z', tomorrow - 5),
+        hour('2026-12-09T21:00:00Z', tomorrow),
+      ],
+    });
+
+  beforeEach(async () => {
+    jest.useFakeTimers({
+      now: new Date('2026-12-08T15:00:00Z'),
+      doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'],
+    });
+    await i18n.changeLanguage('ca');
+  });
+  afterEach(() => jest.useRealTimers());
+
+  async function open(data: VisibilitatUbicacio) {
+    mockQuery = { data, isError: false, isFetching: false, error: null, refetch: jest.fn() };
+    const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+    await act(async () => hook.current.pick(42.01, 1.31));
+    await act(async () => press(hook.current.card));
+    const state = hook.current.card?.state;
+    if (state?.kind !== 'result') throw new Error('la targeta no té resultat');
+    return state;
+  }
+
+  it('ensenya les hores de nit de les dues nits, amb el dia a la primera de cada nit', async () => {
+    const state = await open(forecast(45, 90));
+    const { hours, defaultHourId } = state.breakdown;
+    expect(hours.map((h) => [h.label, h.dayLabel])).toEqual([
+      ['21', 'dt. 8'],
+      ['22', undefined],
+      ['21', 'dc. 9'],
+      ['22', undefined],
+    ]);
+    // De dia, l'hora triada és la millor, com a la fitxa.
+    expect(defaultHourId).toBe('2026-12-09T21:00:00Z');
+    expect(hours.find((h) => h.id === defaultHourId)?.factors.map((f) => f.key)).toEqual([
+      'nuvols',
+      'foscor',
+      'lluna',
+    ]);
+    expect(state.breakdown).toMatchObject({
+      hoursLabel: 'Previsió hora a hora',
+      hoursTapHint: "Toca una hora per veure'n el desglossament.",
+      hoursLoading: false,
+      hoursError: undefined,
+    });
+  });
+
+  it('la millor franja diu de quina nit és si no és la d’aquesta nit', async () => {
+    expect((await open(forecast(45, 90))).best).toEqual({
+      label: 'Millor: nit de dc. 9, de 21:00 a 23:00 · 90/100',
+      level: 'ras',
+    });
+    expect((await open(forecast(45, 20))).best).toEqual({
+      label: 'Millor: de 21:00 a 23:00 · 45/100',
+      level: 'jus',
+    });
+  });
+
+  it('sense hores de nit, ho diu i no inventa cap franja', async () => {
+    const state = await open(
+      result({ deDia: true, index: hour('2026-12-08T15:00:00Z', 0, 0), properesHores: [] }),
+    );
+    expect(state.best).toBeNull();
+    expect(state.breakdown.hours).toEqual([]);
+    expect(state.breakdown.noHours).toBe('Encara no hi ha previsió de nit per a aquest lloc.');
   });
 });
 

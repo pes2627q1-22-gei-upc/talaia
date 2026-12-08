@@ -54,7 +54,12 @@ describe('visibilityRepository', () => {
     const spot: Spot = { lat: 41.3251, lon: 2.1851 };
     const first = await renderHook(() => useVisibilityQuery(spot), { wrapper: QueryWrapper });
     await waitFor(() => expect(first.result.current.data).toEqual(response));
-    expect(mockedApiGet).toHaveBeenCalledWith('/visibilitat', { lat: 41.3251, lon: 2.1851 });
+    // Les 48 h del full del lloc (HU52) en una sola consulta.
+    expect(mockedApiGet).toHaveBeenCalledWith('/visibilitat', {
+      lat: 41.3251,
+      lon: 2.1851,
+      hores: 47,
+    });
 
     const second = await renderHook(() => useVisibilityQuery({ ...spot }), {
       wrapper: QueryWrapper,

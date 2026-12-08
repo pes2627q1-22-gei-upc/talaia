@@ -92,6 +92,10 @@
       "at": "Índice de visibilidad de la hora actual ({{time}})",
       "daytime": "Es de día: el índice cuenta a partir del anochecer.",
       "estimated": "La oscuridad del cielo es estimada: no hay ningún punto medido cerca.",
+      "best": "Mejor: de {{from}} a {{to}} · {{value}}/100",
+      "best_night": "Mejor: noche del {{night}}, de {{from}} a {{to}} · {{value}}/100",
+      "hours": "Previsión hora a hora",
+      "noHours": "Todavía no hay previsión nocturna para este lugar.",
       "outside": {
         "title": "Este lugar está fuera de Cataluña",
         "description": "El índice solo se calcula dentro de Cataluña. Toca otro lugar."
