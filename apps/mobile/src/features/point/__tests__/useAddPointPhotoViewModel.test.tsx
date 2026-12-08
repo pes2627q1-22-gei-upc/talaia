@@ -140,3 +140,29 @@ test('cancel·lar el selector no canvia res', async () => {
   expect(result.current.sent).toBe(false);
   expect(requestUpload).not.toHaveBeenCalled();
 });
+
+test.each([
+  [413, 'pointPhotos.photoTooLarge'],
+  [415, 'pointPhotos.photoType'],
+])('un %s de Storage es diu i no es reintenta', async (status, message) => {
+  uploadFile.mockRejectedValueOnce({ message: 'Storage', status: 400, statusCode: String(status) });
+  const result = await addPhoto();
+  expect(result.current.error).toBe(message);
+  expect(result.current.canRetry).toBe(false);
+});
+
+test('sense perfil a l’API, demana tornar a entrar sense oferir el reintent', async () => {
+  requestUpload.mockRejectedValueOnce(new ApiError(404, 'profile_not_found', ''));
+  const result = await addPhoto();
+  expect(result.current.error).toBe('pointPhotos.login');
+  expect(result.current.canRetry).toBe(false);
+});
+
+test('cancel·lar el selector després d’un error manté l’error i el reintent', async () => {
+  uploadFile.mockRejectedValueOnce(new Error('xarxa'));
+  const result = await addPhoto();
+  jest.mocked(pickPhoto).mockResolvedValueOnce({ status: 'canceled' });
+  await act(() => result.current.add(false));
+  expect(result.current.error).toBe('pointPhotos.uploadError');
+  expect(result.current.canRetry).toBe(true);
+});

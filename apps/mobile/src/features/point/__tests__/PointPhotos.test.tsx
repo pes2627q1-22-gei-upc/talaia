@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -93,4 +94,15 @@ test('una pujada fallida es pot tornar a provar', async () => {
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
   expect(screen.getByText('Foto enviada. Sortirà a la fitxa quan s’aprovi.')).toBeOnTheScreen();
+});
+
+test('a iOS, VoiceOver anuncia que la foto s’ha enviat', async () => {
+  const platform = Platform.OS;
+  Platform.OS = 'ios';
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  await render(<PointPhotos pointId="punt" />);
+  await chooseGallery();
+  expect(announce).toHaveBeenCalledWith('Foto enviada. Sortirà a la fitxa quan s’aprovi.');
+  announce.mockRestore();
+  Platform.OS = platform;
 });
