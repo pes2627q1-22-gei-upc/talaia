@@ -32,7 +32,8 @@ type OpenSheet = 'adjust' | 'calendar' | 'range' | null;
  */
 export function useAdjustSearch(
   initial: SearchSettings,
-  onApply: (settings: SearchSettings, place: Place | null) => void,
+  /** Torna `false` si no es pot aplicar (sense ubicació a Explora): llavors el full no es tanca. */
+  onApply: (settings: SearchSettings, place: Place | null) => boolean,
 ) {
   const { t, i18n } = useTranslation();
   const [settings, setSettings] = useState(initial);
@@ -147,8 +148,7 @@ export function useAdjustSearch(
       cta: {
         label: t('explore.adjust.cta'),
         onPress: () => {
-          setOpen(null);
-          onApply({ ...settings, night }, place);
+          if (onApply({ ...settings, night }, place)) setOpen(null);
         },
       },
     },

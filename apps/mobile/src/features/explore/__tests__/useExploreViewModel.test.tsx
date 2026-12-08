@@ -333,6 +333,47 @@ describe('useExploreViewModel (TG-316)', () => {
     expect(mockRecommendationQueries.at(-1)).toMatchObject({ tempsMaxim: 150 });
   });
 
+  it('si la pestanya ha passat la nit en segon pla, busca aquesta nit i no la d’ahir', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 7, 23), advanceTimers: true });
+    try {
+      mockedPlace.mockResolvedValue(BARCELONA);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(mockRecommendationQueries.at(-1)).not.toBeNull());
+      jest.setSystemTime(new Date(2026, 11, 8, 21));
+      await act(async () => result.current.askSheet.goals[0]!.onPress());
+      expect(push).toHaveBeenCalledWith({
+        pathname: '/recomanacions',
+        params: expect.objectContaining({ data: '2026-12-08' }),
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('sense ubicació, «Mostra els resultats» deixa «Ajusta la cerca» obert', async () => {
+    mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: true });
+    const { result } = await renderViewModel();
+    await waitFor(() => expect(result.current.tonight.card.state).toBe('noOrigin'));
+    await act(async () => result.current.ask.settings.onPress());
+    await act(async () => result.current.adjust.sheet.cta.onPress());
+    expect(result.current.adjust.sheet.visible).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('si no es poden carregar els fenòmens, ho diu i es pot tornar a provar', async () => {
+    const refetch = jest.fn();
+    mockEvents = { isPending: false, isError: true, isFetching: false, refetch };
+    mockedPlace.mockReturnValue(new Promise(() => undefined));
+    const { result } = await renderViewModel();
+    expect(result.current.week).toMatchObject({
+      state: 'error',
+      errorLabel: 'No hem pogut carregar els fenòmens',
+      retryLabel: 'Torna-ho a provar',
+    });
+    result.current.week.onRetry();
+    expect(refetch).toHaveBeenCalled();
+  });
+
   it('en tornar a l’app, si faltava la ubicació, la torna a buscar', async () => {
     let listener: ((state: AppStateStatus) => void) | undefined;
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {

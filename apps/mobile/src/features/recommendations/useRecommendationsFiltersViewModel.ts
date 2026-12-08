@@ -28,6 +28,7 @@ export function useRecommendationsFiltersViewModel() {
           }
         : {}),
     });
+    return true;
   });
   return { label: t('explore.adjust.title'), onPress: adjust.open, adjust };
 }

@@ -10,12 +10,9 @@ import { AdjustSearchSheet } from '../explore/AdjustSearchSheet';
 import { nearbyOrigin, type RecommendationParams } from './recommendationsModel';
 import { useRecommendationsFiltersViewModel } from './useRecommendationsFiltersViewModel';
 
-// Lliscadors, com al Figma (07). El color el posa `tintColor`, perquè canvia amb el tema.
-const filtersIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
-  )}`,
-};
+// Lliscadors, com al Figma (07). Un fitxer i no una `data:` URI: a Android, expo-image no pinta les
+// `data:` en text pla (#242). El color el posa `tintColor`, perquè canvia amb el tema.
+const filtersIcon = require('@/assets/images/explora/filtres.svg');
 
 function FiltersButton() {
   const styles = useStyles();

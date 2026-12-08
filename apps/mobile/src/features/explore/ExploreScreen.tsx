@@ -9,6 +9,7 @@ import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { AdjustSearchSheet } from './AdjustSearchSheet';
 import { AskSheet } from './AskSheet';
@@ -130,7 +131,21 @@ export function ExploreScreen() {
             </View>
           </Enter>
 
-          {(vm.week.state === 'loading' || vm.week.items.length > 0) && (
+          {vm.week.state === 'error' && (
+            <Enter index={3}>
+              <View style={styles.section}>
+                <AppText variant="heading" accessibilityRole="header">
+                  {vm.week.title}
+                </AppText>
+                <StateMessage
+                  title={vm.week.errorLabel}
+                  action={{ label: vm.week.retryLabel, onPress: vm.week.onRetry }}
+                />
+              </View>
+            </Enter>
+          )}
+          {(vm.week.state === 'loading' ||
+            (vm.week.state === 'ready' && vm.week.items.length > 0)) && (
             <Enter index={3}>
               <View style={styles.section}>
                 <AppText variant="heading" accessibilityRole="header">

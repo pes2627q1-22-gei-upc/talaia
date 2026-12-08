@@ -16,6 +16,7 @@ import {
   buildRecommendationsQuery,
   defaultGoal,
   defaultSettings,
+  nightOf,
   recommendationsParams,
   roundCoord,
   SEARCH_GOALS,
@@ -72,7 +73,11 @@ export function useExploreViewModel() {
     from = place,
   ) => {
     if (!from) return;
-    const query = buildRecommendationsQuery(objectiu, { ...values, origin: from });
+    // La pestanya pot passar hores en segon pla: una nit que ja ha passat torna a ser aquesta nit,
+    // com fa «Ajusta la cerca» (si no, l'API respondria `franja_passada`).
+    const tonight = nightOf(new Date());
+    const night = values.night < tonight ? tonight : values.night;
+    const query = buildRecommendationsQuery(objectiu, { ...values, night, origin: from });
     router.push({
       pathname: '/recomanacions',
       params: recommendationsParams(query, from.name || undefined),
@@ -81,7 +86,10 @@ export function useExploreViewModel() {
 
   const adjust = useAdjustSearch(settings, (values, from) => {
     setSettings(values);
+    // Sense ubicació no es pot buscar: el full es queda obert amb la fila «D'on surts».
+    if (!(from ?? place)) return false;
     showResults(goal, values, from ?? place);
+    return true;
   });
 
   // «Aquesta nit, a prop teu»: la consulta per defecte, sense res del que s'hagi canviat a 07B.
@@ -198,8 +206,17 @@ export function useExploreViewModel() {
     tonight: { title: t('explore.tonightNear'), card: tonightCard },
     week: {
       title: t('explore.thisWeek'),
-      state: events.isPending ? ('loading' as const) : ('ready' as const),
+      state:
+        events.isPending || (events.isError && events.isFetching)
+          ? ('loading' as const)
+          : events.isError
+            ? ('error' as const)
+            : ('ready' as const),
       items: weekItems,
+      // Els mateixos textos que el Calendari, d'on surten els fenòmens.
+      errorLabel: t('calendar.error'),
+      retryLabel: t('calendar.retry'),
+      onRetry: () => void events.refetch(),
     },
     askSheet: {
       visible: askOpen,
