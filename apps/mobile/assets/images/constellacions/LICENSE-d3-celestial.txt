@@ -1,4 +1,4 @@
-The constellation diagrams (except And, Aur, Cas, Cyg, Ori, Peg and Tau) are adapted from constellation line coordinates in d3-celestial, https://github.com/ofrohn/d3-celestial/blob/master/data/constellations.lines.json. The coordinates were projected, scaled and restyled for Talaia.
+The constellation diagrams are adapted from constellation line coordinates in d3-celestial, https://github.com/ofrohn/d3-celestial/blob/master/data/constellations.lines.json. The coordinates were projected, scaled and restyled for Talaia.
 
 Copyright (c) 2015, Olaf Frohn
 All rights reserved.

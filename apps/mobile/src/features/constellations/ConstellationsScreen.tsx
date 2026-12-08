@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { ScrollView, View } from 'react-native';
 import { Trans } from 'react-i18next';
-import { useState } from 'react';
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
@@ -15,6 +14,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
+import { illustrationLicense } from './illustrationLicense';
 import { useConstellationsViewModel } from './useConstellationsViewModel';
 
 const searchIcon = require('@/assets/images/explora/cerca.svg');
@@ -112,7 +112,6 @@ const constellationIcons: Record<string, number> = {
 
 export function ConstellationsScreen() {
   const vm = useConstellationsViewModel();
-  const [searchOpen, setSearchOpen] = useState(false);
   const styles = useStyles();
   const tint = useNightTint();
   const { colors } = useTheme();
@@ -121,11 +120,8 @@ export function ConstellationsScreen() {
       title={vm.title}
       headerAction={
         <PressableScale
-          accessibilityLabel={searchOpen ? vm.closeSearchLabel : vm.searchLabel}
-          onPress={() => {
-            if (searchOpen) vm.setSearch('');
-            setSearchOpen(!searchOpen);
-          }}
+          accessibilityLabel={vm.searchOpen ? vm.closeSearchLabel : vm.searchLabel}
+          onPress={vm.toggleSearch}
           style={styles.searchButton}
         >
           <Image
@@ -152,7 +148,7 @@ export function ConstellationsScreen() {
       edges={['top']}
       back={{ label: vm.backLabel, to: vm.backDestination, onPress: vm.back }}
     >
-      {searchOpen && (
+      {vm.searchOpen && (
         <TextField
           label={vm.searchLabel}
           hideLabel
@@ -187,7 +183,7 @@ export function ConstellationsScreen() {
             />
           </View>
           <ScrollView contentContainerStyle={styles.list}>
-            {!searchOpen && vm.sky && (
+            {!vm.searchOpen && vm.sky && (
               <Card style={styles.sky}>
                 <View style={styles.copy}>
                   <AppText variant="label">{vm.sky.label}</AppText>
@@ -230,6 +226,12 @@ export function ConstellationsScreen() {
                 ))}
               </>
             )}
+            <AppText variant="small" color="boira">
+              {vm.illustrationSource}
+            </AppText>
+            <AppText variant="small" color="boira">
+              {illustrationLicense}
+            </AppText>
           </ScrollView>
         </>
       )}

@@ -27,20 +27,24 @@ test('utilitza la ubicació i mostra l’hora de màxima alçada', async () => {
   jest.mocked(useConstellationsQuery).mockReturnValue({
     isPending: false,
     isError: false,
-    data: [
-      {
-        codi: 'Ori',
-        name: 'Orió',
-        azimut: 135,
-        horaMaxima: '2026-12-06T22:30:00Z',
-        visibleDes: '2026-12-06T20:00:00Z',
-        visibleFins: '2026-12-07T01:00:00Z',
-        franges: [
-          { des: '2026-12-06T20:00:00Z', fins: '2026-12-07T01:00:00Z' },
-          { des: '2026-12-07T03:00:00Z', fins: '2026-12-07T04:00:00Z' },
-        ],
-      },
-    ],
+    data: {
+      foscor: { fi: '2026-12-07T06:30:00Z' },
+      items: [
+        {
+          codi: 'Ori',
+          name: 'Orió',
+          nomLlati: 'Orion',
+          azimut: 135,
+          horaMaxima: '2026-12-06T22:30:00Z',
+          visibleDes: '2026-12-06T20:00:00Z',
+          visibleFins: '2026-12-07T01:00:00Z',
+          franges: [
+            { des: '2026-12-06T20:00:00Z', fins: '2026-12-07T01:00:00Z' },
+            { des: '2026-12-07T03:00:00Z', fins: '2026-12-07T04:00:00Z' },
+          ],
+        },
+      ],
+    },
     refetch: jest.fn(),
   } as unknown as ReturnType<typeof useConstellationsQuery>);
   jest.mocked(useVisibilityQuery).mockReturnValue({
@@ -82,14 +86,45 @@ test('utilitza la ubicació i mostra l’hora de màxima alçada', async () => {
   clock.mockRestore();
 });
 
-test('actualitza la nit en passar les sis amb la pantalla oberta', async () => {
+test('mostra la Lira fins al final de la foscor i després canvia de nit', async () => {
   jest.useFakeTimers();
-  jest.setSystemTime(new Date('2026-12-07T04:59:30Z'));
+  jest.setSystemTime(new Date('2026-12-16T06:05:00Z'));
+  const previous = {
+    isPending: false,
+    isError: false,
+    refetch: jest.fn(),
+    data: {
+      foscor: { fi: '2026-12-16T06:10:00Z' },
+      items: [
+        {
+          codi: 'Lyr',
+          name: 'Lira',
+          nomLlati: 'Lyra',
+          azimut: 45,
+          horaMaxima: '2026-12-15T20:00:00Z',
+          visibleDes: '2026-12-15T18:00:00Z',
+          visibleFins: '2026-12-15T22:00:00Z',
+          franges: [{ des: '2026-12-16T06:03:00Z', fins: '2026-12-16T06:10:00Z' }],
+        },
+      ],
+    },
+  };
+  const next = { ...previous, data: { ...previous.data, items: [] } };
+  jest
+    .mocked(useConstellationsQuery)
+    .mockImplementation(
+      (_place, _language, night) =>
+        (night === '2026-12-15' ? previous : next) as unknown as ReturnType<
+          typeof useConstellationsQuery
+        >,
+    );
   try {
-    await renderHook(() => useConstellationsViewModel());
-    expect(useConstellationsQuery).toHaveBeenLastCalledWith(expect.anything(), 'ca', '2026-12-06');
-    await act(() => jest.advanceTimersByTime(60_000));
-    expect(useConstellationsQuery).toHaveBeenLastCalledWith(expect.anything(), 'ca', '2026-12-07');
+    const { result } = await renderHook(() => useConstellationsViewModel());
+    await act(() => result.current.toggleVisibleNow());
+    expect(result.current.items[0]?.name).toBe('Lira');
+    expect(result.current.items[0]?.interval).toBe('Visible de 07:03 a 07:10');
+    await act(() => jest.advanceTimersByTime(6 * 60_000));
+    expect(result.current.items).toHaveLength(0);
   } finally {
     jest.useRealTimers();
   }

@@ -18,7 +18,7 @@ test('uneix visibilitat i catàleg per codi i demana els noms en l’idioma tria
     { wrapper: createQueryWrapper() },
   );
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
-  expect(result.current.data?.[0]?.name).toBe('Orió');
+  expect(result.current.data?.items[0]?.name).toBe('Orió');
   expect(apiGet).toHaveBeenCalledWith(
     '/constellacions/visibles',
     { lat: 41.98, lon: 2.82, nit: '2026-12-06' },

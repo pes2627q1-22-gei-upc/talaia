@@ -21,3 +21,8 @@ Els articles de Wikimedia declaren habitualment la llicència [CC BY-SA 4.0](htt
 ## Límits
 
 El catàleg no conté posicions. Les denominacions poden tenir variants legítimes; l'elecció és revisable. Els catasterismes han estat adaptats amb assistència d'IA i revisats per Víctor; la resta d'entrades no té text editorial.
+
+
+## Figures de la llista
+
+Les 88 figures s'han adaptat de les coordenades de [d3-celestial, Olaf Frohn](https://github.com/ofrohn/d3-celestial/blob/master/data/constellations.lines.json), sota llicència BSD-3; s'han projectat, escalat i estilitzat. El text complet de la llicència acompanya l'app. L'autor ha confirmat que les set figures inicialment exceptuades tenen la mateixa font.

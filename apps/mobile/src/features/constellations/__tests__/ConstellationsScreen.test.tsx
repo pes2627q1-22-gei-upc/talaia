@@ -17,6 +17,8 @@ const base = {
   searchLabel: 'Cerca constel·lacions',
   closeSearchLabel: 'Tanca la cerca',
   search: '',
+  searchOpen: false,
+  toggleSearch: jest.fn(),
   setSearch: jest.fn(),
   tonight: 'Aquesta nit',
   placeName: 'Girona',
@@ -71,11 +73,7 @@ test('mostra les constel·lacions i permet tornar a Explora', async () => {
   expect(screen.getByText('Més alta a les 23:30')).toBeOnTheScreen();
   expect(screen.getByText('Índex del cel ara · 23:00')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: base.searchLabel }));
-  expect(screen.queryByText('Índex del cel ara · 23:00')).not.toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: base.closeSearchLabel }));
-  expect(screen.getByText('Índex del cel ara · 23:00')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: base.searchLabel }));
-  expect(screen.getByLabelText(base.searchLabel)).toBeOnTheScreen();
+  expect(base.toggleSearch).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Enrere, Explora' }));
   expect(back).toHaveBeenCalled();
 });

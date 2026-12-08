@@ -22,10 +22,13 @@ export function useConstellationsQuery(place: Place | null, language: string, ni
         }),
       ]);
       const names = new Map(catalog.map((item) => [item.codi, item.nom]));
-      return visible.constellacions.map((item) => ({
-        ...item,
-        name: names.get(item.codi) ?? item.nomLlati,
-      }));
+      return {
+        foscor: visible.foscor,
+        items: visible.constellacions.map((item) => ({
+          ...item,
+          name: names.get(item.codi) ?? item.nomLlati,
+        })),
+      };
     },
     staleTime: 5 * 60 * 1000,
     retry: false,

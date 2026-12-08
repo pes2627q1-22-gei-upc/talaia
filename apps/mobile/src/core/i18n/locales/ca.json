@@ -1041,6 +1041,7 @@
     "open": "Registra l’observació"
   },
   "constellations": {
+    "illustrationSource": "Figures: d3-celestial (Olaf Frohn, BSD-3).",
     "title": "Constel·lacions",
     "tonight": "Aquesta nit",
     "from": "<bold>Aquesta nit</bold> des de {{place}}",

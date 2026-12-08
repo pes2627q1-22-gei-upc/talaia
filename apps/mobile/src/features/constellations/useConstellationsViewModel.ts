@@ -1,8 +1,9 @@
-import { upcomingNight } from '@talaia/shared';
+import { defaultNight, upcomingNight } from '@talaia/shared';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 
+import { ApiError } from '@/core/api/httpClient';
 import { useOriginField } from '@/features/explore/useOriginField';
 import { useVisibilityQuery } from '@/features/map/visibilityRepository';
 
@@ -15,6 +16,7 @@ export function useConstellationsViewModel() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [visibleNow, setVisibleNow] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -22,11 +24,20 @@ export function useConstellationsViewModel() {
     return () => clearInterval(timer);
   }, []);
   const { origin, place } = useOriginField();
-  const query = useConstellationsQuery(
-    place,
-    i18n.resolvedLanguage ?? 'ca',
-    upcomingNight(new Date(now)),
+  const language = i18n.resolvedLanguage ?? 'ca';
+  const currentNight = defaultNight(new Date(now));
+  const nextNight = upcomingNight(new Date(now));
+  const current = useConstellationsQuery(place, language, currentNight);
+  const next = useConstellationsQuery(
+    currentNight === nextNight ? null : place,
+    language,
+    nextNight,
   );
+  const query =
+    currentNight === nextNight || !current.data || now < Date.parse(current.data.foscor.fi)
+      ? current
+      : next;
+  const outside = query.error instanceof ApiError && query.error.code === 'fora_de_catalunya';
   const visibility = useVisibilityQuery(place);
   const status =
     origin.state === 'loading' || (place && query.isPending)
@@ -62,6 +73,7 @@ export function useConstellationsViewModel() {
                 index: visibility.data.index,
               },
     skyRetry: t('constellations.retry'),
+    illustrationSource: t('constellations.illustrationSource'),
     title: t('constellations.title'),
     tonight: t('constellations.tonight'),
     placeName: place?.name,
@@ -69,11 +81,17 @@ export function useConstellationsViewModel() {
     backDestination: t('constellations.backDestination'),
     back: () => router.back(),
     status,
-    message: status === 'location' ? origin.label : t('constellations.error'),
-    hint: status === 'location' ? origin.hint : undefined,
-    retryLabel: status === 'location' ? origin.hint : t('constellations.retry'),
-    retry:
+    message:
       status === 'location'
+        ? origin.label
+        : outside
+          ? t('map.spot.outside.title')
+          : t('constellations.error'),
+    hint: undefined,
+    retryLabel: status === 'location' ? origin.hint : t('constellations.retry'),
+    retry: outside
+      ? undefined
+      : status === 'location'
         ? origin.onPress
         : () => {
             void query.refetch();
@@ -87,6 +105,11 @@ export function useConstellationsViewModel() {
     ),
     search,
     setSearch,
+    searchOpen,
+    toggleSearch: () => {
+      if (searchOpen) setSearch('');
+      setSearchOpen(!searchOpen);
+    },
     searchLabel: t('constellations.search'),
     emptyHint: visibleNow && !search.trim() ? t('constellations.emptyNowHint') : undefined,
     closeSearchLabel: t('constellations.closeSearch'),
@@ -96,10 +119,10 @@ export function useConstellationsViewModel() {
       setVisibleNow((value) => !value);
     },
     visibleNowLabel: t('constellations.visibleNow'),
-    items: (query.data ?? [])
+    items: (query.data?.items ?? [])
       .filter(
         (item) =>
-          fold(item.name).includes(fold(search)) &&
+          (fold(item.name).includes(fold(search)) || fold(item.nomLlati).includes(fold(search))) &&
           (!visibleNow ||
             item.franges.some(
               (range) => Date.parse(range.des) <= now && now <= Date.parse(range.fins),
