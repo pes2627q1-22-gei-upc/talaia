@@ -5,6 +5,7 @@ import {
   createObservacionsRepository,
   type RegistreACrear,
 } from '../../observacions/observacionsRepository';
+import { createMiradorsRepository } from '../../miradors/miradorsRepository';
 import { createTrofeusRepository } from '../trofeusRepository';
 import { createTrofeusService } from '../trofeusService';
 import { createTrofeusConsultaService } from '../trofeusConsultaService';
@@ -430,5 +431,116 @@ integration('trofeus amb PostgreSQL', () => {
     } finally {
       await sql`delete from auth.users where id in (${user}, ${otherUser})`.execute(db);
     }
+  });
+
+  it('desa observacions en miradors propis, les compta com a llocs i en conserva la baixa', async () => {
+    const [user, altreUser] = [randomUUID(), randomUUID()];
+    const [perfil, altrePerfil] = [randomUUID(), randomUUID()];
+    const [miradorA, miradorB, miradorBuit, miradorAlie] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ];
+    await sql`insert into auth.users(id) values (${user}), (${altreUser})`.execute(db);
+    try {
+      await sql`insert into public.perfils(id, auth_user_id) values (${perfil}, ${user}), (${altrePerfil}, ${altreUser})`.execute(
+        db,
+      );
+      await sql`insert into public.miradors_personals(id, perfil_id, nom) values
+        (${miradorA}, ${perfil}, 'Turó de casa'),
+        (${miradorB}, ${perfil}, 'Era del mas'),
+        (${miradorBuit}, ${perfil}, 'Sense observacions'),
+        (${miradorAlie}, ${altrePerfil}, 'El d''un altre')`.execute(db);
+      const punt = await db
+        .selectFrom('puntsObservacio')
+        .select('id')
+        .where('estat', '=', 'PUBLICAT')
+        .executeTakeFirstOrThrow();
+      const repo = createObservacionsRepository(db);
+      const nou = (
+        lloc: { puntId?: string; miradorId?: string },
+        hora: string,
+      ): RegistreACrear => ({
+        id: randomUUID(),
+        puntId: lloc.puntId ?? null,
+        miradorId: lloc.miradorId ?? null,
+        esdevenimentId: null,
+        dataHora: new Date(`2026-07-20T${hora}:00Z`),
+        nit: '2026-07-20',
+        valoracio: 4,
+        notes: null,
+        fotos: [],
+      });
+
+      for (const registre of [
+        nou({ miradorId: miradorA }, '21:00'),
+        nou({ miradorId: miradorA }, '22:00'),
+        nou({ miradorId: miradorB }, '22:00'),
+        nou({ puntId: punt.id }, '22:00'),
+      ]) {
+        expect((await repo.create(perfil, registre)).ok).toBe(true);
+      }
+      // Doble toc al mateix mirador i a la mateixa hora.
+      expect(await repo.create(perfil, nou({ miradorId: miradorA }, '21:00'))).toEqual({
+        ok: false,
+        reason: 'duplicate',
+      });
+      // El mirador d'un altre perfil és com un que no existeix.
+      expect(await repo.create(perfil, nou({ miradorId: miradorAlie }, '23:00'))).toEqual({
+        ok: false,
+        reason: 'viewpoint_not_found',
+      });
+
+      // `coalesce(punt_id, mirador_id)`: el punt i els dos miradors són tres llocs, i el mirador A
+      // en té dues.
+      const progres = Object.fromEntries(
+        (await createTrofeusRepository(db).progres(perfil)).map((p) => [p.familiaCodi, p.progres]),
+      );
+      expect(progres).toMatchObject({ observador: 4, explorador: 3, habitual: 2 });
+
+      // Un mirador amb observacions només es marca; un sense, s'esborra de debò.
+      const miradors = createMiradorsRepository(db);
+      expect(await miradors.remove(perfil, miradorA)).toBe(true);
+      expect(await miradors.remove(perfil, miradorBuit)).toBe(true);
+      expect(await miradors.remove(altrePerfil, miradorB)).toBe(false);
+      const files = await db
+        .selectFrom('miradorsPersonals')
+        .select(['id', 'dataEsborrat'])
+        .where('perfilId', '=', perfil)
+        .execute();
+      expect(files.map((f) => f.id).sort()).toEqual([miradorA, miradorB].sort());
+      expect(files.find((f) => f.id === miradorA)?.dataEsborrat).not.toBeNull();
+      expect(await miradors.remove(perfil, miradorA)).toBe(false);
+      expect(await repo.create(perfil, nou({ miradorId: miradorA }, '23:00'))).toEqual({
+        ok: false,
+        reason: 'viewpoint_not_found',
+      });
+
+      // Les observacions del mirador esborrat es continuen veient amb el nom.
+      const llista = await repo.list(perfil);
+      expect(llista).toHaveLength(4);
+      expect(llista.filter((r) => r.mirador?.id === miradorA)).toEqual([
+        expect.objectContaining({ mirador: { id: miradorA, nom: 'Turó de casa', esborrat: true } }),
+        expect.objectContaining({ mirador: { id: miradorA, nom: 'Turó de casa', esborrat: true } }),
+      ]);
+    } finally {
+      // Esborrar el compte ho esborra tot, malgrat la clau forana `no action` del mirador.
+      await sql`delete from auth.users where id in (${user}, ${altreUser})`.execute(db);
+    }
+    expect(
+      await db
+        .selectFrom('registresObservacio')
+        .select('id')
+        .where('perfilId', '=', perfil)
+        .execute(),
+    ).toEqual([]);
+    expect(
+      await db
+        .selectFrom('miradorsPersonals')
+        .select('id')
+        .where('perfilId', '=', perfil)
+        .execute(),
+    ).toEqual([]);
   });
 });
