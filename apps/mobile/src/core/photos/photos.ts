@@ -27,7 +27,13 @@ export async function pickPhoto<T extends string>(
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return { status: 'permission' };
   }
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+  const options: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ['images'],
+    quality: 0.8,
+    // A iOS, les fotos de la galeria són HEIC: «compatible» les dona en JPEG.
+    preferredAssetRepresentationMode:
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+  };
   const result = camera
     ? await ImagePicker.launchCameraAsync(options)
     : await ImagePicker.launchImageLibraryAsync(options);
@@ -59,11 +65,19 @@ export async function uploadPhoto(
   if (error && !isAlreadyUploaded(error)) throw error;
 }
 
-/** Storage respon «Duplicate» amb un `statusCode` 409 dins del cos (l'HTTP pot ser 400). */
+/**
+ * L'estat d'un error de Storage. Storage el posa a `statusCode` dins del cos (l'HTTP pot ser 400):
+ * 409 «Duplicate», 413 massa gran, 415 tipus no acceptat. `undefined` si no és un error de Storage.
+ */
+export function storageStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object' || !('statusCode' in error)) return undefined;
+  const { statusCode } = error as { statusCode?: unknown };
+  const status = Number(statusCode);
+  return Number.isInteger(status) ? status : undefined;
+}
+
 export function isAlreadyUploaded(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
-  return status === 409 || statusCode === '409';
+  return storageStatus(error) === 409 || (error as { status?: unknown } | null)?.status === 409;
 }
 
 /**

@@ -74,8 +74,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a la teva observació privada.",
-          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a la teva observació privada.",
+          "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
           "microphonePermission": false
         }
       ]

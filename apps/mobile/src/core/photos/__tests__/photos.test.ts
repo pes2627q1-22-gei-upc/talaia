@@ -6,6 +6,7 @@ import { isImage, MAX_PHOTO_BYTES, pickPhoto, uploadPhoto } from '../photos';
 
 jest.mock('@/core/auth/supabase', () => ({ getAuthClient: jest.fn() }));
 jest.mock('expo-image-picker', () => ({
+  UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
@@ -91,6 +92,16 @@ test('sense fileSize (content:// a Android), mesura la foto abans d’acceptar-l
   } as never);
   mockFile = { bytes: JPEG, size: MAX_PHOTO_BYTES + 1 };
   await expect(pickPhoto(false, ['image/jpeg'])).resolves.toEqual({ status: 'tooLarge' });
+});
+
+test('a iOS demana la foto de la galeria en un format compatible (JPEG, no HEIC)', async () => {
+  jest
+    .mocked(ImagePicker.launchImageLibraryAsync)
+    .mockResolvedValueOnce({ canceled: true, assets: null });
+  await pickPhoto(false, ['image/jpeg']);
+  expect(ImagePicker.launchImageLibraryAsync).toHaveBeenLastCalledWith(
+    expect.objectContaining({ preferredAssetRepresentationMode: 'compatible' }),
+  );
 });
 
 test('rebutja un format que el bucket no accepta', async () => {

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { PhotoSourceSheet } from '@/core/photos/PhotoSourceSheet';
 import { makeStyles, useTheme } from '@/core/theme/theme';
@@ -23,6 +23,13 @@ export function PointPhotos({ pointId }: { pointId: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [choosing, setChoosing] = useState(false);
+  // A iOS, VoiceOver no llegeix sol el missatge que apareix (com a `useMapViewModel`).
+  const announcement = vm.error || (vm.sent ? vm.sentMessage : '');
+  useEffect(() => {
+    if (announcement && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+  }, [announcement]);
   return (
     <View style={styles.section}>
       <AppText variant="heading" accessibilityRole="header">

@@ -8,7 +8,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
-import { pickPhoto, UPLOAD_TOKEN_TTL_MS } from '@/core/photos/photos';
+import { pickPhoto, storageStatus, UPLOAD_TOKEN_TTL_MS } from '@/core/photos/photos';
 import { useAuthState } from '@/features/auth/AuthProvider';
 
 import { pointPhotosRepository, type PointPhoto } from './pointPhotosRepository';
@@ -33,6 +33,29 @@ export function useAddPointPhotoViewModel(pointId: string, now: () => number = D
   const failedPhoto = useRef<PointPhoto | null>(null);
   const locked = useRef(false);
 
+  /** El missatge d'una pujada fallida i si té sentit tornar-la a provar amb la mateixa foto. */
+  const failure = (cause: unknown): [string, boolean] => {
+    const storage = storageStatus(cause);
+    if (storage === 413) return [t('pointPhotos.photoTooLarge'), false];
+    if (storage === 415) return [t('pointPhotos.photoType'), false];
+    if (!(cause instanceof ApiError) || cause.status >= 500) {
+      return [t(pending.current ? 'pointPhotos.uploadError' : 'pointPhotos.sendError'), true];
+    }
+    // Un 4xx de l'API: tornar a enviar el mateix no canviaria la resposta.
+    if (cause.code === 'photo_limit_reached') {
+      return [t('pointPhotos.limitPoint', { count: MAX_FOTOS_PUNT }), false];
+    }
+    if (cause.code === 'pending_photo_limit_reached') {
+      return [t('pointPhotos.limitPending', { count: MAX_FOTOS_PENDENTS }), false];
+    }
+    if (cause.code === 'punt_not_found') return [t('pointPhotos.pointUnavailable'), false];
+    // 401, o 404 `profile_not_found`: tornar a entrar refà la sessió i el perfil.
+    if (cause.status === 401 || cause.code === 'profile_not_found') {
+      return [t('pointPhotos.login'), false];
+    }
+    return [t('pointPhotos.sendError'), false];
+  };
+
   const send = async (photo: PointPhoto) => {
     if (locked.current) return;
     locked.current = true;
@@ -53,24 +76,10 @@ export function useAddPointPhotoViewModel(pointId: string, now: () => number = D
       failedPhoto.current = null;
       setStatus('sent');
     } catch (cause) {
-      const code = cause instanceof ApiError ? cause.code : undefined;
-      const known =
-        code === 'photo_limit_reached'
-          ? t('pointPhotos.limitPoint', { count: MAX_FOTOS_PUNT })
-          : code === 'pending_photo_limit_reached'
-            ? t('pointPhotos.limitPending', { count: MAX_FOTOS_PENDENTS })
-            : code === 'punt_not_found'
-              ? t('pointPhotos.pointUnavailable')
-              : undefined;
-      const unauthorized = cause instanceof ApiError && cause.status === 401;
-      const retryable = !known && !unauthorized;
+      const [message, retryable] = failure(cause);
       failedPhoto.current = retryable ? photo : null;
       setCanRetry(retryable);
-      setError(
-        unauthorized
-          ? t('pointPhotos.login')
-          : (known ?? t(pending.current ? 'pointPhotos.uploadError' : 'pointPhotos.sendError')),
-      );
+      setError(message);
       setStatus('error');
     } finally {
       locked.current = false;
@@ -79,11 +88,11 @@ export function useAddPointPhotoViewModel(pointId: string, now: () => number = D
 
   const add = async (camera: boolean) => {
     if (!user || locked.current) return;
-    setError('');
-    setCanRetry(false);
     try {
       const result = await pickPhoto(camera, TIPUS_FOTO_PUNT);
+      // Cancel·lar deixa l'error i el reintent d'abans tal com eren.
       if (result.status === 'canceled') return;
+      setCanRetry(false);
       if (result.status !== 'ok') {
         const keys = {
           permission: 'pointPhotos.permission',
@@ -96,6 +105,7 @@ export function useAddPointPhotoViewModel(pointId: string, now: () => number = D
       }
       await send(result.photo);
     } catch {
+      setCanRetry(false);
       setError(t('pointPhotos.photoError'));
       setStatus('error');
     }
