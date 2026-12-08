@@ -1,5 +1,5 @@
 import type { Alerta } from '@talaia/shared';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,13 +22,18 @@ export type PushNotice = {
   action?: { label: string; onPress: () => void };
 };
 
-/** El nom d'un lloc no canvia: es busca un cop per origen i es guarda mentre l'app és oberta. */
-const placeNameQuery = ({ lat, lon }: { lat: number; lon: number }) => ({
-  queryKey: ['placeName', lat, lon],
-  queryFn: () => placeName(lat, lon),
-  staleTime: Infinity,
-  retry: false,
-});
+/**
+ * El nom d'un lloc no canvia: un cop trobat, es guarda mentre l'app és oberta. Si surt buit (sense
+ * xarxa, o el geocodificador tarda massa), no es dona per bo: es torna a buscar en tornar a la
+ * pantalla, a l'app o a la xarxa (revisió de la #247).
+ */
+const placeNameQuery = ({ lat, lon }: { lat: number; lon: number }) =>
+  queryOptions({
+    queryKey: ['placeName', lat, lon],
+    queryFn: () => placeName(lat, lon),
+    staleTime: (query) => (query.state.data ? Infinity : 0),
+    retry: false,
+  });
 
 /**
  * «Alertes» (HU19, redisseny 20, TG-318): cada alerta en una frase (`describeAlert`), si és activa i

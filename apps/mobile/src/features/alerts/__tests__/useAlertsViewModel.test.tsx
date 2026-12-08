@@ -73,27 +73,33 @@ describe('useAlertsViewModel', () => {
     mockedSetActive.mockReset();
     mockedRemove.mockReset();
     requestPermission.mockReset();
+    jest.mocked(placeName).mockReset().mockResolvedValue('');
     withPermission('granted');
     await i18n.changeLanguage('ca');
   });
 
   it('carrega cada alerta amb quan avisa, un resum amb el nom del lloc i si és activa (TG-318)', async () => {
     jest.mocked(placeName).mockImplementation(async (lat) => (lat === 41.39 ? 'Barcelona' : ''));
-    mockedList.mockResolvedValue([
-      alert(),
-      alert({
-        id: 'a2',
-        origen: { lat: 42.1, lon: 1.8 },
-        objectiu: 'via_lactia',
-        distanciaMaxKm: 35,
-        indexMinim: 80,
-        avisaEnArribar: true,
-        horaAvis: null,
-        activa: false,
-      }),
-    ]);
+    // La llista arriba quan el test ho diu: així es veu l'estat de càrrega.
+    let arrive: (alerts: Alerta[]) => void = () => undefined;
+    mockedList.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     const { result } = await renderViewModel();
     expect(result.current.state).toBe('loading');
+    await act(async () =>
+      arrive([
+        alert(),
+        alert({
+          id: 'a2',
+          origen: { lat: 42.1, lon: 1.8 },
+          objectiu: 'via_lactia',
+          distanciaMaxKm: 35,
+          indexMinim: 80,
+          avisaEnArribar: true,
+          horaAvis: null,
+          activa: false,
+        }),
+      ]),
+    );
     await waitFor(() => expect(result.current.state).toBe('list'));
 
     expect(result.current.title).toBe('Alertes');
@@ -118,6 +124,32 @@ describe('useAlertsViewModel', () => {
         },
       ]),
     );
+  });
+
+  it('si el nom del lloc surt buit (sense xarxa), el torna a buscar en tornar a la pantalla', async () => {
+    jest.mocked(placeName).mockResolvedValueOnce('').mockResolvedValue('Barcelona');
+    mockedList.mockResolvedValue([alert()]);
+    const wrapper = createQueryWrapper();
+    const first = await renderHook(() => useAlertsViewModel(), { wrapper });
+    await waitFor(() => expect(first.result.current.items[0]?.summary).toMatch(/zona triada$/));
+    await first.unmount();
+
+    const again = await renderHook(() => useAlertsViewModel(), { wrapper });
+    await waitFor(() => expect(again.result.current.items[0]?.summary).toMatch(/de Barcelona$/));
+    expect(placeName).toHaveBeenCalledTimes(2);
+  });
+
+  it('un nom ja trobat no es torna a buscar', async () => {
+    jest.mocked(placeName).mockResolvedValue('Barcelona');
+    mockedList.mockResolvedValue([alert()]);
+    const wrapper = createQueryWrapper();
+    const first = await renderHook(() => useAlertsViewModel(), { wrapper });
+    await waitFor(() => expect(first.result.current.items[0]?.summary).toMatch(/de Barcelona$/));
+    await first.unmount();
+
+    const again = await renderHook(() => useAlertsViewModel(), { wrapper });
+    await waitFor(() => expect(again.result.current.items[0]?.summary).toMatch(/de Barcelona$/));
+    expect(placeName).toHaveBeenCalledTimes(1);
   });
 
   it('sense alertes, l’estat buit; amb error, es pot tornar a provar', async () => {

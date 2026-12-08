@@ -51,7 +51,7 @@ L'ordre importa: la TG-314 posa el marc i la resta s'hi recolza. El tutorial (TG
 | 3 | TG-315 El context viatja, nou pla en una pantalla, pla desat i llistes buides (11, 12A, 13, 19B) | Joan | 05–07/12 | 4 | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-315) |
 | 3 | TG-310, TG-311, TG-215 Full del lloc, mirador i proposar-lo (10) | Joan, Mohamed | 07–10/12 | — | [04-mapa.md](04-mapa.md#tg-310-tg-311-i-tg-215) |
 | 3 | TG-274 Xips de nit i de fenomen al Mapa (08) | Mohamed | fins al 11/12 | — | [04-mapa.md](04-mapa.md#tg-274) |
-| 3 | **TG-318** Alertes en una frase (20, 21A), després de la TG-276 | Martina | 09/12 | — | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-318) |
+| 3 | **TG-318** Alertes que s'entenen (20, 21; formulari amb ajudes en lloc de la frase del 21A), després de la TG-276 | Martina | 09/12 | — | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-318) |
 | 4 | TG-297 «Els teus plans» i «Aquesta nit surts» a Explora (05A, 15) | Vinyet | 09–10/12 | — | [03-explora.md](03-explora.md#tg-297) |
 | 4 | TG-303, TG-304 El pla: codi, participants i xat (14) | Joan | 09–12/12 | — | [05-fitxa-i-pla.md](05-fitxa-i-pla.md#tg-303-i-tg-304) |
 | 4 | TG-312, TG-203, TG-207 Miradors, historial i trofeus al Perfil (22) | Vinyet, Victor | fins al 12/12 | — | [07-perfil-i-alertes.md](07-perfil-i-alertes.md#tg-312-tg-203-i-tg-207) |
@@ -91,18 +91,18 @@ En negreta, les tres tasques noves de l'01/12. Les dates i les hores són les de
 | 19 | Els meus plans | `119:2153` | [19](pantalles/19-els-meus-plans.jpg) | `plans` | TG-314 |
 | 19B | Els meus plans, buit | `128:2789` | [19B](pantalles/19B-els-meus-plans-buit.jpg) | `plans` | TG-315 |
 | 20 | Alertes | `119:2245` | [20](pantalles/20-alertes.jpg) | `alertes` | TG-318, TG-314 |
-| 21A | Nova alerta | `119:2335` | [21A](pantalles/21A-nova-alerta.jpg) | `nova-alerta` (modal) | TG-318 |
+| 21A | Nova alerta (descartada: es fa com el 21B, vegeu la TG-318) | `119:2335` | [21A](pantalles/21A-nova-alerta.jpg) | `nova-alerta` (modal) | TG-318 |
 | 22 | Observacions i trofeus | `119:2490` | [22](pantalles/22-observacions-i-trofeus.jpg) | nova, a la pila del Perfil | TG-203, TG-207 |
 | 23 | Registra l'observació | `120:2525` | [23](pantalles/23-registra-l-observacio.jpg) | modal | TG-201 |
 | 24 | Apunta al cel | `120:2594` | [24](pantalles/24-apunta-al-cel.jpg) | modal | TG-246, TG-247 |
 | 25 | Mode nit | `128:2864` | [25](pantalles/25-mode-nit.jpg) | qualsevol | (surt sol) |
 
-Les versions B (05B, 12B i 21B) són al Figma, però no es fan en aquest sprint.
+Les versions B (05B, 12B i 21B) són al Figma, però no es fan en aquest sprint. L'excepció és la nova alerta, que s'acosta al 21B (vegeu la TG-318).
 
 ## Fora d'aquest sprint
 
 - Explora i Mapa en una sola pestanya (05B).
-- El nou pla pas a pas (12B) i la nova alerta amb formulari (21B).
+- El nou pla pas a pas (12B).
 - Escriure per buscar a «Què vols veure?» i el cercador «Cerca un punt o un poble» del Mapa: per ara no hi ha camp de text.
 - Fer un pla en un lloc que no és del catàleg (`PlaNou.puntId` ha de ser un punt publicat).
 - Avisos per sortir cap a un pla: ho fa el calendari del mòbil (TG-158).
