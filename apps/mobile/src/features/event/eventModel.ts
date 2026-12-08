@@ -3,6 +3,10 @@ import type { Esdeveniment, EsdevenimentDetall, PrecisioTemporal } from '@talaia
 import { cataloniaDate } from '@/features/calendar/calendarModel';
 import { twoDigitHours } from '@/features/point/pointModel';
 
+import { provisionalPrecision } from './eventPrecision';
+
+export { provisionalPrecision } from './eventPrecision';
+
 const HOUR = 3_600_000;
 /** Abans d'aquesta hora, un esdeveniment curt encara és de la nit anterior. */
 const DAWN_HOUR = 6;
@@ -53,21 +57,6 @@ function previousDay(day: string) {
 
 const span = (event: Esdeveniment) => Date.parse(event.fi) - Date.parse(event.inici);
 const hasTime = (precision: PrecisioTemporal | null) => precision !== null && precision !== 'dia';
-
-/**
- * Les dades del calendari no porten la precisió: mentre arriba el detall, o si falla, es pren
- * la que tenen avui les dades de cada forma. El migdia UTC d'una pluja és el marcador del dia
- * del màxim (README de l'API); qualsevol altra hora és publicada.
- */
-export function provisionalPrecision(event: Esdeveniment): Precision {
-  const days = span(event) >= 23 * HOUR;
-  const dayMarker = days && /T12:00:00(\.000)?Z$/.test(event.maxim ?? '');
-  return {
-    inici: days ? 'dia' : 'minut',
-    fi: days ? 'dia' : 'minut',
-    maxim: event.maxim ? (dayMarker ? 'dia' : 'minut') : null,
-  };
-}
 
 export function eventSchedule(
   event: Esdeveniment,

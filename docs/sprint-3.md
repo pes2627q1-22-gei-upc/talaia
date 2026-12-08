@@ -37,6 +37,8 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | TG-272 | Càlcul de l'índex per fenomen (es desglossa quan es defineixi la fórmula) | Hugo | 28/11 | 04/12 | 8 |
 | TG-273 | GET /punts amb l'índex del fenomen triat | Mohamed | 07/12 | 08/12 | 3 |
 | TG-274 | Desplegable per triar el fenomen a «Mostra el mapa» | Mohamed | 09/12 | 11/12 | 3 |
+| TG-319 | Marcadors del mapa per núvols sense fenomen triat, sense l'avís de dia | Mohamed | 09/12 | 10/12 | 2 |
+| TG-320 | Targeta del punt al mapa amb les condicions en cercles | Victor | 09/12 | 11/12 | 3 |
 
 ## HU42 · Gestionar el calendari de fenòmens astronòmics · [TG-55](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/55)
 Èpica E11 · Administració i moderació · **5 SP**  
@@ -286,6 +288,8 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
 | TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 08/12 | 10/12 | 4 |
 | TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
+| TG-321 | Registres d'observació en miradors personals: BD i API | Hugo | 08/12 | 09/12 | 3 |
+| TG-322 | Selector de lloc de l'observació amb els miradors personals | Vinyet | 10/12 | 11/12 | 2 |
 
 ## HU52 · Veure la previsió i l'explicació de l'índex d'un lloc qualsevol · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307)
 Èpica E01 · Recomanacions d'observació · **5 SP**  
@@ -316,12 +320,13 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-313 | Estudi de navegabilitat i proposta de la nova estructura de l'app (ADR-0043) | Joan | 01/12 | 02/12 | 2 |
 | TG-314 | Marc de navegació únic: un sol botó enrere amb retorn segur, capçaleres iguals i la barra inferior a les llistes del Perfil | Joan | 03/12 | 04/12 | 4 |
 | TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 4 |
-| TG-316 | Explora en una sola pregunta: «Què vols veure?», el millor lloc d'aquesta nit i «Ajusta la cerca» (redisseny 05A, 06 i 07B) | Martina | 07/12 | 08/12 | — |
+| TG-316 | Explora en una sola pregunta: «Què vols veure?», el millor lloc d'aquesta nit i «Ajusta la cerca» (redisseny 05A, 06 i 07B) | Martina | 07/12 | 08/12 | 5 |
 | TG-317 | Calendari en llista i fitxa del fenomen amb «On veure-ho» i «Apunta al cel» (redisseny 16 i 17) | Vinyet | 04/12 | 08/12 | 3 |
-| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 09/12 | 09/12 | — |
+| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 09/12 | 09/12 | 3 |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
+| TG-323 | Rutes: avisos de Mobilicat amb el codi d'efecte traduït (el backend, dins de la TG-280) | Vinyet | 10/12 | 11/12 | 2 |
 | TG-281 | Retornar a Aprop una ubicació recomanada per als esdeveniments propers | Victor | 07/12 | 11/12 | 2 |
 | TG-282 | Contrast WCAG AA a la web d'administració | Victor | 10/12 | 12/12 | 2 |
 | TG-224 | Mesurar els RNF i corregir els que no es compleixin | Hugo | 10/12 | 14/12 | 3 |
@@ -351,10 +356,9 @@ Fora del sprint backlog (sense story points, no compta al burndown). Les hores e
 |---|---|---|---|---|---|
 | TG-228 | Sprint Planning (30/11) i lliurament de planning_3.pdf | Martina | 30/11 | 30/11 | 2 |
 | TG-229 | Daily scrums a classe i seguiment del taulell | Martina | 30/11 | 16/12 | 2 |
-| TG-236 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Martina | 09/12 | 16/12 | 4 |
-| TG-290 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Hugo | 09/12 | 16/12 | 4 |
-| TG-291 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Mohamed | 09/12 | 16/12 | 4 |
-| TG-292 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Victor | 09/12 | 16/12 | 4 |
+| TG-236 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Martina | 09/12 | 16/12 | 5 |
+| TG-290 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Hugo | 09/12 | 16/12 | 5 |
+| TG-291 | Presentació final i demo (16/12): diapositives, guió de la demo i assaig | Mohamed | 09/12 | 16/12 | 5 |
 | TG-232 | Managerial report de l'entrega final | Martina | 14/12 | 18/12 | 2 |
 | TG-230 | Release 1.0.0 (stable → prod) | Martina | 15/12 | 15/12 | 1 |
 | TG-235 | Informació de la release final: com executar l'app | Mohamed | 15/12 | 18/12 | 2 |
@@ -363,13 +367,15 @@ Fora del sprint backlog (sense story points, no compta al burndown). Les hores e
 
 ## Repartiment d'hores
 
-Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236 i TG-290–292) la fan la Martina, el Hugo, el Mohamed i el Victor. Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits; el Joan, la pantalla de tocar el mapa; el Mohamed, el formulari per proposar un punt des del mapa).
+Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El repartiment busca que tothom acabi el curs amb una dedicació semblant (115–120 h comptant les reunions): qui en portava més (Joan) en té menys en aquest sprint i qui en portava menys (Victor, Mohamed), més. La presentació final (TG-236, TG-290 i TG-291) la fan la Martina, el Hugo i el Mohamed: el Victor al final no la fa (07/12), s'esborra la TG-292 i les seves 4 h es reparteixen entre els tres (de 4 h a 5 h cadascú). Amb el canvi d'abast del 30/11 no es treuen hores a ningú: qui en tenia menys (Joan, Vinyet) n'afegeix, i les HU51 i HU52 es reparteixen per qui coneix el codi (el Hugo va fer `/visibilitat` i els favorits; el Joan, la pantalla de tocar el mapa; el Mohamed, el formulari per proposar un punt des del mapa).
 
 | Persona | Backlog | [GES] | Sprint 3 | PRT al 27/11 |
 |---|---|---|---|---|
-| Victor | 36 | 4 | 40 | 69,35 |
-| Mohamed | 36 | 6 | 42 | 74,05 |
-| Hugo | 33 | 6 | 39 | 78,6 |
-| Martina | 18 | 13 | 31 | 82,3 |
-| Vinyet | 27 | — | 27 | 94,6 |
+| Victor | 39 | — | 39 | 69,35 |
+| Mohamed | 38 | 7 | 45 | 74,05 |
+| Hugo | 36 | 7 | 43 | 78,6 |
+| Martina | 26 | 14 | 40 | 82,3 |
+| Vinyet | 31 | — | 31 | 94,6 |
 | Joan | 33 | — | 33 | 108,05 |
+
+**Canvis del 07/12** (acordats per WhatsApp): sense fenomen triat, el mapa mostra les condicions en lloc de la puntuació (TG-319 i TG-320, amb la TG-273 i la TG-274); es poden registrar observacions en miradors personals (TG-321 i TG-322); les rutes mostren els avisos de Mobilicat (TG-323); «Registra l'observació» surt de la fitxa del punt i passa a l'historial («Afegeix una observació», TG-201 i TG-203) i a un pla passat; i el Victor no fa la presentació (TG-292 esborrada). Hi entren 12 h noves i se'n treuen 4 de presentació. A la taula, la TG-316 i la TG-318 ja hi compten (5 h i 3 h).

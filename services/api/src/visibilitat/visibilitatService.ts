@@ -14,7 +14,7 @@ import { createLruCache, type CacheStatus } from './lruCache';
 
 /**
  * L'índex d'una ubicació qualsevol de Catalunya, calculat al moment (HU05, ADR-0004, ADR-0031):
- * la previsió d'Open-Meteo de la cel·la, les efemèrides de l'hora i la fórmula v1 de
+ * la previsió d'Open-Meteo de la cel·la, les efemèrides de l'hora i la fórmula (v2, ADR-0038) de
  * `@talaia/index`, la mateixa que fa servir el worker per als punts del catàleg.
  */
 
@@ -240,7 +240,7 @@ export function createVisibilitatService({
   };
 
   return {
-    async getVisibilitat({ lat, lon, hora }, client) {
+    async getVisibilitat({ lat, lon, hora, hores }, client) {
       if (!isInCatalonia(lat, lon)) throw foraDeCatalunya();
 
       const ara = iniciHora(new Date(now())).getTime();
@@ -260,17 +260,33 @@ export function createVisibilitatService({
       const meteoHora = previsio.value.find(esLHora);
       if (!meteoHora) throw senseDades();
 
-      const calculat = calculaIndex({
-        meteo: meteoHora,
-        efemerides: efemeridesHora(cella, meteoHora.hora),
-        sqm: foscor?.sqm ?? null,
-      });
-      // Un SQM prestat d'una cel·la veïna es fa servir, però no es dona per mesurat.
-      const index = foscor?.mesurada === false ? { ...calculat, foscorEstimada: true } : calculat;
-      return {
-        resposta: { ...cella, sqm: foscor?.sqm ?? null, index, deDia: index.factors.sol === 0 },
-        cache: previsio.status.toUpperCase() as EstatCache,
+      const indexDe = (m: PrevisioMeteoHora) => {
+        const calculat = calculaIndex({
+          meteo: m,
+          efemerides: efemeridesHora(cella, m.hora),
+          sqm: foscor?.sqm ?? null,
+        });
+        // Un SQM prestat d'una cel·la veïna es fa servir, però no es dona per mesurat.
+        return foscor?.mesurada === false ? { ...calculat, foscorEstimada: true } : calculat;
       };
+      const index = indexDe(meteoHora);
+      const resposta: VisibilitatUbicacio = {
+        ...cella,
+        sqm: foscor?.sqm ?? null,
+        index,
+        deDia: index.factors.sol === 0,
+      };
+      if (hores !== undefined) {
+        // Les hores següents surten de la mateixa previsió de la cel·la: no és cap consulta més.
+        const finsA = Math.min(instant + hores * HORA_MS, ara + HORES_CONSULTABLES * HORA_MS);
+        resposta.properesHores = previsio.value
+          .filter((h) => {
+            const t = Date.parse(h.hora);
+            return t > instant && t <= finsA;
+          })
+          .map(indexDe);
+      }
+      return { resposta, cache: previsio.status.toUpperCase() as EstatCache };
     },
   };
 }

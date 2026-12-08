@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/core/theme/theme';
 import { sizes, spacing } from '@/core/theme/tokens';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
-const closeIcon = (stroke: string) => ({
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(
+const closeIcon = (stroke: string) =>
+  svgIcon(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
-  )}`,
-});
+  );
 const closeStyle = {
   width: sizes.touch,
   height: sizes.touch,

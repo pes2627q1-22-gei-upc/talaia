@@ -314,7 +314,7 @@ registry.registerPath({
 });
 
 /** El perfil de l'usuari del JWT, que `requireUser` ha llegit. Mai no surt de la petició. */
-function currentPerfilId(req: Request): string {
+export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
   if (!perfilId) throw profileNotFound();
   return perfilId;

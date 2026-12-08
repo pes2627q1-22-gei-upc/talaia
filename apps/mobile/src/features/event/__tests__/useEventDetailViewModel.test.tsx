@@ -119,7 +119,7 @@ it('una pluja amb el màxim publicat al minut en dona el dia i l’hora de Catal
   const { result } = await renderVm('leonids-2026');
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current).toMatchObject({
-    dateLabel: 'Dimecres, 18 de novembre',
+    dateLabel: 'Nit del 17 al 18 de novembre',
     when: 'Activa del 6 de novembre al 30 de novembre. El màxim és el 18 de novembre a les 00:45.',
   });
 });
@@ -165,7 +165,7 @@ it('apostrofa l’1 i l’11 i diu «a la» per a la una', async () => {
   };
   const { result } = await renderVm('taurids', [taurids, eclipsi]);
   expect(result.current).toMatchObject({
-    dateLabel: 'Diumenge, 1 de novembre',
+    dateLabel: "Nit del 31 d'octubre a l'1 de novembre",
     when: "Activa de l'1 de novembre a l'11 de desembre. El màxim és l'1 de novembre a les 03:00.",
   });
   const { result: window } = await renderVm('eclipsi', [eclipsi]);
@@ -227,7 +227,7 @@ it('si falla la xarxa, es pot tornar a provar', async () => {
 
 it('torna al calendari, també si s’hi ha arribat per un enllaç', async () => {
   const { result } = await renderVm('orionids-2026', [orionids]);
-  expect(result.current.back).toEqual({ to: 'Calendari', fallback: '/calendari' });
+  expect(result.current.back).toEqual({ label: 'Enrere, Calendari', fallback: '/calendari' });
 });
 
 it('no mostra el calendari català mentre espera el detall en una altra llengua', async () => {
