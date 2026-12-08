@@ -53,7 +53,7 @@ export function PointGallery({ pointId, addTile }: { pointId: string; addTile: R
                 recyclingKey={item.id}
                 contentFit="cover"
                 transition={motion.fast}
-                onError={vm.onImageError}
+                onError={() => vm.onImageError(item.id)}
                 accessible={false}
                 style={styles.thumbnail}
               />
@@ -121,7 +121,7 @@ type ViewerProps = {
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
-  onImageError: () => void;
+  onImageError: (photoId: string) => void;
   labels: ReturnType<typeof usePointGalleryViewModel>['labels'];
 };
 
@@ -163,7 +163,7 @@ function Viewer({ photos, index, onIndexChange, onClose, onImageError, labels }:
             recyclingKey={item.id}
             contentFit="contain"
             transition={motion.fast}
-            onError={onImageError}
+            onError={() => onImageError(item.id)}
             accessible
             accessibilityLabel={item.label}
             style={[styles.full, { width }]}

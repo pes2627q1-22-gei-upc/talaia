@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePointGalleryQuery } from './pointPhotosRepository';
+import { GALLERY_STALE_MS, usePointGalleryQuery } from './pointPhotosRepository';
 
 export type GalleryPhoto = {
   id: string;
@@ -16,13 +16,17 @@ export type GalleryStatus = 'loading' | 'error' | 'empty' | 'ready';
 /**
  * Galeria de les fotos aprovades de la fitxa (TG-219, HU31): miniatures i visor a pantalla
  * completa. Les URL signades caduquen en 1 h; si una imatge no carrega, torna a demanar la llista
- * una sola vegada per resposta, perquè una foto que falla per un altre motiu no faci un bucle.
+ * (com a molt un cop per resposta). Una foto que torna a fallar abans de 45 min no ho fa més: no és
+ * la URL caducada sinó el fitxer (no hi és o no es pot llegir), i cada resposta nova la tornaria a
+ * fer fallar, en bucle.
  */
-export function usePointGalleryViewModel(pointId: string) {
+export function usePointGalleryViewModel(pointId: string, now: () => number = Date.now) {
   const { t, i18n } = useTranslation();
   const query = usePointGalleryQuery(pointId);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const refreshedAt = useRef<number | null>(null);
+  /** Quan ha fet tornar a demanar la llista cada foto. */
+  const retriedAt = useRef(new Map<string, number>());
   const language = i18n.resolvedLanguage ?? 'ca';
   // Es llegeix en pintar: si només es llegís dins del callback, el component no se'n subscriuria.
   const { dataUpdatedAt } = query;
@@ -61,8 +65,11 @@ export function usePointGalleryViewModel(pointId: string) {
   const index = openIndex === null ? null : Math.min(openIndex, photos.length - 1);
   const viewerIndex = index !== null && index >= 0 ? index : null;
 
-  const onImageError = () => {
+  const onImageError = (photoId: string) => {
+    const lastRetry = retriedAt.current.get(photoId);
+    if (lastRetry !== undefined && now() - lastRetry < GALLERY_STALE_MS) return;
     if (refreshedAt.current === dataUpdatedAt) return;
+    retriedAt.current.set(photoId, now());
     refreshedAt.current = dataUpdatedAt;
     void query.refetch();
   };

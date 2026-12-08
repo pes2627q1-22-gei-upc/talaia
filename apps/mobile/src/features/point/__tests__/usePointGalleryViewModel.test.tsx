@@ -19,8 +19,8 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-async function renderGallery() {
-  const hook = await renderHook(() => usePointGalleryViewModel('punt'), {
+async function renderGallery(now?: () => number) {
+  const hook = await renderHook(() => usePointGalleryViewModel('punt', now), {
     wrapper: createQueryWrapper(),
   });
   return hook.result;
@@ -79,18 +79,45 @@ test('una imatge que no carrega (URL caducada) torna a demanar la llista una sol
   const result = await renderGallery();
   await waitFor(() => expect(result.current.status).toBe('ready'));
 
+  // Totes les URL caduquen alhora: les dues fotos fallen, però només es demana la llista un cop.
   await act(async () => {
-    result.current.onImageError();
-    result.current.onImageError();
+    result.current.onImageError('a');
+    result.current.onImageError('b');
   });
   await waitFor(() => expect(result.current.photos[0]!.uri).toBe(fresh[0]!.url));
   expect(list).toHaveBeenCalledTimes(2);
   // La clau de la memòria cau no canvia: la foto ja baixada no es torna a baixar.
   expect(result.current.photos[0]!.cacheKey).toBe('a');
+});
 
-  // Amb la llista nova, un altre error sí que pot tornar-la a demanar.
-  await act(async () => result.current.onImageError());
+test('una foto que continua fallant amb la llista nova no la torna a demanar (sense bucle)', async () => {
+  let time = 0;
+  // Cada resposta porta URL signades noves, com l'API.
+  list.mockImplementation(async () =>
+    fotos.map((foto) => ({ ...foto, url: `${foto.url}&v=${list.mock.calls.length}` })),
+  );
+  const result = await renderGallery(() => time);
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+
+  // La foto «a» falla i fa demanar la llista; amb les URL noves torna a fallar (el fitxer no es pot
+  // llegir), i ja no es torna a demanar.
+  await act(async () => result.current.onImageError('a'));
+  await waitFor(() => expect(result.current.photos[0]!.uri).toMatch(/v=2$/));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    time += 60_000;
+    await act(async () => result.current.onImageError('a'));
+  }
+  expect(list).toHaveBeenCalledTimes(2);
+
+  // Una altra foto que falla (la seva URL ha caducat) sí que la torna a demanar.
+  await act(async () => result.current.onImageError('b'));
   await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+
+  // Passats 45 min, la URL de la foto «a» pot haver caducat de debò: es torna a provar un cop.
+  await waitFor(() => expect(result.current.photos[0]!.uri).toMatch(/v=3$/));
+  time += 45 * 60_000;
+  await act(async () => result.current.onImageError('a'));
+  await waitFor(() => expect(list).toHaveBeenCalledTimes(4));
 });
 
 test('si la llista nova té menys fotos, el visor es queda a l’última', async () => {
