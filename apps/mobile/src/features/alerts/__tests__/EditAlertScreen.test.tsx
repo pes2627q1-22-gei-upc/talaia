@@ -1,5 +1,5 @@
 import type { Alerta } from '@talaia/shared';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -7,12 +7,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
 import { EditAlertScreen } from '../EditAlertScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
+  usePushPermission: jest.fn(() => ({
+    permission: 'granted',
+    registered: true,
+    requestPermission: jest.fn(),
+  })),
+}));
 jest.mock('@/features/explore/locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('@/features/explore/locationKeys');
@@ -27,12 +35,30 @@ jest.mock('@/features/explore/locationRepository', () => {
 jest.mock('../alertsRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const actual = jest.requireActual('../alertsRepository');
-  const alertsRepository = { create: jest.fn(), list: jest.fn(), update: jest.fn() };
+  const alertsRepository = {
+    create: jest.fn(),
+    list: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
   return {
     ...actual,
     alertsRepository,
     useAlertsQuery: () =>
       useQuery({ queryKey: actual.ALERTS_KEY, queryFn: () => alertsRepository.list() }),
+  };
+});
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
   };
 });
 jest.mock('../ZonePickerMap', () => () => null);
@@ -41,7 +67,7 @@ const back = jest.fn();
 jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedUpdate = jest.mocked(alertsRepository.update);
-
+const mockedRemove = jest.mocked(alertsRepository.remove);
 const SAVED: Alerta = {
   id: 'a1',
   objectiu: 'pluja_estels',
@@ -81,6 +107,7 @@ describe('EditAlertScreen', () => {
     back.mockReset();
     mockedList.mockReset();
     mockedUpdate.mockReset();
+    mockedRemove.mockReset();
     jest
       .mocked(getCurrentPlace)
       .mockResolvedValue({ status: 'ready', place: { name: 'Girona', lat: 41.98, lon: 2.82 } });
@@ -95,7 +122,7 @@ describe('EditAlertScreen', () => {
     // El títol ja surt mentre carrega: el formulari és a punt quan hi ha el botó de desar.
     await screen.findByRole('button', { name: 'Desa els canvis' });
     expect(screen.getByRole('header', { name: "Edita l'alerta" })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
     expect(await screen.findByText('Berga')).toBeOnTheScreen();
@@ -108,9 +135,12 @@ describe('EditAlertScreen', () => {
     expect(screen.getByRole('button', { name: 'Desa els canvis' })).toBeDisabled();
   });
 
-  it('en canviar el fenomen es pot desar, i desa amb PATCH i torna a la llista', async () => {
+  it('en canviar el fenomen es pot desar, i desa amb PATCH, diu si ja es compleix i torna a la llista', async () => {
     mockedList.mockResolvedValue([SAVED]);
     mockedUpdate.mockResolvedValue({ ...SAVED, objectiu: 'via_lactia' });
+    jest.mocked(fetchRecommendations).mockResolvedValue({
+      punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
+    } as never);
     await renderScreen();
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Via Làctia' }));
@@ -118,8 +148,57 @@ describe('EditAlertScreen', () => {
     expect(save).toBeEnabled();
     await fireEvent.press(save);
 
-    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Ara mateix 1 punt ja hi arriba: Rocacorba, amb índex 81.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Alerta desada')).toBeOnTheScreen();
+    expect(back).not.toHaveBeenCalled();
+    const [done] = screen.getAllByRole('button', { name: "D'acord" }).slice(-1);
+    await fireEvent.press(done!);
+    expect(back).toHaveBeenCalledTimes(1);
     expect(mockedUpdate).toHaveBeenCalledWith('a1', { objectiu: 'via_lactia' });
+  });
+
+  it('«Elimina l’alerta» és al final del formulari, apartat de la barra de pestanyes (TG-267)', async () => {
+    mockedList.mockResolvedValue([SAVED]);
+    await renderScreen();
+    const remove = await screen.findByRole('button', { name: "Elimina l'alerta" });
+    expect(remove).toBeEnabled();
+    const scroll = screen.getByTestId('new-alert-scroll');
+    expect(scroll.props.contentInsetAdjustmentBehavior).toBe('automatic');
+    expect(within(scroll).getByRole('button', { name: "Elimina l'alerta" })).toBeOnTheScreen();
+  });
+
+  it('eliminar demana confirmació, elimina l’alerta i torna a la llista (HU20)', async () => {
+    mockedList.mockResolvedValueOnce([SAVED]).mockResolvedValue([]);
+    mockedRemove.mockResolvedValue(undefined);
+    await renderScreen();
+
+    await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'alerta" }));
+    // El full de confirmació de l'app, no el diàleg natiu.
+    expect(await screen.findByText("Vols eliminar l'alerta?")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "L'alerta de Pluja d'estels s'esborrarà i deixarem d'avisar-te. No es pot desfer.",
+      ),
+    ).toBeOnTheScreen();
+    expect(mockedRemove).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina' }));
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(mockedRemove).toHaveBeenCalledWith('a1');
+    // Mentre la pantalla marxa, no canvia pel missatge d'alerta inexistent.
+    await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('No hem trobat aquesta alerta')).toBeNull();
+  });
+
+  it('si es cancel·la l’eliminació, no passa res', async () => {
+    mockedList.mockResolvedValue([SAVED]);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'alerta" }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancel·la' }));
+    expect(mockedRemove).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('el full de l’hora s’obre amb l’hora desada', async () => {
@@ -134,7 +213,10 @@ describe('EditAlertScreen', () => {
     mockedList.mockReturnValue(new Promise(() => undefined));
     await renderScreen();
     expect(screen.getByTestId('edit-alert-loading')).toBeOnTheScreen();
-    expect(screen.getByText("Edita l'alerta")).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: "Edita l'alerta" })).toBeOnTheScreen();
+    // Mentre carrega, la tasca ja es pot tancar (TG-314).
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('si l’alerta ja no hi és, ho diu i deixa tornar enrere', async () => {

@@ -18,6 +18,7 @@ import { placeName } from '@/features/explore/locationRepository';
 import { useOriginField } from '@/features/explore/useOriginField';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { camera } from '@/features/map/useMapViewModel';
+import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 
 import { ALERT_LIMIT_REACHED, ALERTS_KEY, alertsRepository } from './alertsRepository';
 import {
@@ -32,6 +33,8 @@ import {
   notifyTypeOf,
   travelToKm,
 } from './newAlertModel';
+import { useDeleteAlert } from './useDeleteAlert';
+import { useReachSheet } from './useReachSheet';
 
 type Coordinates = { lat: number; lon: number };
 type Zone = Coordinates & { name: string };
@@ -52,6 +55,7 @@ export function useNewAlertViewModel(saved?: Alerta) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const push = usePushPermission();
 
   const mode = saved ? 'edit' : 'new';
   const [goal, setGoal] = useState<ObjectiuObservacio>(saved?.objectiu ?? 'cel_estrellat');
@@ -111,18 +115,31 @@ export function useNewAlertViewModel(saved?: Alerta) {
   const changes = saved && form ? alertChanges(saved, form, travel) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
 
+  // Abans de tornar a la llista, diu si l'alerta ja es compleix (HU48).
+  const reach = useReachSheet(() => router.back());
+
   const save = useMutation({
     mutationFn: (request: { id: string; changes: AlertaCanvis } | { alert: AlertaNova }) =>
       'id' in request
         ? alertsRepository.update(request.id, request.changes)
         : alertsRepository.create(request.alert),
-    onSuccess: async () => {
+    onSuccess: async (_alert, request) => {
       await queryClient.invalidateQueries({ queryKey: ALERTS_KEY });
-      router.back();
+      // Sense permís no hi ha token i l'alerta no avisaria mai (TG-152): es demana un sol cop, en
+      // crear-ne la primera. Si ja s'ha concedit o denegat, el sistema no el torna a mostrar.
+      if (!saved && push.permission === 'undetermined') void push.requestPermission();
+      // Una alerta desactivada no avisa: en editar-la, torna directament.
+      if (!('id' in request)) reach.show(request.alert, 'created');
+      else if (saved?.activa) reach.show({ ...saved, ...request.changes }, 'saved');
+      else router.back();
     },
   });
 
-  const canSave = form !== null && !unchanged && !save.isPending;
+  // En editar, també s'hi pot eliminar l'alerta (HU20): en acabar, torna a la llista.
+  const deletion = useDeleteAlert(() => router.back());
+
+  const canSave =
+    form !== null && !unchanged && !save.isPending && !deletion.isDeleting && !reach.isOpen;
   const submit = () => {
     if (!canSave) return;
     save.mutate(saved && changes ? { id: saved.id, changes } : { alert: form });
@@ -189,7 +206,8 @@ export function useNewAlertViewModel(saved?: Alerta) {
 
   return {
     title: t(`alerts.${mode}.title`),
-    back: { label: t('alerts.new.back'), onPress: () => router.back() },
+    /** Una tasca: la ✕ tanca sense desar (ADR-0043). */
+    close: { onPress: () => router.back() },
     goalTitle: t('alerts.new.goalTitle'),
     goals: GRID_GOALS.map((id) => {
       const soon = SOON_GOALS.includes(id);
@@ -295,5 +313,14 @@ export function useNewAlertViewModel(saved?: Alerta) {
       disabled: !canSave,
       onPress: submit,
     },
+    remove: saved
+      ? {
+          label: deletion.label,
+          disabled: deletion.isDeleting || save.isPending,
+          onPress: () => deletion.confirmDelete(saved.id, t(`explore.goals.${saved.objectiu}`)),
+        }
+      : null,
+    deleteSheet: deletion.sheet,
+    reachSheet: reach.sheet,
   };
 }

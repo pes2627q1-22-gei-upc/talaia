@@ -25,9 +25,9 @@ describe('puntsRepository.listPublished', () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
-      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."hora" = $1 where "p"."estat" = $2 order by "p"."slug"',
+      'select "p"."id", "p"."nom", "p"."textos", "p"."municipi", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors" from "punts_observacio" as "p" left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2 where "p"."estat" = $3 order by "p"."slug"',
     );
-    expect(queries[0]?.parameters).toEqual([HORA, 'PUBLICAT']);
+    expect(queries[0]?.parameters).toEqual(['cel_estrellat', HORA, 'PUBLICAT']);
   });
 
   it("un punt sense fila d'índex (valor i franja nuls) surt amb index: null", async () => {
@@ -108,8 +108,87 @@ describe('puntsRepository.indexHores', () => {
     expect(await createPuntsRepository(db).indexHores('id-1', desDe, finsA)).toEqual([]);
 
     expect(queries[0]?.sql).toBe(
-      'select "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" = $1 and "hora" >= $2 and "hora" < $3 order by "hora"',
+      'select "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" = $1 and "objectiu" = $2 and "hora" >= $3 and "hora" < $4 order by "hora"',
     );
-    expect(queries[0]?.parameters).toEqual(['id-1', desDe, finsA]);
+    expect(queries[0]?.parameters).toEqual(['id-1', 'cel_estrellat', desDe, finsA]);
+  });
+});
+
+describe('puntsRepository.findPublishedMany', () => {
+  it('llegeix tots els punts demanats en una sola consulta, només els PUBLICAT', async () => {
+    const { db, queries } = dummyDb();
+
+    expect(await createPuntsRepository(db).findPublishedMany(['id-1', 'id-2'])).toEqual([]);
+
+    expect(queries).toHaveLength(1);
+    expect(queries[0]?.sql).toBe(
+      'select "id", "nom", "textos", "municipi", "sqm", st_x("ubicacio"::geometry) as "lon", st_y("ubicacio"::geometry) as "lat" from "punts_observacio" where "id" in ($1, $2) and "estat" = $3',
+    );
+    expect(queries[0]?.parameters).toEqual(['id-1', 'id-2', 'PUBLICAT']);
+  });
+
+  it("converteix sqm a number i en manté el null: '21.40' → 21.4", async () => {
+    const fila = { id: 'id-1', nom: 'Montsec', textos: null, municipi: 'Àger', lon: 0.7, lat: 42 };
+    const { db } = dummyDb([
+      { ...fila, sqm: '21.40' },
+      { ...fila, id: 'id-2', sqm: null },
+    ]);
+
+    const punts = await createPuntsRepository(db).findPublishedMany(['id-1', 'id-2']);
+
+    expect(punts.map((p) => p.sqm)).toEqual([21.4, null]);
+    expect(punts[0]).toMatchObject({ id: 'id-1', nom: 'Montsec', lat: 42, lon: 0.7 });
+  });
+});
+
+describe('puntsRepository.indexHoresMany', () => {
+  const desDe = new Date('2026-12-01T21:00:00Z');
+  const finsA = new Date('2026-12-02T22:00:00Z');
+
+  it("llegeix l'índex de tots els punts en el rang [desDe, finsA) en una sola consulta", async () => {
+    const { db, queries } = dummyDb();
+
+    expect(await createPuntsRepository(db).indexHoresMany(['id-1', 'id-2'], desDe, finsA)).toEqual(
+      [],
+    );
+
+    expect(queries).toHaveLength(1);
+    expect(queries[0]?.sql).toBe(
+      'select "punt_id", "hora", "valor", "franja", "factors", "foscor_estimada", "versio", "humitat_corregida" from "index_visibilitat" where "punt_id" in ($1, $2) and "objectiu" = $3 and "hora" >= $4 and "hora" < $5 order by "punt_id", "hora"',
+    );
+    expect(queries[0]?.parameters).toEqual(['id-1', 'id-2', 'cel_estrellat', desDe, finsA]);
+  });
+
+  it('retorna cada fila amb el seu punt i un IndexHora com el de la fitxa', async () => {
+    const factors = { nuvols: 1, sol: 1, foscor: 0.9, lluna: 0.7, humitat: 1 };
+    const { db } = dummyDb([
+      {
+        punt_id: 'id-2',
+        hora: desDe,
+        valor: 84,
+        franja: 'ras',
+        factors,
+        foscor_estimada: false,
+        versio: 2,
+        humitat_corregida: true,
+      },
+    ]);
+
+    await expect(
+      createPuntsRepository(db).indexHoresMany(['id-1', 'id-2'], desDe, finsA),
+    ).resolves.toEqual([
+      {
+        puntId: 'id-2',
+        index: {
+          hora: '2026-12-01T21:00:00.000Z',
+          valor: 84,
+          franja: 'ras',
+          factors,
+          foscorEstimada: false,
+          versio: 2,
+          humitatCorregida: true,
+        },
+      },
+    ]);
   });
 });

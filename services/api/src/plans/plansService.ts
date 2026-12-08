@@ -1,7 +1,9 @@
-import type { Pla, PlaNou, QuanPlans } from '@talaia/shared';
+import type { Pla, PlaAmbRol, PlaCanvis, PlaNou, QuanPlans } from '@talaia/shared';
 
+import { defaultNight, nightWindow } from '../index/night';
 import { ApiError } from '../middleware/errors';
 import { puntLocalitzat } from '../punts/localitzacio';
+import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { MAX_PLANS_FUTURS, type PlaAmbTextos, type PlansRepository } from './plansRepository';
 
 /**
@@ -15,10 +17,25 @@ export type PlansService = {
    */
   create(perfilId: string, pla: PlaNou, acceptLanguage?: string): Promise<Pla>;
   list(perfilId: string, quan?: QuanPlans, acceptLanguage?: string): Promise<Pla[]>;
-  /** 404 `plan_not_found` si no existeix o és d'un altre usuari (no se'n revela l'existència). */
-  get(perfilId: string, id: string, acceptLanguage?: string): Promise<Pla>;
+  /**
+   * El pla per al creador i per als participants (HU50, ADR-0044), amb el `rol`. 404
+   * `plan_not_found` per a qualsevol altre, igual que si no existís (no se'n revela l'existència).
+   */
+  get(perfilId: string, id: string, acceptLanguage?: string): Promise<PlaAmbRol>;
   /** Desa el vincle al calendari del mòbil; 404 si el pla no és del perfil. */
   setCalendarEvent(perfilId: string, id: string, eventId: string): Promise<void>;
+  /**
+   * Esborra el pla (TG-162); 404 si no és del perfil. L'esdeveniment del calendari del mòbil
+   * l'esborra l'app: l'id només val al dispositiu que l'ha creat.
+   */
+  delete(perfilId: string, id: string): Promise<void>;
+  /**
+   * Modifica un pla propi (HU14, TG-161) i el retorna com el GET. 404 `plan_not_found`; 409
+   * `plan_finished` o `plan_already_exists`; 422 `punt_not_found` o `event_not_found`; 400
+   * `validation_error` si el pla resultant no té el final després de l'inici o si l'inici nou ja ha
+   * passat.
+   */
+  update(perfilId: string, id: string, canvis: PlaCanvis, acceptLanguage?: string): Promise<Pla>;
 };
 
 export type PlansServiceOptions = {
@@ -38,7 +55,7 @@ async function fromDatabase<T>(context: string, query: () => Promise<T>): Promis
 
 function createError(
   reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate',
-  pla: PlaNou,
+  pla: Pick<PlaNou, 'puntId' | 'esdevenimentId'>,
 ): ApiError {
   switch (reason) {
     case 'punt_not_found':
@@ -64,8 +81,58 @@ function createError(
   }
 }
 
-function localitzat({ punt, ...pla }: PlaAmbTextos, acceptLanguage?: string): Pla {
-  return { ...pla, punt: puntLocalitzat(punt, acceptLanguage) };
+const planNotFound = () => new ApiError(404, 'plan_not_found', 'No tens cap pla amb aquest id');
+
+/**
+ * Quan s'acaba un pla: `dataHoraFi` o, si no en té, el migdia de després de la nit de l'inici (com
+ * `fiEfectiu` a l'SQL de `plansRepository`).
+ */
+export function fiEfectiu(pla: Pick<Pla, 'dataHoraInici' | 'dataHoraFi'>): Date {
+  return pla.dataHoraFi
+    ? new Date(pla.dataHoraFi)
+    : nightWindow(defaultNight(new Date(pla.dataHoraInici))).to;
+}
+
+/**
+ * Les regles de temps d'una edició, sobre el pla actual amb els canvis aplicats: un pla acabat no es
+ * toca (409), un inici nou no pot haver passat (un pla començat es pot desar si no es mou l'inici) i
+ * el final ha de ser posterior a l'inici resultant (400). `undefined` si es pot desar.
+ */
+export function validaCanvis(
+  actual: Pick<Pla, 'dataHoraInici' | 'dataHoraFi'>,
+  canvis: PlaCanvis,
+  ara: Date,
+): ApiError | undefined {
+  if (fiEfectiu(actual) < ara) {
+    return new ApiError(409, 'plan_finished', 'Aquest pla ja ha acabat: no es pot modificar');
+  }
+  const inici = Date.parse(canvis.dataHoraInici ?? actual.dataHoraInici);
+  const iniciMogut =
+    canvis.dataHoraInici !== undefined && inici !== Date.parse(actual.dataHoraInici);
+  if (iniciMogut && inici < +ara) {
+    return new ApiError(400, 'validation_error', 'dataHoraInici no pot ser una hora passada');
+  }
+  const fi = canvis.dataHoraFi === undefined ? actual.dataHoraFi : canvis.dataHoraFi;
+  if (fi !== null && Date.parse(fi) <= inici) {
+    return new ApiError(400, 'validation_error', 'dataHoraFi ha de ser posterior a dataHoraInici');
+  }
+  return undefined;
+}
+
+function localitzat({ punt, esdeveniment, ...pla }: PlaAmbTextos, acceptLanguage?: string): Pla {
+  const nom =
+    esdeveniment &&
+    localized(
+      esdeveniment.textos as Partial<Record<Idioma, { nom?: string }>>,
+      idiomesPreferits(acceptLanguage),
+    )?.nom;
+  return {
+    ...pla,
+    punt: puntLocalitzat(punt, acceptLanguage),
+    ...(esdeveniment
+      ? { esdeveniment: { nom: nom || pla.esdevenimentId || '', publicat: esdeveniment.publicat } }
+      : {}),
+  };
 }
 
 export function createPlansService(
@@ -89,18 +156,51 @@ export function createPlansService(
     },
 
     async get(perfilId, id, acceptLanguage) {
-      const pla = await fromDatabase(`no s'ha pogut llegir el pla ${id}`, () =>
-        repository.findById(perfilId, id),
+      const trobat = await fromDatabase(`no s'ha pogut llegir el pla ${id}`, () =>
+        repository.findVisible(perfilId, id),
       );
-      if (!pla) throw new ApiError(404, 'plan_not_found', 'No tens cap pla amb aquest id');
-      return localitzat(pla, acceptLanguage);
+      if (!trobat) throw planNotFound();
+      const { rol, ...pla } = trobat;
+      return {
+        ...localitzat(pla, acceptLanguage),
+        // L'esdeveniment del calendari és del mòbil del creador: per a un participant no hi és.
+        ...(rol === 'participant' && { calendariEventId: null }),
+        rol,
+      };
     },
 
     async setCalendarEvent(perfilId, id, eventId) {
       const updated = await fromDatabase('no s’ha pogut vincular el calendari', () =>
         repository.setCalendarEvent(perfilId, id, eventId),
       );
-      if (!updated) throw new ApiError(404, 'plan_not_found', 'No tens cap pla amb aquest id');
+      if (!updated) throw planNotFound();
+    },
+
+    async update(perfilId, id, canvis, acceptLanguage) {
+      const actual = await fromDatabase(`no s'ha pogut llegir el pla ${id}`, () =>
+        repository.findById(perfilId, id),
+      );
+      if (!actual) throw planNotFound();
+      const error = validaCanvis(actual, canvis, now());
+      if (error) throw error;
+
+      const result = await fromDatabase(`no s'ha pogut modificar el pla ${id}`, () =>
+        repository.update(perfilId, id, canvis),
+      );
+      if (result.ok) return localitzat(result.pla, acceptLanguage);
+      if (result.reason === 'not_found') throw planNotFound();
+      throw createError(result.reason, {
+        puntId: canvis.puntId ?? actual.punt.id,
+        esdevenimentId:
+          canvis.esdevenimentId === undefined ? actual.esdevenimentId : canvis.esdevenimentId,
+      });
+    },
+
+    async delete(perfilId, id) {
+      const esborrat = await fromDatabase(`no s'ha pogut esborrar el pla ${id}`, () =>
+        repository.delete(perfilId, id),
+      );
+      if (!esborrat) throw new ApiError(404, 'plan_not_found', 'No tens cap pla amb aquest id');
     },
   };
 }

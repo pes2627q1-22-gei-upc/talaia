@@ -7,6 +7,7 @@ import type {
 } from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
+import { observationEventFromRow, observationMatchesEvent } from '../observacions/eventWindow';
 import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { puntLocalitzat } from '../punts/localitzacio';
 import { intervalCatala } from './dates';
@@ -132,6 +133,58 @@ export type EsdevenimentsService = {
   ): Promise<EsdevenimentsResponse>;
   getById(id: string, acceptLanguage?: string): Promise<EsdevenimentDetall>;
 };
+
+/** Consulta per al selector de TG-201, sense modificar el contracte del calendari. */
+export type ObservationEventsService = {
+  list(observedAt: Date, acceptLanguage?: string): Promise<EsdevenimentsResponse>;
+};
+
+export function createObservationEventsService(
+  repository: EsdevenimentsRepository,
+): ObservationEventsService {
+  return {
+    async list(observedAt, acceptLanguage) {
+      // Sobren dies al voltant de l'instant per cobrir la finestra i el desfasament UTC/Barcelona.
+      // La consulta d'interval detecta també esdeveniments llargs que ja havien començat.
+      const margin = 3 * 24 * 60 * 60 * 1000;
+      let files: FilaEsdeveniment[];
+      let ubicacio: PuntReferencia | undefined;
+      try {
+        [files, ubicacio] = await Promise.all([
+          repository.list(new Date(+observedAt - margin), new Date(+observedAt + margin)),
+          repository.puntReferencia(),
+        ]);
+      } catch (error) {
+        console.error('[observacions] no es pot consultar el calendari', error);
+        throw new ApiError(
+          503,
+          'database_unavailable',
+          'Ara mateix no es pot llegir el calendari astronòmic',
+        );
+      }
+      if (!ubicacio) {
+        throw new ApiError(
+          503,
+          'reference_point_unavailable',
+          'Falta el punt oficial de referència del calendari',
+        );
+      }
+      return {
+        data: files
+          .filter((fila) =>
+            observationMatchesEvent(
+              observationEventFromRow({
+                ...fila,
+                diesImoUtc: fila.tipus === 'pluja_estels' && fila.organitzacio === 'IMO',
+              }),
+              observedAt,
+            ),
+          )
+          .map((fila) => mapEsdeveniment(fila, ubicacio, acceptLanguage)),
+      };
+    },
+  };
+}
 
 export function createEsdevenimentsService(
   repository: EsdevenimentsRepository,

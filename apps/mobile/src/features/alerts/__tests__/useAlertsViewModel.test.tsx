@@ -18,7 +18,12 @@ jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
 jest.mock('../alertsRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const actual = jest.requireActual('../alertsRepository');
-  const alertsRepository = { create: jest.fn(), list: jest.fn(), setActive: jest.fn() };
+  const alertsRepository = {
+    create: jest.fn(),
+    list: jest.fn(),
+    setActive: jest.fn(),
+    remove: jest.fn(),
+  };
   return {
     ...actual,
     alertsRepository,
@@ -28,15 +33,17 @@ jest.mock('../alertsRepository', () => {
 });
 
 const push = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+const back = jest.fn();
+jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
 const mockedList = jest.mocked(alertsRepository.list);
 const mockedSetActive = jest.mocked(alertsRepository.setActive);
-
+const mockedRemove = jest.mocked(alertsRepository.remove);
+const requestPermission = jest.fn();
 const withPermission = (permission: PushRegistrationState['permission']) =>
   jest.mocked(usePushPermission).mockReturnValue({
     permission,
     registered: permission === 'granted',
-    requestPermission: jest.fn(),
+    requestPermission,
   });
 
 const alert = (overrides: Partial<Alerta> = {}): Alerta => ({
@@ -62,6 +69,8 @@ describe('useAlertsViewModel', () => {
     push.mockReset();
     mockedList.mockReset();
     mockedSetActive.mockReset();
+    mockedRemove.mockReset();
+    requestPermission.mockReset();
     withPermission('granted');
     await i18n.changeLanguage('ca');
   });
@@ -174,6 +183,12 @@ describe('useAlertsViewModel', () => {
     expect(push).toHaveBeenCalledWith({ pathname: '/alerta/[id]', params: { id: 'a1' } });
   });
 
+  it('s’obre des del Perfil i l’enrere diu que hi torna (TG-278, ADR-0043)', async () => {
+    mockedList.mockResolvedValue([]);
+    const { result } = await renderViewModel();
+    expect(result.current.back).toEqual({ to: 'Perfil', fallback: '/perfil' });
+  });
+
   it('«Nova alerta» obre la pantalla de crear-ne una', async () => {
     mockedList.mockResolvedValue([]);
     const { result } = await renderViewModel();
@@ -190,6 +205,75 @@ describe('useAlertsViewModel', () => {
       expect(result.current.pushNotice).toBeNull();
     },
   );
+
+  describe('permís de notificacions en activar una alerta (TG-152)', () => {
+    async function toggleFirst(activa: boolean) {
+      mockedList.mockResolvedValue([alert({ activa: !activa })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      // Només el que fa l'interruptor (en obrir, una alerta activa ja l'hauria demanat).
+      requestPermission.mockClear();
+      await act(() => result.current.items[0]?.onToggle(activa));
+      expect(mockedSetActive).toHaveBeenCalledWith('a1', activa);
+    }
+
+    it('en obrir la pantalla amb una alerta ja activa, el demana un sol cop', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert(), alert({ id: 'a2' })]);
+      const { result, rerender } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      await rerender({});
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['sense cap alerta activa', 'undetermined', false],
+      ['amb el permís ja concedit', 'granted', true],
+      ['amb el permís denegat', 'denied', true],
+    ] as const)('en obrir la pantalla %s, no el demana', async (_case, permission, activa) => {
+      withPermission(permission);
+      mockedList.mockResolvedValue([alert({ activa })]);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it('si encara no s’ha demanat, el demana en activar-la', async () => {
+      withPermission('undetermined');
+      await toggleFirst(true);
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('activar-la no el demana dues vegades quan la llista ja té una alerta activa', async () => {
+      withPermission('undetermined');
+      mockedList.mockResolvedValue([alert({ activa: false })]);
+      mockedSetActive.mockReturnValue(new Promise(() => undefined));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.state).toBe('list'));
+      expect(requestPermission).not.toHaveBeenCalled();
+
+      await act(() => result.current.items[0]?.onToggle(true));
+      // L'actualització optimista deixa una alerta activa: l'efecte d'obrir no el torna a demanar.
+      await waitFor(() => expect(result.current.items[0]?.active).toBe(true));
+      expect(requestPermission).toHaveBeenCalledTimes(1);
+    });
+
+    it('en desactivar-la, no el demana', async () => {
+      withPermission('undetermined');
+      await toggleFirst(false);
+      expect(requestPermission).not.toHaveBeenCalled();
+    });
+
+    it.each(['granted', 'denied', 'unavailable'] as const)(
+      'amb el permís %s, no el torna a demanar',
+      async (permission) => {
+        withPermission(permission);
+        await toggleFirst(true);
+        expect(requestPermission).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it('sense permís de notificacions, ho diu i ofereix obrir la configuració', async () => {
     mockedList.mockResolvedValue([]);
@@ -208,6 +292,88 @@ describe('useAlertsViewModel', () => {
     const { result } = await renderViewModel();
     expect(result.current.pushNotice).toEqual({
       message: expect.stringMatching(/no pot rebre notificacions/),
+    });
+  });
+
+  describe('eliminar una alerta (HU20)', () => {
+    it('demana confirmació al full i, si es confirma, l’elimina i surt de la llista', async () => {
+      mockedList
+        .mockResolvedValueOnce([alert(), alert({ id: 'a2' })])
+        .mockResolvedValue([alert({ id: 'a2' })]);
+      mockedRemove.mockResolvedValue(undefined);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.items).toHaveLength(2));
+      expect(result.current.deleteSheet.visible).toBe(false);
+
+      expect(result.current.items[0]?.delete.label).toBe("Elimina l'alerta de Pluja d'estels");
+      await act(() => result.current.items[0]?.delete.onPress());
+      expect(result.current.deleteSheet).toMatchObject({
+        visible: true,
+        title: "Vols eliminar l'alerta?",
+        message: "L'alerta de Pluja d'estels s'esborrarà i deixarem d'avisar-te. No es pot desfer.",
+        cancelLabel: 'Cancel·la',
+        confirmLabel: 'Elimina',
+      });
+      expect(mockedRemove).not.toHaveBeenCalled();
+
+      await act(() => result.current.deleteSheet.onConfirm());
+      await waitFor(() => expect(result.current.items.map((item) => item.id)).toEqual(['a2']));
+      expect(mockedRemove).toHaveBeenCalledWith('a1');
+      expect(result.current.deleteSheet.visible).toBe(false);
+    });
+
+    it('si es cancel·la, el full es tanca i no elimina res', async () => {
+      mockedList.mockResolvedValue([alert()]);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+      await act(() => result.current.items[0]?.delete.onPress());
+      await act(() => result.current.deleteSheet.onCancel());
+      expect(result.current.deleteSheet.visible).toBe(false);
+      expect(mockedRemove).not.toHaveBeenCalled();
+      expect(result.current.items).toHaveLength(1);
+    });
+
+    it('mentre s’elimina, «Cancel·la» no tanca el full (la petició ja ha sortit)', async () => {
+      mockedList.mockResolvedValue([alert()]);
+      let finish: () => void = () => undefined;
+      mockedRemove.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+      await act(() => result.current.items[0]?.delete.onPress());
+      await act(() => result.current.deleteSheet.onConfirm());
+      await waitFor(() => expect(result.current.deleteSheet.disabled).toBe(true));
+
+      await act(() => result.current.deleteSheet.onCancel());
+      expect(result.current.deleteSheet.visible).toBe(true);
+
+      await act(async () => finish());
+      await waitFor(() => expect(result.current.deleteSheet.visible).toBe(false));
+    });
+
+    it('si falla, el full es queda obert amb l’error i l’alerta continua a la llista', async () => {
+      mockedList.mockResolvedValue([alert()]);
+      mockedRemove.mockRejectedValueOnce(new Error('xarxa')).mockResolvedValueOnce(undefined);
+      const { result } = await renderViewModel();
+      await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+      await act(() => result.current.items[0]?.delete.onPress());
+      await act(() => result.current.deleteSheet.onConfirm());
+      await waitFor(() =>
+        expect(result.current.deleteSheet).toMatchObject({
+          visible: true,
+          title: "No hem pogut eliminar l'alerta",
+          message: 'Comprova la connexió i torna-ho a provar.',
+          disabled: false,
+        }),
+      );
+      expect(result.current.items).toHaveLength(1);
+
+      // Es pot tornar a provar des del mateix full.
+      await act(() => result.current.deleteSheet.onConfirm());
+      await waitFor(() => expect(result.current.deleteSheet.visible).toBe(false));
+      expect(mockedRemove).toHaveBeenCalledTimes(2);
     });
   });
 });

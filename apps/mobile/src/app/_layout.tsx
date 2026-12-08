@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { LogBox } from 'react-native';
 
 import { AppProviders } from '@/core/providers/AppProviders';
-import { rootStackOptions, statusBarPerScreen } from '@/core/navigation/transitions';
+import { rootStackOptions, statusBarPerScreen, taskOptions } from '@/core/navigation/transitions';
 import { useTheme } from '@/core/theme/theme';
 import { EmailLoginCloseButton } from '@/features/auth/EmailLoginCloseButton';
 
@@ -26,6 +26,9 @@ void SplashScreen.preventAutoHideAsync();
 // Native no segueix les promeses. Treure-ho quan Expo la capturi a `webview-wrapper.tsx`.
 LogBox.ignoreLogs(["Unable to find the 'DomWebView' view"]);
 
+/** Les tasques pugen des de baix (`taskOptions`). */
+const TASKS = ['pla/nou', 'pla/[id]', 'nova-alerta', 'alerta/[id]', 'observacio'] as const;
+
 function RootStack() {
   const { t } = useTranslation();
   const { name, colors } = useTheme();
@@ -33,7 +36,13 @@ function RootStack() {
     <Stack screenOptions={rootStackOptions(name === 'vermell')}>
       {/* Des de la benvinguda, l'app entra amb una fosa (la benvinguda ja ha fet la seva sortida). */}
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-      {/* `punt/[id]`, `pla/nou`, `plans` i `el-meu-perfil` porten el seu botó enrere (ADR-0032). */}
+      {/*
+        `punt/[id]`, `plans`, `alertes`, `favorits`, `proposa-punt` i `el-meu-perfil` porten el seu
+        botó enrere, i les tasques, la seva ✕ (ADR-0032, ADR-0043).
+      */}
+      {TASKS.map((task) => (
+        <Stack.Screen key={task} name={task} options={taskOptions} />
+      ))}
       <Stack.Screen
         name="benvinguda"
         options={{ presentation: 'fullScreenModal', animation: 'fade' }}

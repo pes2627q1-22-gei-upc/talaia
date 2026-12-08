@@ -2,6 +2,8 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 
 import { createApp } from '../app';
+import { createDatabaseProfileStore } from '../services/profileService';
+import { fakeDb } from '../testing/fakeDb';
 
 /**
  * `/api/v1/perfil` quan l'API no té base de dades, i el seu contracte a l'OpenAPI. El flux amb
@@ -109,5 +111,45 @@ describe('DELETE /api/v1/perfil a l’OpenAPI', () => {
     expect(operation.security).toEqual([{ BearerSupabase: [] }]);
     expect(Object.keys(operation.responses).sort()).toEqual(['204', '401', '403', '503']);
     expect(operation.responses['204'].content).toBeUndefined();
+  });
+});
+
+describe('DELETE /api/v1/perfil amb fotos privades (TG-200)', () => {
+  it('si les fotos s’esborren però després falla la base de dades, respon 500 i el compte es queda', async () => {
+    const { db, queries } = fakeDb([[{ name: 'perfil-1/registre-1/foto-1.jpg' }]], {
+      failOn: /^delete from auth\.users/,
+    });
+    const storage = {
+      signedUploadUrls: jest.fn(),
+      signedUrls: jest.fn(),
+      remove: jest.fn(async (_paths: string[]) => undefined),
+    };
+    const store = createDatabaseProfileStore(db, { storage });
+    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const res = await request(
+      createApp({
+        supabaseUrl,
+        jwks,
+        profileStore: {
+          ...store,
+          getAccountStatus: async () => ({ perfilId: 'perfil-1', rol: 'usuari', bloquejat: false }),
+        },
+      }),
+    )
+      .delete('/api/v1/perfil')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(500);
+    expect(res.body.error.code).toBe('internal_error');
+    expect(storage.remove).toHaveBeenCalledWith(['perfil-1/registre-1/foto-1.jpg']);
+    // L'esborrat d'Auth (el que fa caure el perfil en cascada) ha fallat: el compte no s'ha tocat.
+    expect(queries.map((q) => q.sql)).toEqual([
+      expect.stringContaining('from storage.objects'),
+      // Les fotos dels punts (TG-216): sense fotos, no cal Storage.
+      expect.stringContaining('from public.fotos_punt'),
+      'delete from auth.users where id = $1',
+    ]);
+    errorLog.mockRestore();
   });
 });

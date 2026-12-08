@@ -22,6 +22,8 @@ services:
       # Valida els JWT de /perfil. Sense, l'API faria servir el Supabase local (127.0.0.1:54321).
       SUPABASE_URL: ${SUPABASE_URL:?Falta SUPABASE_URL (https://<ref>.supabase.co)}
       APROP_API_KEY: ${APROP_API_KEY:-}
+      # Signa les URL del bucket privat de les fotos (ADR-0039). Buida: les fotos responen 503.
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       # Previsió de GET /visibilitat (TG-130). Buida: la URL pública d'Open-Meteo.
       OPEN_METEO_BASE_URL: ${OPEN_METEO_BASE_URL:-}
     volumes:

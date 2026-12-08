@@ -1,4 +1,12 @@
-import type { CalendariPla, Pla, PlaNou, QuanPlans } from '@talaia/shared';
+import type {
+  CalendariPla,
+  Pla,
+  PlaAmbRol,
+  PlaCanvis,
+  PlaNou,
+  QuanPlans,
+  RolAlPla,
+} from '@talaia/shared';
 import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 
@@ -30,6 +38,28 @@ const textOpcional = (camp: string, max: number) =>
     .nullable()
     .optional();
 
+const puntIdSchema = z
+  .uuid({ error: 'puntId ha de ser un UUID' })
+  .meta({ description: 'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa)' });
+
+const esdevenimentIdSchema = z
+  .string({ error: 'esdevenimentId ha de ser un text' })
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+    error: "esdevenimentId ha de ser l'id d'un esdeveniment",
+  })
+  .max(200, { error: "esdevenimentId ha de ser l'id d'un esdeveniment" })
+  .nullable()
+  .optional()
+  .meta({
+    description: 'L’`id` de `GET /esdeveniments/{id}`. Absent o `null`: sense fenomen concret',
+    example: 'perseids-2027',
+  });
+
+const dataHoraFiSchema = dataHora('dataHoraFi')
+  .nullable()
+  .optional()
+  .meta({ description: 'Posterior a `dataHoraInici`', example: '2026-11-21T01:00:00Z' });
+
 /**
  * HU12: punt, fenomen (opcional), data i hora. Estricte: un camp desconegut (per exemple un
  * `perfilId`) és un 400. L'usuari surt sempre del JWT. No es comprova que la data sigui futura: ho fa
@@ -37,26 +67,10 @@ const textOpcional = (camp: string, max: number) =>
  */
 const PlaNouSchema: z.ZodType<PlaNou> = z
   .strictObject({
-    puntId: z
-      .uuid({ error: 'puntId ha de ser un UUID' })
-      .meta({ description: 'Un punt publicat (`id` de la fitxa i del GeoJSON del mapa)' }),
-    esdevenimentId: z
-      .string({ error: 'esdevenimentId ha de ser un text' })
-      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
-        error: "esdevenimentId ha de ser l'id d'un esdeveniment",
-      })
-      .max(200, { error: "esdevenimentId ha de ser l'id d'un esdeveniment" })
-      .nullable()
-      .optional()
-      .meta({
-        description: 'L’`id` de `GET /esdeveniments/{id}`. Absent o `null`: sense fenomen concret',
-        example: 'perseids-2027',
-      }),
+    puntId: puntIdSchema,
+    esdevenimentId: esdevenimentIdSchema,
     dataHoraInici: dataHora('dataHoraInici').meta({ example: '2026-11-20T21:00:00Z' }),
-    dataHoraFi: dataHora('dataHoraFi')
-      .nullable()
-      .optional()
-      .meta({ description: 'Posterior a `dataHoraInici`', example: '2026-11-21T01:00:00Z' }),
+    dataHoraFi: dataHoraFiSchema,
     calendariEventId: textOpcional('calendariEventId', 255).meta({
       description: 'Id de l’esdeveniment al calendari del mòbil (TG-158)',
     }),
@@ -69,6 +83,27 @@ const PlaNouSchema: z.ZodType<PlaNou> = z
   )
   .meta({ id: 'PlaNou' });
 
+/**
+ * HU14 (TG-161): els camps que canvien, i almenys un. Estricte, com el POST: el vincle al calendari
+ * no hi és (va per `PUT /plans/{id}/calendari`) i un camp desconegut és un 400. Les regles que
+ * depenen del pla actual (final posterior a l'inici resultant, pla acabat, inici al passat) les
+ * comprova el servei.
+ */
+const PlaCanvisSchema: z.ZodType<PlaCanvis> = z
+  .strictObject({
+    puntId: puntIdSchema.optional(),
+    esdevenimentId: esdevenimentIdSchema,
+    dataHoraInici: dataHora('dataHoraInici')
+      .optional()
+      .meta({ description: 'No pot ser una hora passada', example: '2026-11-20T22:00:00Z' }),
+    dataHoraFi: dataHoraFiSchema,
+    notes: textOpcional('notes', 1000),
+  })
+  .refine((canvis) => Object.keys(canvis).length > 0, {
+    error: 'Cal almenys un camp per modificar',
+  })
+  .meta({ id: 'PlaCanvis' });
+
 const PlansQuerySchema = z.object({
   quan: z
     .enum(QUAN, { error: `quan ha de ser un de: ${QUAN.join(', ')}` })
@@ -79,7 +114,7 @@ const PlansQuerySchema = z.object({
     }),
 });
 
-const PlaParamsSchema = z.object({
+export const PlaParamsSchema = z.object({
   id: z.uuid({ error: 'id ha de ser un UUID' }).meta({ description: 'L’`id` del pla' }),
 });
 
@@ -89,33 +124,50 @@ const CalendariPlaSchema: z.ZodType<CalendariPla> = z
   })
   .meta({ id: 'CalendariPla' });
 
-const PlaSchema: z.ZodType<Pla> = z
-  .object({
-    id: z.string(),
-    punt: z.object({
-      id: z.string().meta({ description: 'Id del punt: el de `GET /punts/{id}`' }),
-      nom: z.string(),
-      municipi: z.string(),
-      publicat: z.boolean().meta({
-        description: '`false` si el punt s’ha retirat després de crear el pla: el pla es conserva',
-      }),
+const PlaObjectSchema = z.object({
+  id: z.string(),
+  punt: z.object({
+    id: z.string().meta({ description: 'Id del punt: el de `GET /punts/{id}`' }),
+    nom: z.string(),
+    municipi: z.string(),
+    publicat: z.boolean().meta({
+      description: '`false` si el punt s’ha retirat després de crear el pla: el pla es conserva',
     }),
-    esdevenimentId: z.string().nullable(),
-    dataHoraInici: z.iso.datetime(),
-    dataHoraFi: z.iso.datetime().nullable(),
-    calendariEventId: z.string().nullable(),
-    notes: z.string().nullable(),
-    dataCreacio: z.iso.datetime(),
-    dataActualitzacio: z.iso.datetime(),
-  })
-  .meta({ id: 'Pla' });
+  }),
+  esdevenimentId: z.string().nullable(),
+  esdeveniment: z
+    .object({ nom: z.string(), publicat: z.boolean() })
+    .nullable()
+    .optional()
+    .meta({ description: 'Nom i estat de l’ocurrència vinculada, també si està retirada' }),
+  dataHoraInici: z.iso.datetime(),
+  dataHoraFi: z.iso.datetime().nullable(),
+  calendariEventId: z.string().nullable(),
+  notes: z.string().nullable(),
+  dataCreacio: z.iso.datetime(),
+  dataActualitzacio: z.iso.datetime(),
+});
+
+const PlaSchema: z.ZodType<Pla> = PlaObjectSchema.meta({ id: 'Pla' });
+
+const ROLS = ['creador', 'participant'] as const satisfies readonly RolAlPla[];
+
+export const RolAlPlaSchema = z.enum(ROLS).meta({
+  description:
+    'Qui és el perfil del JWT per al pla (ADR-0044): `creador` o `participant`, que s’hi ha unit amb el codi i només el pot llegir',
+});
+
+/** `GET /plans/{id}` (TG-302): el pla amb el rol, perquè l'app sàpiga si el pot editar. */
+const PlaAmbRolSchema: z.ZodType<PlaAmbRol> = PlaObjectSchema.extend({ rol: RolAlPlaSchema }).meta({
+  id: 'PlaAmbRol',
+});
 
 /** El nom del punt segueix `Accept-Language`, com a `/punts` (TG-164). */
 const AcceptLanguageHeaders = z.object({
   'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
 });
 
-const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `POST /perfil`)';
+export const NO_PROFILE = '`profile_not_found`: l’usuari encara no té perfil (cal `POST /perfil`)';
 
 registry.registerPath({
   method: 'post',
@@ -173,17 +225,52 @@ registry.registerPath({
   path: '/plans/{id}',
   tags: ['Plans'],
   security: [{ BearerSupabase: [] }],
-  summary: 'Un pla de l’usuari autenticat (HU12)',
-  description: 'Un pla d’un altre usuari respon igual que un que no existeix.',
+  summary: 'Un pla de l’usuari autenticat o on participa (HU12, HU50)',
+  description:
+    'El creador i els participants (els que s’hi han unit amb el codi, `POST /plans/unir-se`) el poden llegir; `rol` diu quin dels dos és. Un participant hi rep `calendariEventId: null`: el vincle és del mòbil del creador. Per a qualsevol altre usuari, respon igual que un pla que no existeix. Només el creador el pot modificar o esborrar.',
   request: { headers: AcceptLanguageHeaders, params: PlaParamsSchema },
   responses: {
     200: {
-      description: 'El pla',
-      content: { 'application/json': { schema: PlaSchema } },
+      description: 'El pla, amb el `rol` de qui el demana',
+      content: { 'application/json': { schema: PlaAmbRolSchema } },
     },
     400: errorResponse('`validation_error`: l’`id` no és un UUID'),
     404: errorResponse(
-      `\`plan_not_found\`: l’usuari no té cap pla amb aquest \`id\`; ${NO_PROFILE}`,
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` ni hi participa; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/plans/{id}',
+  tags: ['Plans'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Modifica un pla de l’usuari autenticat (HU14, TG-161)',
+  description:
+    'Només els camps enviats; `null` treu el fenomen, el final o les notes. El punt ha de ser publicat, el final posterior a l’inici i no pot haver-hi cap altre pla de l’usuari al mateix punt i hora. Un esdeveniment nou ha de ser públic; el ja vinculat es pot conservar encara que s’hagi retirat. Un pla acabat no es pot modificar; un de començat sí, però l’inici no es pot moure a una hora passada. El vincle al calendari no canvia (`PUT /plans/{id}/calendari`). Respon el mateix `Pla` que el GET.',
+  request: {
+    headers: AcceptLanguageHeaders,
+    params: PlaParamsSchema,
+    body: { required: true, content: { 'application/json': { schema: PlaCanvisSchema } } },
+  },
+  responses: {
+    200: {
+      description: 'El pla modificat, amb `dataActualitzacio` al dia',
+      content: { 'application/json': { schema: PlaSchema } },
+    },
+    400: errorResponse(
+      '`validation_error`: l’`id` o el cos no són vàlids (cos buit, camp desconegut), el final no és posterior a l’inici del pla resultant o l’inici nou ja ha passat',
+    ),
+    404: errorResponse(
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` (un participant tampoc no el pot tocar); ${NO_PROFILE}`,
+    ),
+    409: errorResponse(
+      '`plan_finished`: el pla ja ha acabat; `plan_already_exists`: ja té un altre pla en aquest punt a la mateixa hora d’inici',
+    ),
+    422: errorResponse(
+      '`punt_not_found`: el punt del pla resultant no és publicat; `event_not_found`: el fenomen no és cap esdeveniment públic',
     ),
     ...ERRORS_AUTH,
   },
@@ -193,7 +280,7 @@ registry.registerPath({
  * El perfil de l'usuari del JWT, que `requireUser` ha llegit per mirar si està bloquejat. Mai no
  * surt de la petició: cadascú només pot llegir els seus plans (RNF06).
  */
-function currentPerfilId(req: Request): string {
+export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
   if (!perfilId) throw profileNotFound();
   return perfilId;
@@ -224,7 +311,26 @@ registry.registerPath({
     204: { description: 'Vincle desat' },
     400: errorResponse('`validation_error`: id o cos invàlid'),
     404: errorResponse(
-      '`plan_not_found`: el pla no existeix o és d’un altre usuari; `profile_not_found`: sense perfil',
+      '`plan_not_found`: el pla no existeix o no l’ha creat l’usuari (un participant tampoc no el pot vincular); `profile_not_found`: sense perfil',
+    ),
+    ...ERRORS_AUTH,
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/plans/{id}',
+  tags: ['Plans'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Esborra un pla de l’usuari autenticat (HU15, TG-162)',
+  description:
+    'Un pla d’un altre usuari respon igual que un que no existeix. No toca el calendari del mòbil: l’esdeveniment (`calendariEventId`) l’esborra l’app.',
+  request: { params: PlaParamsSchema },
+  responses: {
+    204: { description: 'Pla esborrat' },
+    400: errorResponse('`validation_error`: l’`id` no és un UUID'),
+    404: errorResponse(
+      `\`plan_not_found\`: l’usuari no ha creat cap pla amb aquest \`id\` (un participant tampoc no el pot tocar); ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
   },
@@ -260,12 +366,28 @@ export function createPlansRouter({ requireUser, service }: PlansRouterOptions):
     res.set(NO_CACHE).json(await service.get(perfilId, id, req.get('Accept-Language')));
   });
 
+  router.patch('/:id', async (req, res) => {
+    const { id } = PlaParamsSchema.parse(req.params);
+    const canvis = PlaCanvisSchema.parse(req.body ?? {});
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    res.set(NO_CACHE).json(await service.update(perfilId, id, canvis, req.get('Accept-Language')));
+  });
+
   router.put('/:id/calendari', async (req, res) => {
     const { id } = PlaParamsSchema.parse(req.params);
     const { calendariEventId } = CalendariPlaSchema.parse(req.body ?? {});
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
     await service.setCalendarEvent(perfilId, id, calendariEventId);
+    res.set(NO_CACHE).status(204).end();
+  });
+
+  router.delete('/:id', async (req, res) => {
+    const { id } = PlaParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.delete(perfilId, id);
     res.set(NO_CACHE).status(204).end();
   });
 

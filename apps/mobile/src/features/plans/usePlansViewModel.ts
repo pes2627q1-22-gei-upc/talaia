@@ -1,10 +1,19 @@
-import type { QuanPlans } from '@talaia/shared';
+import type { Pla, QuanPlans } from '@talaia/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ApiError } from '@/core/api/httpClient';
+
+import { planCalendarRepository } from './planCalendarRepository';
 import { planEventsRange, planRow, type PlanRow } from './planModel';
-import { useEventsBetweenQuery, usePlansQuery } from './plansRepository';
+import {
+  PLANS_KEY,
+  plansRepository,
+  useEventsBetweenQuery,
+  usePlansQuery,
+} from './plansRepository';
 
 export type PlansSectionState = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -18,6 +27,7 @@ export type PlanListRow = {
   retired: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
+  deleteLabel: string;
 };
 
 export type PlansSection = {
@@ -50,18 +60,25 @@ function usePlansSection(quan: QuanPlans, enabled: boolean) {
           ? 'loading'
           : 'ready';
 
-  return { state, rows, retry: () => void plans.refetch() };
+  return { state, rows, plans: plans.data ?? [], retry: () => void plans.refetch() };
 }
 
 /**
  * «Els meus plans» (HU13, mockup 13): els plans futurs per data i, a part, els passats, que es
- * demanen quan l'usuari obre la pestanya. Tocar un pla obre la fitxa del punt; si el punt s'ha
- * retirat, la fila no es pot obrir. L'índex de cada pla i «Veure'ls al calendari» (TG-158) no hi
- * són: l'API no dona l'índex d'un pla.
+ * demanen quan l'usuari obre la pestanya. Tocar un pla l'obre per editar-lo (`/pla/[id]`, TG-161),
+ * també si el punt s'ha retirat: és l'única manera de triar-ne un altre. L'índex de cada pla i
+ * «Veure'ls al calendari» (TG-158) no hi són: l'API no dona l'índex d'un pla. Qualsevol pla, també
+ * un de passat o d'un punt retirat, es pot eliminar amb confirmació (HU15, TG-162).
  */
 export function usePlansViewModel() {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  // El pla ja s'ha esborrat a l'API, però el seu esdeveniment s'ha quedat al calendari del mòbil.
+  const [eventLeft, setEventLeft] = useState<Pla | null>(null);
   const [tab, setTab] = useState<QuanPlans>('futurs');
   // Un cop oberts, els passats es queden carregats encara que es torni a «Propers».
   const [pastRequested, setPastRequested] = useState(false);
@@ -74,8 +91,10 @@ export function usePlansViewModel() {
   const monthsOf = t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
 
   const toListRow = (row: PlanRow): PlanListRow => {
+    const name =
+      row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky');
     const title = t('plans.list.rowTitle', {
-      phenomenon: row.phenomenon ?? t('plans.list.starrySky'),
+      phenomenon: row.eventRetired ? t('plans.list.eventRetired', { name }) : name,
       place: row.place.name,
       context: row.place.article ?? undefined,
     });
@@ -99,7 +118,8 @@ export function usePlansViewModel() {
         month: monthsOf[row.month] ?? '',
         subtitle,
       }),
-      accessibilityHint: row.retired ? undefined : t('plans.list.openHint'),
+      accessibilityHint: t('plans.list.openHint'),
+      deleteLabel: t('plans.delete.button', { title }),
     };
   };
 
@@ -114,10 +134,52 @@ export function usePlansViewModel() {
   });
 
   const rowsById = new Map([...upcoming.rows, ...past.rows].map((row) => [row.id, row]));
+  const pendingPlan = [...upcoming.plans, ...past.plans].find((plan) => plan.id === deleteId);
+  const pendingRow = deleteId ? rowsById.get(deleteId) : undefined;
+
+  /** `false` si esborrar l'esdeveniment ha fallat; no trobar-lo o no ser el del pla no és un error. */
+  const removeEvent = (plan: Pla) =>
+    planCalendarRepository.deleteEvent(plan).then(
+      () => true,
+      () => false,
+    );
+
+  /**
+   * Primer l'API i, si va bé, l'esdeveniment del calendari del mòbil: si l'API falla, el pla
+   * continua existint i l'esdeveniment s'ha de quedar. Un 404 vol dir que ja no hi era (esborrat
+   * des d'un altre mòbil): compta com a fet. Si el calendari falla, el pla ja està esborrat, i el
+   * full ho diu i deixa tornar-ho a provar (HU15: també s'ha d'eliminar del calendari).
+   */
+  const confirmDelete = async () => {
+    if (!pendingPlan || deleting) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      await plansRepository.remove(pendingPlan.id);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) {
+        setDeleteFailed(true);
+        setDeleting(false);
+        return;
+      }
+    }
+    setEventLeft((await removeEvent(pendingPlan)) ? null : pendingPlan);
+    setDeleteId(null);
+    setDeleting(false);
+    await queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+  };
+
+  /** Torna a provar d'esborrar l'esdeveniment d'un pla ja eliminat. */
+  const retryEvent = async () => {
+    if (!eventLeft || deleting) return;
+    setDeleting(true);
+    if (await removeEvent(eventLeft)) setEventLeft(null);
+    setDeleting(false);
+  };
 
   return {
     title: t('plans.list.title'),
-    back: { label: t('plans.list.back'), onPress: () => router.back() },
+    back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     tab,
     tabs: (['futurs', 'passats'] as const).map((key) => ({
       key,
@@ -137,12 +199,49 @@ export function usePlansViewModel() {
       message: t('plans.list.emptyPastMessage'),
     }),
     error: { title: t('plans.list.errorTitle'), retryLabel: t('plans.list.retry') },
-    /** Obre la fitxa del punt del pla; un punt retirat ja no en té. */
+    /** Obre el pla per editar-lo (TG-161); des d'allà, «Veure el punt» porta a la fitxa. */
     onOpen: (row: Pick<PlanListRow, 'id'>) => {
-      const plan = rowsById.get(row.id);
-      if (!plan || plan.retired) return;
-      router.push({ pathname: '/punt/[id]', params: { id: plan.puntId } });
+      if (!rowsById.has(row.id)) return;
+      router.push({ pathname: '/pla/[id]', params: { id: row.id } });
     },
+    onDelete: (row: Pick<PlanListRow, 'id'>) => {
+      setDeleteFailed(false);
+      setDeleteId(row.id);
+    },
+    deletion: eventLeft
+      ? {
+          visible: true,
+          title: t('plans.delete.eventLeftTitle'),
+          message: t('plans.delete.eventLeftMessage'),
+          cancelLabel: t('plans.delete.close'),
+          confirmLabel: t('plans.delete.retry'),
+          disabled: deleting,
+          onCancel: () => {
+            if (!deleting) setEventLeft(null);
+          },
+          onConfirm: () => void retryEvent(),
+        }
+      : {
+          visible: pendingPlan !== undefined,
+          title: t('plans.delete.title'),
+          message: deleteFailed
+            ? t('plans.delete.error')
+            : t(
+                pendingPlan?.calendariEventId
+                  ? 'plans.delete.messageCalendar'
+                  : 'plans.delete.message',
+                {
+                  title: pendingRow ? toListRow(pendingRow).title : '',
+                },
+              ),
+          cancelLabel: t('plans.delete.cancel'),
+          confirmLabel: t('plans.delete.confirm'),
+          disabled: deleting,
+          onCancel: () => {
+            if (!deleting) setDeleteId(null);
+          },
+          onConfirm: () => void confirmDelete(),
+        },
     /** Sense plans: a Explora, on es busca el lloc i, des de la fitxa, es crea el pla. */
     create: { label: t('plans.list.create'), onPress: () => router.navigate('/') },
   };

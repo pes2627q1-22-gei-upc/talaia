@@ -31,7 +31,7 @@ La fórmula v1 (Sprint 1) combina núvols, foscor i Lluna. El perfil d'horitzó 
 Decisions de producte preses:
 
 - Els **eclipsis** són al MVP; els **planetes**, més endavant.
-- Els **plans** d'observació són **personals** (no compartits).
+- Els **plans** d'observació són de qui els crea, però **[Canvi 2026-11-30]** es poden **compartir** amb un codi d'invitació: qui s'hi uneix és participant i hi pot xatejar (HU50). Qui no hi és convidat no el veu.
 - Les **valoracions** dels punts són **privades** (registre personal).
 - L'usuari pot triar un punt manualment al mapa i obtenir-ne l'índex.
 - Pantalles separades per a la llista d'alertes i per crear una alerta.
@@ -59,6 +59,8 @@ Decisions de producte preses:
 - **[Canvi 2026-10-15]** Vista del cel en realitat augmentada per saber on mirar (HU46, Sprint 3). Abans era a «Pendent de decidir».
 - **[Canvi 2026-10-15]** Mode nit vermell sobre negre en arribar al punt d'un pla (HU45, Sprint 2).
 - Compte d'usuari; app en ca/es/en.
+- **[Canvi 2026-11-30]** Miradors personals privats: desar un lloc del mapa amb un nom, sense moderació i visible només per a qui l'ha creat (HU51, Sprint 3). Proposar un punt públic continua sent la HU28.
+- **[Canvi 2026-11-30]** Plans compartits: invitar altres persones a un pla amb un codi i xatejar-hi (HU50, Sprint 3). Abans era a «Pendent de decidir».
 - Web d'administració: moderació, bloqueig de comptes, gestió de punts.
 - Servei d'esdeveniments astronòmics per a altres aplicacions (API).
 
@@ -66,7 +68,7 @@ Decisions de producte preses:
 
 - No és una app meteorològica ni un visor de dades astronòmiques.
 - No és una eina exclusiva per a experts.
-- No és una xarxa social (ni de fotos, ni amb seguiment, xats o feed).
+- No és una xarxa social (ni de fotos, ni amb seguiment, xats entre usuaris o feed). **[Canvi 2026-11-30]** L'únic xat és el d'un pla compartit, entre les persones que hi participen.
 - No substitueix serveis meteorològics oficials ni garanteix que un fenomen es vegi.
 - No fa navegació GPS pròpia.
 - No és un catàleg astronòmic complet.
@@ -75,12 +77,11 @@ Decisions de producte preses:
 
 **Pendent de decidir (Unresolved)**
 
-- Plans compartits amb altres usuaris.
 - Ressenyes públiques dels punts.
-- Creació de punts per part dels usuaris.
-- Funcionalitats socials (participants en una sortida, invitacions).
+- **[Canvi 2026-11-30]** Resolt: els usuaris proposen punts públics amb moderació (HU28, HU40) i desen miradors privats (HU51).
+- Funcionalitats socials més enllà d'un pla compartit (seguir altres usuaris, perfils públics). **[Canvi 2026-11-30]** Els participants i les invitacions d'un pla ja són dins de l'abast (HU50).
 - Cercar què es pot veure en un lloc i moment sense triar fenomen.
-- Punts favorits dins del perfil.
+- **[Canvi 2026-11-30]** Resolt: punts favorits dins del perfil (HU25–HU27, Sprint 2).
 - Planetes.
 
 ## Èpiques

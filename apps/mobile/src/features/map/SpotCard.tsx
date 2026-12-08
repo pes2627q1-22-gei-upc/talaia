@@ -11,13 +11,19 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 
 import type { SpotState } from './useMapSpot';
 
+/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
+export type SpotCardAction = { label: string; onPress: () => void };
+
 export type SpotCardModel = {
   title: string;
+  notCatalog: string;
   coords: string;
   travel: string | null;
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
+  actions: SpotCardAction[];
 };
 
 // El color el posa `tintColor`, perquè canvia amb el tema (mode nit).
@@ -55,6 +61,9 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
         <View style={styles.text}>
           <AppText variant="heading" accessibilityRole="header">
             {card.title}
+          </AppText>
+          <AppText variant="small" color="boira">
+            {card.notCatalog}
           </AppText>
           <AppText variant="small" color="boira">
             {card.coords}
@@ -99,7 +108,7 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
 
       {state.kind === 'result' && (
         <View style={styles.result}>
-          {state.index && <IndexIndicator index={state.index} />}
+          {state.index && <IndexIndicator index={state.index} withScale />}
           <View style={styles.text}>
             <AppText variant="label">{state.at}</AppText>
             {state.notes.map((note) => (
@@ -128,6 +137,24 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
               </AppText>
             </PressableScale>
           )}
+        </View>
+      )}
+
+      {card.actions.length > 0 && (
+        <View style={styles.actions}>
+          {card.actions.map((action) => (
+            <PressableScale
+              key={action.label}
+              onPress={action.onPress}
+              accessibilityRole="link"
+              hitSlop={spacing.ms}
+              style={styles.action}
+            >
+              <AppText variant="link" color="far">
+                {action.label}
+              </AppText>
+            </PressableScale>
+          ))}
         </View>
       )}
     </View>
@@ -161,4 +188,6 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  action: { minHeight: sizes.touch, justifyContent: 'center' },
 }));

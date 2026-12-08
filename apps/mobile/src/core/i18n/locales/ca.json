@@ -5,11 +5,55 @@
   },
   "tabs": {
     "explore": "Explora",
+    "map": "Mapa",
     "calendar": "Calendari",
-    "alerts": "Alertes",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Enrere",
+    "backTo": "Enrere, {{to}}",
+    "close": "Tanca",
+    "origins": {
+      "results": "Resultats",
+      "plan": "El pla",
+      "event": "Fenomen"
+    }
+  },
+  "comparison": {
+    "title": "Compara punts",
+    "tonight": "Aquesta nit · Cel estrellat",
+    "noNightHours": "No hi ha hores nocturnes disponibles per comparar.",
+    "availablePoints": "Punts disponibles",
+    "search": "Cerca per nom o municipi",
+    "noMatches": "No hi ha punts que coincideixin amb la cerca",
+    "selection": "{{selected}} de 4 punts · tria’n com a mínim 2",
+    "submit": "Compara la selecció",
+    "edit": "Edita la selecció",
+    "best": "Millor índex de la previsió",
+    "scale": "Índexs sobre 100",
+    "bestTie": "Empat entre aquests punts",
+    "bestRepeated": "Aquest índex també s’assoleix en altres hores.",
+    "byHour": "Compara per hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora següent",
+    "showHours": "Veure la taula d’hores",
+    "hideHours": "Amaga la taula d’hores",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sense previsió",
+    "loading": "S’està carregant la comparació…",
+    "error": "No hem pogut carregar la comparació"
+  },
   "map": {
+    "phenomenon": "Qualsevol cel ras",
+    "list": "Llista",
+    "listOrderName": "Ordenats alfabèticament",
+    "listOrderIndex": "Ordenats per índex",
+    "legend": "Llegenda",
+    "listTitle": "Punts del mapa",
     "userLocation": "La teva ubicació",
     "a11y": "Mapa nocturn de Catalunya amb el relleu",
     "pointsLoading": "S'estan carregant els llocs d'observació…",
@@ -17,33 +61,35 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "back": "Enrere",
     "daytime": "És de dia",
-    "daytimeHint": "L'índex compta a partir del vespre. Fins aleshores, els punts surten en gris.",
+    "daytimeHint": "L’índex compta des del vespre.",
     "origin": "Punt de sortida",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
       "title": "Toca el mapa per triar d'on surts",
-      "denied": "No tenim la teva ubicació: buscarem els millors punts a prop del lloc que toquis.",
-      "error": "No hem trobat on ets: buscarem els millors punts a prop del lloc que toquis.",
+      "denied": "No tenim la teva ubicació. Toca un lloc i confirma que vols sortir-ne.",
+      "error": "No hem trobat on ets. Toca un lloc i confirma que vols sortir-ne.",
+      "confirm": "Surt des d’aquí",
       "allow": "Permet la ubicació",
       "settings": "Obre la configuració",
       "close": "Tanca"
     },
     "spot": {
       "hint": {
-        "title": "Tria un punt al mapa",
+        "title": "Toca el mapa per consultar qualsevol lloc",
         "subtitle": "Toca on vulguis per veure'n l'índex"
       },
-      "title": "Punt triat al mapa",
-      "marker": "Punt triat",
+      "title": "Lloc triat",
+      "marker": "Lloc triat",
+      "nearCatalog": "A {{km}} km de {{name}} · no és un punt del catàleg",
+      "notCatalog": "No és un punt del catàleg",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} d'{{place}}",
       "fromHere": "A {{travel}} d'on ets",
       "calculate": "Calcula l'índex aquí",
       "loading": "S'està calculant l'índex…",
-      "at": "Índex de l'hora en curs ({{time}})",
+      "at": "Índex de visibilitat de l'hora en curs ({{time}})",
       "daytime": "És de dia: l'índex compta a partir del vespre.",
       "estimated": "La foscor del cel és estimada: no hi ha cap punt mesurat a prop.",
       "outside": {
@@ -57,12 +103,24 @@
       "error": {
         "title": "No hem pogut calcular l'índex",
         "description": "Torna-ho a provar d'aquí a una estona."
-      }
+      },
+      "propose": "Proposa aquest lloc"
     }
   },
   "calendar": {
     "title": "Calendari",
-    "subtitle": "Fenòmens astronòmics del mes: pluges d'estels, eclipsis i fases de la Lluna.",
+    "subtitle": "Què passa al cel",
+    "thisWeek": "En els propers dies",
+    "nextEvent": "Pròxim fenomen",
+    "monthToggle": "Mes",
+    "selectedDay": "Dia {{day}}",
+    "viewMonth": "Veure aquest mes",
+    "viewDay": "Veure aquest dia",
+    "closeMonth": "Tanca el calendari",
+    "showDescription": "Mostra la descripció",
+    "hideDescription": "Amaga la descripció",
+    "currentMonth": "Torna al mes actual",
+    "done": "Fet",
     "previous": "Mes anterior",
     "next": "Mes següent",
     "goToday": "Torna a avui",
@@ -73,10 +131,14 @@
       "tomorrow": "Demà",
       "past": "Passat"
     },
+    "activePeriod": "{{from}} – {{to}}",
+    "multipleFilters": "{{count}} categories",
     "filterLabel": "Filtra fenòmens: {{filter}}",
     "filterTitle": "Filtra fenòmens",
     "closeFilter": "Tanca els filtres",
     "showPast": "Mostra els passats",
+    "pastMonthExplanation": "En mesos passats es mostren sempre.",
+    "hiddenPastDay": "Activa «Mostra els passats» als filtres per veure els fenòmens d’aquest dia.",
     "filterShort": {
       "all": "Tots",
       "meteor": "Estels",
@@ -113,8 +175,10 @@
     }
   },
   "event": {
+    "radiant": "Radiant",
+    "past": "Ja ha passat",
+    "bestMoment": "Millor moment",
     "title": "Esdeveniment",
-    "back": "Torna al calendari",
     "when": "Quan",
     "whatYouWillSee": "Què veuràs",
     "particularity": "Aquesta vegada",
@@ -157,10 +221,26 @@
     "discardChanges": "Descarta els canvis",
     "logoutConfirmationTitle": "Vols tancar la sessió?",
     "logoutConfirmationMessage": "Hauràs de tornar a entrar per accedir al teu compte.",
+    "deleteAccount": "Eliminar el compte",
+    "deletingAccount": "Eliminant el compte…",
+    "deleteConfirmationTitle": "Segur que vols esborrar el teu compte?",
+    "deleteConfirmationMessage": "El compte i les teves dades personals s'esborraran definitivament. No es podran recuperar. Els punts que hagis aportat continuaran publicats sense vincle amb tu.",
+    "deleteError": "No s'ha pogut eliminar el compte. Torna-ho a provar.",
+    "deletedTitle": "El compte s'ha eliminat",
+    "deletedMessage": "Les dades del compte ja s'han esborrat. Tanca la sessió per continuar.",
     "title": "Perfil",
-    "myProfile": "El meu perfil",
-    "back": "Torna al perfil",
-    "myProfileHint": "Consulta les dades del compte",
+    "subtitle": "El que has desat i el teu compte",
+    "groups": {
+      "saved": "El que has desat",
+      "account": "Compte i preferències"
+    },
+    "rows": {
+      "account": "Dades del compte",
+      "plansDetail_one": "1 proper",
+      "plansDetail_other": "{{count}} propers",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} actives"
+    },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
     "editName": "Edita el nom",
@@ -177,16 +257,21 @@
       "en": "Anglès"
     },
     "plans": "Els meus plans",
-    "plansHint": "Consulta els plans d'observació",
-    "savedPoints": "Punts favorits",
+    "alerts": "Alertes",
+    "savedPoints": "Els meus miradors",
     "savedPointsCount_one": "{{count}} lloc desat per tornar-hi",
     "savedPointsCount_other": "{{count}} llocs desats per tornar-hi",
-    "savedPointsHint": "Consulta els punts que has desat",
     "savedPointsEmpty": "Encara no tens cap punt favorit.",
     "savedPointsError": "No s'han pogut carregar els punts favorits.",
+    "savedPointsHelp": "Toca el cor per treure un punt dels favorits.",
+    "savedPointRemoved": "Has tret {{name}} dels favorits.",
+    "undoSavedPoint": "Desfés",
+    "undoSavedPointError": "No hem pogut recuperar el favorit. Torna-ho a provar.",
     "openSavedPoint": "Obre la fitxa del punt",
+    "removeSavedPoint": "Treu {{name}} dels favorits",
     "retry": "Torna-ho a provar",
-    "comingSoon": "Properament"
+    "comingSoon": "Properament",
+    "nightModeLabel": "Mode nit"
   },
   "apiStatus": {
     "title": "Estat del servidor",
@@ -196,9 +281,9 @@
     "retry": "Torna-ho a provar"
   },
   "point": {
-    "back": "Enrere",
     "title": "Punt d'observació",
     "currentIndex": "Índex actual de visibilitat",
+    "checkLater": "Consulta-ho més endavant.",
     "noIndex": "Índex encara no disponible",
     "bestHour": "Millor moment d'aquesta nit: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, amb un màxim de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
@@ -246,6 +331,20 @@
     "routeDayOffset_other": "+{{count}} dies",
     "routeShowJourney": "Mostra el trajecte",
     "routeHideJourney": "Amaga el trajecte",
+    "routeHasAlerts": "Conté avisos",
+    "routeAlertOperatorDetails": "Consulta els detalls de l'avís amb l'operadora.",
+    "routeAlertEffect": {
+      "noService": "Sense servei",
+      "reducedService": "Servei reduït",
+      "significantDelays": "Retards importants",
+      "detour": "Desviament",
+      "additionalService": "Servei addicional",
+      "modifiedService": "Servei modificat",
+      "stopMoved": "Parada traslladada",
+      "accessibilityIssue": "Incidència d'accessibilitat",
+      "noEffect": "Avís informatiu",
+      "generic": "Avís de servei"
+    },
     "routeTransitMode": {
       "rail": "Tren",
       "metro": "Metro",
@@ -287,11 +386,13 @@
       "publicTransport": "Transport públic"
     },
     "createPlan": "Crea un pla",
-    "addFavorite": "Desa el lloc com a favorit",
-    "removeFavorite": "Treu el lloc dels favorits",
+    "addFavorite": "Desa com a mirador",
+    "removeFavorite": "Treu dels miradors",
     "favoriteLogin": "Inicia la sessió per desar aquest punt.",
     "favoriteError": "No hem pogut desar el favorit. Torna-ho a provar.",
+    "viewpointError": "No hem pogut desar el mirador. Torna-ho a provar.",
     "favoriteRemoveError": "No hem pogut treure el favorit. Torna-ho a provar.",
+    "viewpointRemoveError": "No hem pogut treure el mirador. Torna-ho a provar.",
     "mapsErrorTitle": "No hem pogut obrir el mapa",
     "mapsErrorMessage": "Torna-ho a provar d'aquí a un moment.",
     "timezone": "Hora local de Catalunya · Europe/Madrid",
@@ -307,8 +408,8 @@
     "mapA11y": "Ubicació de {{name}}",
     "mapCredits": "Crèdits del mapa",
     "mapUnavailable": "No s'ha pogut carregar el mapa.",
-    "indexNow": "Índex d'ara · {{time}}",
-    "indexAt": "Índex del {{time}}",
+    "indexNow": "Índex de visibilitat ara · {{time}}",
+    "indexAt": "Índex de visibilitat del {{time}}",
     "indexExplanation": "L'índex va de 0 a 100: com més alt, millor es veurà el cel. Té en compte els núvols, la foscor del lloc, la Lluna, la humitat i el Sol.",
     "hoursTapHint": "Toca una hora per veure'n el desglossament.",
     "hourA11yHint": "Mostra el desglossament de l'índex d'aquesta hora",
@@ -339,17 +440,21 @@
     },
     "factorsAt": "Per què a les {{time}} l'índex és {{value}}",
     "factorsAt_oneOClock": "Per què a la {{time}} l'índex és {{value}}",
+    "hourNow": "Ara · {{time}} h",
+    "bestOfNight": "Millor de la nit · {{time}} h",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre.",
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
   },
   "index": {
+    "unavailable": "No disponible",
     "level": {
       "ras": "Cel ras",
       "jus": "Justet",
       "tap": "Tapat"
     },
-    "a11y": "Índex de visibilitat: {{value}} de 100, {{level}}"
+    "a11y": "Índex de visibilitat: {{value}} de 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",
@@ -466,7 +571,7 @@
       "max": "4 h"
     },
     "cta": "Troba el millor lloc",
-    "browse": "Mostra tots els punts al mapa"
+    "createAlert": "Crea una alerta"
   },
   "alerts": {
     "title": "Alertes",
@@ -549,7 +654,32 @@
         "text": "Quan l'índex arribi a {{index}}"
       }
     },
-    "summaryTravel": "A menys de {{travel}}"
+    "summaryTravel": "A menys de {{travel}}",
+    "delete": {
+      "action": "Elimina l'alerta",
+      "rowLabel": "Elimina l'alerta de {{name}}",
+      "confirmTitle": "Vols eliminar l'alerta?",
+      "confirmMessage": "L'alerta de {{name}} s'esborrarà i deixarem d'avisar-te. No es pot desfer.",
+      "cancel": "Cancel·la",
+      "confirm": "Elimina",
+      "errorTitle": "No hem pogut eliminar l'alerta",
+      "errorMessage": "Comprova la connexió i torna-ho a provar."
+    },
+    "reach": {
+      "title": {
+        "created": "Alerta creada",
+        "saved": "Alerta desada",
+        "activated": "Alerta activada"
+      },
+      "some_one": "Ara mateix 1 punt ja hi arriba: {{name}}, amb índex {{index}}.",
+      "some_other": "Ara mateix {{count}} punts ja hi arriben. El millor: {{name}}, amb índex {{index}}.",
+      "none": "Ara mateix encara cap punt hi arriba. T'avisarem quan n'hi hagi.",
+      "noPoints": "No hi ha cap punt d'observació dins d'aquesta distància. Prova d'allargar-la perquè l'alerta pugui avisar.",
+      "noForecast": "Encara no hi ha previsió per a aquesta nit. T'avisarem quan n'hi hagi.",
+      "error": "No hem pogut mirar si ja es compleix, però l'alerta està desada.",
+      "note": "Ho comprovem cada hora.",
+      "done": "D'acord"
+    }
   },
   "auth": {
     "signOut": "Tanca la sessió",
@@ -658,8 +788,7 @@
   "plans": {
     "new": {
       "back": "Enrere",
-      "header": "Nou pla",
-      "title": "Pla d'observació",
+      "title": "Nou pla",
       "point": "Punt d'observació",
       "pointA11y": "Punt d'observació: {{name}}, {{municipality}}",
       "pointUnavailable": "No hem pogut carregar el punt",
@@ -686,6 +815,8 @@
       "event": "Fenomen",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Cap en concret",
+      "retiredEvent": "{{name}} (esdeveniment retirat)",
+      "unknownEvent": "Esdeveniment no disponible",
       "eventSheet": "Què aniràs a veure?",
       "noEvents": "No hi ha cap fenomen del calendari al voltant d'aquest dia.",
       "eventsError": "No hem pogut carregar els fenòmens",
@@ -703,6 +834,39 @@
         "limitReached": "Has arribat al màxim de 20 plans pendents.",
         "pointGone": "Aquest punt ja no està disponible.",
         "generic": "No hem pogut desar el pla. Torna-ho a provar d'aquí a un moment."
+      }
+    },
+    "edit": {
+      "title": "Edita el pla",
+      "readOnlyTitle": "Pla fet",
+      "readOnly": "Aquest pla ja s'ha acabat: el pots consultar, però no modificar.",
+      "save": "Desa els canvis",
+      "addToCalendar": "Afegeix-lo al calendari",
+      "pointA11y": "Punt d'observació: {{name}}, {{municipality}}. Toca'l per canviar-lo",
+      "pointRetired": "Aquest punt ja no està disponible; tria'n un altre.",
+      "viewPoint": "Veure el punt",
+      "pointSheet": "Tria el punt",
+      "pointSearch": "Cerca per nom o municipi",
+      "pointsError": "No hem pogut carregar els punts",
+      "noPoints": "Cap punt coincideix amb la cerca.",
+      "errorTitle": "No hem pogut carregar el pla",
+      "missingTitle": "Aquest pla ja no existeix",
+      "missingMessage": "Potser l'has eliminat des d'un altre dispositiu.",
+      "calendarLinked": "Els canvis també s'aplicaran a l'esdeveniment del calendari del mòbil.",
+      "calendarUnavailable": "El calendari no està disponible en aquest entorn: els canvis es desaran només al pla.",
+      "calendarNotice": {
+        "missing": "Pla desat. No hem trobat l'esdeveniment al calendari d'aquest mòbil: potser l'has esborrat o el vas crear des d'un altre dispositiu.",
+        "denied": "Pla desat, però falta el permís de calendari per actualitzar-ne l'esdeveniment.",
+        "failed": "Pla desat, però no hem pogut actualitzar l'esdeveniment del calendari."
+      },
+      "errors": {
+        "alreadyExists": "Ja tens un pla en aquest punt a aquesta hora.",
+        "finished": "Aquest pla ja s'ha acabat i no es pot modificar.",
+        "pointGone": "Aquest punt ja no està disponible; tria'n un altre.",
+        "eventGone": "Aquest fenomen ja no és al calendari; tria'n un altre.",
+        "notFound": "Aquest pla ja no existeix.",
+        "past": "L'hora de sortida ja ha passat. Tria'n una de més tard.",
+        "generic": "No hem pogut desar els canvis. Torna-ho a provar d'aquí a un moment."
       }
     },
     "calendar": {
@@ -728,12 +892,13 @@
       }
     },
     "list": {
-      "back": "Torna al perfil",
       "header": "Els meus plans",
       "title": "Els meus plans",
       "upcoming": "Propers",
       "past": "Passats",
       "starrySky": "Cel estrellat",
+      "eventUnknown": "Esdeveniment no disponible",
+      "eventRetired": "{{name}} (retirat)",
       "rowTitle": "{{phenomenon}} a {{place}}",
       "rowTitle_el": "{{phenomenon}} al {{place}}",
       "rowTitle_els": "{{phenomenon}} als {{place}}",
@@ -741,7 +906,7 @@
       "departure_single": "Sortida a la {{time}}, {{point}}",
       "retired": "Aquest punt ja no està disponible.",
       "a11y": "{{title}}. {{day}} {{month}}. {{subtitle}}",
-      "openHint": "Obre la fitxa del punt",
+      "openHint": "Obre el pla",
       "emptyUpcomingTitle": "Encara no tens cap pla",
       "emptyUpcomingMessage": "Busca un bon lloc a Explora i crea un pla des de la seva fitxa.",
       "emptyPastTitle": "Encara no tens plans passats",
@@ -749,9 +914,130 @@
       "create": "Troba un lloc",
       "errorTitle": "No hem pogut carregar els plans",
       "retry": "Torna-ho a provar"
+    },
+    "delete": {
+      "button": "Elimina «{{title}}»",
+      "title": "Vols eliminar el pla?",
+      "message": "«{{title}}» desapareixerà dels teus plans.",
+      "messageCalendar": "«{{title}}» desapareixerà dels teus plans i, si encara hi és, del calendari del mòbil.",
+      "error": "No s'ha pogut eliminar el pla. Torna-ho a provar.",
+      "cancel": "Cancel·la",
+      "confirm": "Elimina",
+      "eventLeftTitle": "S'ha eliminat el pla",
+      "eventLeftMessage": "L'esdeveniment, però, continua al calendari del mòbil. Torna-ho a provar o esborra'l des de l'app Calendari.",
+      "retry": "Torna-ho a provar",
+      "close": "Tanca"
     }
   },
   "notifications": {
     "channelName": "Alertes del cel"
+  },
+  "nightMode": {
+    "notice": "Mode nit activat: ets a prop de {{point}}.",
+    "turnOff": "Desactiva"
+  },
+  "proposePoint": {
+    "header": "Proposa un punt",
+    "back": "Enrere",
+    "title": "Nou punt d'observació",
+    "location": "Ubicació",
+    "coords": "Lat {{lat}} · Lon {{lon}}",
+    "change": "Canvia el lloc",
+    "name": {
+      "label": "Nom",
+      "placeholder": "Mirador del Puig"
+    },
+    "municipality": {
+      "label": "Municipi",
+      "placeholder": "Tavertet"
+    },
+    "description": {
+      "label": "Descripció",
+      "placeholder": "Com s'hi arriba, què s'hi veu, si hi ha on aparcar…"
+    },
+    "counter": "{{count}}/{{max}}",
+    "moderation": "La revisarà un moderador abans que surti al mapa.",
+    "submit": "Envia la proposta",
+    "sending": "S'està enviant…",
+    "retry": "Torna-ho a provar",
+    "backToMap": "Torna al mapa",
+    "invalid": {
+      "title": "No sabem quin lloc vols proposar",
+      "message": "Torna al mapa i toca el lloc que vols proposar."
+    },
+    "outside": {
+      "title": "Aquest lloc és fora de Catalunya",
+      "message": "Només s'hi poden proposar punts de Catalunya. Torna al mapa i toca un lloc de dins."
+    },
+    "sent": {
+      "title": "Proposta enviada",
+      "description": "Quan un moderador l'aprovi, sortirà al mapa."
+    },
+    "errors": {
+      "required": "Omple aquest camp.",
+      "tooLong": "Com a molt, {{max}} caràcters.",
+      "outside": "Aquest lloc és fora de Catalunya. Només s'hi poden proposar punts de Catalunya.",
+      "alreadyExists": "Ja tens una proposta pendent en aquest lloc o amb aquest nom.",
+      "limitReached": "Ja tens 10 propostes pendents. Espera que se'n revisi alguna.",
+      "invalid": "Hi ha algun camp que no és correcte. Revisa'ls i torna-ho a provar.",
+      "generic": "No s'ha pogut enviar. Torna-ho a provar."
+    }
+  },
+  "observation": {
+    "add": "Registra l’observació",
+    "addHint": "Tria el lloc i registra la teva experiència",
+    "point": "Punt",
+    "choosePoint": "Tria un punt",
+    "title": "Registra l’observació",
+    "close": "Tanca",
+    "how": "Com ha anat?",
+    "locale": "ca-ES",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrelles",
+    "notes": "Una nota per a tu (opcional)",
+    "photos_one": "Fotos ({{count}}/5)",
+    "photos_other": "Fotos ({{count}}/5)",
+    "viewPhoto": "Mostra la foto {{number}}",
+    "deletePhoto": "Elimina la foto",
+    "removePhoto": "Elimina la foto {{number}}",
+    "day": "Dia",
+    "event": "Fenomen (opcional)",
+    "noEvent": "Cap en concret",
+    "chooseDay": "Tria el dia",
+    "chooseEvent": "Tria un fenomen",
+    "planEventError": "No es pot vincular el fenomen del pla. Torna-ho a provar.",
+    "eventsError": "No s’han pogut carregar els fenòmens.",
+    "retry": "Torna-ho a provar",
+    "noEvents": "No hi ha fenòmens per a aquesta data.",
+    "cancel": "Cancel·la",
+    "addPhotos": "Afegeix fotos",
+    "camera": "Càmera",
+    "gallery": "Galeria",
+    "private": "Només ho veus tu.",
+    "needPointAndRating": "Per desar, tria un lloc i posa com a mínim una estrella.",
+    "needPoint": "Per desar, tria un lloc.",
+    "needRating": "Per desar, posa com a mínim una estrella.",
+    "saving": "Desant…",
+    "savingHint": "Desant l’observació…",
+    "uploading": "Pujant foto {{current}} de {{total}}…",
+    "save": "Desa l’observació",
+    "permission": "Cal permetre l’accés a la càmera.",
+    "time": "Hora",
+    "chooseTime": "Tria l’hora",
+    "hours": "Hores",
+    "minutes": "Minuts",
+    "done": "Fet",
+    "futureDate": "La data i l’hora no poden ser futures.",
+    "photoTooLarge": "La foto supera els 5 MiB. Tria’n una de més petita.",
+    "photoType": "Aquest format de foto no és compatible.",
+    "photoError": "No s’ha pogut obrir la foto.",
+    "uploadError": "L’observació s’ha desat, però no s’han pogut pujar totes les fotos. Torna-ho a provar.",
+    "duplicateError": "Ja tens una observació en aquest punt a aquesta hora. Canvia l’hora.",
+    "limitError": "Has arribat al límit d’observacions.",
+    "eventWindowError": "El fenomen no correspon a la data de l’observació. Tria’n un altre.",
+    "validationError": "Revisa la data i l’hora de l’observació.",
+    "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
+    "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
+    "open": "Registra l’observació"
   }
 }

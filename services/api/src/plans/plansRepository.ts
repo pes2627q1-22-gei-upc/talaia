@@ -1,9 +1,10 @@
 import type { DB, createDb } from '@talaia/db';
-import type { Pla, PlaNou, QuanPlans } from '@talaia/shared';
+import type { Pla, PlaCanvis, PlaNou, QuanPlans, RolAlPla } from '@talaia/shared';
 import { sql, type ExpressionBuilder } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
 import { TIME_ZONE } from '../index/night';
+import { TIPUS_FENOMEN } from '../esdeveniments/tipus';
 
 type Db = ReturnType<typeof createDb>;
 
@@ -28,7 +29,10 @@ export function fiEfectiu(eb: ExpressionBuilder<{ pl: DB['plans'] }, 'pl'>) {
 }
 
 /** Un pla amb els textos traduïts del punt (TG-164): el servei en tria el nom de l'idioma. */
-export type PlaAmbTextos = Omit<Pla, 'punt'> & { punt: Pla['punt'] & { textos?: unknown } };
+export type PlaAmbTextos = Omit<Pla, 'punt' | 'esdeveniment'> & {
+  punt: Pla['punt'] & { textos?: unknown };
+  esdeveniment?: { textos: unknown; publicat: boolean } | null;
+};
 
 /**
  * `punt_not_found`: el punt no existeix o no és `PUBLICAT`. `event_not_found`: s'ha enviat un
@@ -39,6 +43,19 @@ export type PlaAmbTextos = Omit<Pla, 'punt'> & { punt: Pla['punt'] & { textos?: 
 export type CreatePlaResult =
   | { ok: true; pla: PlaAmbTextos }
   | { ok: false; reason: 'punt_not_found' | 'event_not_found' | 'limit' | 'duplicate' };
+
+/**
+ * `not_found`: el pla no existeix o és d'un altre usuari. `punt_not_found` i `event_not_found`: el
+ * punt o el fenomen del pla resultant (el que ja tenia, si no es canvien) no és publicat o públic.
+ * `duplicate`: el pla resultant coincideix en punt i hora amb un altre pla de l'usuari.
+ */
+export type UpdatePlaResult =
+  | { ok: true; pla: PlaAmbTextos }
+  | { ok: false; reason: 'not_found' | 'punt_not_found' | 'event_not_found' | 'duplicate' };
+
+/** Violació d'un índex únic de Postgres (`plans_perfil_punt_inici_key`). */
+const isUniqueViolation = (err: unknown) =>
+  typeof err === 'object' && err !== null && 'code' in err && err.code === '23505';
 
 /**
  * Plans d'un usuari (HU12, TG-156). Totes les operacions reben el perfil de l'usuari del JWT
@@ -59,19 +76,37 @@ export type PlansRepository = {
   list(perfilId: string, quan: QuanPlans | undefined, ara: Date): Promise<PlaAmbTextos[]>;
   /** El pla, si és del perfil; `undefined` si no existeix o és d'un altre usuari. */
   findById(perfilId: string, id: string): Promise<PlaAmbTextos | undefined>;
+  /**
+   * El pla si el perfil n'és el creador o hi participa (HU50, ADR-0044), amb el rol; `undefined` per
+   * a qualsevol altre, igual que si no existís.
+   */
+  findVisible(
+    perfilId: string,
+    id: string,
+  ): Promise<(PlaAmbTextos & { rol: RolAlPla }) | undefined>;
   /** Només actualitza el vincle al calendari d’un pla propi; false si no existeix. */
   setCalendarEvent(perfilId: string, id: string, eventId: string): Promise<boolean>;
+  /** Esborra un pla propi (TG-162); false si no existeix o és d'un altre usuari. */
+  delete(perfilId: string, id: string): Promise<boolean>;
+  /**
+   * Aplica `canvis` (només els camps presents) al pla del perfil (HU14, TG-161), en una transacció
+   * que bloqueja el pla: comprova el punt, el fenomen i els duplicats sobre el pla resultant. Les
+   * regles de temps (pla acabat, inici al passat, final posterior) les comprova el servei.
+   */
+  update(perfilId: string, id: string, canvis: PlaCanvis): Promise<UpdatePlaResult>;
 };
 
 export function createPlansRepository(db: Db): PlansRepository {
   /**
-   * Els plans del perfil amb el seu punt. Sense filtrar per l'estat del punt: el pla d'un punt
-   * retirat no ha de desaparèixer (TG-161 i TG-174 hi tornaran).
+   * Els plans amb el seu punt. Sense filtrar per l'estat del punt: el pla d'un punt retirat no ha de
+   * desaparèixer: a l'edició (TG-161) se'n tria un altre.
    */
-  const plansDelPerfil = (conn: Db, perfilId: string) =>
+  const plansAmbPunt = (conn: Db) =>
     conn
       .selectFrom('plans as pl')
       .innerJoin('puntsObservacio as p', 'p.id', 'pl.puntId')
+      .leftJoin('esdevenimentsAstronomics as e', 'e.codi', 'pl.esdevenimentId')
+      .leftJoin('fenomensAstronomics as f', 'f.codi', 'e.fenomenCodi')
       .select([
         'pl.id',
         'p.id as puntId',
@@ -80,14 +115,22 @@ export function createPlansRepository(db: Db): PlansRepository {
         'p.textos as puntTextos',
         'p.estat as puntEstat',
         'pl.esdevenimentId',
+        'f.textos as esdevenimentTextos',
+        'e.publicat as esdevenimentPublicat',
+        'e.rellevantCatalunya as esdevenimentRellevant',
+        'f.publicableCalendari as fenomenPublicable',
+        'f.tipusCodi as fenomenTipus',
         'pl.dataHoraInici',
         'pl.dataHoraFi',
         'pl.calendariEventId',
         'pl.notes',
         'pl.dataCreacio',
         'pl.dataActualitzacio',
-      ])
-      .where('pl.perfilId', '=', perfilId);
+      ]);
+
+  /** Els plans del perfil: tota lectura d'un pla propi hi filtra (RNF06). */
+  const plansDelPerfil = (conn: Db, perfilId: string) =>
+    plansAmbPunt(conn).where('pl.perfilId', '=', perfilId);
 
   return {
     async create(perfilId, pla, ara) {
@@ -174,6 +217,21 @@ export function createPlansRepository(db: Db): PlansRepository {
       return fila && toPla(fila);
     },
 
+    async findVisible(perfilId, id) {
+      // Les regles de `rolAlPla` (accesPla.ts) en la mateixa consulta que el pla.
+      const fila = await plansAmbPunt(db)
+        .leftJoin('plansParticipants as pp', (join) =>
+          join.onRef('pp.plaId', '=', 'pl.id').on('pp.perfilId', '=', perfilId),
+        )
+        .select('pl.perfilId as creadorId')
+        .where('pl.id', '=', id)
+        .where((eb) => eb.or([eb('pl.perfilId', '=', perfilId), eb('pp.perfilId', 'is not', null)]))
+        .executeTakeFirst();
+      if (!fila) return undefined;
+      const { creadorId, ...pla } = fila;
+      return { ...toPla(pla), rol: creadorId === perfilId ? 'creador' : 'participant' };
+    },
+
     async setCalendarEvent(perfilId, id, eventId) {
       const updated = await db
         .updateTable('plans')
@@ -183,6 +241,101 @@ export function createPlansRepository(db: Db): PlansRepository {
         .returning('id')
         .executeTakeFirst();
       return updated !== undefined;
+    },
+
+    async delete(perfilId, id) {
+      const esborrat = await db
+        .deleteFrom('plans')
+        .where('perfilId', '=', perfilId)
+        .where('id', '=', id)
+        .returning('id')
+        .executeTakeFirst();
+      return esborrat !== undefined;
+    },
+
+    async update(perfilId, id, canvis) {
+      try {
+        return await db.transaction().execute(async (trx) => {
+          // `for update`: dues edicions alhora del mateix pla no es trepitgen les comprovacions.
+          const actual = await trx
+            .selectFrom('plans')
+            .select(['puntId', 'esdevenimentId', 'dataHoraInici'])
+            .where('id', '=', id)
+            .where('perfilId', '=', perfilId)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!actual) return { ok: false, reason: 'not_found' } as const;
+
+          const puntId = canvis.puntId ?? actual.puntId;
+          const esdevenimentId =
+            canvis.esdevenimentId === undefined ? actual.esdevenimentId : canvis.esdevenimentId;
+          const inici = new Date(canvis.dataHoraInici ?? actual.dataHoraInici);
+
+          // Sempre, encara que el punt no canviï: un pla d'un punt retirat només es pot desar
+          // triant-ne un de publicat.
+          const punt = await trx
+            .selectFrom('puntsObservacio')
+            .select('id')
+            .where('id', '=', puntId)
+            .where('estat', '=', 'PUBLICAT')
+            .forShare()
+            .executeTakeFirst();
+          if (!punt) return { ok: false, reason: 'punt_not_found' } as const;
+
+          if (esdevenimentId) {
+            const esdeveniment =
+              esdevenimentId === actual.esdevenimentId
+                ? await trx
+                    .selectFrom('esdevenimentsAstronomics as e')
+                    .select('e.codi')
+                    .where('e.codi', '=', esdevenimentId)
+                    .forShare()
+                    .executeTakeFirst()
+                : await esdevenimentsPublics(trx)
+                    .select('e.codi')
+                    .where('e.codi', '=', esdevenimentId)
+                    .forShare()
+                    .executeTakeFirst();
+            if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
+          }
+
+          const duplicat = await trx
+            .selectFrom('plans')
+            .select('id')
+            .where('perfilId', '=', perfilId)
+            .where('puntId', '=', puntId)
+            .where('dataHoraInici', '=', inici)
+            .where('id', '<>', id)
+            .executeTakeFirst();
+          if (duplicat) return { ok: false, reason: 'duplicate' } as const;
+
+          await trx
+            .updateTable('plans')
+            .set({
+              ...(canvis.puntId !== undefined && { puntId: canvis.puntId }),
+              ...(canvis.esdevenimentId !== undefined && { esdevenimentId: canvis.esdevenimentId }),
+              ...(canvis.dataHoraInici !== undefined && { dataHoraInici: inici }),
+              ...(canvis.dataHoraFi !== undefined && {
+                dataHoraFi: canvis.dataHoraFi === null ? null : new Date(canvis.dataHoraFi),
+              }),
+              ...(canvis.notes !== undefined && { notes: canvis.notes }),
+            })
+            .where('id', '=', id)
+            .where('perfilId', '=', perfilId)
+            .returning('id')
+            .executeTakeFirstOrThrow();
+
+          // `data_actualitzacio` la posa el trigger `plans_set_data_actualitzacio`.
+          const fila = await plansDelPerfil(trx, perfilId)
+            .where('pl.id', '=', id)
+            .executeTakeFirstOrThrow();
+          return { ok: true, pla: toPla(fila) } as const;
+        });
+      } catch (err) {
+        // Una carrera amb un altre pla al mateix punt i hora: l'índex únic l'atura.
+        if (isUniqueViolation(err)) return { ok: false, reason: 'duplicate' } as const;
+        throw err;
+      }
     },
   };
 }
@@ -195,6 +348,11 @@ type FilaPla = {
   puntTextos: unknown;
   puntEstat: string;
   esdevenimentId: string | null;
+  esdevenimentTextos?: unknown;
+  esdevenimentPublicat?: boolean | null;
+  esdevenimentRellevant?: boolean | null;
+  fenomenPublicable?: boolean | null;
+  fenomenTipus?: string | null;
   dataHoraInici: Date | string;
   dataHoraFi: Date | string | null;
   calendariEventId: string | null;
@@ -216,6 +374,18 @@ function toPla(fila: FilaPla): PlaAmbTextos {
       publicat: fila.puntEstat === 'PUBLICAT',
     },
     esdevenimentId: fila.esdevenimentId,
+    ...(fila.esdevenimentId && fila.esdevenimentTextos
+      ? {
+          esdeveniment: {
+            textos: fila.esdevenimentTextos,
+            publicat:
+              fila.esdevenimentPublicat === true &&
+              fila.esdevenimentRellevant === true &&
+              fila.fenomenPublicable === true &&
+              TIPUS_FENOMEN.some((tipus) => tipus === fila.fenomenTipus),
+          },
+        }
+      : {}),
     dataHoraInici: iso(fila.dataHoraInici),
     dataHoraFi: fila.dataHoraFi === null ? null : iso(fila.dataHoraFi),
     calendariEventId: fila.calendariEventId,

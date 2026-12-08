@@ -164,44 +164,40 @@ describe('ExploreScreen', () => {
     );
   });
 
-  it('«Mostra tots els punts al mapa» és un botó visible, amb vora, no un enllaç', async () => {
+  it('ja no hi ha el botó «Mostra tots els punts al mapa»: el mapa és una pestanya (TG-278)', async () => {
     await renderScreen();
-    const browse = screen.getByRole('button', { name: 'Mostra tots els punts al mapa' });
-    expect(browse).toHaveStyle({ backgroundColor: colors.sheet, borderColor: colors.vora });
-    // La icona del mapa hi és i, en el tema normal, es veu amb el seu color.
-    const icon = within(browse).getByTestId('explore-map-icon');
-    expect(icon.props.tintColor).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Mostra tots els punts al mapa' })).toBeNull();
   });
 
-  it('en mode nit, la icona del mapa es tenyeix com el text del botó', async () => {
+  it('«Crea una alerta» és un botó secundari amb vora i campana, i obre «Nova alerta» (TG-278)', async () => {
+    await renderScreen();
+    const create = screen.getByRole('button', { name: 'Crea una alerta' });
+    expect(create).toHaveStyle({ backgroundColor: colors.sheet, borderColor: colors.vora });
+    expect(within(create).getByTestId('explore-alert-icon').props.tintColor).toBeUndefined();
+    await fireEvent.press(create);
+    expect(push).toHaveBeenCalledWith('/nova-alerta');
+  });
+
+  it('en mode nit, la campana de «Crea una alerta» es tenyeix com el text', async () => {
     await renderScreen('vermell');
-    const browse = screen.getByRole('button', { name: 'Mostra tots els punts al mapa' });
-    expect(within(browse).getByText('Mostra tots els punts al mapa')).toHaveStyle({
-      color: colorsVermell.lluna,
-    });
-    const icon = within(browse).getByTestId('explore-map-icon');
+    const create = screen.getByRole('button', { name: 'Crea una alerta' });
+    expect(within(create).getByText('Crea una alerta')).toHaveStyle({ color: colorsVermell.lluna });
     // expo-image rep el color ja processat (ARGB), com a ThemeProvider.test.tsx.
-    expect(icon.props.tintColor).toBe(processColor(colorsVermell.lluna));
+    expect(within(create).getByTestId('explore-alert-icon').props.tintColor).toBe(
+      processColor(colorsVermell.lluna),
+    );
   });
 
   it.each([
-    ['es', 'Ver todos los puntos en el mapa'],
-    ['en', 'See all spots on the map'],
-  ])('el botó del mapa està traduït (%s)', async (language, label) => {
+    ['es', 'Crea una alerta'],
+    ['en', 'Create an alert'],
+  ])('«Crea una alerta» està traduït (%s)', async (language, label) => {
     await i18n.changeLanguage(language);
     await renderScreen();
     expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
   });
 
-  it('«Mostra tots els punts al mapa» obre el mapa sense cercar, també sense ubicació', async () => {
-    jest.mocked(getCurrentPlace).mockResolvedValue({ status: 'denied', canAskAgain: true });
-    await renderScreen();
-    await screen.findByText('Activa la ubicació');
-    await fireEvent.press(screen.getByRole('button', { name: 'Mostra tots els punts al mapa' }));
-    expect(push).toHaveBeenCalledWith('/recomanacions');
-  });
-
-  it('no deixa cercar mentre localitza, però permet explorar el mapa', async () => {
+  it('no deixa cercar mentre localitza, però sí crear una alerta', async () => {
     jest.mocked(getCurrentPlace).mockReturnValue(new Promise(() => undefined));
     await renderScreen();
     expect(screen.getByLabelText('Buscant on ets…')).toHaveProp('accessibilityState', {
@@ -211,7 +207,7 @@ describe('ExploreScreen', () => {
     expect(search).toBeDisabled();
     await fireEvent.press(search);
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Mostra tots els punts al mapa' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Crea una alerta' })).toBeEnabled();
   });
 
   it.each(['denied', 'error'] as const)(

@@ -21,8 +21,10 @@ jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery
 // El WebView no existeix a Jest; es comprova la pantalla nativa amb el repository real.
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 const get = jest.mocked(apiGet);
@@ -41,7 +43,7 @@ function mockPlace(data: typeof readyPlace | typeof deniedPlace) {
   return refetch;
 }
 
-async function renderScreen() {
+async function renderScreen(unavailableDate?: string, fromMap = false) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -52,7 +54,11 @@ async function renderScreen() {
             insets: { top: 0, left: 0, right: 0, bottom: 34 },
           }}
         >
-          <PointDetailScreen pointId="montsec" />
+          <PointDetailScreen
+            pointId="montsec"
+            unavailableDate={unavailableDate}
+            origin={fromMap ? 'mapa' : 'explora'}
+          />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryWrapper>,
@@ -65,6 +71,14 @@ beforeEach(async () => {
   // Per defecte, com l'API: la fitxa o el desglossament segons la ruta.
   get.mockImplementation(respond());
   await i18n.changeLanguage('ca');
+});
+
+it('mostra que no hi ha previsió sense ensenyar les dades actuals', async () => {
+  await renderScreen('2027-08-12');
+  expect(await screen.findByText('No disponible')).toBeOnTheScreen();
+  expect(screen.getByText('Consulta-ho més endavant.')).toBeOnTheScreen();
+  expect(screen.queryByText('87')).toBeNull();
+  expect(screen.queryByText('Aquesta nit')).toBeNull();
 });
 
 it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòbil', async () => {
@@ -261,7 +275,7 @@ it("explica l'índex, a quina hora correspon i que les hores es poden tocar (TG-
   // 22:30 a Catalunya: l'índex actual (22:00) és el de l'hora en curs.
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-18T20:30:00Z'));
   await renderScreen();
-  expect(await screen.findByText("Índex d'ara · 22:00")).toBeOnTheScreen();
+  expect(await screen.findByText('Índex de visibilitat ara · 22:00')).toBeOnTheScreen();
   expect(
     screen.getByText("Millor moment d'aquesta nit: de 01:00 a 02:00, amb un màxim de 94."),
   ).toBeOnTheScreen();
@@ -272,6 +286,28 @@ it("explica l'índex, a quina hora correspon i que les hores es poden tocar (TG-
     "Mostra el desglossament de l'índex d'aquesta hora",
   );
   expect(screen.getByText("Per què a la 01:00 l'índex és 94")).toBeOnTheScreen();
+});
+
+it("la xifra gran porta l'escala i la de sota és la de la mateixa hora (TG-298)", async () => {
+  // 23:30 a Catalunya: l'índex de dalt (23:00, 87) també és a la gràfica.
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-18T21:30:00Z'));
+  get.mockImplementation(respond({ ...point, indexActual: hour }));
+  await renderScreen();
+  expect(
+    await screen.findByLabelText('Índex de visibilitat: 87 de 100, Cel ras'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('/100')).toBeOnTheScreen();
+  expect(screen.getByText('Índex de visibilitat ara · 23:00')).toBeOnTheScreen();
+  expect(screen.getByLabelText(/23:00.*87 de 100/).props.accessibilityState).toEqual({
+    selected: true,
+  });
+  expect(screen.getByText('Ara · 23:00 h')).toBeOnTheScreen();
+  expect(screen.getByText("Per què a les 23:00 l'índex és 87")).toBeOnTheScreen();
+
+  // La millor hora diu que ho és, perquè no es confongui amb la de dalt.
+  await fireEvent.press(screen.getByLabelText(/01:00.*94 de 100/));
+  expect(screen.getByText('Millor de la nit · 01:00 h')).toBeOnTheScreen();
+  expect(screen.queryByText('Ara · 23:00 h')).toBeNull();
 });
 
 it('la millor franja de diverses hores en diu el màxim, no un valor per a totes', async () => {
@@ -305,8 +341,9 @@ it('triar una hora en mostra els factors, també una hora atenuada', async () =>
   );
   await renderScreen();
   const best = await screen.findByLabelText(/01:00.*94 de 100/);
-  // Per defecte, la millor hora, amb el valor dins la barra.
+  // L'índex de dalt no és de nit: per defecte, la millor hora, amb el valor dins la barra.
   expect(best.props.accessibilityState).toEqual({ selected: true });
+  expect(screen.getByText('Millor de la nit · 01:00 h')).toBeOnTheScreen();
   expect(screen.getByLabelText('Núvols. Cel ras')).toHaveAccessibilityValue({ now: 95 });
   expect(screen.getByText("Per què a la 01:00 l'índex és 94")).toBeOnTheScreen();
 
@@ -383,4 +420,20 @@ it('explica el 404 sense oferir un reintent inútil', async () => {
   await renderScreen();
   expect(await screen.findByText('No hem trobat aquest punt')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
+});
+
+it('el botó de la capçalera obre el registre amb el punt seleccionat', async () => {
+  mockPush.mockClear();
+  await renderScreen(undefined, true);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Registra l’observació' }));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/observacio',
+    params: { puntId: 'montsec', nom: 'Serra del Montsec' },
+  });
+});
+
+it('la fitxa oberta des d’Explora també mostra el registre', async () => {
+  await renderScreen();
+  await screen.findByRole('header', { name: 'Serra del Montsec' });
+  expect(screen.getByRole('button', { name: 'Registra l’observació' })).toBeOnTheScreen();
 });
