@@ -6,11 +6,12 @@ import { spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 
+import { PointGallery } from './PointGallery';
 import { useAddPointPhotoViewModel } from './useAddPointPhotoViewModel';
 
 /**
  * Secció «Fotos» de la fitxa, després dels factors (docs/redisseny/05-fitxa-i-pla.md): «Afegeix
- * una foto» (TG-217). La galeria de les aprovades hi anirà a sobre (TG-219).
+ * una foto» (TG-217), sota la galeria de les aprovades (TG-219).
  */
 export function PointPhotos({ pointId }: { pointId: string }) {
   const vm = useAddPointPhotoViewModel(pointId);
@@ -20,6 +21,7 @@ export function PointPhotos({ pointId }: { pointId: string }) {
       <AppText variant="heading" accessibilityRole="header">
         {vm.title}
       </AppText>
+      <PointGallery pointId={pointId} />
       <Button
         variant="secondary"
         label={vm.sending ? vm.sendingLabel : vm.addLabel}

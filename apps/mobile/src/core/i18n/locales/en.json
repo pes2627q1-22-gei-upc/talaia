@@ -448,6 +448,18 @@
     "photoError": "The photo could not be opened.",
     "retry": "Try again"
   },
+  "pointGallery": {
+    "photo": "Photo {{number}} of {{total}}, from {{date}}",
+    "loading": "Loading photos…",
+    "empty": "There are no photos of this spot yet.",
+    "error": "The photos couldn’t be loaded.",
+    "retry": "Try again",
+    "openHint": "Opens the photo full size",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "{{number}} of {{total}}"
+  },
   "index": {
     "unavailable": "Not available",
     "level": {

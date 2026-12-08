@@ -161,6 +161,8 @@ export const sizes = {
   /** Amplada reservada al valor gran de la fitxa (evita retallar «87»). */
   pointIndex: 96,
   pointMarker: 66,
+  /** Miniatura de la galeria de fotos de la fitxa (TG-219). */
+  pointPhoto: 96,
   pointMarkerCore: 43,
   pointMarkerStem: 18,
   pointMarkerHalo: 10,

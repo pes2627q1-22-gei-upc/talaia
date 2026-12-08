@@ -14,6 +14,8 @@ jest.mock('@/core/photos/photos', () => ({
   ...jest.requireActual('@/core/photos/photos'),
   pickPhoto: jest.fn(),
 }));
+// La galeria (TG-219) té els seus tests: aquí només «Afegeix una foto».
+jest.mock('../PointGallery', () => ({ PointGallery: () => null }));
 jest.mock('../pointPhotosRepository', () => ({
   pointPhotosRepository: { requestUpload: jest.fn(), upload: jest.fn() },
 }));
