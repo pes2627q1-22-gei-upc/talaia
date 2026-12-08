@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { makeStyles, useNightTint } from '@/core/theme/theme';
-import { radii, sizes } from '@/core/theme/tokens';
+import { radii, sizes, spacing } from '@/core/theme/tokens';
 
+import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 
 const backIcon = require('@/assets/images/alerts/enrere.svg');
@@ -15,18 +16,25 @@ const backIcon = require('@/assets/images/alerts/enrere.svg');
  */
 export function BackButton({
   label,
+  to,
   onPress = () => router.back(),
   style,
 }: {
   label: string;
+  to?: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
   const tint = useNightTint();
   return (
-    <PressableScale onPress={onPress} accessibilityLabel={label} style={[styles.back, style]}>
+    <PressableScale
+      onPress={onPress}
+      accessibilityLabel={label}
+      style={[styles.back, to && styles.withText, style]}
+    >
       <Image tintColor={tint} source={backIcon} style={styles.icon} accessible={false} />
+      {to ? <AppText variant="label">{to}</AppText> : null}
     </PressableScale>
   );
 }
@@ -41,6 +49,12 @@ const useStyles = makeStyles(({ colors }) => ({
     borderWidth: 1,
     borderColor: colors.vora,
     backgroundColor: colors.sheet,
+  },
+  withText: {
+    width: undefined,
+    paddingHorizontal: spacing.sm,
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   icon: { width: sizes.icon, height: sizes.icon },
 }));

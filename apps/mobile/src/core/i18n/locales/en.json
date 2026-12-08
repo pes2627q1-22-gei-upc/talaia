@@ -909,5 +909,37 @@
   "nightMode": {
     "notice": "Night mode on: you’re near {{point}}.",
     "turnOff": "Turn off"
+  },
+  "constellations": {
+    "title": "Constellations",
+    "tonight": "Tonight",
+    "from": "<bold>Tonight</bold> from {{place}}",
+    "backDestination": "Explore",
+    "back": "Back to Explore",
+    "error": "Could not load constellations",
+    "retry": "Try again",
+    "empty": "No constellations are visible tonight",
+    "skyIndex": "Sky index now · {{time}}",
+    "skyLoading": "Loading the sky index",
+    "skyError": "Sky index unavailable",
+    "skyDay": "During the day, the sky index is not representative",
+    "search": "Search constellations",
+    "closeSearch": "Close search",
+    "noMatches": "No constellations match your search",
+    "visibleNow": "Visible now",
+    "emptyNowHint": "Turn off the filter to see tonight’s constellations.",
+    "emptyNow": "No constellations are visible now",
+    "interval": "Visible from {{start}} to {{end}}",
+    "directions": {
+      "n": "north",
+      "ne": "northeast",
+      "e": "east",
+      "se": "southeast",
+      "s": "south",
+      "sw": "southwest",
+      "w": "west",
+      "nw": "northwest"
+    },
+    "maximum": "Highest at {{time}} · {{direction}}"
   }
 }

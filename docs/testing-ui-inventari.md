@@ -134,3 +134,9 @@ Aquest registre correspon a les pantalles mòbils de la TG-260. La web
 `apps/admin` té un entorn propi i no disposa d’script de tests; les validacions
 mòbils no s’hi atribueixen. Aquesta tasca no modifica el seu codi ni els seus
 manifests de dependències.
+## TG-210 · Constel·lacions
+
+| Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
+| --- | --- | --- | --- | --- | --- |
+| Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar pantalla petita i text ampliat; entrada des del full d’Explora de TG-316 |
+

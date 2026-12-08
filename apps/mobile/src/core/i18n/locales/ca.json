@@ -909,5 +909,37 @@
   "nightMode": {
     "notice": "Mode nit activat: ets a prop de {{point}}.",
     "turnOff": "Desactiva"
+  },
+  "constellations": {
+    "title": "Constel·lacions",
+    "tonight": "Aquesta nit",
+    "from": "<bold>Aquesta nit</bold> des de {{place}}",
+    "backDestination": "Explora",
+    "back": "Torna a Explora",
+    "error": "No s’han pogut carregar les constel·lacions",
+    "retry": "Torna-ho a provar",
+    "empty": "No hi ha constel·lacions visibles aquesta nit",
+    "skyIndex": "Índex del cel ara · {{time}}",
+    "skyLoading": "Carregant l’índex del cel",
+    "skyError": "Índex del cel no disponible",
+    "skyDay": "De dia, l’índex del cel no és representatiu",
+    "search": "Cerca constel·lacions",
+    "closeSearch": "Tanca la cerca",
+    "noMatches": "Cap constel·lació coincideix amb la cerca",
+    "visibleNow": "Visibles ara",
+    "emptyNowHint": "Desactiva el filtre per veure les d’aquesta nit.",
+    "emptyNow": "No hi ha constel·lacions visibles ara",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "nord",
+      "ne": "nord-est",
+      "e": "est",
+      "se": "sud-est",
+      "s": "sud",
+      "sw": "sud-oest",
+      "w": "oest",
+      "nw": "nord-oest"
+    },
+    "maximum": "Més alta a les {{time}} · {{direction}}"
   }
 }
