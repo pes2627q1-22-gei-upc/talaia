@@ -1,4 +1,5 @@
 import { lat, lon, type createDb } from '@talaia/db';
+import { z } from 'zod';
 import type {
   CondicionsPunt,
   DireccioHoritzo,
@@ -141,20 +142,43 @@ export function indexMapa(
   };
 }
 
+const Factor = z.number().min(0).max(1);
+
+/**
+ * Els factors de la fila `cel_estrellat` que fan falta per a les condicions. `humitat` no hi és a
+ * les files de la v1, i `sol` només decideix `deDia`.
+ */
+const FactorsCondicionsSchema = z.object({
+  nuvols: Factor,
+  lluna: Factor,
+  foscor: Factor,
+  humitat: Factor.nullish(),
+  sol: z.number().optional(),
+});
+
 /**
  * Les condicions del mapa sense objectiu (TG-273, ADR-0041) a partir de la fila `cel_estrellat`:
  * els factors v2 (`FactorsIndex`) i les columnes `foscor_estimada` i `humitat_corregida`. `null`
- * si el worker encara no l'ha calculada.
+ * si el worker encara no l'ha calculada o si als factors (jsonb, sense esquema a la base de dades)
+ * hi falta `nuvols`, `lluna` o `foscor` o no són de 0 a 1: aleshores, un avís al log.
  */
 export function condicionsPunt(fila: {
+  puntId?: string;
   factors: unknown;
   foscorEstimada: boolean | null;
   humitatCorregida: boolean | null;
 }): CondicionsPunt | null {
   const { factors } = fila;
   if (factors === null || factors === undefined) return null;
-  // jsonb sense tipus: l'escriu només el worker, amb `FactorsIndex` (ADR-0018, ADR-0038).
-  const f = factors as IndexHora['factors'];
+  const parsed = FactorsCondicionsSchema.safeParse(factors);
+  if (!parsed.success) {
+    console.warn(
+      `[punts] factors de cel_estrellat invàlids${fila.puntId ? ` al punt ${fila.puntId}` : ''}: sense condicions`,
+      parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+    );
+    return null;
+  }
+  const f = parsed.data;
   return {
     nuvols: f.nuvols,
     lluna: f.lluna,
@@ -222,7 +246,7 @@ export function createPuntsRepository(db: Db): PuntsRepository {
               condicions:
                 valor === null
                   ? null
-                  : condicionsPunt({ factors, foscorEstimada, humitatCorregida }),
+                  : condicionsPunt({ puntId: punt.id, factors, foscorEstimada, humitatCorregida }),
             };
       });
     },

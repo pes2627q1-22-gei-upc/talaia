@@ -80,7 +80,13 @@ describe('puntsRepository.listPublished', () => {
     const punt = { id: 'a', nom: 'Montsec', municipi: 'Àger', lon: 0.71, lat: 42.03 };
     const { db } = dummyDb([
       { ...punt, valor: null, franja: null, factors: null },
-      { ...punt, id: 'b', valor: 82, franja: 'ras', factors: { sol: 1 } },
+      {
+        ...punt,
+        id: 'b',
+        valor: 82,
+        franja: 'ras',
+        factors: { nuvols: 1, sol: 1, foscor: 0.9, lluna: 0.8, humitat: 1 },
+      },
     ]);
 
     await expect(createPuntsRepository(db).listPublished(HORA)).resolves.toEqual([
@@ -199,6 +205,32 @@ describe('puntsRepository.listPublished', () => {
         foscorEstimada: false,
         humitatCorregida: false,
       });
+    });
+
+    it.each([
+      ['li falta nuvols', { sol: 1, foscor: 0.9, lluna: 0.4, humitat: 1 }],
+      ['lluna no és un número', { nuvols: 1, sol: 1, foscor: 0.9, lluna: '0.4' }],
+      ['foscor fora de [0, 1]', { nuvols: 1, sol: 1, foscor: 1.4, lluna: 0.4 }],
+      ['no és un objecte', 'cel ras'],
+    ])('factors incomplets (%s) → condicions: null i un avís al log', async (_cas, factors) => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { db } = dummyDb([
+        {
+          ...punt,
+          valor: 61,
+          franja: 'jus',
+          factors,
+          foscorEstimada: false,
+          humitatCorregida: false,
+        },
+      ]);
+
+      const [p] = await createPuntsRepository(db).listPublished(HORA);
+
+      expect(p?.condicions).toBeNull();
+      expect(p?.index).not.toBeNull();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('al punt a'), expect.any(Array));
+      warn.mockRestore();
     });
 
     it('amb objectiu no porta condicions', async () => {
