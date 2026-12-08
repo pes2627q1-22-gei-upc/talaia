@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ActionSheetIOS, Alert, Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import i18n from '@/core/i18n';
 
@@ -8,8 +8,24 @@ import { ObservationScreen } from '../ObservationScreen';
 import { observationsRepository } from '../observationsRepository';
 
 jest.mock('@/shared/ui/Sheet', () => ({
-  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
-    visible ? children : null,
+  // Sense animació: `onClosed` arriba quan el full deixa de ser visible.
+  Sheet: ({
+    visible,
+    children,
+    onClosed,
+  }: {
+    visible: boolean;
+    children: React.ReactNode;
+    onClosed?: () => void;
+  }) => {
+    const { useEffect, useRef } = jest.requireActual('react');
+    const wasVisible = useRef(visible);
+    useEffect(() => {
+      if (wasVisible.current && !visible) onClosed?.();
+      wasVisible.current = visible;
+    }, [visible, onClosed]);
+    return visible ? children : null;
+  },
 }));
 jest.mock('@/features/map/mapRepository', () => ({
   useMapPointsQuery: () => ({
@@ -52,29 +68,17 @@ test('la valoració és accessible i habilita el desament', async () => {
   ).toBe(false);
 });
 
-test('afegir fotos obre les opcions natives i permet triar la galeria', async () => {
+test('afegir fotos obre el full de Càmera o Galeria i permet triar la galeria', async () => {
   await i18n.changeLanguage('ca');
   jest
     .mocked(ImagePicker.launchImageLibraryAsync)
     .mockResolvedValue({ canceled: true, assets: null });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const actionSheet = jest
-    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-    .mockImplementation(() => {});
   await render(<ObservationScreen puntId="punt" nom="Montsec" />);
   await fireEvent.press(screen.getByRole('button', { name: 'Afegeix fotos' }));
-  if (Platform.OS === 'ios') {
-    expect(actionSheet).toHaveBeenCalled();
-    const callback = actionSheet.mock.calls[0]![1];
-    await callback(1);
-  } else {
-    expect(alert).toHaveBeenCalled();
-    const buttons = alert.mock.calls[0]![2]!;
-    await buttons[1]!.onPress!();
-  }
-  expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalled();
-  alert.mockRestore();
-  actionSheet.mockRestore();
+  expect(screen.getByRole('button', { name: 'Càmera' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Galeria' }));
+  await waitFor(() => expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalled());
+  expect(screen.queryByRole('button', { name: 'Galeria' })).toBeNull();
 });
 
 test('es pot triar un fenomen disponible de manera opcional', async () => {
@@ -95,14 +99,9 @@ test('una foto es pot ampliar, tancar i eliminar', async () => {
     canceled: false,
     assets: [{ uri: 'file://foto.jpg', mimeType: 'image/jpeg', fileSize: 1024 } as never],
   });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const actionSheet = jest
-    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-    .mockImplementation(() => {});
   await render(<ObservationScreen puntId="punt" nom="Montsec" />);
   await fireEvent.press(screen.getByRole('button', { name: 'Afegeix fotos' }));
-  if (Platform.OS === 'ios') actionSheet.mock.calls[0]![1](1);
-  else alert.mock.calls[0]![2]![1]!.onPress!();
+  await fireEvent.press(screen.getByRole('button', { name: 'Galeria' }));
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Mostra la foto 1' })).toBeTruthy(),
   );
@@ -110,8 +109,6 @@ test('una foto es pot ampliar, tancar i eliminar', async () => {
   const removeButtons = screen.getAllByRole('button', { name: 'Elimina la foto 1' });
   await fireEvent.press(removeButtons[removeButtons.length - 1]!);
   expect(screen.queryByRole('button', { name: 'Mostra la foto 1' })).toBeNull();
-  alert.mockRestore();
-  actionSheet.mockRestore();
 });
 
 test('en venir d’un pla es poden canviar el dia, l’hora i el fenomen', async () => {

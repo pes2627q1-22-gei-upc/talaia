@@ -1,5 +1,12 @@
-import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import {
+  type PropsWithChildren,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -26,6 +33,11 @@ type SheetProps = PropsWithChildren<{
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
   swipeToClose?: boolean;
+  /**
+   * Quan el full ja ha desaparegut. A iOS no es pot obrir una altra pantalla nativa (la càmera,
+   * la galeria) mentre el `Modal` encara és a la vista.
+   */
+  onClosed?: () => void;
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -44,6 +56,7 @@ export function Sheet({
   headerAction,
   closeLabel,
   swipeToClose = false,
+  onClosed,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -53,9 +66,19 @@ export function Sheet({
   const [height, setHeight] = useState(0);
   const progress = useSharedValue(0);
   const dragY = useSharedValue(0);
+  const closed = useRef(onClosed);
+  useEffect(() => {
+    closed.current = onClosed;
+  });
 
   // Es manté muntat mentre fa l'animació de sortida.
   if (visible && !mounted) setMounted(true);
+
+  // A iOS, `onClosed` arriba amb l'`onDismiss` del `Modal`, quan ja no hi és.
+  const unmount = useCallback(() => {
+    setMounted(false);
+    if (Platform.OS !== 'ios') closed.current?.();
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -64,11 +87,11 @@ export function Sheet({
     } else {
       progress.set(
         withTiming(0, { duration: motion.base, easing: motion.exit }, (finished) => {
-          if (finished) scheduleOnRN(setMounted, false);
+          if (finished) scheduleOnRN(unmount);
         }),
       );
     }
-  }, [visible, progress, dragY]);
+  }, [visible, progress, dragY, unmount]);
 
   const backdrop = useAnimatedStyle(() => ({ opacity: progress.get() * BACKDROP }));
   const panel = useAnimatedStyle(() =>
@@ -145,6 +168,7 @@ export function Sheet({
       animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
+      onDismiss={() => closed.current?.()}
     >
       {swipeToClose ? (
         <GestureHandlerRootView style={styles.fill}>{content}</GestureHandlerRootView>

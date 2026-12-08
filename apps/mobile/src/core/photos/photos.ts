@@ -1,5 +1,5 @@
+import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
 
 import { getAuthClient } from '@/core/auth/supabase';
 
@@ -35,39 +35,9 @@ export async function pickPhoto<T extends string>(
   const asset = result.assets[0];
   if (!asset || !types.includes(asset.mimeType as T)) return { status: 'type' };
   // A Android, una foto de la galeria (`content://`) pot arribar sense `fileSize`.
-  let size = asset.fileSize;
-  if (size == null) {
-    size = (await readPhoto(asset.uri)).byteLength;
-  }
+  const size = asset.fileSize ?? new File(asset.uri).size;
   if (size > MAX_PHOTO_BYTES) return { status: 'tooLarge' };
   return { status: 'ok', photo: { uri: asset.uri, tipus: asset.mimeType as T } };
-}
-
-/** Full d'accions a iOS i diàleg a Android: «Càmera», «Galeria» o cancel·lar. */
-export function choosePhotoSource(
-  labels: { title: string; camera: string; gallery: string; cancel: string },
-  onPick: (camera: boolean) => void,
-) {
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: [labels.camera, labels.gallery, labels.cancel], cancelButtonIndex: 2 },
-      (index) => {
-        if (index === 0) onPick(true);
-        else if (index === 1) onPick(false);
-      },
-    );
-  } else {
-    Alert.alert(
-      labels.title,
-      undefined,
-      [
-        { text: labels.camera, onPress: () => onPick(true) },
-        { text: labels.gallery, onPress: () => onPick(false) },
-        { text: labels.cancel, style: 'cancel' },
-      ],
-      { cancelable: true },
-    );
-  }
 }
 
 /**
@@ -97,12 +67,27 @@ export function isAlreadyUploaded(error: unknown): boolean {
 }
 
 /**
- * Llegeix un fitxer local (`file://` o `content://`). A Android, `fetch` d'un fitxer local respon
- * amb `status` 0 i `ok` fals encara que el llegeixi bé: per això es comprova que hi hagi bytes.
+ * Llegeix la foto amb expo-file-system, que entén `file://` i `content://`. A Android, `fetch`
+ * d'aquestes URI pot respondre `status` 0 amb el text «File not found» com a cos: per això es
+ * comprova que els primers bytes siguin d'una imatge.
  */
 async function readPhoto(uri: string): Promise<ArrayBuffer> {
-  const response = await fetch(uri);
-  const data = await response.arrayBuffer();
-  if (data.byteLength === 0) throw new Error(`Photo unavailable (status ${response.status})`);
+  const data = await new File(uri).arrayBuffer();
+  if (!isImage(new Uint8Array(data, 0, Math.min(data.byteLength, 12)))) {
+    throw new Error('Photo unavailable');
+  }
   return data;
+}
+
+const ascii = (bytes: Uint8Array, start: number, end: number) =>
+  String.fromCharCode(...bytes.subarray(start, end));
+
+/** JPEG, PNG, WebP o HEIC (els formats dels buckets), pels primers bytes del fitxer. */
+export function isImage(bytes: Uint8Array): boolean {
+  return (
+    (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
+    ascii(bytes, 0, 4) === '\x89PNG' ||
+    (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WEBP') ||
+    ascii(bytes, 4, 8) === 'ftyp'
+  );
 }

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
-import { choosePhotoSource } from '@/core/photos/photos';
+import { PhotoSourceSheet } from '@/core/photos/PhotoSourceSheet';
 import { makeStyles } from '@/core/theme/theme';
 import { spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
@@ -16,6 +17,7 @@ import { useAddPointPhotoViewModel } from './useAddPointPhotoViewModel';
 export function PointPhotos({ pointId }: { pointId: string }) {
   const vm = useAddPointPhotoViewModel(pointId);
   const styles = useStyles();
+  const [choosing, setChoosing] = useState(false);
   return (
     <View style={styles.section}>
       <AppText variant="heading" accessibilityRole="header">
@@ -26,7 +28,7 @@ export function PointPhotos({ pointId }: { pointId: string }) {
         variant="secondary"
         label={vm.sending ? vm.sendingLabel : vm.addLabel}
         disabled={vm.disabled}
-        onPress={() => choosePhotoSource(vm.sourceLabels, (camera) => void vm.add(camera))}
+        onPress={() => setChoosing(true)}
         style={styles.add}
       />
       <View accessibilityLiveRegion="polite" style={styles.status}>
@@ -47,6 +49,12 @@ export function PointPhotos({ pointId }: { pointId: string }) {
           <Button variant="text" label={vm.retryLabel} onPress={() => void vm.retry()} />
         ) : null}
       </View>
+      <PhotoSourceSheet
+        visible={choosing}
+        labels={vm.sourceLabels}
+        onClose={() => setChoosing(false)}
+        onPick={(camera) => void vm.add(camera)}
+      />
     </View>
   );
 }
