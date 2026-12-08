@@ -100,15 +100,24 @@ function toIndexHora(f: FilaIndexHora): IndexHora {
 const sqmNumber = (sqm: string | number | null) => (sqm === null ? null : Number(sqm));
 
 /**
- * Els objectius que ja passen de dia o tocant al dia (ADR-0041): el seu índex no es pinta mai «de
- * dia» al mapa (`deDia` sempre `false`), encara que el Sol sigui amunt.
+ * Si el fenomen passa a aquella hora (ADR-0041, TG-273): la `condicio` (C) dels factors d'un
+ * objectiu és més gran que 0. La fila `cel_estrellat` desa els factors de la v2, sense `condicio`:
+ * hi fa el seu paper el factor `sol`, que és la C del cel estrellat. Sense cap dels dos, `true`:
+ * no s'amaga res que no se sàpiga.
  */
-export const OBJECTIUS_DE_DIA: readonly ObjectiuIndex[] = ['posta_sol', 'sortida_sol', 'eclipsi'];
+function fenomenActiu(factors: unknown): boolean {
+  const f = factors as { condicio?: unknown; sol?: unknown } | null | undefined;
+  const c = typeof f?.condicio === 'number' ? f.condicio : f?.sol;
+  return typeof c === 'number' ? c > 0 : true;
+}
 
 /**
  * L'índex del mapa a partir de les columnes d'`index_visibilitat` d'un `left join` amb l'hora en
  * curs: `null` si el worker encara no l'ha calculat. També el fan servir els favorits (TG-169).
- * `deDia` és el factor `sol` 0, i sempre `false` amb els `OBJECTIUS_DE_DIA`.
+ * - `deDia`: el factor `sol` 0 de la fila **`cel_estrellat`** de la mateixa hora, per a tots els
+ *   objectius (`factorsCelEstrellat`; per defecte, els de la mateixa fila). Sense aquella fila,
+ *   `false`.
+ * - `actiu`: el fenomen de la fila passa a aquella hora (`fenomenActiu`).
  */
 export function indexMapa(
   {
@@ -120,14 +129,15 @@ export function indexMapa(
     franja: string | null;
     factors: unknown;
   },
-  objectiu: ObjectiuIndex = OBJECTIU_MAPA,
+  factorsCelEstrellat: unknown = factors,
 ): IndexMapa | null {
   if (valor === null || franja === null) return null;
   return {
     valor,
     // La taula ja limita `franja` a 'tap', 'jus' i 'ras' amb un check.
     franja: franja as FranjaIndex,
-    deDia: !OBJECTIUS_DE_DIA.includes(objectiu) && (factors as { sol?: number } | null)?.sol === 0,
+    deDia: (factorsCelEstrellat as { sol?: unknown } | null | undefined)?.sol === 0,
+    actiu: fenomenActiu(factors),
   };
 }
 
@@ -159,6 +169,9 @@ export function condicionsPunt(fila: {
 export function createPuntsRepository(db: Db): PuntsRepository {
   return {
     async listPublished(hora, objectiu) {
+      // Amb un altre objectiu, un segon join llegeix la fila `cel_estrellat` de la mateixa hora,
+      // només per al Sol (`deDia`). Sense objectiu o amb `cel_estrellat`, ja és la fila `iv`.
+      const ambCelEstrellat = objectiu !== undefined && objectiu !== OBJECTIU_MAPA;
       const files = await db
         .selectFrom('puntsObservacio as p')
         .leftJoin('indexVisibilitat as iv', (join) =>
@@ -166,6 +179,16 @@ export function createPuntsRepository(db: Db): PuntsRepository {
             .onRef('iv.puntId', '=', 'p.id')
             .on('iv.objectiu', '=', objectiu ?? OBJECTIU_MAPA)
             .on('iv.hora', '=', hora),
+        )
+        .$if(ambCelEstrellat, (qb) =>
+          qb
+            .leftJoin('indexVisibilitat as ce', (join) =>
+              join
+                .onRef('ce.puntId', '=', 'p.id')
+                .on('ce.objectiu', '=', OBJECTIU_MAPA)
+                .on('ce.hora', '=', hora),
+            )
+            .select('ce.factors as factorsCelEstrellat'),
         )
         .select((eb) => [
           'p.id',
@@ -183,8 +206,14 @@ export function createPuntsRepository(db: Db): PuntsRepository {
         .where('p.estat', '=', 'PUBLICAT')
         .orderBy('p.slug')
         .execute();
-      return files.map(({ valor, franja, factors, foscorEstimada, humitatCorregida, ...punt }) => {
-        const index = indexMapa({ valor, franja, factors }, objectiu);
+      return files.map(({ valor, franja, factors, foscorEstimada, humitatCorregida, ...resta }) => {
+        const { factorsCelEstrellat, ...punt } = resta as typeof resta & {
+          factorsCelEstrellat?: unknown;
+        };
+        const index = indexMapa(
+          { valor, franja, factors },
+          ambCelEstrellat ? (factorsCelEstrellat ?? null) : factors,
+        );
         return objectiu
           ? { ...punt, index }
           : {

@@ -3,10 +3,19 @@ import type { IndexHora, IndexVisibilitat } from './indexVisibilitat';
 /** L'índex de l'hora en curs al mapa. */
 export type IndexMapa = IndexVisibilitat & {
   /**
-   * El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per definició, no pel temps. Amb
-   * `posta_sol`, `sortida_sol` i `eclipsi` sempre és `false`: el fenomen ja passa de dia (ADR-0041).
+   * És de dia: el factor `sol` de la fila del **cel estrellat** d'aquella hora és 0 (Sol sobre
+   * l'horitzó o en el crepuscle civil), sigui quin sigui l'objectiu (ADR-0041). És un fet, no diu
+   * si s'ha de pintar en gris: amb `posta_sol`, a l'hora de la posta, `deDia` és `true` i `actiu`
+   * també.
    */
   deDia: boolean;
+  /**
+   * El fenomen passa a aquella hora: la condició (C) de l'objectiu és més gran que 0 (ADR-0041).
+   * `false`: no hi ha res a veure, faci el temps que faci (la posta de nit, la pluja d'estels quan
+   * no n'hi ha cap, el cel estrellat de dia). El mapa ho pinta com a «res a veure», no com a cel
+   * tapat.
+   */
+  actiu: boolean;
 };
 
 /**

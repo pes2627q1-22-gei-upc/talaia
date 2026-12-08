@@ -49,7 +49,11 @@ export const IndexMapaSchema: z.ZodType<IndexMapa> = z.object({
   franja: z.enum(['tap', 'jus', 'ras']),
   deDia: z.boolean().meta({
     description:
-      "El Sol encara no s'ha post (factor `sol` 0): l'índex és 0 per l'hora, no pel cel. Amb `posta_sol`, `sortida_sol` i `eclipsi`, sempre `false`: el fenomen ja passa de dia (ADR-0041).",
+      "És de dia: el factor `sol` de la fila del cel estrellat d'aquella hora és 0, per a tots els objectius (ADR-0041). És un fet: per decidir si es pinta en gris, mireu `actiu` (amb `posta_sol`, a l'hora de la posta, `deDia` i `actiu` són tots dos `true`).",
+  }),
+  actiu: z.boolean().meta({
+    description:
+      "El fenomen passa a aquella hora (la condició de l'objectiu és més gran que 0, ADR-0041). `false`: no hi ha res a veure, faci el temps que faci (la posta de nit, la pluja d'estels quan no n'hi ha cap, el cel estrellat de dia).",
   }),
 });
 

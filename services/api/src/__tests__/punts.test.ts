@@ -21,7 +21,7 @@ const PUNTS: PuntMapa[] = [
     municipi: 'Roquetes',
     lon: 0.3509,
     lat: 40.8035,
-    index: { valor: 82, franja: 'ras', deDia: false },
+    index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   },
   {
     id: 'c',
@@ -74,6 +74,7 @@ describe('GET /api/v1/punts', () => {
       valor: 82,
       franja: 'ras',
       deDia: false,
+      actiu: true,
     });
   });
 
@@ -283,7 +284,9 @@ describe('GET /api/v1/punts?objectiu= (TG-273)', () => {
         return PUNTS.slice(0, 2).map((p) => {
           const valor = VALORS[objectiu ?? 'cel_estrellat'];
           const index =
-            valor === undefined ? null : { valor, franja: 'ras' as const, deDia: false };
+            valor === undefined
+              ? null
+              : { valor, franja: 'ras' as const, deDia: false, actiu: true };
           return objectiu ? { ...p, index } : { ...p, index, condicions: CONDICIONS };
         });
       },
@@ -300,7 +303,7 @@ describe('GET /api/v1/punts?objectiu= (TG-273)', () => {
       nom: 'Cap de Creus',
       municipi: 'Cadaqués',
       condicions: CONDICIONS,
-      index: { valor: 61, franja: 'ras', deDia: false },
+      index: { valor: 61, franja: 'ras', deDia: false, actiu: true },
     });
     expect(objectius).toEqual([undefined]);
   });
@@ -313,7 +316,7 @@ describe('GET /api/v1/punts?objectiu= (TG-273)', () => {
       id: 'a',
       nom: 'Cap de Creus',
       municipi: 'Cadaqués',
-      index: { valor: 95, franja: 'ras', deDia: false },
+      index: { valor: 95, franja: 'ras', deDia: false, actiu: true },
     });
     expect(res.body.features[0].properties).not.toHaveProperty('condicions');
     expect(objectius).toEqual(['posta_sol']);
@@ -459,7 +462,7 @@ describe('ETag i 304 entre execucions del worker (TG-91)', () => {
     estat.t += 61_000;
     repository.version = '2026-10-19T11:05:00.000Z';
     estat.punts = PUNTS.map((p) =>
-      p.id === 'a' ? { ...p, index: { valor: 35, franja: 'tap', deDia: false } } : p,
+      p.id === 'a' ? { ...p, index: { valor: 35, franja: 'tap', deDia: false, actiu: true } } : p,
     );
 
     const res = await request(app).get('/api/v1/punts').set('If-None-Match', vell);
@@ -469,6 +472,7 @@ describe('ETag i 304 entre execucions del worker (TG-91)', () => {
       valor: 35,
       franja: 'tap',
       deDia: false,
+      actiu: true,
     });
     expect(repository.calls).toBe(2);
   });
@@ -582,8 +586,9 @@ describe('OpenAPI de GET /punts', () => {
     );
     expect(propietats.required).not.toContain('condicions');
     expect(propietats.properties.index.description).toMatch(/deprecated/i);
-    expect(JSON.stringify(propietats.properties.index)).toContain(
-      'Amb `posta_sol`, `sortida_sol` i `eclipsi`, sempre `false`',
+    expect(propietats.properties.index.required).toEqual(['valor', 'franja', 'deDia', 'actiu']);
+    expect(propietats.properties.index.properties.deDia.description).toContain(
+      'per decidir si es pinta en gris, mireu `actiu`',
     );
   });
 });
