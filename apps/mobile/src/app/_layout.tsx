@@ -37,8 +37,8 @@ function RootStack() {
       {/* Des de la benvinguda, l'app entra amb una fosa (la benvinguda ja ha fet la seva sortida). */}
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
       {/*
-        `punt/[id]`, `plans`, `alertes`, `favorits` i `el-meu-perfil` porten el seu botó enrere, i
-        les tasques, la seva ✕ (ADR-0032, ADR-0043).
+        `punt/[id]`, `plans`, `alertes`, `favorits`, `proposa-punt` i `el-meu-perfil` porten el seu
+        botó enrere, i les tasques, la seva ✕ (ADR-0032, ADR-0043).
       */}
       {TASKS.map((task) => (
         <Stack.Screen key={task} name={task} options={taskOptions} />

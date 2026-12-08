@@ -1,4 +1,4 @@
-import type { PuntAdmin, PuntAdminCanvis, PuntAdminNou } from '@talaia/shared';
+import { CATALUNYA, type PuntAdmin, type PuntAdminCanvis, type PuntAdminNou } from '@talaia/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -7,7 +7,7 @@ import { ApiError } from '../middleware/errors';
 import { registry } from '../openapi';
 import { MATEIX_LLOC_M } from '../punts/puntsAdminRepository';
 import type { PuntsAdminService } from '../punts/puntsAdminService';
-import { CATALUNYA, isInCatalonia, MARGE_M } from '../visibilitat/catalunya';
+import { isInCatalonia, MARGE_M } from '../visibilitat/catalunya';
 import { ERRORS_AUTH, errorResponse } from './auth';
 import { DireccioHoritzoSchema } from './punts';
 

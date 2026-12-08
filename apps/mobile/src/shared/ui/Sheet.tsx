@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
@@ -21,6 +21,7 @@ type SheetProps = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   title: string;
+  headerAction?: ReactNode;
   /** Etiqueta del fons, que tanca el full en tocar-lo (lectors de pantalla). */
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
@@ -40,6 +41,7 @@ export function Sheet({
   visible,
   onClose,
   title,
+  headerAction,
   closeLabel,
   swipeToClose = false,
   children,
@@ -105,9 +107,18 @@ export function Sheet({
       style={[styles.panel, { paddingBottom: insets.bottom + spacing.md }, panel]}
     >
       <View style={styles.handle} />
-      <AppText variant="heading" accessibilityRole="header">
-        {title}
-      </AppText>
+      {headerAction ? (
+        <View style={styles.headerRow}>
+          <AppText variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+            {title}
+          </AppText>
+          {headerAction}
+        </View>
+      ) : (
+        <AppText variant="heading" accessibilityRole="header">
+          {title}
+        </AppText>
+      )}
       {children}
     </Animated.View>
   );
@@ -169,6 +180,8 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.sheet,
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerTitle: { flex: 1 },
   handle: {
     alignSelf: 'center',
     width: 36,

@@ -13,6 +13,7 @@ export type * from './perfil';
 export type * from './plans';
 export type * from './punts';
 export type * from './recomanacions';
+export * from './catalunya';
 export * from './nit';
 export { MAX_FOTOS_REGISTRE, TIPUS_FOTO } from './observacions';
 export type * from './observacions';
