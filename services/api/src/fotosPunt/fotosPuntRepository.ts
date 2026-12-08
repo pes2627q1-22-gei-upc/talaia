@@ -29,7 +29,14 @@ export type FotosPuntRepository = {
     foto: { id: string; path: string },
     pendentsAbansDe: Date,
   ): Promise<AddFotoPuntResult>;
+  /**
+   * Les fotos `APROVADA` del punt amb el fitxer al bucket, de la més nova a la més antiga i com a
+   * molt `limit`; `null` si el punt no és publicat (HU31, TG-218).
+   */
+  listAprovades(puntId: string, limit: number): Promise<FotoAprovada[] | null>;
 };
+
+export type FotoAprovada = { id: string; path: string; dataCreacio: Date };
 
 /** Si el fitxer de la foto `f` ja és al bucket. */
 const pujada = sql<boolean>`exists (select 1 from storage.objects o where o.bucket_id = ${BUCKET_FOTOS_PUNTS} and o.name = f.path)`;
@@ -93,6 +100,30 @@ export function createFotosPuntRepository(db: Db): FotosPuntRepository {
           .execute();
         return { ok: true, foto: { id: foto.id, ordre, path: foto.path } } as const;
       });
+    },
+
+    async listAprovades(puntId, limit) {
+      const punt = await db
+        .selectFrom('puntsObservacio')
+        .select('id')
+        .where('id', '=', puntId)
+        .where('estat', '=', 'PUBLICAT')
+        .executeTakeFirst();
+      if (!punt) return null;
+
+      return (
+        db
+          .selectFrom('fotosPunt as f')
+          .select(['f.id', 'f.path', 'f.dataCreacio'])
+          .where('f.puntId', '=', puntId)
+          .where('f.estat', '=', 'APROVADA')
+          // Una foto aprovada sense fitxer seria un forat a la galeria.
+          .where(pujada)
+          .orderBy('f.dataCreacio', 'desc')
+          .orderBy('f.id')
+          .limit(limit)
+          .execute()
+      );
     },
   };
 }

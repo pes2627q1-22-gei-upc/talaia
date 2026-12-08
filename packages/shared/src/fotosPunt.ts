@@ -3,6 +3,9 @@ import type { PujadaFoto } from './observacions';
 /** Com a molt 5 fotos de cada usuari a cada punt (TG-216): `ordre` 0–4. */
 export const MAX_FOTOS_PUNT = 5;
 
+/** La galeria de la fitxa (TG-218) ensenya com a molt les 50 fotos aprovades més recents. */
+export const MAX_FOTOS_GALERIA = 50;
+
 /** Com a molt 20 fotos pendents de moderació per usuari, entre tots els punts. */
 export const MAX_FOTOS_PENDENTS = 20;
 
@@ -29,3 +32,14 @@ export type EstatFotoPunt = 'PENDENT' | 'APROVADA' | 'REBUTJADA';
  * `path` és `<punt>/<foto>.<ext>`, sense el perfil. La foto queda pendent de moderació.
  */
 export type PujadaFotoPunt = PujadaFoto & { estat: EstatFotoPunt };
+
+/**
+ * Una foto aprovada de la galeria d'un punt (`GET /api/v1/punts/{id}/fotos`, HU31, TG-218). La `url`
+ * és una URL signada del bucket privat `fotos-punts` que val 1 h. No porta qui l'ha pujada.
+ */
+export type FotoPunt = {
+  id: string;
+  url: string;
+  /** ISO 8601: quan es va demanar la pujada. */
+  dataCreacio: string;
+};
