@@ -290,44 +290,64 @@ describe('createDatabaseProfileStore.deleteAccount', () => {
   });
 
   it("sense fotos, esborra l'usuari d'Auth: la resta cau en cascada", async () => {
-    const { db, queries } = fakeDb([[], []]);
+    const { db, queries } = fakeDb([[], [], []]);
     await expect(createDatabaseProfileStore(db).deleteAccount(MARIA.id)).resolves.toBeUndefined();
-    expect(queries).toHaveLength(2);
-    expect(queries[1]?.sql).toBe('delete from auth.users where id = $1');
-    expect(queries[1]?.parameters).toEqual([MARIA.id]);
+    expect(queries).toHaveLength(3);
+    expect(queries[2]?.sql).toBe('delete from auth.users where id = $1');
+    expect(queries[2]?.parameters).toEqual([MARIA.id]);
   });
 
-  it('primer esborra la carpeta del perfil al bucket i després el compte', async () => {
-    const { db, queries } = fakeDb([PATHS.map((name) => ({ name })), []]);
+  it('primer esborra la carpeta del perfil als dos buckets i després el compte', async () => {
+    const FOTOS_PUNT = ['punt-1/foto-3.jpg'];
+    const { db, queries } = fakeDb([
+      PATHS.map((name) => ({ name })),
+      FOTOS_PUNT.map((path) => ({ path })),
+      [],
+    ]);
     const storage = storageFals();
+    const fotosPuntsStorage = storageFals();
     const ordre: string[] = [];
     storage.remove.mockImplementation(async () => {
-      ordre.push(`storage (${queries.length} consultes)`);
+      ordre.push(`observacions (${queries.length} consultes)`);
+    });
+    fotosPuntsStorage.remove.mockImplementation(async () => {
+      ordre.push(`fotos-punts (${queries.length} consultes)`);
     });
 
-    await createDatabaseProfileStore(db, { storage }).deleteAccount(MARIA.id);
+    await createDatabaseProfileStore(db, { storage, fotosPuntsStorage }).deleteAccount(MARIA.id);
 
-    // Els objectes de la carpeta `<perfil>/` del bucket observacions, buscats pel perfil del JWT.
+    // Els objectes de la carpeta `<perfil>/` d'`observacions` i els camins de `fotos_punt`,
+    // buscats pel perfil del JWT.
     expect(queries[0]?.sql).toContain('from storage.objects o');
     expect(queries[0]?.sql).toContain("o.name like p.id::text || '/%'");
     expect(queries[0]?.parameters).toEqual(['observacions', MARIA.id]);
+    expect(queries[1]?.sql).toContain('from public.fotos_punt f');
+    expect(queries[1]?.parameters).toEqual([MARIA.id]);
     expect(storage.remove).toHaveBeenCalledWith(PATHS);
-    expect(ordre).toEqual(['storage (1 consultes)']);
-    expect(queries[1]?.sql).toBe('delete from auth.users where id = $1');
+    expect(fotosPuntsStorage.remove).toHaveBeenCalledWith(FOTOS_PUNT);
+    expect(ordre).toEqual(['observacions (1 consultes)', 'fotos-punts (2 consultes)']);
+    expect(queries[2]?.sql).toBe('delete from auth.users where id = $1');
   });
 
-  it('si Storage falla, respon 503 storage_unavailable i no esborra el compte', async () => {
-    const { db, queries } = fakeDb([PATHS.map((name) => ({ name })), []]);
-    const storage = storageFals();
-    storage.remove.mockRejectedValue(
-      Object.assign(new Error('storage'), { status: 503, code: 'storage_unavailable' }),
-    );
+  it.each([
+    ['observacions', [PATHS.map((name) => ({ name })), [], []]],
+    ['fotos-punts', [[], PATHS.map((path) => ({ path })), []]],
+  ] as const)(
+    'si Storage falla al bucket %s, respon 503 storage_unavailable i no esborra el compte',
+    async (bucket, files) => {
+      const { db, queries } = fakeDb(files.map((f) => [...f]) as Record<string, unknown>[][]);
+      const storage = storageFals();
+      const fotosPuntsStorage = storageFals();
+      (bucket === 'observacions' ? storage : fotosPuntsStorage).remove.mockRejectedValue(
+        Object.assign(new Error('storage'), { status: 503, code: 'storage_unavailable' }),
+      );
 
-    await expect(
-      createDatabaseProfileStore(db, { storage }).deleteAccount(MARIA.id),
-    ).rejects.toMatchObject({ status: 503, code: 'storage_unavailable' });
-    expect(queries.map((q) => q.sql)).not.toContain('delete from auth.users where id = $1');
-  });
+      await expect(
+        createDatabaseProfileStore(db, { storage, fotosPuntsStorage }).deleteAccount(MARIA.id),
+      ).rejects.toMatchObject({ status: 503, code: 'storage_unavailable' });
+      expect(queries.map((q) => q.sql)).not.toContain('delete from auth.users where id = $1');
+    },
+  );
 
   it('sense Storage configurat, un compte amb fotos no es pot esborrar (503)', async () => {
     const { db, queries } = fakeDb([PATHS.map((name) => ({ name })), []]);

@@ -24,6 +24,7 @@ function mockClient() {
   const gateway = createSupabaseStorageGateway({
     supabaseUrl: 'https://example.supabase.co/',
     serviceRoleKey: 'service-role-key-de-prova',
+    bucket: BUCKET_OBSERVACIONS,
   });
   return { bucket, from, gateway };
 }
@@ -156,6 +157,7 @@ describe('createStorageGateway', () => {
     const gateway = createStorageGateway({
       supabaseUrl: 'https://example.supabase.co',
       serviceRoleKey: 'service-role-key-de-prova',
+      bucket: BUCKET_OBSERVACIONS,
       warn,
     });
     expect(gateway).not.toBe(unavailableStorage);
@@ -168,6 +170,7 @@ describe('createStorageGateway', () => {
     const gateway = createStorageGateway({
       supabaseUrl: 'https://example.supabase.co',
       serviceRoleKey: undefined,
+      bucket: BUCKET_OBSERVACIONS,
       warn,
     });
     expect(gateway).toBe(unavailableStorage);

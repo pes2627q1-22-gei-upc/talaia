@@ -4,7 +4,7 @@
 
 ## Context
 
-La HU21 (TG-200) demana desar fins a 5 fotos per registre d'observació en un bucket **privat**: només les veu qui les ha pujat. La TG-216 (fotos públiques dels punts) farà servir el mateix mecanisme. Fins ara cap part del producte feia servir Supabase Storage.
+La HU21 (TG-200) demana desar fins a 5 fotos per registre d'observació en un bucket **privat**: només les veu qui les ha pujat. La TG-216 (fotos dels punts, pendents de moderació) fa servir el mateix mecanisme. Fins ara cap part del producte feia servir Supabase Storage.
 
 Les dades de l'usuari passen totes per l'API, amb el `requireUser` comú (JWT vàlid i compte no bloquejat, ADR-0029), i les taules tenen RLS sense polítiques (ADR-0013). Les fotos no poden passar pel cos de les peticions de l'API (mides de fins a 5 MB, la VM té poca memòria), així que el fitxer ha d'anar directament del mòbil a Storage.
 
@@ -33,4 +33,4 @@ Opció **A**, acordada per l'equip.
 - Una URL de lectura signada la pot fer servir qualsevol que la tingui durant 1 h. És acceptable per a fotos personals que només es reben amb el JWT del propietari.
 - **Punt esborrat de debò:** `registres_observacio.punt_id` és `on delete cascade`, com els plans. Avui cap ruta esborra punts (retirar-los és una baixa lògica), però si se n'esborra un a mà, els registres desapareixen i les seves fotos queden al bucket sense cap fila que hi apunti. No es decideix aquí: és a la decisió pendent P23 ([pendents.md](pendents.md)).
 - **Una pujada signada continua valent després d'eliminar el compte.** El token de pujada dura 2 h i Supabase no el pot revocar: si l'usuari elimina el compte amb una pujada pendent, encara hi pot pujar el fitxer, que queda al bucket sense cap fila que hi apunti. És un risc acceptat i petit: només el pot aprofitar el mateix usuari, durant 2 h com a molt, amb un fitxer de 5 MB com a molt per foto declarada.
-- La TG-216 hi farà servir el mateix patró amb un bucket propi. Si aquelles fotos han de ser públiques, el bucket podrà ser `public = true`, però la pujada continuarà sent per URL signada.
+- La TG-216 (fotos dels punts, pendents de moderació) hi fa servir el mateix patró amb un bucket propi, `fotos-punts`, també **privat**: amb `public = true`, una foto encara pendent la podria veure qualsevol que en tingués l'enllaç. La galeria de la fitxa (TG-218) donarà URL signades de les fotos aprovades.
