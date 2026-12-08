@@ -49,11 +49,11 @@ export type ModeracioRepository = {
   aprovaFoto(id: string): Promise<FotoModerada | undefined>;
   /**
    * Esborra la foto si encara és `PENDENT` i ja s'ha pujat (una reservada sense fitxer no es modera:
-   * `addFoto` la neteja al cap de 2 h) i, dins de la mateixa transacció, crida `removeFile` amb el
+   * `addFoto` la neteja quan ha passat el termini de 2 h) i, dins de la mateixa transacció, crida `removeFile` amb el
    * seu camí. Primer s'esborra el fitxer i després la fila (`commit`), com `DELETE /perfil`. Si
    * Storage falla abans d'esborrar-lo, no es toca res. Si el fitxer s'ha esborrat però falla la base
    * de dades (o la resposta de Storage), la fila queda `PENDENT` sense fitxer: no surt a la cua ni a
-   * la galeria, i `addFoto` l'esborra al cap de 2 h. `false` si no ha esborrat cap fila.
+   * la galeria, no compta per al límit de pendents, i `addFoto` l'esborra la propera vegada que aquell usuari pugi una foto al punt. `false` si no ha esborrat cap fila.
    */
   rebutjaFoto(id: string, removeFile: (path: string) => Promise<void>): Promise<boolean>;
   /**
