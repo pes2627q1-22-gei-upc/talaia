@@ -212,7 +212,8 @@
     "errorTitle": "No hem pogut carregar l'esdeveniment",
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
-    "whereToWatch": "On veure-ho"
+    "whereToWatch": "On veure-ho",
+    "alert": "Avisa'm si serà bona nit"
   },
   "profile": {
     "observations": "Observacions i trofeus",
@@ -580,8 +581,6 @@
     "new": {
       "title": "Nova alerta",
       "back": "Enrere",
-      "goalTitle": "Què vols veure",
-      "originTitle": "On",
       "minIndex": {
         "title": "Índex mínim",
         "value": "{{index}}, {{level}}"
@@ -608,12 +607,6 @@
         "change": "Canvia",
         "unnamed": "Zona triada"
       },
-      "travel": {
-        "title": "Distància màxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "Quan t'avisem",
         "hourValue": "Avisa'm a les {{hour}}",
@@ -633,8 +626,6 @@
       "missingTitle": "No hem trobat aquesta alerta",
       "missingMessage": "Potser l'has esborrada. Torna a la llista d'alertes."
     },
-    "subtitle": "T'avisem només quan el cel acompanya.",
-    "summary": "A menys de {{travel}}, índex de {{index}} o més",
     "toggle": "Alerta de {{name}}",
     "editHint": "Obre l'alerta per editar-la",
     "toggleError": "No hem pogut canviar l'alerta. Torna-ho a provar.",
@@ -642,9 +633,7 @@
     "emptyMessage": "Crea'n una i t'avisarem quan hi hagi bones condicions per al que vols veure.",
     "errorTitle": "No hem pogut carregar les alertes",
     "retry": "Torna-ho a provar",
-    "pushDenied": "Les notificacions estan desactivades: no t'avisarem al mòbil quan hi hagi bones condicions. Pots activar-les a la configuració.",
     "pushUnavailable": "Aquest dispositiu no pot rebre notificacions. La resta de l'app funciona igual.",
-    "openSettings": "Obre la configuració",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -655,7 +644,6 @@
         "text": "Quan l'índex arribi a {{index}}"
       }
     },
-    "summaryTravel": "A menys de {{travel}}",
     "delete": {
       "action": "Elimina l'alerta",
       "rowLabel": "Elimina l'alerta de {{name}}",
@@ -680,7 +668,57 @@
       "error": "No hem pogut mirar si ja es compleix, però l'alerta està desada.",
       "note": "Ho comprovem cada hora.",
       "done": "D'acord"
-    }
+    },
+    "pushOn": "Els avisos del mòbil estan activats",
+    "pushOff": "Els avisos del mòbil estan desactivats",
+    "pushEnable": "Activa'ls",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "pluja d'estels",
+      "eclipsi": "eclipsi",
+      "via_lactia": "Via Làctia",
+      "posta_sol": "posta de sol",
+      "sortida_sol": "sortida de sol",
+      "cel_estrellat": "cel estrellat",
+      "constellacions": "constel·lacions"
+    },
+    "place": {
+      "current": "la meva ubicació",
+      "unnamed": "la zona triada",
+      "empty": "tria un lloc"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "d'{{name}}",
+    "sentence": {
+      "reach": "Avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}.",
+      "hour": "Cada nit a les {{hour}}, avisa'm si l'índex {{ofGoal}} és de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "Què vols veure",
+        "index": "Índex mínim",
+        "distance": "Distància màxima",
+        "place": "Des d'on"
+      },
+      "help": {
+        "goal": "Tria què vols mirar. T'avisem quan sigui una bona nit per a això.",
+        "index": "70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.",
+        "distance": "Comptat des d'on surts.",
+        "place": "D'on surts: on ets ara o una zona que triïs al mapa."
+      }
+    },
+    "sample": {
+      "title": "Així et sortirà",
+      "app": "Talaia",
+      "now": "ara",
+      "heading": "Bona nit per observar a un punt a menys de {{travel}} en cotxe",
+      "body": "Índex de visibilitat {{index}} a les {{hour}}. Toca per veure el punt.",
+      "heading_vowel": "Bona nit per observar a un punt a menys d'{{travel}} en cotxe"
+    },
+    "summary": "Índex de {{index}} o més a menys {{ofTravel}} en cotxe {{ofPlace}}"
   },
   "auth": {
     "signOut": "Tanca la sessió",
