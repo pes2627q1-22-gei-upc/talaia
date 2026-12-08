@@ -63,14 +63,26 @@ Exemples (Montsec, SQM 21,6, cel ras):
 
 ### El mapa: `GET /punts` (TG-273)
 
-*Canvi de contracte de la HU47 del 07/12. Proposta de la TG-273: falta que la Martina i el Hugo confirmin l'opció A i la transició.*
+*Canvi de contracte de la HU47 del 07/12. L'opció A i la transició, confirmades per la Martina (08/12); falta la confirmació del Hugo a la PR #234.*
 
 - **Amb `?objectiu=`** (un dels set; si no, 400), `properties.index` és el d'aquell objectiu a l'hora en curs, o `null` si encara no s'ha calculat. No porta `condicions`.
-- **Per a `posta_sol`, `sortida_sol` i `eclipsi`, `deDia` sempre és `false`; el fenomen ja passa de dia.** L'API ho fixa per l'objectiu, no per l'absència del factor `sol`, perquè el mapa (TG-274) no pinti aquests punts en gris.
+- **`index.deDia`: és de dia.** El factor `sol` de la fila **`cel_estrellat`** de la mateixa hora és 0 (Sol sobre l'horitzó o en el crepuscle civil), per a tots els objectius: amb un altre objectiu, `/punts` llegeix també aquella fila (un segon `left join`, només per al Sol). No es fa servir el `sol` de cada objectiu: la posta, la sortida i l'eclipsi no en porten, i el de la Via Làctia (Sᵥ) val 0 també en el crepuscle nàutic, quan ja és fosc. Sense la fila `cel_estrellat`, `false`. És un fet, no una ordre de pintar en gris: a l'hora de la posta, `posta_sol` té `deDia: true`.
+- **`index.actiu`: el fenomen passa a aquella hora**, la condició C de l'objectiu és més gran que 0. A la fila `cel_estrellat`, que desa els factors de la v2 sense `condicio`, és el factor `sol`, que és la seva C. `false` vol dir que no hi ha res a veure, faci el temps que faci: la posta o la sortida fora de la seva hora, l'eclipsi quan no n'hi ha cap, la pluja d'estels quan no n'hi ha cap d'activa, la Via Làctia abans del crepuscle astronòmic, el cel estrellat de dia. **El mapa (TG-274) decideix el color per `actiu`**: un punt amb `actiu: false` es pinta com a «res a veure», no en vermell com si fos tapat, i `deDia` en dona el motiu quan és de dia. També el porten els favorits (`/favorits`), que fan servir el mateix `IndexMapa`.
+
+  | Exemple (Montsec, 08/12/2026, cel ras) | `deDia` | `actiu` |
+  |---|---|---|
+  | `cel_estrellat` a les 12:00 UTC | `true` | `false` |
+  | `cel_estrellat` a les 17:00 UTC (crepuscle nàutic, `sol` 0,5) | `false` | `true` |
+  | `via_lactia` a les 17:00 UTC | `false` | `false` |
+  | `posta_sol` a les 16:00 UTC (l'hora de la posta, índex 100) | `true` | `true` |
+  | `posta_sol` a les 22:00 UTC | `false` | `false` |
 - **Sense objectiu, les condicions en lloc de la puntuació**, que de dia confon (un 0 a les 12:00 no diu res del cel d'aquella nit). Hi havia dues opcions:
-  - **A (triada):** les condicions surten dels factors de la fila `cel_estrellat` de l'hora en curs, que ja són a la taula: `{ nuvols, lluna, foscor, humitat, deDia }`, de 0 a 1 (`CondicionsPunt` a `@talaia/shared`; `humitat` és `null` a les files de la v1, i `deDia` és el factor `sol` 0). No calen ni migració ni canvis al worker, i els marcadors per núvols fan servir `condicions.nuvols`. La humitat hi és des del principi perquè la targeta de paràmetres la pugui mostrar sense tornar a canviar el contracte.
+  - **A (triada):** les condicions surten de la fila `cel_estrellat` de l'hora en curs, que ja és a la taula: `{ nuvols, lluna, foscor, humitat, deDia, foscorEstimada, humitatCorregida }` (`CondicionsPunt` a `@talaia/shared`). Els quatre primers són els factors de 0 a 1; `humitat` és `null` a les files de la v1, i `deDia` és el factor `sol` 0. No calen ni migració ni canvis al worker, i els marcadors per núvols fan servir `condicions.nuvols`. La humitat hi és des del principi perquè la targeta de paràmetres la pugui mostrar sense tornar a canviar el contracte.
+    - `foscorEstimada` (columna `foscor_estimada`): el punt no té SQM i la foscor és l'estimada; no es pot presentar com a mesurada (ADR-0020, ADR-0031).
+    - `humitatCorregida` (columna `humitat_corregida`): la humitat s'ha corregit amb l'estació de la XEMA més propera, i la targeta ha de citar el Servei Meteorològic de Catalunya (ADR-0025, ADR-0038).
+    - Els factors són un `jsonb` sense esquema a la base de dades: l'API els valida, i si hi falta `nuvols`, `lluna` o `foscor` o no són de 0 a 1, `condicions` és `null` i queda un avís al log.
   - **B (descartada):** guardar el meteo en brut (% de núvols per capes, humitat) a cada fila. Donaria valors més llegibles (un 80 % de núvols en lloc d'un factor de 0,2), però calen una migració nova i canvis al worker, i no hi cap ni en les hores de la tasca ni en la restricció de la release (la migració de l'objectiu no es pot aplicar fins aleshores). Si la targeta necessita els valors en brut, és una història nova.
-- **Transició:** sense objectiu, `/punts` retorna `condicions` i **també** l'`index` del cel estrellat, igual que ara, perquè el mapa d'abans de la TG-274 el continua llegint. A l'OpenAPI, aquest `index` és deprecated. Es treu en una PR posterior, quan la TG-274 sigui a `snapshot`. Si es prefereix un tall directe, la TG-273 i la TG-274 han d'entrar a la mateixa release.
+- **Transició:** sense objectiu, `/punts` retorna `condicions` i **també** l'`index` del cel estrellat, igual que ara, perquè el mapa d'abans de la TG-274 el continua llegint. A l'OpenAPI, aquest `index` és deprecated. Es treu en una PR posterior (una tasca d'≈1 h, que crea la Martina), quan la TG-274 sigui a `snapshot`. Si es prefereix un tall directe, la TG-273 i la TG-274 han d'entrar a la mateixa release.
 - **Memòria cau** (ADR-0012): un document i un `ETag` per objectiu, més el de sense objectiu (per idioma, com fins ara), generats quan es demanen. L'objectiu entra al hash de l'`ETag`: dos documents iguals (per exemple, sense cap índex calculat) no comparteixen `ETag`, i un d'un objectiu no dona mai un 304 en un altre. `invalidate()` i el canvi de versió del worker els descarten tots.
 
 ## Alternatives descartades
