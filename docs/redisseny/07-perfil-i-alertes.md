@@ -12,7 +12,7 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 
 - **Les alertes** són a la pila arrel des de la TG-278: `app/alertes/index.tsx`, `app/nova-alerta.tsx` i `app/alerta/[id].tsx`. El codi és a `features/alerts/`.
 - **`AlertsScreen`** ensenya cada alerta amb el seu `Toggle`.
-- **`NewAlertScreen`** és un formulari: «Què vols veure», «On», «Índex mínim» i l'hora de l'avís.
+- **`NewAlertScreen`** és un formulari: «Què vols veure», «On», «Índex mínim» i l'hora de l'avís. Després de la TG-318 continua sent-ho, amb ajudes i una frase de resum.
 - **Què és una alerta** (`packages/shared/src/alertes.ts`): un `objectiu` (un tipus de cel, no un fenomen concret), l'`origen`, la `distanciaMaxKm`, l'`indexMinim`, `avisaEnArribar`, `horaAvis` i `activa`.
 
 ---
@@ -21,31 +21,50 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 
 **Qui:** Martina · **Quan:** 09/12, després de la TG-276 (mateixa pantalla) · **Hores:** les del Taiga · **Tasca nova** (US120 [TEC])
 
-1. **Una alerta, una frase.** A `features/alerts/alertSentence.ts`, sense React, fes `describeAlert(alerta, t)`. Retorna la frase amb els valors reals, per exemple: «Avisa'm si l'índex de {{objectiu}} és de {{índex}} o més a menys de {{km}} km de {{lloc}}.» Hi ha variants per a «la meva ubicació» i per a una zona. Amb tests de cada variant i de les tres llengües.
+> **Canvi respecte al Figma (08/12, acord de l'equip).** Es va implementar la frase amb buits del 21A i es va provar al mòbil, però costava de llegir: els buits semblaven text seleccionat. La nova alerta es queda com a formulari, amb una ajuda sota cada camp (com el 21B) i, a dalt, l'alerta en una frase de text. Aquest apartat descriu el que s'ha fet.
+
+1. **Una alerta en text, sense React** (`features/alerts/alertSentence.ts`):
+   - `describeAlert(alerta, lloc, t)`: la frase sencera, per exemple «Avisa'm si l'índex de pluja d'estels és de 70 o més a menys de 2 h 30 min en cotxe de Barcelona.» Les alertes a una hora porten l'hora al davant: «Cada nit a les 18:00, avisa'm si…». Hi ha variants per a «la meva ubicació» i per a una zona.
+   - `summarizeAlert(alerta, lloc, t)`: el resum curt de la llista, «Índex de 70 o més a menys de 2 h 30 min en cotxe de Barcelona».
+   - La distància es diu en temps de cotxe (`kmToTravel` i `formatTravel`), com a Explora. En català hi va apòstrof davant de vocal: «d'Olot», «d'1 h».
+   - Tests de cada variant i de les tres llengües.
 2. **20, Alertes.**
    - L'enrere i la barra són de la TG-314.
    - A dalt, l'estat dels avisos del mòbil:
      - amb permís, «Els avisos del mòbil estan activats», amb el ✓ en `ras`;
-     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que demana el permís amb `usePushPermission()` (com `useAlertsViewModel` després de la #212, de la Martina) o, si el sistema ja l'ha denegat, obre els ajustos. La petició automàtica en obrir Alertes ja la fa la #212: no en facis una altra.
-   - Cada alerta és una targeta amb el nom de l'objectiu, la frase de `describeAlert`, l'etiqueta «Activa» o «Desactivada» i el `Toggle`, que ja hi és.
+     - sense permís, «Els avisos del mòbil estan desactivats» i «Activa'ls», que demana el permís amb `usePushPermission()` o, si el sistema ja l'ha denegat, obre els ajustos. La petició automàtica en obrir Alertes ja la fa la #212: no en facis una altra;
+     - mentre es llegeix el permís, res.
+   - Cada alerta és una targeta amb:
+     - la icona del fenomen;
+     - el nom, amb «Activa» o «Desactivada» al costat (no s'apaga);
+     - quan avisa, amb la seva icona (TG-268);
+     - el resum curt (`summarizeAlert`);
+     - el `Toggle`.
+   - El nom del lloc surt del geocodificador del mòbil, perquè l'API només desa les coordenades. Si no el troba, diu «la zona triada» i el torna a buscar en tornar a la pantalla, a l'app o a la xarxa.
    - «Nova alerta» (principal), a baix i just a sobre de la barra.
-3. **21A, nova alerta com una frase.** `NewAlertScreen` és una tasca modal (TG-314) amb el títol «Nova alerta». Té:
-   - **Una frase amb buits:** «Avisa'm de [objectiu ▾] quan l'índex sigui de [70 o més ▾], a menys de [{{km}} km ▾] de [lloc ▾].» Cada buit és un xip que es pot tocar (`crep`, i el triat, en `far`) i obre el full que ja hi ha per a aquell camp. Els xips són el text del valor, sense article.
-   - **Una ajuda** a sota, que canvia segons el buit triat. Per a l'índex: «70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.» Per a la distància: «Comptat des d'on surts.»
-   - **El nombre de punts** que ja compleixen l'alerta, de la TG-276. És un component d'ella: només el poses a sota de la frase.
-   - **«Així et sortirà»**, amb una mostra de l'avís feta amb els valors triats, en el format dels avisos de veritat (TG-154).
-   - «Crea l'alerta» (principal).
-   - El paràmetre `objectiu` de la ruta omple el primer buit. Arriba des de la fitxa del fenomen (TG-317), només quan el fenomen té objectiu: les pluges d'estels, i els eclipsis quan deixin de ser «Aviat».
-4. L'edició (`alerta/[id]`) fa servir la mateixa frase, amb «Desa els canvis».
+3. **21, nova alerta.** `NewAlertScreen` és una tasca modal (TG-314) amb el títol «Nova alerta». De dalt a baix:
+   - **L'alerta en una frase** (`describeAlert`), en text normal, que canvia amb cada camp.
+   - **Els camps**, cadascun amb una ajuda a sota:
+     - «Què vols veure» (la graella de fenòmens): «Tria què vols mirar. T'avisem quan sigui una bona nit per a això.»;
+     - «Des d'on» (la meva ubicació o una zona del mapa): «D'on surts: on ets ara o una zona que triïs al mapa.»;
+     - «Distància màxima», en temps de cotxe de 30 min a 4 h (es desa en km, com fins ara): «Comptat des d'on surts.»;
+     - «Índex mínim», amb la barra per franges: «70 o més és cel ras: les estrelles es veuen bé. De 40 a 69 és justet, i per sota de 40, tapat.»
+   - **Quan t'avisem** (TG-268).
+   - **«Així et sortirà»**, una mostra de l'avís feta amb els valors triats, en el format dels avisos de veritat (TG-154).
+   - **«Crea l'alerta»** (principal).
+   - **El nombre de punts que ja compleixen l'alerta** (TG-276) surt després de crear-la, al full «Alerta creada», i no a la pantalla. Està pendent de confirmar amb l'equip si es vol també abans de crear-la.
+   - El paràmetre `objectiu` de la ruta tria el fenomen. Arriba des de la fitxa del fenomen (TG-317), només quan el fenomen té objectiu: avui, les pluges d'estels.
+4. **L'edició** (`alerta/[id]`) és la mateixa pantalla, amb «Desa els canvis».
+5. **17, fitxa del fenomen.** L'acció de l'alerta és d'aquesta tasca (vegeu `06-calendari.md`). És una campana a dalt a la dreta, com la d'Explora, i no un enllaç sota la descripció com al Figma: allà no es veia. El text del lector de pantalla és «Avisa'm si serà bona nit». Només surt a les pluges d'estels.
 
-**Important:** el Figma posa «les Gemínides», «2 h» i un text sobre el Montsec. Una alerta és d'un **tipus de cel** (`objectiu`) i d'una **distància en km**. La frase segueix el model, no el Figma.
+**Una alerta** és d'un **tipus de cel** (`objectiu`) i d'una **distància**, no d'un fenomen ni d'una nit concrets: la frase segueix el model, no el Figma («les Gemínides», el Montsec).
 
-**Textos (ca):** Els avisos del mòbil estan activats · Els avisos del mòbil estan desactivats · Activa'ls · Activa · Desactivada · Nova alerta · Completa la frase. Toca cada part per canviar-la. · Avisa'm de · quan l'índex sigui de · o més · a menys de · de · Així et sortirà · Crea l'alerta · Desa els canvis
+**Textos (ca):** Els avisos del mòbil estan activats · Els avisos del mòbil estan desactivats · Activa'ls · Activa · Desactivada · Nova alerta · Així et sortirà · Crea l'alerta · Desa els canvis · Avisa'm si serà bona nit
 
 **Criteris:**
-- [ ] Cada alerta es llegeix en una frase, i es veu si és activa sense haver d'entrar-hi.
+- [ ] Cada alerta es llegeix d'un cop d'ull (quan avisa i un resum), i es veu si és activa sense haver d'entrar-hi.
 - [ ] Si el mòbil no deixa enviar avisos, la pantalla ho diu i ho deixa arreglar.
-- [ ] Per crear una alerta no cal saber què vol dir cap paràmetre: l'ajuda ho explica a mesura que es tria.
+- [ ] Per crear una alerta no cal saber què vol dir cap paràmetre: cada camp té una ajuda, i a dalt es llegeix l'alerta sencera en una frase.
 
 ---
 
@@ -55,6 +74,6 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 - **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** Una sola pantalla de la pila del Perfil, amb la barra. Té, de dalt a baix:
   - tres caselles: nits observades, llocs diferents i trofeus;
   - la graella de trofeus. Els aconseguits, en color; els que falten, apagats i amb què falta («4 de 5»); el nou, amb vora `far` i «Nou!»;
-  - «L'última», l'última observació, que obre l'historial.
+  - «L'última», l'última observació, que obre la seva fitxa. L'historial s'obre amb «Veure tot l’historial».
 
   La TG-203 fa la pantalla i l'historial, i la TG-207 hi posa els trofeus i l'avís quan se'n guanya un. L'avís és una celebració com la de «Pla desat» (13), dins del registre (TG-201). Els trofeus són privats, i el text no compara amb ningú.

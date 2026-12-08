@@ -52,8 +52,8 @@ export function useSavedRows(enabled: boolean) {
     },
     {
       key: 'observation' as const,
-      title: t('observation.title'),
-      onPress: () => router.push('/observacio'),
+      title: t('profile.observations'),
+      onPress: () => router.push('/observacions'),
     },
     {
       // Va als favorits fins que hi hagi la pantalla dels miradors (TG-312).

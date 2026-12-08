@@ -7,6 +7,7 @@ import { loadEnv } from './config/env';
 import { createConstellacionsRepository } from './catalegConstellacions/constellacionsRepository';
 import { createCatalegConstellacionsService } from './catalegConstellacions/constellacionsService';
 import { createEsdevenimentsRepository } from './esdeveniments/esdevenimentsRepository';
+import { createUbicacioRepository } from './esdeveniments/ubicacioRepository';
 import {
   createEsdevenimentsService,
   createObservationEventsService,
@@ -114,7 +115,7 @@ if (env.DATABASE_URL) {
   profileStore = createDatabaseProfileStore(db, { storage, fotosPuntsStorage });
   alertes = createDatabaseAlertesStore(db);
   dispositius = createDatabasePushDeviceStore(db);
-  esdeveniments = createEsdevenimentsService(esdevenimentsRepository);
+  esdeveniments = createEsdevenimentsService(esdevenimentsRepository, createUbicacioRepository(db));
   observationEvents = createObservationEventsService(esdevenimentsRepository);
   esdevenimentsAdmin = createEsdevenimentsAdminService(createEsdevenimentsAdminRepository(db));
   favorits = createFavoritsService(createFavoritsRepository(db));
