@@ -54,7 +54,7 @@ jest.mock('../../recommendations/recommendationsRepository', () => ({
 }));
 let mockEvents: QueryState = ready({ data: [] });
 jest.mock('../../calendar/calendarRepository', () => ({
-  useEventsBetweenQuery: () => mockEvents,
+  useUpcomingEventsQuery: () => mockEvents,
 }));
 let mockInterests: Interest[] = [];
 jest.mock('../interestsRepository', () => ({

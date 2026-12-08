@@ -10,6 +10,7 @@ import { Slider } from '@/shared/ui/Slider';
 
 import { CalendarSheet } from './CalendarSheet';
 import { FieldRow } from './FieldRow';
+import { SheetLink } from './SheetLink';
 import { TimeRangeSheet } from './TimeRangeSheet';
 import type { AdjustSearch } from './useAdjustSearch';
 
@@ -27,7 +28,7 @@ export function AdjustSearchSheet({ adjust }: { adjust: AdjustSearch }) {
         onClose={sheet.onClose}
         title={sheet.title}
         closeLabel={sheet.closeLabel}
-        action={sheet.reset}
+        headerAction={<SheetLink {...sheet.reset} />}
         swipeToClose
       >
         <View style={styles.section}>

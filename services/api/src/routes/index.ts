@@ -30,6 +30,8 @@ import type { ProfileStore } from '../services/profileService';
 import type { PushDeviceStore } from '../services/pushDeviceService';
 import type { VisibilitatService } from '../visibilitat/visibilitatService';
 import type { TrofeusConsultaService } from '../trofeus/trofeusConsultaService';
+import type { InsigniesConsultaService } from '../trofeus/insigniesConsultaService';
+import { createInsigniesRouter } from './insignies';
 import { createAdminRouter } from './admin';
 import { createAlertesRouter } from './alertes';
 import { createAuthRouter } from './auth';
@@ -87,6 +89,7 @@ export type ApiDeps = {
   observacions?: ObservacionsService;
   observationEvents?: ObservationEventsService;
   trofeus?: TrofeusConsultaService;
+  insignies?: InsigniesConsultaService;
   /** `GET /constellacions/visibles` (TG-209). Càlcul pur: sense, se'n crea un. */
   constellacions?: ConstellacionsService;
   /** `POST /punts`: proposar un punt (TG-214). */
@@ -118,6 +121,7 @@ export function createApiRouter({
   observacions,
   observationEvents,
   trofeus,
+  insignies,
   constellacions = createConstellacionsService(),
   propostes,
   moderacio,
@@ -158,6 +162,7 @@ export function createApiRouter({
   router.use('/plans', createXatPlaRouter({ requireUser, service: xatPla }));
   router.use('/plans', createPlansRouter({ requireUser, service: plans }));
   router.use('/trofeus', createTrofeusRouter({ requireUser, service: trofeus }));
+  router.use('/insignies', createInsigniesRouter({ requireUser, service: insignies }));
   router.use(
     '/observacions',
     createObservacionsRouter({ requireUser, service: observacions, observationEvents }),

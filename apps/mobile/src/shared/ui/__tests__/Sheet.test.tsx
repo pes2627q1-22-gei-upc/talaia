@@ -40,25 +40,6 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('amb una acció, en mostra l’enllaç al costat del títol (TG-316)', async () => {
-    const onPress = jest.fn();
-    await render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <Sheet
-          visible
-          onClose={jest.fn()}
-          title="Ajusta la cerca"
-          closeLabel="Tanca"
-          action={{ label: 'Restableix', onPress }}
-        >
-          <Text>Contingut</Text>
-        </Sheet>
-      </SafeAreaProvider>,
-    );
-    await fireEvent.press(screen.getByRole('button', { name: 'Restableix' }));
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
   it('en tancar-se, fa la sortida i després desapareix', async () => {
     jest.useFakeTimers();
     const view = await renderSheet(true);

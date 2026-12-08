@@ -9,6 +9,16 @@
     "calendar": "Calendar",
     "profile": "Profile"
   },
+  "nav": {
+    "back": "Back",
+    "backTo": "Back, {{to}}",
+    "close": "Close",
+    "origins": {
+      "results": "Results",
+      "plan": "The plan",
+      "event": "Event"
+    }
+  },
   "comparison": {
     "title": "Compare spots",
     "tonight": "Tonight · Starry sky",
@@ -44,7 +54,6 @@
     "listOrderIndex": "Sorted by index",
     "legend": "Legend",
     "listTitle": "Map points",
-    "listBack": "Back to map",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
     "pointsLoading": "Loading observing locations…",
@@ -52,7 +61,6 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "back": "Back",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk.",
     "origin": "Starting point",
@@ -100,7 +108,18 @@
   },
   "calendar": {
     "title": "Calendar",
-    "subtitle": "This month's sky events: meteor showers, eclipses and Moon phases.",
+    "subtitle": "What’s happening in the sky",
+    "thisWeek": "In the coming days",
+    "nextEvent": "Next event",
+    "monthToggle": "Month",
+    "selectedDay": "Day {{day}}",
+    "viewMonth": "View this month",
+    "viewDay": "View this day",
+    "closeMonth": "Close calendar",
+    "showDescription": "Show description",
+    "hideDescription": "Hide description",
+    "currentMonth": "Back to current month",
+    "done": "Done",
     "previous": "Previous month",
     "next": "Next month",
     "goToday": "Back to today",
@@ -111,10 +130,14 @@
       "tomorrow": "Tomorrow",
       "past": "Past"
     },
+    "activePeriod": "{{from}} – {{to}}",
+    "multipleFilters": "{{count}} categories",
     "filterLabel": "Filter events: {{filter}}",
     "filterTitle": "Filter events",
     "closeFilter": "Close filters",
     "showPast": "Show past events",
+    "pastMonthExplanation": "Past months always show past events.",
+    "hiddenPastDay": "Turn on “Show past events” in the filters to see events on this day.",
     "filterShort": {
       "all": "All",
       "meteor": "Meteors",
@@ -151,8 +174,10 @@
     }
   },
   "event": {
+    "radiant": "Radiant",
+    "past": "Already ended",
+    "bestMoment": "Best time",
     "title": "Event",
-    "back": "Back to calendar",
     "when": "When",
     "whatYouWillSee": "What you'll see",
     "particularity": "This time",
@@ -203,9 +228,18 @@
     "deletedTitle": "Account deleted",
     "deletedMessage": "Your account data has been deleted. Sign out to continue.",
     "title": "Profile",
-    "myProfile": "My profile",
-    "back": "Back to profile",
-    "myProfileHint": "View your account details",
+    "subtitle": "What you've saved and your account",
+    "groups": {
+      "saved": "What you've saved",
+      "account": "Account and preferences"
+    },
+    "rows": {
+      "account": "Account details",
+      "plansDetail_one": "1 upcoming",
+      "plansDetail_other": "{{count}} upcoming",
+      "alertsDetail_one": "1 active",
+      "alertsDetail_other": "{{count}} active"
+    },
     "name": "Name",
     "addName": "Add your name",
     "editName": "Edit name",
@@ -222,13 +256,10 @@
       "en": "English"
     },
     "plans": "My plans",
-    "plansHint": "View your observation plans",
     "alerts": "Alerts",
-    "alertsHint": "Choose when we notify you",
-    "savedPoints": "Favorite spots",
+    "savedPoints": "My saved spots",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
-    "savedPointsHint": "View the spots you've saved",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
     "savedPointsError": "Couldn't load your favorite spots.",
     "savedPointsHelp": "Tap the heart to remove a spot from favorites.",
@@ -239,8 +270,7 @@
     "removeSavedPoint": "Remove {{name}} from favorites",
     "retry": "Try again",
     "comingSoon": "Coming soon",
-    "nightModeLabel": "Night mode",
-    "nightModeHint": "Red on black. Turns on by itself at a plan’s spot, at its time."
+    "nightModeLabel": "Night mode"
   },
   "apiStatus": {
     "title": "Server status",
@@ -250,7 +280,6 @@
     "retry": "Try again"
   },
   "point": {
-    "back": "Back",
     "title": "Observation spot",
     "currentIndex": "Current visibility index",
     "checkLater": "Check back later.",
@@ -561,7 +590,6 @@
   },
   "alerts": {
     "title": "Alerts",
-    "back": "Back to profile",
     "create": "New alert",
     "new": {
       "title": "New alert",
@@ -776,8 +804,7 @@
   "plans": {
     "new": {
       "back": "Back",
-      "header": "New plan",
-      "title": "Stargazing plan",
+      "title": "New plan",
       "point": "Viewpoint",
       "pointA11y": "Viewpoint: {{name}}, {{municipality}}",
       "pointUnavailable": "We couldn't load the viewpoint",
@@ -826,7 +853,6 @@
       }
     },
     "edit": {
-      "header": "Stargazing plan",
       "title": "Edit plan",
       "readOnlyTitle": "Past plan",
       "readOnly": "This plan is over: you can look at it, but not change it.",
@@ -882,7 +908,6 @@
       }
     },
     "list": {
-      "back": "Back to profile",
       "header": "My plans",
       "title": "My plans",
       "upcoming": "Upcoming",
@@ -926,5 +951,62 @@
   "nightMode": {
     "notice": "Night mode on: you’re near {{point}}.",
     "turnOff": "Turn off"
+  },
+  "observation": {
+    "add": "Record observation",
+    "addHint": "Choose a place and record your experience",
+    "point": "Point",
+    "choosePoint": "Choose a point",
+    "title": "Record observation",
+    "close": "Close",
+    "how": "How did it go?",
+    "locale": "en-GB",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "notes": "A note for yourself (optional)",
+    "photos_one": "Photos ({{count}}/5)",
+    "photos_other": "Photos ({{count}}/5)",
+    "viewPhoto": "Show photo {{number}}",
+    "deletePhoto": "Remove photo",
+    "removePhoto": "Remove photo {{number}}",
+    "day": "Day",
+    "event": "Phenomenon (optional)",
+    "noEvent": "None in particular",
+    "chooseDay": "Choose the day",
+    "chooseEvent": "Choose a phenomenon",
+    "planEventError": "The plan’s phenomenon could not be linked. Try again.",
+    "eventsError": "Could not load phenomena.",
+    "retry": "Try again",
+    "noEvents": "There are no phenomena for this date.",
+    "cancel": "Cancel",
+    "addPhotos": "Add photos",
+    "camera": "Camera",
+    "gallery": "Gallery",
+    "private": "Only you can see this.",
+    "needPointAndRating": "To save, choose a place and give at least one star.",
+    "needPoint": "To save, choose a place.",
+    "needRating": "To save, give at least one star.",
+    "saving": "Saving…",
+    "savingHint": "Saving your observation…",
+    "uploading": "Uploading photo {{current}} of {{total}}…",
+    "save": "Save observation",
+    "permission": "Allow access to the camera.",
+    "time": "Time",
+    "chooseTime": "Choose the time",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "done": "Done",
+    "futureDate": "The date and time cannot be in the future.",
+    "photoTooLarge": "The photo exceeds 5 MiB. Choose a smaller one.",
+    "photoType": "This photo format is not supported.",
+    "photoError": "Could not open the photo.",
+    "uploadError": "The observation was saved, but some photos could not be uploaded. Try again.",
+    "duplicateError": "You already have an observation at this point and time. Change the time.",
+    "limitError": "You have reached the observation limit.",
+    "eventWindowError": "The event does not match the observation date. Choose another.",
+    "validationError": "Check the observation date and time.",
+    "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
+    "saveError": "Could not save the observation. Try again.",
+    "open": "Record observation"
   }
 }

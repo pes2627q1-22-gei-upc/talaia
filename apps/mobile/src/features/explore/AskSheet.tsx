@@ -8,6 +8,7 @@ import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Sheet } from '@/shared/ui/Sheet';
 
+import { SheetLink } from './SheetLink';
 import type { ExploreViewModel } from './useExploreViewModel';
 
 /** Icones de la graella, les mateixes del mockup 02. */
@@ -69,7 +70,7 @@ export function AskSheet({ sheet }: { sheet: ExploreViewModel['askSheet'] }) {
       onClose={sheet.onClose}
       title={sheet.title}
       closeLabel={sheet.closeLabel}
-      action={{ label: sheet.cancelLabel, onPress: sheet.onClose }}
+      headerAction={<SheetLink label={sheet.cancelLabel} onPress={sheet.onClose} />}
     >
       <ScrollView
         style={{ maxHeight: height * MAX_HEIGHT }}

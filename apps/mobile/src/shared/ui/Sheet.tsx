@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
@@ -16,18 +16,16 @@ import { makeStyles } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
-import { PressableScale } from './PressableScale';
 
 type SheetProps = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   title: string;
+  headerAction?: ReactNode;
   /** Etiqueta del fons, que tanca el full en tocar-lo (lectors de pantalla). */
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
   swipeToClose?: boolean;
-  /** Un enllaç a la dreta del títol: «Cancel·la», «Restableix» (redisseny, pantalles 06 i 07B). */
-  action?: { label: string; onPress: () => void };
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -43,9 +41,9 @@ export function Sheet({
   visible,
   onClose,
   title,
+  headerAction,
   closeLabel,
   swipeToClose = false,
-  action,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -109,18 +107,18 @@ export function Sheet({
       style={[styles.panel, { paddingBottom: insets.bottom + spacing.md }, panel]}
     >
       <View style={styles.handle} />
-      <View style={styles.titleRow}>
-        <AppText variant="heading" accessibilityRole="header" style={styles.fill}>
+      {headerAction ? (
+        <View style={styles.headerRow}>
+          <AppText variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+            {title}
+          </AppText>
+          {headerAction}
+        </View>
+      ) : (
+        <AppText variant="heading" accessibilityRole="header">
           {title}
         </AppText>
-        {action ? (
-          <PressableScale onPress={action.onPress} style={styles.action}>
-            <AppText variant="label" color="far">
-              {action.label}
-            </AppText>
-          </PressableScale>
-        ) : null}
-      </View>
+      )}
       {children}
     </Animated.View>
   );
@@ -182,9 +180,8 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.sheet,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  // Àrea de tacte de 44 pt, encara que el text sigui més petit.
-  action: { minHeight: sizes.touch, justifyContent: 'center' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerTitle: { flex: 1 },
   handle: {
     alignSelf: 'center',
     width: 36,

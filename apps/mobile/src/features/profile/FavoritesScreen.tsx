@@ -13,6 +13,7 @@ import { makeStyles, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
+import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -31,7 +32,12 @@ export function FavoritesScreen() {
   const styles = useStyles();
 
   return (
-    <Screen title={vm.title} subtitle={vm.subtitle} back={vm.back}>
+    <Screen
+      title={vm.title}
+      subtitle={vm.subtitle}
+      back={vm.back}
+      footer={<StackTabBar fallback="perfil" />}
+    >
       {vm.removeError ? (
         <AppText accessibilityRole="alert" color="tap">
           {vm.removeError}

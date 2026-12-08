@@ -39,7 +39,7 @@ jest.mock('../../recommendations/recommendationsRepository', () => ({
   useRecommendationsQuery: () => mockRecommendations,
 }));
 jest.mock('../../calendar/calendarRepository', () => ({
-  useEventsBetweenQuery: () => ({ isPending: false, data: { data: [] } }),
+  useUpcomingEventsQuery: () => ({ isPending: false, data: { data: [] } }),
 }));
 jest.mock('../interestsRepository', () => ({ useInterestsQuery: () => ({ data: [] }) }));
 jest.mock('../../point/favoritesRepository', () => ({

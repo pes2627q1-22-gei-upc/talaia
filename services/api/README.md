@@ -26,6 +26,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Xat d'un pla: `POST /api/v1/plans/{id}/codi`, `POST /api/v1/plans/unir-se`, `GET /api/v1/plans/{id}/participants` i `GET` (`?des=<ISO>` o `?abans=<id>`) i `POST /api/v1/plans/{id}/missatges` (JWT)
 - Observacions: `POST` i `GET /api/v1/observacions`, `GET /api/v1/observacions/{id}` i `POST /api/v1/observacions/{id}/fotos` (cal el JWT de Supabase; les fotos, `SUPABASE_SERVICE_ROLE_KEY`)
 - Trofeus: `GET /api/v1/trofeus` (catàleg i progrés privat del perfil autenticat)
+- Insígnies: `GET /api/v1/insignies` (insígnies descobertes pel perfil autenticat)
 - Recomanacions: `http://localhost:3000/api/v1/recomanacions?objectiu=cel_estrellat&lat=41.39&lon=2.17&data=<YYYY-MM-DD>&desDe=22&finsA=6&tempsMaxim=150`; «a prop meu»: `…/recomanacions?lat=41.39&lon=2.17`; «on veure-ho»: `…/recomanacions?lat=41.39&lon=2.17&esdevenimentId=leonids-2026`
 - Visibilitat d'una ubicació qualsevol: `http://localhost:3000/api/v1/visibilitat?lat=41.95&lon=1.52` (no cal `DATABASE_URL`; amb `&hora=<ISO 8601>`, una altra hora)
 - Constel·lacions visibles aquesta nit: `http://localhost:3000/api/v1/constellacions/visibles?lat=42.02&lon=0.74` (no cal `DATABASE_URL`; amb `&nit=YYYY-MM-DD`, una altra nit)
@@ -552,11 +553,19 @@ Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `
 
 `nivellAssolit` és l'ordinal històric màxim (0 si no n'hi ha). `progres` és el recompte actual, i pot disminuir si s'esborren observacions; `objectiu` i `nivellSeguent` corresponen al primer nivell posterior al màxim històric. Si la família s'ha completat, `nivellSeguent` és `null` i `objectiu` és el llindar de l'últim nivell, fins i tot si el recompte actual baixa. Els nivells assolits no es tornen a concedir. Sense sessió, compte bloquejat, perfil o base de dades: 401, 403, 404 o 503 respectivament, com les altres rutes privades.
 
+La família `mesos_any` compta els mesos diferents amb observacions, encara que siguin d'anys diferents. En canvi, la insígnia anual `any_sota_estrelles` exigeix una observació en cadascun dels dotze mesos d'un mateix any i té una edició per any completat.
+
 **Cicle de vida i coordinació amb TG-205:** els assoliments pengen del perfil, no del registre: es conserven en esborrar una observació i s'eliminen en esborrar el compte. La creació bloqueja primer el perfil i després les observacions del perfil abans de comptar-les, de manera que espera un esborrat concurrent abans d'avaluar els llindars. Quan TG-205 afegeixi l'esborrat, si bloqueja també el perfil ha de fer-ho **abans** de bloquejar el registre; s'haurà de comprovar la concurrència amb la seva implementació real i amb Storage. Les lectures del progrés no escriuen ni concedeixen trofeus.
 
 La validació de vigència de l'esdeveniment és al `POST /observacions`: fa servir `observationMatchesEvent` i retorna 422 `event_outside_observation_window` si la data no encaixa. El selector pot consultar `GET /observacions/esdeveniments-disponibles`, que aplica la mateixa regla. TG-205 només elimina registres: no ha de tornar a validar l'esdeveniment ni impedir l'esborrat perquè ja no sigui vigent. Si més endavant s'afegeix l'edició de la data o l'esdeveniment, caldrà aplicar-hi la mateixa validació.
 
 Retirar un punt o un esdeveniment no elimina les observacions ni altera els assoliments. Una eliminació física d'un punt elimina en cascada les seves observacions (i pot deixar fotos òrfenes, P23); eliminar físicament un esdeveniment deixa `esdeveniment_id` a `null`, i ja no compta per als criteris que depenen de l'esdeveniment. Canviar el fenomen o la categoria d'un esdeveniment també pot canviar el progrés calculat. En tots aquests casos els nivells històrics es conserven. La col·lecció de 22 codis és fixa i no té clau forana perquè els fenòmens es carreguen després de les migracions: cal preservar aquests codis i revisar expressament qualsevol retirada o canvi del catàleg.
+
+## `/insignies` (TG-275)
+
+`GET /api/v1/insignies` requereix JWT i perfil i retorna `total` (nombre de tipus al catàleg), `descobertes` (nombre de tipus descoberts) i `insignies`, amb les dades localitzades de les descobertes. Les pendents no revelen ni el codi ni les metadades. Les edicions anuals d'un mateix tipus s'agrupen a `edicions`, en ordre ascendent; `assolidaEl` és la data del primer assoliment. Els textos segueixen `Accept-Language` (ca, es, en; reserva ca) i la resposta inclou `Cache-Control: no-store`. Sense sessió, compte bloquejat, perfil o base de dades: 401, 403, 404 o 503, respectivament.
+
+«Seguint el rastre» requereix el mateix fenomen en tres anys naturals diferents, no necessàriament consecutius. «Les dues cares de la Lluna» accepta tant una lluna plena com una superlluna plena, juntament amb una lluna nova. Per a «Les quatre estacions», cada nit compta segons l'estació astronòmica al migdia local que inicia la nit, encara que canviï abans que es faci fosc. En crear una observació s'avalua també l'historial anterior, incloses les observacions amb data anterior a la creació del perfil.
 
 ## Xat d'un pla (HU50 · TG-302, ADR-0044)
 
@@ -577,6 +586,8 @@ Errors: JWT absent o invàlid → 401 `unauthorized`; compte bloquejat → 403 `
 ## `/observacions` (HU21 · TG-200, ADR-0039)
 
 En crear una observació, la resposta incorpora `trofeusNous`, una llista de `{ familiaCodi, nivell }` amb els nivells acabats d'atorgar (buida si no n'hi ha). El nivell és l'ordinal, no l'objectiu. El registre i els assoliments es desen a la mateixa transacció; les URL de pujada continuen signant-se abans.
+
+També incorpora `insigniesNoves`, una llista de `{ codi, anyEdicio }` amb les insígnies acabades d'atorgar; `anyEdicio` és `null` si no és una edició anual. Les dades de les insígnies descobertes es poden consultar a `GET /api/v1/insignies`.
 
 Els registres d'observació de l'usuari autenticat (tipus `RegistreObservacio`, `RegistreObservacioNou`, `RegistreObservacioCreat`, `ResumRegistreObservacio`, `FotoRegistre`, `FotoNova` i `PujadaFoto` a `@talaia/shared`; taules `registres_observacio` i `fotos_registre`). Totes les rutes passen per `requireUser` i responen amb `Cache-Control: no-store`. El nom del punt segueix `Accept-Language`, com a `/plans`.
 

@@ -1,7 +1,6 @@
 import type { Esdeveniment, EsdevenimentDetall } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 
 import { ApiError, apiGet } from '@/core/api/httpClient';
@@ -15,7 +14,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
+  router: { canDismiss: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
 }));
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
@@ -120,7 +119,7 @@ it('una pluja amb el màxim publicat al minut en dona el dia i l’hora de Catal
   const { result } = await renderVm('leonids-2026');
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current).toMatchObject({
-    dateLabel: 'Dimecres, 18 de novembre',
+    dateLabel: 'Nit del 17 al 18 de novembre',
     when: 'Activa del 6 de novembre al 30 de novembre. El màxim és el 18 de novembre a les 00:45.',
   });
 });
@@ -166,7 +165,7 @@ it('apostrofa l’1 i l’11 i diu «a la» per a la una', async () => {
   };
   const { result } = await renderVm('taurids', [taurids, eclipsi]);
   expect(result.current).toMatchObject({
-    dateLabel: 'Diumenge, 1 de novembre',
+    dateLabel: "Nit del 31 d'octubre a l'1 de novembre",
     when: "Activa de l'1 de novembre a l'11 de desembre. El màxim és l'1 de novembre a les 03:00.",
   });
   const { result: window } = await renderVm('eclipsi', [eclipsi]);
@@ -228,11 +227,7 @@ it('si falla la xarxa, es pot tornar a provar', async () => {
 
 it('torna al calendari, també si s’hi ha arribat per un enllaç', async () => {
   const { result } = await renderVm('orionids-2026', [orionids]);
-  result.current.back();
-  expect(router.back).toHaveBeenCalled();
-  jest.mocked(router.canGoBack).mockReturnValueOnce(false);
-  result.current.back();
-  expect(router.replace).toHaveBeenCalledWith('/calendari');
+  expect(result.current.back).toEqual({ label: 'Enrere, Calendari', fallback: '/calendari' });
 });
 
 it('no mostra el calendari català mentre espera el detall en una altra llengua', async () => {

@@ -6,14 +6,13 @@ import { AppState } from 'react-native';
 
 import { useAuthViewModel } from '../auth/useAuthViewModel';
 import { cataloniaDate } from '../calendar/calendarModel';
-import { useEventsBetweenQuery } from '../calendar/calendarRepository';
+import { useUpcomingEventsQuery } from '../calendar/calendarRepository';
 import { eventAppearance, eventTypeLabelKey } from '../calendar/phenomenonAppearance';
 import { useFavoritesQuery } from '../point/favoritesRepository';
 import { formatTravel, localTime } from '../recommendations/recommendationsModel';
 import { useRecommendationsQuery } from '../recommendations/recommendationsRepository';
 
 import {
-  addDays,
   buildRecommendationsQuery,
   defaultGoal,
   defaultSettings,
@@ -27,8 +26,6 @@ import { useInterestsQuery } from './interestsRepository';
 import { useAdjustSearch } from './useAdjustSearch';
 import { useOriginField } from './useOriginField';
 
-/** Fins on es busquen fenòmens: si aquesta setmana no n'hi ha cap, surt el pròxim. */
-const EVENTS_AHEAD_DAYS = 30;
 /** «Llocs» de «Què vols veure?»: com a molt tres favorits. */
 const MAX_PLACES = 3;
 const HOUR_MS = 60 * 60 * 1000;
@@ -141,7 +138,8 @@ export function useExploreViewModel() {
     };
   })();
 
-  const events = useEventsBetweenQuery(today, addDays(today, EVENTS_AHEAD_DAYS));
+  // Els mateixos pròxims fenòmens que el Calendari: si aquesta setmana no n'hi ha cap, surt el pròxim.
+  const events = useUpcomingEventsQuery(today);
   const week = weekEvents(events.data?.data ?? [], interests, today, now.getTime());
   const openEvent = (event: Esdeveniment, when: string) => {
     if (!place) {
