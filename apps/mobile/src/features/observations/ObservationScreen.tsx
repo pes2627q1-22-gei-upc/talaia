@@ -1,9 +1,10 @@
 import { MAX_FOTOS_REGISTRE } from '@talaia/shared';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Modal, Platform, ScrollView, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PhotoSourceSheet } from '@/core/photos/PhotoSourceSheet';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { eventAppearance, filterIcons } from '@/features/calendar/phenomenonAppearance';
@@ -67,31 +68,8 @@ export function ObservationScreen({
     vm.setPhotos(vm.photos.filter((_, i) => i !== index));
     setPreviewIndex(null);
   };
-  const choosePhoto = () => {
-    const camera = vm.t('observation.camera');
-    const gallery = vm.t('observation.gallery');
-    const cancel = vm.t('observation.cancel');
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options: [camera, gallery, cancel], cancelButtonIndex: 2 },
-        (index) => {
-          if (index === 0) void vm.pick(true);
-          else if (index === 1) void vm.pick(false);
-        },
-      );
-    } else {
-      Alert.alert(
-        vm.t('observation.addPhotos'),
-        undefined,
-        [
-          { text: camera, onPress: () => void vm.pick(true) },
-          { text: gallery, onPress: () => void vm.pick(false) },
-          { text: cancel, style: 'cancel' },
-        ],
-        { cancelable: true },
-      );
-    }
-  };
+  const [choosingPhoto, setChoosingPhoto] = useState(false);
+  const choosePhoto = () => setChoosingPhoto(true);
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
@@ -424,6 +402,17 @@ export function ObservationScreen({
           disabled={!point || !vm.rating || vm.saving || vm.eventPending || !!vm.initialEventError}
         />
       </View>
+      <PhotoSourceSheet
+        visible={choosingPhoto}
+        labels={{
+          title: vm.t('observation.addPhotos'),
+          camera: vm.t('observation.camera'),
+          gallery: vm.t('observation.gallery'),
+          cancel: vm.t('observation.cancel'),
+        }}
+        onClose={() => setChoosingPhoto(false)}
+        onPick={(camera) => void vm.pick(camera)}
+      />
     </SafeAreaView>
   );
 }

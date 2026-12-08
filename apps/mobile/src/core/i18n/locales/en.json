@@ -448,6 +448,27 @@
     "daytimeHint": "The index counts from dusk onwards.",
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
   },
+  "pointPhotos": {
+    "title": "Photos",
+    "add": "Add a photo",
+    "camera": "Camera",
+    "gallery": "Gallery",
+    "cancel": "Cancel",
+    "moderationHint": "Nobody sees the photos you add until they are approved.",
+    "login": "Sign in to add photos.",
+    "sending": "Sending the photo…",
+    "sent": "Photo sent. It will appear on this page once it is approved.",
+    "limitPoint": "You have already added {{count}} photos to this spot.",
+    "limitPending": "You have {{count}} photos waiting for approval. Wait until they are reviewed before adding more.",
+    "pointUnavailable": "This spot is no longer available.",
+    "uploadError": "The photo could not be uploaded. Try again.",
+    "sendError": "The photo could not be sent. Try again.",
+    "permission": "Camera access is required.",
+    "photoType": "This photo format is not supported. Choose a JPEG, PNG or WebP one.",
+    "photoTooLarge": "The photo is larger than 5 MiB. Choose a smaller one.",
+    "photoError": "The photo could not be opened.",
+    "retry": "Try again"
+  },
   "index": {
     "unavailable": "Not available",
     "level": {

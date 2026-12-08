@@ -448,6 +448,27 @@
     "daytimeHint": "El índice cuenta a partir del anochecer.",
     "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
   },
+  "pointPhotos": {
+    "title": "Fotos",
+    "add": "Añade una foto",
+    "camera": "Cámara",
+    "gallery": "Galería",
+    "cancel": "Cancelar",
+    "moderationHint": "Nadie ve las fotos que añades hasta que se aprueban.",
+    "login": "Inicia sesión para añadir fotos.",
+    "sending": "Enviando la foto…",
+    "sent": "Foto enviada. Aparecerá en la ficha cuando se apruebe.",
+    "limitPoint": "Ya has añadido {{count}} fotos a este punto.",
+    "limitPending": "Tienes {{count}} fotos pendientes de aprobar. Espera a que se revisen antes de añadir más.",
+    "pointUnavailable": "Este punto ya no está disponible.",
+    "uploadError": "No se ha podido subir la foto. Vuelve a intentarlo.",
+    "sendError": "No se ha podido enviar la foto. Vuelve a intentarlo.",
+    "permission": "Hay que permitir el acceso a la cámara.",
+    "photoType": "Este formato de foto no es compatible. Elige una en JPEG, PNG o WebP.",
+    "photoTooLarge": "La foto supera los 5 MiB. Elige una más pequeña.",
+    "photoError": "No se ha podido abrir la foto.",
+    "retry": "Vuelve a intentarlo"
+  },
   "index": {
     "unavailable": "No disponible",
     "level": {

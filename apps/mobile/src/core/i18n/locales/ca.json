@@ -448,6 +448,27 @@
     "daytimeHint": "L'índex compta a partir del vespre.",
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
   },
+  "pointPhotos": {
+    "title": "Fotos",
+    "add": "Afegeix una foto",
+    "camera": "Càmera",
+    "gallery": "Galeria",
+    "cancel": "Cancel·la",
+    "moderationHint": "Les fotos que hi afegeixes no les veu ningú fins que s’aproven.",
+    "login": "Inicia la sessió per afegir fotos.",
+    "sending": "Enviant la foto…",
+    "sent": "Foto enviada. Sortirà a la fitxa quan s’aprovi.",
+    "limitPoint": "Ja has afegit {{count}} fotos a aquest punt.",
+    "limitPending": "Tens {{count}} fotos pendents d’aprovar. Espera que se’n revisin abans d’afegir-ne més.",
+    "pointUnavailable": "Aquest punt ja no està disponible.",
+    "uploadError": "No s’ha pogut pujar la foto. Torna-ho a provar.",
+    "sendError": "No s’ha pogut enviar la foto. Torna-ho a provar.",
+    "permission": "Cal permetre l’accés a la càmera.",
+    "photoType": "Aquest format de foto no és compatible. Tria’n una en JPEG, PNG o WebP.",
+    "photoTooLarge": "La foto supera els 5 MiB. Tria’n una de més petita.",
+    "photoError": "No s’ha pogut obrir la foto.",
+    "retry": "Torna-ho a provar"
+  },
   "index": {
     "unavailable": "No disponible",
     "level": {
