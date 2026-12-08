@@ -11,12 +11,12 @@ import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useAchievements } from '@/features/achievements/useAchievements';
+import { AchievementIcon } from '@/features/achievements/AchievementsScreen';
 import { eventTypeLabelKey } from '@/features/calendar/phenomenonAppearance';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
-import { ListCard, ListRow } from '@/shared/ui/ListRow';
 import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -24,8 +24,6 @@ import { StateMessage } from '@/shared/ui/StateMessage';
 import { observationsRepository } from './observationsRepository';
 
 const historyIcon = require('@/assets/images/calendar/history.svg');
-const trophyIcon = require('@/assets/images/achievements/trophy.svg');
-const medalIcon = require('@/assets/images/achievements/medal.svg');
 
 function ObservationRow({
   observation,
@@ -133,9 +131,9 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
       }}
       footer={<StackTabBar fallback="perfil" />}
     >
-      {query.isPending ? (
+      {history && query.isPending ? (
         <Skeleton height={sizes.calendarEvent} radius="md" />
-      ) : query.isError ? (
+      ) : history && query.isError ? (
         <StateMessage
           fill
           title={t('observationHistory.error')}
@@ -169,8 +167,14 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
         <ScrollView style={styles.summary} contentContainerStyle={styles.summaryContent}>
           <View style={styles.stats}>
             {[
-              { value: nights, label: t('observationHistory.nights') },
-              { value: places, label: t('observationHistory.places') },
+              {
+                value: query.isPending || query.isError ? '—' : nights,
+                label: t('observationHistory.nights'),
+              },
+              {
+                value: query.isPending || query.isError ? '—' : places,
+                label: t('observationHistory.places'),
+              },
               { value: achievements.count ?? '—', label: t('observationHistory.achievements') },
             ].map((stat) => (
               <View key={stat.label} style={styles.stat}>
@@ -195,7 +199,79 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               }}
             />
           ) : null}
-          {observations[0] ? (
+          <View style={styles.sectionHeader}>
+            <AppText variant="label" accessibilityRole="header">
+              {t('achievements.trophies')}
+            </AppText>
+            <PressableScale
+              accessibilityLabel={t('achievements.trophies')}
+              onPress={() => router.push('/trofeus')}
+            >
+              <AppText variant="link" color="far">
+                {t('achievements.viewAll')}
+              </AppText>
+            </PressableScale>
+          </View>
+          {achievements.trophies.data?.length ? (
+            <View style={styles.previewRow}>
+              {[...achievements.trophies.data]
+                .sort((a, b) => b.nivellAssolit - a.nivellAssolit)
+                .slice(0, 3)
+                .map((trophy) => (
+                  <PressableScale
+                    key={trophy.codi}
+                    accessibilityLabel={`${trophy.nom}, ${t('achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
+                    onPress={() => router.push('/trofeus')}
+                    style={styles.previewCard}
+                  >
+                    <AchievementIcon name={trophy.icona} />
+                    <AppText variant="tag" style={styles.previewName}>
+                      {trophy.nom}
+                    </AppText>
+                    <AppText variant="caption" color="boira">
+                      {trophy.progres} / {trophy.objectiu}
+                    </AppText>
+                  </PressableScale>
+                ))}
+            </View>
+          ) : null}
+          <View style={styles.sectionHeader}>
+            <AppText variant="label" accessibilityRole="header">
+              {t('achievements.badges')}
+              {achievements.badges.data
+                ? ` · ${achievements.badges.data.descobertes} / ${achievements.badges.data.total}`
+                : ''}
+            </AppText>
+            <PressableScale
+              accessibilityLabel={t('achievements.badges')}
+              onPress={() => router.push('/insignies')}
+            >
+              <AppText variant="link" color="far">
+                {t('achievements.viewAll')}
+              </AppText>
+            </PressableScale>
+          </View>
+          {achievements.badges.data?.insignies?.length ? (
+            <View style={styles.previewRow}>
+              {achievements.badges.data.insignies.slice(0, 4).map((badge) => (
+                <PressableScale
+                  key={badge.codi}
+                  accessibilityLabel={badge.nom}
+                  onPress={() => router.push('/insignies')}
+                >
+                  <AchievementIcon name={badge.icona} />
+                </PressableScale>
+              ))}
+            </View>
+          ) : null}
+          {query.isPending ? (
+            <Skeleton height={sizes.calendarEvent} radius="md" />
+          ) : query.isError ? (
+            <StateMessage
+              title={t('observationHistory.error')}
+              action={{ label: t('profile.retry'), onPress: () => void query.refetch() }}
+            />
+          ) : observations[0] ? (
             <>
               <View style={styles.sectionHeader}>
                 <AppText variant="label" accessibilityRole="header">
@@ -240,23 +316,6 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </AppText>
             </View>
           )}
-          <AppText variant="label" accessibilityRole="header">
-            {t('achievements.section')}
-          </AppText>
-          <ListCard>
-            <ListRow
-              icon={trophyIcon}
-              title={t('achievements.trophies')}
-              onPress={() => router.push('/trofeus')}
-            />
-          </ListCard>
-          <ListCard>
-            <ListRow
-              icon={medalIcon}
-              title={t('achievements.badges')}
-              onPress={() => router.push('/insignies')}
-            />
-          </ListCard>
         </ScrollView>
       )}
       <Button label={t('observationHistory.add')} onPress={() => router.push('/observacio')} />
@@ -265,6 +324,18 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  previewRow: { flexDirection: 'row', gap: spacing.sm },
+  previewCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.linia,
+  },
+  previewName: { textAlign: 'center' },
   summary: { flex: 1 },
   summaryContent: { gap: spacing.md, paddingBottom: spacing.md },
   emptySummary: { paddingVertical: spacing.sm },

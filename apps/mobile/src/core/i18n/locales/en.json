@@ -1041,7 +1041,15 @@
     "earned": "Earned · {{date}}",
     "empty": "You haven't discovered any badges yet",
     "error": "Could not load achievements",
-    "close": "Close"
+    "close": "Close",
+    "viewAll": "See all",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "notStarted": "Not yet",
+    "totalLevels": "{{count}} of {{total}} levels achieved",
+    "undiscovered": "Undiscovered",
+    "achieved": "achieved",
+    "pending": "pending"
   },
   "observationHistory": {
     "achievements": "achievements",

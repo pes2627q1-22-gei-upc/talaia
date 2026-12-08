@@ -1041,7 +1041,15 @@
     "earned": "Conseguida · {{date}}",
     "empty": "Todavía no has descubierto ninguna insignia",
     "error": "No se han podido cargar los logros",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "viewAll": "Ver todo",
+    "inProgress": "En marcha",
+    "completed": "Completado",
+    "notStarted": "Todavía no",
+    "totalLevels": "{{count}} de {{total}} niveles conseguidos",
+    "undiscovered": "Por descubrir",
+    "achieved": "conseguido",
+    "pending": "pendiente"
   },
   "observationHistory": {
     "achievements": "logros",

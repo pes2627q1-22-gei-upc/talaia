@@ -91,6 +91,21 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
   const [selectedBadge, setSelectedBadge] = useState<InsigniaDescoberta | null>(null);
   const isTrophies = kind === 'trophies';
   const query = isTrophies ? trophies : badges;
+  const trophyGroups = [
+    {
+      key: 'inProgress',
+      items:
+        trophies.data?.filter((item) => item.nivellAssolit > 0 && item.nivellSeguent !== null) ??
+        [],
+    },
+    { key: 'completed', items: trophies.data?.filter((item) => item.nivellSeguent === null) ?? [] },
+    {
+      key: 'notStarted',
+      items:
+        trophies.data?.filter((item) => item.nivellAssolit === 0 && item.nivellSeguent !== null) ??
+        [],
+    },
+  ] as const;
 
   return (
     <Screen
@@ -114,25 +129,53 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
             {t(isTrophies ? 'achievements.progressSubtitle' : 'achievements.collectionSubtitle')}
           </AppText>
           {isTrophies ? (
-            trophies.data?.map((trophy) => (
-              <PressableScale
-                key={trophy.codi}
-                onPress={() => setSelectedTrophy(trophy)}
-                accessibilityLabel={trophy.nom}
-                style={styles.card}
-              >
-                <View style={styles.header}>
-                  <AchievementIcon name={trophy.icona} />
-                  <AppText variant="label" style={styles.grow}>
-                    {trophy.nom}
-                  </AppText>
-                  <AppText variant="tag" color="far">
-                    {t('achievements.level', { level: trophy.nivellAssolit })}
-                  </AppText>
-                </View>
-                <Progress trophy={trophy} />
-              </PressableScale>
-            ))
+            <>
+              <AppText variant="heading">
+                {t('achievements.totalLevels', {
+                  count: trophies.data?.reduce(
+                    (sum, item) => sum + item.nivells.filter((level) => level.assolit).length,
+                    0,
+                  ),
+                  total: trophies.data?.reduce((sum, item) => sum + item.nivells.length, 0),
+                })}
+              </AppText>
+              {trophyGroups.map((group) =>
+                group.items.length ? (
+                  <View key={group.key} style={styles.group}>
+                    <AppText variant="label" color="boira">
+                      {t(`achievements.${group.key}`)}
+                    </AppText>
+                    {group.items.map((trophy) => (
+                      <PressableScale
+                        key={trophy.codi}
+                        onPress={() => setSelectedTrophy(trophy)}
+                        accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellSeguent === null ? 'achievements.completed' : trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
+                        style={[styles.card, trophy.nivellAssolit === 0 && styles.notStarted]}
+                      >
+                        <View style={styles.header}>
+                          <AchievementIcon name={trophy.icona} />
+                          <View style={styles.grow}>
+                            <AppText variant="label">{trophy.nom}</AppText>
+                            <AppText variant="small" color="boira">
+                              {t(
+                                trophy.nivellSeguent === null
+                                  ? 'achievements.completed'
+                                  : trophy.nivellAssolit === 0
+                                    ? 'achievements.notStarted'
+                                    : 'achievements.level',
+                                { level: trophy.nivellAssolit },
+                              )}{' '}
+                              · {trophy.progres} / {trophy.objectiu}
+                            </AppText>
+                          </View>
+                        </View>
+                        <Progress trophy={trophy} />
+                      </PressableScale>
+                    ))}
+                  </View>
+                ) : null,
+              )}
+            </>
           ) : (
             <>
               <AppText variant="tag" color="far">
@@ -141,7 +184,7 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
                   total: badges.data?.total,
                 })}
               </AppText>
-              {badges.data?.insignies.length ? (
+              {badges.data ? (
                 <View style={styles.grid}>
                   {badges.data.insignies.map((badge) => (
                     <PressableScale
@@ -156,6 +199,26 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
                       </AppText>
                     </PressableScale>
                   ))}
+                  {Array.from(
+                    { length: Math.max(0, badges.data.total - badges.data.descobertes) },
+                    (_, index) => (
+                      <View
+                        key={`hidden-${index}`}
+                        style={styles.badge}
+                        accessible
+                        accessibilityLabel={t('achievements.undiscovered')}
+                      >
+                        <View style={styles.hiddenIcon}>
+                          <AppText variant="heading" color="boira">
+                            ?
+                          </AppText>
+                        </View>
+                        <AppText variant="caption" color="boira" style={styles.center}>
+                          {t('achievements.undiscovered')}
+                        </AppText>
+                      </View>
+                    ),
+                  )}
                 </View>
               ) : (
                 <StateMessage title={t('achievements.empty')} />
@@ -185,12 +248,24 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
               {selectedTrophy.descripcio}
             </AppText>
             <AppText variant="label" color="far">
-              {t('achievements.level', { level: selectedTrophy.nivellAssolit })}
+              {t(
+                selectedTrophy.nivellSeguent === null
+                  ? 'achievements.completed'
+                  : selectedTrophy.nivellAssolit === 0
+                    ? 'achievements.notStarted'
+                    : 'achievements.level',
+                { level: selectedTrophy.nivellAssolit },
+              )}
             </AppText>
             <Progress trophy={selectedTrophy} />
             <AppText variant="label">{t('achievements.levels')}</AppText>
             {selectedTrophy.nivells.map((level) => (
-              <AppText key={level.nivell} variant="small" color={level.assolit ? 'lluna' : 'boira'}>
+              <AppText
+                key={level.nivell}
+                variant="small"
+                accessibilityLabel={`${t('achievements.levelTarget', { level: level.nivell, target: level.objectiu })}, ${t(level.assolit ? 'achievements.achieved' : 'achievements.pending')}`}
+                color={level.assolit ? 'lluna' : 'boira'}
+              >
                 {level.assolit ? '✓' : '○'}{' '}
                 {t('achievements.levelTarget', { level: level.nivell, target: level.objectiu })}
               </AppText>
@@ -236,6 +311,17 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
 
 const useStyles = makeStyles(({ colors }) => ({
   content: { gap: spacing.md, paddingBottom: spacing.lg },
+  group: { gap: spacing.sm },
+  notStarted: { opacity: 0.65 },
+  hiddenIcon: {
+    width: sizes.button,
+    height: sizes.button,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: {
     padding: spacing.md,
     gap: spacing.md,

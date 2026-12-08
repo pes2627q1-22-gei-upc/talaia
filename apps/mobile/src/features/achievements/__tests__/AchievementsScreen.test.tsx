@@ -32,6 +32,7 @@ beforeEach(async () => {
           descripcio: 'Registra observacions',
           icona: 'estels',
           nivellAssolit: 1,
+          nivellSeguent: 2,
           progres: 3,
           objectiu: 5,
           nivells: [
@@ -77,8 +78,8 @@ function show(kind: 'trophies' | 'badges') {
 
 it('mostra el progrés i els detalls de la família', async () => {
   await show('trophies');
-  expect(screen.getByText('3 / 5')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Observador' }));
+  expect(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' }));
   expect(screen.getByText('Registra observacions')).toBeOnTheScreen();
   expect(screen.getByText('○ Nivell 2 · 5')).toBeOnTheScreen();
 });
@@ -90,6 +91,57 @@ it('mostra només les insígnies descobertes i el detall', async () => {
   expect(screen.getByText('Una nit especial')).toBeOnTheScreen();
 });
 
+it('manté completada una família encara que el progrés actual hagi baixat', async () => {
+  jest.mocked(useAchievements).mockReturnValue({
+    trophies: {
+      data: [
+        {
+          codi: 'test',
+          nom: 'Explorador',
+          icona: 'punt',
+          nivellAssolit: 2,
+          nivellSeguent: null,
+          progres: 2,
+          objectiu: 5,
+          nivells: [
+            { nivell: 1, objectiu: 1, assolit: true },
+            { nivell: 2, objectiu: 5, assolit: true },
+          ],
+        },
+      ],
+    },
+    badges: {},
+  } as never);
+  await show('trophies');
+  await fireEvent.press(screen.getByRole('button', { name: 'Explorador, Completat, 2 / 5' }));
+  expect(screen.getByLabelText('Nivell 2 · 5, assolit')).toBeOnTheScreen();
+});
+
+it('distingeix una família encara no assolida sense mostrar nivell zero', async () => {
+  jest.mocked(useAchievements).mockReturnValue({
+    trophies: {
+      data: [
+        {
+          codi: 'test',
+          nom: 'Col·leccionador',
+          icona: 'colleccio',
+          nivellAssolit: 0,
+          nivellSeguent: 1,
+          progres: 2,
+          objectiu: 6,
+          nivells: [{ nivell: 1, objectiu: 6, assolit: false }],
+        },
+      ],
+    },
+    badges: {},
+  } as never);
+  await show('trophies');
+  expect(
+    screen.getByRole('button', { name: 'Col·leccionador, Encara no, 2 / 6' }),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText('Nivell 0')).toBeNull();
+});
+
 it('mostra un estat buit quan encara no hi ha insígnies', async () => {
   jest.mocked(useAchievements).mockReturnValue({
     trophies: {},
@@ -97,7 +149,7 @@ it('mostra un estat buit quan encara no hi ha insígnies', async () => {
   } as never);
   await show('badges');
   expect(screen.getByText('0 de 22 descobertes')).toBeOnTheScreen();
-  expect(screen.getByText('Encara no has descobert cap insígnia')).toBeOnTheScreen();
+  expect(screen.getAllByLabelText('Per descobrir')).toHaveLength(22);
 });
 
 it('permet tornar a carregar els trofeus si falla la consulta', async () => {

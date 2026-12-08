@@ -45,7 +45,16 @@ async function show(history = false) {
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  jest.mocked(achievementsRepository.trophies).mockResolvedValue([{ nivellAssolit: 3 }] as never);
+  jest.mocked(achievementsRepository.trophies).mockResolvedValue([
+    {
+      codi: 'observador',
+      nom: 'Observador',
+      icona: 'telescopi',
+      nivellAssolit: 3,
+      progres: 10,
+      objectiu: 20,
+    },
+  ] as never);
   jest.mocked(achievementsRepository.badges).mockResolvedValue({ descobertes: 2 } as never);
   jest
     .mocked(useAuthViewModel)
@@ -97,6 +106,22 @@ it('mostra un error amb reintent', async () => {
   await show();
   expect(await screen.findByText('No s’han pogut carregar les observacions')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Torna-ho a provar' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Trofeus' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Insígnies' })).toBeOnTheScreen();
+  expect(screen.getAllByText('—')).toHaveLength(2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Trofeus' }));
+  expect(mockPush).toHaveBeenCalledWith('/trofeus');
+  await fireEvent.press(screen.getByRole('button', { name: 'Insígnies' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
+});
+
+it('permet accedir als assoliments mentre es carreguen les observacions', async () => {
+  jest.mocked(observationsRepository.list).mockImplementation(() => new Promise(() => {}));
+  await show();
+  expect(screen.getByRole('button', { name: 'Trofeus' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Insígnies' })).toBeOnTheScreen();
+  expect(await screen.findByText('5')).toBeOnTheScreen();
+  expect(screen.getAllByText('—')).toHaveLength(2);
 });
 
 it('mostra el fenomen i el seu tipus al costat de la valoració', async () => {
