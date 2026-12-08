@@ -1,3 +1,6 @@
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import request from 'supertest';
+import { createApp } from '../../app';
 import { fakeDb } from '../../testing/fakeDb';
 import { createEsdevenimentsService } from '../esdevenimentsService';
 import type { EsdevenimentsRepository, FilaEsdeveniment } from '../esdevenimentsRepository';
@@ -18,7 +21,7 @@ const event: FilaEsdeveniment = {
 };
 const referencia = { nom: 'Àger', latitud: 42, longitud: 1 };
 const fila = {
-  puntId: 'a',
+  slug: 'a',
   nom: 'Montgai',
   latitud: 41,
   longitud: 2,
@@ -123,15 +126,14 @@ describe('repositori d’índexs de les ubicacions', () => {
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toContain('inner join "punts_observacio"');
     expect(queries[0]?.sql).toContain('"p"."estat" =');
+    expect(queries[0]?.sql).toContain('"i"."valor" >');
     expect(queries[0]?.parameters).toEqual([
       'PUBLICAT',
       'eclipsi',
       'pluja_estels',
+      0,
       new Date('2026-12-07T20:00:00Z'),
       new Date('2026-12-08T02:00:00Z'),
     ]);
   });
 });
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
-import request from 'supertest';
-import { createApp } from '../../app';

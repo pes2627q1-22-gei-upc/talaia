@@ -7,7 +7,7 @@ const DIA_MS = 24 * HORA_MS;
 export type ObjectiuUbicacio = 'pluja_estels' | 'eclipsi' | 'cel_estrellat';
 export type FinestraUbicacio = { objectiu: ObjectiuUbicacio; desDe: Date; finsA: Date };
 export type IndexUbicacio = PuntReferencia & {
-  puntId: string;
+  slug: string;
   objectiu: ObjectiuUbicacio;
   hora: Date;
   valor: number;
@@ -47,7 +47,7 @@ export function finestraUbicacio(event: EventUbicacio, ara: Date): FinestraUbica
   return desDe < finsA ? { objectiu, desDe, finsA } : null;
 }
 
-/** Màxim positiu de les hores que se solapen amb la finestra; empat estable per id de punt. */
+/** Màxim positiu de les hores que se solapen amb la finestra; empat estable per slug. */
 export function millorUbicacio(
   finestra: FinestraUbicacio,
   indexs: readonly IndexUbicacio[],
@@ -66,7 +66,7 @@ export function millorUbicacio(
     if (
       !millor ||
       index.valor > millor.valor ||
-      (index.valor === millor.valor && index.puntId < millor.puntId)
+      (index.valor === millor.valor && index.slug < millor.slug)
     ) {
       millor = index;
     }

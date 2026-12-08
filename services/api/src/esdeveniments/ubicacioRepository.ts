@@ -16,7 +16,7 @@ export function createUbicacioRepository(db: Db): UbicacioRepository {
         .selectFrom('indexVisibilitat as i')
         .innerJoin('puntsObservacio as p', 'p.id', 'i.puntId')
         .select((eb) => [
-          'i.puntId',
+          'p.slug',
           'i.objectiu',
           'i.hora',
           'i.valor',
@@ -27,6 +27,7 @@ export function createUbicacioRepository(db: Db): UbicacioRepository {
         ])
         .where('p.estat', '=', 'PUBLICAT')
         .where('i.objectiu', 'in', objectius)
+        .where('i.valor', '>', 0)
         .where('i.hora', '>=', new Date(Math.floor(desDe.getTime() / 3_600_000) * 3_600_000))
         .where('i.hora', '<', finsA)
         .execute();

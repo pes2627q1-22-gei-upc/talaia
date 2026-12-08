@@ -8,7 +8,7 @@ const pluja = {
   precisio: { inici: 'dia', fi: 'dia', maxim: 'hora' },
 };
 const index = (puntId: string, hora: string, valor: number): IndexUbicacio => ({
-  puntId,
+  slug: puntId,
   hora: new Date(hora),
   valor,
   objectiu: 'pluja_estels',
@@ -106,6 +106,11 @@ describe('millorUbicacio', () => {
       { ...index('c', '2026-12-07T21:00:00Z', 100), objectiu: 'eclipsi' as const },
     ];
     expect(millorUbicacio(f, files)?.nom).toBe('a');
+    expect(millorUbicacio(f, [...files].reverse())?.nom).toBe('a');
+  });
+
+  it('accepta un índex baix positiu sense imposar un llindar', () => {
+    expect(millorUbicacio(f, [index('a', '2026-12-07T21:00:00Z', 2)])?.nom).toBe('a');
   });
 
   it('no proposa un punt si no hi ha índexs positius', () => {

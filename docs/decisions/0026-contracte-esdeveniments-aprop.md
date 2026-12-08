@@ -2,7 +2,7 @@
 
 **Estat:** Acceptada · **Data:** 2026-10-20 · TG-109 (P14)
 
-La ubicació general del llistat és substituïda parcialment per l'[ADR-0046](0046-ubicacio-recomanada-aprop.md).
+L'[ADR-0046](0046-ubicacio-recomanada-aprop.md) proposa substituir parcialment la ubicació general del llistat.
 
 ## Context
 
