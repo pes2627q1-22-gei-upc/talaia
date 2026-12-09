@@ -124,6 +124,18 @@ export function SkyScreen({ goal }: { goal?: SkyGoal }) {
           <AppText variant="caption" color="boira">
             {vm.calibration.hint}
           </AppText>
+          {vm.cameraDenied ? (
+            <View style={styles.camera}>
+              <AppText variant="caption" color="boira">
+                {vm.cameraDenied.text}
+              </AppText>
+              <Button
+                label={vm.cameraDenied.action.label}
+                onPress={vm.cameraDenied.action.onPress}
+                variant="text"
+              />
+            </View>
+          ) : null}
         </View>
       </SafeAreaView>
     </View>
@@ -168,6 +180,7 @@ const useStyles = makeStyles(({ colors }) => ({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   status: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   statusText: { flexShrink: 1 },
+  camera: { gap: spacing.xs },
   label: { position: 'absolute', alignItems: 'flex-start' },
   dot: {
     width: sizes.skyDot,

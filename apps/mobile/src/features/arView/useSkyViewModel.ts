@@ -86,7 +86,10 @@ export function useSkyViewModel(goal?: SkyGoal) {
   const nameOf = (position: TargetPosition) =>
     position.kind === 'moon' || position.kind === 'planet'
       ? t(`sky.bodies.${position.key}` as 'sky.bodies.moon')
-      : (constellationNames.get(position.key) ?? position.name ?? position.key);
+      : position.kind === 'radiant'
+        ? // La clau d'un radiant és l'id de l'esdeveniment, que no és cap nom.
+          position.name || t('sky.radiant')
+        : (constellationNames.get(position.key) ?? position.name ?? position.key);
 
   const current = orientation.orientation;
   const fov = Platform.OS === 'ios' ? VERTICAL_FOV_DEG.ios : VERTICAL_FOV_DEG.android;
@@ -164,9 +167,25 @@ export function useSkyViewModel(goal?: SkyGoal) {
 
   return {
     title: t('sky.title'),
-    close: { onPress: () => router.back(), label: t('nav.close') },
+    close: {
+      // Oberta des d'un enllaç (`talaia://apunta-al-cel?…`), no hi ha res a sota on tornar.
+      onPress: () => (router.canGoBack() ? router.back() : router.replace('/')),
+      label: t('nav.close'),
+    },
     /** El fons: la càmera si hi ha permís; si no, negre (el mateix cel, ADR-0040). */
     cameraOn: camera?.granted === true,
+    /** Sense permís de càmera, per què el fons és negre i com activar-la, com la ubicació. */
+    cameraDenied:
+      camera?.status === 'denied'
+        ? {
+            text: t('sky.noCamera'),
+            action: {
+              label: t('sky.enableCamera'),
+              onPress: () =>
+                camera.canAskAgain ? void requestCamera() : void Linking.openSettings(),
+            },
+          }
+        : undefined,
     /** En mode nit, la imatge de la càmera va sota una capa fosca: no es pot tenyir (ADR-0040). */
     dimCamera: themeName === 'vermell',
     onLayout: (next: ScreenSize) => setSize(next),

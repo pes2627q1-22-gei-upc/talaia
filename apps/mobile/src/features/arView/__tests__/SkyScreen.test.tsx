@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
@@ -28,7 +29,11 @@ jest.mock('@/features/constellations/constellationsRepository', () => ({
 }));
 
 const back = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
+const replace = jest.fn();
+const canGoBack = jest.fn(() => true);
+jest
+  .mocked(useRouter)
+  .mockReturnValue({ back, replace, canGoBack } as unknown as ReturnType<typeof useRouter>);
 const requestCamera = jest.fn();
 const calibrate = jest.fn(() => true);
 const refetchPlace = jest.fn();
@@ -219,9 +224,57 @@ it('amb permís però sense posició (la ubicació desactivada), ho diu i deixa 
   expect(refetchPlace).toHaveBeenCalledTimes(1);
 });
 
-it('la ✕ tanca la vista', async () => {
+it('sense permís de càmera per sempre, diu per què el fons és negre i obre la Configuració', async () => {
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  setup({ camera: { granted: false, status: 'denied', canAskAgain: false } });
+  await show({ key: 'jupiter' });
+
+  expect(screen.queryByTestId('sky-camera')).toBeNull();
+  expect(requestCamera).not.toHaveBeenCalled();
+  expect(screen.getByText('Sense la càmera, el cel es veu sobre fons negre')).toBeOnTheScreen();
+  // L'estat de l'objectiu no canvia: el cel funciona igual sense càmera.
+  expect(screen.getByText('Ja el tens davant')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Activa la càmera' }));
+  expect(openSettings).toHaveBeenCalledTimes(1);
+  openSettings.mockRestore();
+});
+
+it('amb permís de càmera, no hi ha cap avís de la càmera', async () => {
+  setup();
+  await show({ key: 'jupiter' });
+  expect(screen.queryByText('Sense la càmera, el cel es veu sobre fons negre')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Activa la càmera' })).toBeNull();
+});
+
+it('un radiant sense nom surt com a «Radiant», no amb l’id de l’esdeveniment', async () => {
+  const radiant: TargetPosition = {
+    key: 'geminides-2026',
+    kind: 'radiant',
+    azimuth: 90,
+    altitude: 45,
+    aboveHorizon: true,
+  };
+  setup({ positions: [radiant, MOON] });
+  await show({ key: 'geminides-2026', radiant: { ra: 112, dec: 33 } });
+
+  expect(screen.getByRole('header', { name: 'Radiant' })).toBeOnTheScreen();
+  expect(screen.getByLabelText('Radiant')).toBeOnTheScreen();
+  expect(screen.queryByText('geminides-2026')).toBeNull();
+});
+
+it('la ✕ torna on era', async () => {
   setup();
   await show();
   await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
   expect(back).toHaveBeenCalledTimes(1);
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it('oberta des d’un enllaç, sense res a sota, la ✕ porta a l’inici', async () => {
+  canGoBack.mockReturnValueOnce(false);
+  setup();
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+  expect(back).not.toHaveBeenCalled();
+  expect(replace).toHaveBeenCalledWith('/');
 });

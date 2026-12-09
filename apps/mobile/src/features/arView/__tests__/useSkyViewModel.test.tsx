@@ -1,0 +1,226 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { useCameraPermissions } from 'expo-camera';
+import { useRouter } from 'expo-router';
+import type { PropsWithChildren } from 'react';
+import { Linking } from 'react-native';
+
+import i18n from '@/core/i18n';
+import { ThemeProvider, type ThemeName } from '@/core/theme/theme';
+import { useConstellationsQuery } from '@/features/constellations/constellationsRepository';
+import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+
+import type { TargetPosition } from '../model/targetPositions';
+import { useDeviceOrientation } from '../useDeviceOrientation';
+import { type SkyGoal, useSkyViewModel } from '../useSkyViewModel';
+import { useTargetPositions } from '../useTargetPositions';
+
+jest.mock('expo-camera', () => ({ useCameraPermissions: jest.fn() }));
+jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('../useDeviceOrientation', () => ({ useDeviceOrientation: jest.fn() }));
+jest.mock('../useTargetPositions', () => ({ useTargetPositions: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/constellations/constellationsRepository', () => ({
+  useConstellationsQuery: jest.fn(),
+}));
+
+const back = jest.fn();
+const replace = jest.fn();
+const canGoBack = jest.fn(() => true);
+const requestCamera = jest.fn();
+const PRADES = { name: 'Prades', lat: 41.3, lon: 0.98 };
+
+const MOON: TargetPosition = {
+  key: 'moon',
+  kind: 'moon',
+  azimuth: 95,
+  altitude: 40,
+  aboveHorizon: true,
+};
+const PERSEIDS: TargetPosition = {
+  key: 'perseides-2026',
+  kind: 'radiant',
+  name: 'Perseides',
+  azimuth: 90,
+  altitude: 45,
+  aboveHorizon: true,
+};
+
+function setup({
+  camera = { granted: true, status: 'granted', canAskAgain: true },
+  motionAvailable = true,
+  lowAccuracy = false,
+  positions = [MOON],
+}: {
+  camera?: object;
+  motionAvailable?: boolean;
+  lowAccuracy?: boolean;
+  positions?: TargetPosition[];
+} = {}) {
+  jest
+    .mocked(useRouter)
+    .mockReturnValue({ back, replace, canGoBack } as unknown as ReturnType<typeof useRouter>);
+  jest.mocked(useCameraPermissions).mockReturnValue([camera, requestCamera, jest.fn()] as never);
+  jest.mocked(useDeviceOrientation).mockReturnValue({
+    orientation: { azimuth: 90, altitude: 45, roll: 0 },
+    northReference: 'true',
+    lowAccuracy,
+    motionAvailable,
+    calibration: null,
+    calibrate: jest.fn(() => true),
+    resetCalibration: jest.fn(),
+  });
+  jest.mocked(useTargetPositions).mockReturnValue({ positions, computedAt: 0 });
+  jest
+    .mocked(useCurrentPlaceQuery)
+    .mockReturnValue({ data: { status: 'ready', place: PRADES }, refetch: jest.fn() } as never);
+  jest
+    .mocked(useConstellationsQuery)
+    .mockReturnValue({ data: { foscor: {}, items: [{ codi: 'Ori', name: 'Orió' }] } } as never);
+}
+
+async function render(goal?: SkyGoal, theme: ThemeName = 'normal') {
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <ThemeProvider name={theme}>{children}</ThemeProvider>
+  );
+  const hook = await renderHook(() => useSkyViewModel(goal), { wrapper });
+  await act(() => hook.result.current.onLayout({ width: 390, height: 844 }));
+  return hook.result;
+}
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  await i18n.changeLanguage('ca');
+});
+
+describe('mode nit', () => {
+  it('posa una capa fosca sobre la càmera', async () => {
+    setup();
+    const result = await render(undefined, 'vermell');
+    expect(result.current.cameraOn).toBe(true);
+    expect(result.current.dimCamera).toBe(true);
+  });
+
+  it('fora del mode nit, la càmera es veu tal com és', async () => {
+    setup();
+    const result = await render();
+    expect(result.current.dimCamera).toBe(false);
+  });
+});
+
+describe('permís de càmera', () => {
+  it('si no s’ha demanat, es demana en obrir la vista i no hi ha cap avís', async () => {
+    setup({ camera: { granted: false, status: 'undetermined', canAskAgain: true } });
+    const result = await render();
+    expect(requestCamera).toHaveBeenCalledTimes(1);
+    expect(result.current.cameraOn).toBe(false);
+    expect(result.current.cameraDenied).toBeUndefined();
+  });
+
+  it('denegat per sempre: fons negre, ho diu i obre la Configuració', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    setup({ camera: { granted: false, status: 'denied', canAskAgain: false } });
+    const result = await render({ key: 'moon' });
+
+    expect(requestCamera).not.toHaveBeenCalled();
+    expect(result.current.cameraOn).toBe(false);
+    expect(result.current.cameraDenied).toMatchObject({
+      text: 'Sense la càmera, el cel es veu sobre fons negre',
+      action: { label: 'Activa la càmera' },
+    });
+    // La resta de la vista funciona igual.
+    expect(result.current.status).toMatchObject({ kind: 'found' });
+    await act(() => result.current.cameraDenied?.action.onPress());
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(requestCamera).not.toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+
+  it('denegat però encara es pot demanar (Android): l’acció el torna a demanar', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    setup({ camera: { granted: false, status: 'denied', canAskAgain: true } });
+    const result = await render();
+
+    await act(() => result.current.cameraDenied?.action.onPress());
+    expect(requestCamera).toHaveBeenCalledTimes(1);
+    expect(openSettings).not.toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+});
+
+it('sense els sensors de rotació, ho diu encara que hi hagi objectiu', async () => {
+  setup({ motionAvailable: false });
+  const result = await render({ key: 'moon' });
+  expect(result.current.status).toEqual({
+    kind: 'message',
+    text: 'Aquest mòbil no té els sensors per seguir on apuntes',
+  });
+});
+
+it('amb la brúixola poc precisa, demana el vuit, però les etiquetes continuen', async () => {
+  setup({ lowAccuracy: true });
+  const result = await render({ key: 'moon' });
+  expect(result.current.status).toEqual({
+    kind: 'message',
+    text: 'La brúixola no és precisa: mou el mòbil fent un vuit',
+  });
+  expect(result.current.labels.map((label) => label.name)).toEqual(['Lluna']);
+});
+
+describe('un radiant com a objectiu', () => {
+  it('el situa amb les seves coordenades i en diu el nom', async () => {
+    setup({ positions: [MOON, PERSEIDS] });
+    const result = await render({
+      key: 'perseides-2026',
+      radiant: { ra: 48, dec: 58, name: 'Perseides' },
+    });
+
+    expect(jest.mocked(useTargetPositions).mock.lastCall?.[1]).toContainEqual({
+      kind: 'radiant',
+      key: 'perseides-2026',
+      ra: 48,
+      dec: 58,
+      name: 'Perseides',
+    });
+    expect(result.current.goal).toEqual({
+      name: 'Perseides',
+      hint: 'Mira cap a l’est, a uns 45° d’alçada',
+    });
+    expect(result.current.labels).toContainEqual(
+      expect.objectContaining({ key: 'perseides-2026', name: 'Perseides', selected: true }),
+    );
+    expect(result.current.status).toEqual({ kind: 'found', text: 'Ja el tens davant' });
+    expect(result.current.calibration.hint).toBe(
+      'Si les etiquetes no quadren, centra Perseides i toca «Calibra».',
+    );
+  });
+
+  it('sense nom, «Radiant» en lloc de l’id de l’esdeveniment', async () => {
+    const { name: _name, ...unnamed } = PERSEIDS;
+    setup({ positions: [MOON, unnamed] });
+    const result = await render({ key: 'perseides-2026', radiant: { ra: 48, dec: 58 } });
+
+    expect(result.current.goal?.name).toBe('Radiant');
+    expect(result.current.labels).toContainEqual(
+      expect.objectContaining({ key: 'perseides-2026', name: 'Radiant' }),
+    );
+  });
+});
+
+describe('la ✕', () => {
+  it('torna on era', async () => {
+    setup();
+    const result = await render();
+    await act(() => result.current.close.onPress());
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('sense res a sota (oberta des d’un enllaç), va a l’inici', async () => {
+    canGoBack.mockReturnValueOnce(false);
+    setup();
+    const result = await render();
+    await act(() => result.current.close.onPress());
+    expect(back).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/');
+  });
+});
