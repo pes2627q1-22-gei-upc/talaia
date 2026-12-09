@@ -1,116 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
 import type { DecisioModeracioPunt, PuntPendent } from '@talaia/shared';
 
-import { getPuntsPendents, moderaPunt, ModeracioApiError } from './moderacioApi';
+import { ConfirmDialog } from './ConfirmDialog';
+import { getPuntsPendents, moderaPunt } from './moderacioApi';
+import { useModerationQueue } from './useModerationQueue';
+
+const config = {
+  fetcher: getPuntsPendents,
+  decide: moderaPunt,
+  loadError: 'No s’han pogut carregar els punts pendents. Torna-ho a provar.',
+  unavailable: 'El punt ja no està disponible per moderar. Es tornarà a carregar la cua.',
+  success: (punt: PuntPendent, estat: DecisioModeracioPunt['estat']) =>
+    estat === 'PUBLICAT' ? `${punt.nom} s’ha aprovat i publicat.` : `${punt.nom} s’ha rebutjat.`,
+};
 
 type Props = { accessToken: string; active: boolean; onAccessDenied: () => void };
-type Target = { punt: PuntPendent; estat: DecisioModeracioPunt['estat'] };
 
 export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
-  const token = useRef(accessToken);
-  token.current = accessToken;
-  const [punts, setPunts] = useState<PuntPendent[] | null>(null);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const [target, setTarget] = useState<Target | null>(null);
-  const [pending, setPending] = useState(false);
-  const pendingRef = useRef(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    setPunts(null);
-    setError('');
-    void getPuntsPendents(token.current, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setPunts(result);
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        if (cause instanceof ModeracioApiError && (cause.status === 401 || cause.status === 403)) {
-          onAccessDenied();
-        } else {
-          setError('No s’han pogut carregar els punts pendents. Torna-ho a provar.');
-        }
-      });
-    return () => controller.abort();
-  }, [active, attempt, onAccessDenied]);
-
-  useEffect(() => {
-    if (!active && !pendingRef.current) setTarget(null);
-  }, [active]);
-
-  useEffect(() => {
-    if (!target || !active) return;
-    cancelRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pendingRef.current) {
-        event.preventDefault();
-        setTarget(null);
-        setActionError('');
-        triggerRef.current?.focus();
-      }
-      if (event.key !== 'Tab') return;
-      const buttons =
-        dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
-      if (!buttons?.length) {
-        event.preventDefault();
-        return;
-      }
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [target, active]);
-
-  async function confirm() {
-    if (!target || pendingRef.current) return;
-    pendingRef.current = true;
-    setPending(true);
-    setActionError('');
-    setNotice('');
-    try {
-      await moderaPunt(token.current, target.punt.id, { estat: target.estat });
-      setPunts((current) => current?.filter((p) => p.id !== target.punt.id) ?? null);
-      setNotice(
-        target.estat === 'PUBLICAT'
-          ? `${target.punt.nom} s’ha aprovat i publicat.`
-          : `${target.punt.nom} s’ha rebutjat.`,
-      );
-      setTarget(null);
-    } catch (cause) {
-      if (cause instanceof ModeracioApiError && (cause.status === 401 || cause.status === 403)) {
-        onAccessDenied();
-      } else if (
-        cause instanceof ModeracioApiError &&
-        (cause.status === 404 || cause.status === 409)
-      ) {
-        setTarget(null);
-        setNotice('El punt ja no està disponible per moderar. Es tornarà a carregar la cua.');
-        setAttempt((value) => value + 1);
-      } else {
-        setActionError(
-          'No s’ha pogut confirmar l’acció. Torna a carregar la cua abans de reintentar-ho.',
-        );
-      }
-    } finally {
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
+  const { items, error, notice, actionError, target, pending, reload, open, cancel, confirm } =
+    useModerationQueue(config, accessToken, active, onAccessDenied);
 
   return (
     <section aria-labelledby="moderacio-punts-heading">
@@ -120,7 +27,7 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
           {notice}
         </p>
       ) : null}
-      {punts === null && !error ? (
+      {items === null && !error ? (
         <p className="admin-state" role="status">
           Carregant punts pendents…
         </p>
@@ -130,17 +37,17 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
           <p className="admin-message" role="alert">
             {error}
           </p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <button type="button" onClick={() => reload()}>
             Torna-ho a provar
           </button>
         </div>
       ) : null}
-      {punts?.length === 0 ? (
+      {items?.length === 0 ? (
         <p className="admin-state" role="status">
           No hi ha punts pendents de moderació.
         </p>
       ) : null}
-      {punts?.map((punt) => (
+      {items?.map((punt) => (
         <article className="moderacio-punt" key={punt.id}>
           <h4>{punt.nom}</h4>
           <p>{punt.municipi}</p>
@@ -149,6 +56,15 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
             <p>{punt.descripcio}</p>
             <p>
               Coordenades: {punt.lat}, {punt.lon}
+            </p>
+            <p>
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${punt.lat}&mlon=${punt.lon}#map=16/${punt.lat}/${punt.lon}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Obre al mapa
+              </a>
             </p>
             <p>Proposat per: {punt.creador?.nom || 'Usuari no disponible'}</p>
             <p>
@@ -167,10 +83,7 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
                 aria-label={`${estat === 'PUBLICAT' ? 'Aprova' : 'Rebutja'} ${punt.nom}`}
                 disabled={pending}
                 onClick={(event) => {
-                  triggerRef.current = event.currentTarget;
-                  setNotice('');
-                  setActionError('');
-                  setTarget({ punt, estat });
+                  open(punt, estat, event.currentTarget);
                 }}
               >
                 {estat === 'PUBLICAT' ? 'Aprova' : 'Rebutja'}
@@ -180,60 +93,20 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
         </article>
       ))}
       {target && active ? (
-        <div className="punts-dialog-backdrop">
-          <div
-            ref={dialogRef}
-            className="punts-confirm-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="moderacio-dialog-title"
-            aria-describedby="moderacio-dialog-description"
-          >
-            <h3 id="moderacio-dialog-title">
-              {target.estat === 'PUBLICAT' ? 'Aprovar punt' : 'Rebutjar punt'}
-            </h3>
-            <p id="moderacio-dialog-description">
+        <ConfirmDialog
+          title={target.estat === 'PUBLICAT' ? 'Aprovar punt' : 'Rebutjar punt'}
+          description={
+            <>
               Vols {target.estat === 'PUBLICAT' ? 'aprovar i publicar' : 'rebutjar'}{' '}
-              <strong>{target.punt.nom}</strong>?
-            </p>
-            {actionError ? (
-              <p className="admin-message" role="alert">
-                {actionError}
-              </p>
-            ) : null}
-            <div className="punt-form-actions">
-              <button
-                ref={cancelRef}
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setTarget(null);
-                  setActionError('');
-                  triggerRef.current?.focus();
-                }}
-              >
-                Cancel·la
-              </button>
-              {actionError ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setTarget(null);
-                    setActionError('');
-                    setAttempt((value) => value + 1);
-                  }}
-                >
-                  Actualitza la cua
-                </button>
-              ) : (
-                <button type="button" disabled={pending} onClick={() => void confirm()}>
-                  {pending ? 'Desant…' : 'Confirma'}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+              <strong>{target.item.nom}</strong>?
+            </>
+          }
+          error={actionError}
+          pending={pending}
+          onCancel={cancel}
+          onConfirm={() => void confirm()}
+          onReload={reload}
+        />
       ) : null}
     </section>
   );

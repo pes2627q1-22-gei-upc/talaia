@@ -37,6 +37,10 @@ describe('Moderació de punts proposats', () => {
     await user.click(await screen.findByText('Mostra els detalls de Mirador'));
     expect(screen.getByText('Descripció de la proposta')).toBeVisible();
     expect(screen.getByText('Coordenades: 41.47, 2.08')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Obre al mapa' })).toHaveAttribute(
+      'href',
+      'https://www.openstreetmap.org/?mlat=41.47&mlon=2.08#map=16/41.47/2.08',
+    );
     expect(screen.getByText('Proposat per: Anna')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Aprova Mirador' }));
     expect(screen.getByRole('alertdialog')).toHaveTextContent('aprovar i publicar');

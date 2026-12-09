@@ -1,122 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
-import type { DecisioModeracioFoto, FotoPendent } from '@talaia/shared';
+import { useEffect, useState } from 'react';
+import type { DecisioModeracioFoto } from '@talaia/shared';
 
-import { getFotosPendents, moderaFoto, ModeracioApiError } from './moderacioApi';
+import { ConfirmDialog } from './ConfirmDialog';
+import { getFotosPendents, moderaFoto } from './moderacioApi';
+import { useModerationQueue } from './useModerationQueue';
+
+const config = {
+  fetcher: getFotosPendents,
+  decide: moderaFoto,
+  loadError: 'No s’han pogut carregar les fotografies pendents. Torna-ho a provar.',
+  unavailable: 'La fotografia ja no està disponible per moderar. Es tornarà a carregar la cua.',
+  success: (_foto: { id: string }, estat: DecisioModeracioFoto['estat']) =>
+    estat === 'APROVADA' ? 'Fotografia aprovada.' : 'Fotografia rebutjada i eliminada.',
+};
 
 type Props = { accessToken: string; active: boolean; onAccessDenied: () => void };
-type Target = { foto: FotoPendent; estat: DecisioModeracioFoto['estat'] };
 type ImageState = 'loading' | 'loaded' | 'error';
 
 export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
-  const token = useRef(accessToken);
-  token.current = accessToken;
-  const [fotos, setFotos] = useState<FotoPendent[] | null>(null);
+  const {
+    items,
+    error,
+    notice,
+    actionError,
+    target,
+    pending,
+    attempt,
+    reload,
+    open,
+    cancel,
+    confirm,
+  } = useModerationQueue(config, accessToken, active, onAccessDenied);
   const [images, setImages] = useState<Record<string, ImageState>>({});
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const [target, setTarget] = useState<Target | null>(null);
-  const [pending, setPending] = useState(false);
-  const pendingRef = useRef(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-
   useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    setFotos(null);
-    setImages({});
-    setError('');
-    void getFotosPendents(token.current, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setFotos(result);
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        if (cause instanceof ModeracioApiError && (cause.status === 401 || cause.status === 403)) {
-          onAccessDenied();
-        } else {
-          setError('No s’han pogut carregar les fotografies pendents. Torna-ho a provar.');
-        }
-      });
-    return () => controller.abort();
-  }, [active, attempt, onAccessDenied]);
-
-  useEffect(() => {
-    if (!active && !pendingRef.current) setTarget(null);
-  }, [active]);
-
-  useEffect(() => {
-    if (!target || !active) return;
-    cancelRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pendingRef.current) {
-        event.preventDefault();
-        setTarget(null);
-        setActionError('');
-        triggerRef.current?.focus();
-      }
-      if (event.key !== 'Tab') return;
-      const buttons =
-        dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
-      if (!buttons?.length) {
-        event.preventDefault();
-        return;
-      }
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [target, active]);
-
-  async function confirm() {
-    if (
-      !target ||
-      pendingRef.current ||
-      (target.estat === 'APROVADA' && images[target.foto.id] !== 'loaded')
-    )
-      return;
-    pendingRef.current = true;
-    setPending(true);
-    setActionError('');
-    setNotice('');
-    try {
-      await moderaFoto(token.current, target.foto.id, { estat: target.estat });
-      setFotos((current) => current?.filter((foto) => foto.id !== target.foto.id) ?? null);
-      setNotice(
-        target.estat === 'APROVADA' ? 'Fotografia aprovada.' : 'Fotografia rebutjada i eliminada.',
-      );
-      setTarget(null);
-    } catch (cause) {
-      if (cause instanceof ModeracioApiError && (cause.status === 401 || cause.status === 403)) {
-        onAccessDenied();
-      } else if (
-        cause instanceof ModeracioApiError &&
-        (cause.status === 404 || cause.status === 409)
-      ) {
-        setTarget(null);
-        setNotice('La fotografia ja no està disponible per moderar. Es tornarà a carregar la cua.');
-        setAttempt((value) => value + 1);
-      } else {
-        setActionError(
-          'No s’ha pogut confirmar l’acció. Torna a carregar la cua abans de reintentar-ho.',
-        );
-      }
-    } finally {
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
+    if (active) setImages({});
+  }, [active, attempt]);
 
   return (
     <section aria-labelledby="moderacio-fotos-heading">
@@ -126,7 +44,7 @@ export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
           {notice}
         </p>
       ) : null}
-      {fotos === null && !error ? (
+      {items === null && !error ? (
         <p className="admin-state" role="status">
           Carregant fotografies pendents…
         </p>
@@ -136,17 +54,17 @@ export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
           <p className="admin-message" role="alert">
             {error}
           </p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <button type="button" onClick={() => reload()}>
             Torna-ho a provar
           </button>
         </div>
       ) : null}
-      {fotos?.length === 0 ? (
+      {items?.length === 0 ? (
         <p className="admin-state" role="status">
           No hi ha fotografies pendents de moderació.
         </p>
       ) : null}
-      {fotos?.map((foto) => {
+      {items?.map((foto) => {
         const imageState = foto.url ? (images[foto.id] ?? 'loading') : 'error';
         return (
           <article className="moderacio-punt moderacio-foto" key={foto.id}>
@@ -166,13 +84,13 @@ export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
                 onError={() => setImages((current) => ({ ...current, [foto.id]: 'error' }))}
               />
             ) : null}
-            {imageState === 'loading' ? <p role="status">Carregant la fotografia…</p> : null}
+            {imageState === 'loading' ? <p>Carregant la fotografia…</p> : null}
             {imageState === 'error' ? (
               <div>
                 <p className="admin-message" role="alert">
                   No es pot mostrar la fotografia. Cal veure-la abans d’aprovar-la.
                 </p>
-                <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                <button type="button" onClick={() => reload()}>
                   Actualitza la cua
                 </button>
               </div>
@@ -186,10 +104,7 @@ export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
                   aria-label={`${estat === 'APROVADA' ? 'Aprova' : 'Rebutja'} la fotografia de ${foto.puntNom}`}
                   disabled={pending || (estat === 'APROVADA' && imageState !== 'loaded')}
                   onClick={(event) => {
-                    triggerRef.current = event.currentTarget;
-                    setNotice('');
-                    setActionError('');
-                    setTarget({ foto, estat });
+                    open(foto, estat, event.currentTarget);
                   }}
                 >
                   {estat === 'APROVADA' ? 'Aprova' : 'Rebutja'}
@@ -200,69 +115,24 @@ export function ModeracioFotos({ accessToken, active, onAccessDenied }: Props) {
         );
       })}
       {target && active ? (
-        <div className="punts-dialog-backdrop">
-          <div
-            ref={dialogRef}
-            className="punts-confirm-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="moderacio-foto-dialog-title"
-            aria-describedby="moderacio-foto-dialog-description"
-          >
-            <h3 id="moderacio-foto-dialog-title">
-              {target.estat === 'APROVADA' ? 'Aprovar fotografia' : 'Rebutjar fotografia'}
-            </h3>
-            <p id="moderacio-foto-dialog-description">
+        <ConfirmDialog
+          title={target.estat === 'APROVADA' ? 'Aprovar fotografia' : 'Rebutjar fotografia'}
+          description={
+            <>
               Vols {target.estat === 'APROVADA' ? 'aprovar' : 'rebutjar'} la fotografia de{' '}
-              <strong>{target.foto.puntNom}</strong>?{' '}
+              <strong>{target.item.puntNom}</strong>?{' '}
               {target.estat === 'REBUTJADA'
                 ? 'La fotografia s’eliminarà.'
                 : 'La fotografia es publicarà a la galeria.'}
-            </p>
-            {actionError ? (
-              <p className="admin-message" role="alert">
-                {actionError}
-              </p>
-            ) : null}
-            <div className="punt-form-actions">
-              <button
-                ref={cancelRef}
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setTarget(null);
-                  setActionError('');
-                  triggerRef.current?.focus();
-                }}
-              >
-                Cancel·la
-              </button>
-              {actionError ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setTarget(null);
-                    setActionError('');
-                    setAttempt((value) => value + 1);
-                  }}
-                >
-                  Actualitza la cua
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={
-                    pending || (target.estat === 'APROVADA' && images[target.foto.id] !== 'loaded')
-                  }
-                  onClick={() => void confirm()}
-                >
-                  {pending ? 'Desant…' : 'Confirma'}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+            </>
+          }
+          error={actionError}
+          pending={pending}
+          confirmDisabled={target.estat === 'APROVADA' && images[target.item.id] !== 'loaded'}
+          onCancel={cancel}
+          onConfirm={() => void confirm()}
+          onReload={reload}
+        />
       ) : null}
     </section>
   );
