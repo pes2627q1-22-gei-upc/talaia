@@ -41,11 +41,17 @@ export type PointContext = {
   eventId?: string;
   /** `data`: la nit (`YYYY-MM-DD`, el dia del vespre). Sense, aquesta nit. */
   night?: string;
+  breakdownEnabled?: boolean;
 };
 
 export function usePointDetailViewModel(
   pointId: string,
-  { origin: from = 'explora', eventId: initialEventId, night: initialNight }: PointContext = {},
+  {
+    origin: from = 'explora',
+    eventId: initialEventId,
+    night: initialNight,
+    breakdownEnabled = true,
+  }: PointContext = {},
 ) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -63,7 +69,7 @@ export function usePointDetailViewModel(
   const [nightSheetVisible, setNightSheetVisible] = useState(false);
   const [eventId, setEventId] = useState(initialEventId?.trim() || undefined);
   const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId).data;
-  const breakdown = usePointBreakdownQuery(pointId, night);
+  const breakdown = usePointBreakdownQuery(pointId, night, breakdownEnabled);
   const currentPlace = useCurrentPlaceQuery(false);
   const origin = currentPlace.data?.status === 'ready' ? currentPlace.data.place : undefined;
   const [routeDeparture, setRouteDeparture] = useState<string | undefined>();

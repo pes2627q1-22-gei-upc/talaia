@@ -20,6 +20,9 @@ const FILA = {
   punt_municipi: 'Àger',
   punt_textos: { es: { nom: 'Observatorio del Montsec' } },
   punt_estat: 'PUBLICAT',
+  mirador_id: null,
+  mirador_nom: null,
+  mirador_data_esborrat: null,
   esdeveniment_id: null,
   data_hora: new Date('2026-11-28T21:00:00.000Z'),
   nit: '2026-11-28',
@@ -47,6 +50,7 @@ const REGISTRE_DESAT = {
     publicat: true,
     textos: { es: { nom: 'Observatorio del Montsec' } },
   },
+  mirador: null,
   esdevenimentId: null,
   dataHora: '2026-11-28T21:00:00.000Z',
   nit: '2026-11-28',
@@ -68,6 +72,7 @@ const REGISTRE_DESAT = {
 const NOU: RegistreACrear = {
   id: REGISTRE,
   puntId: PUNT,
+  miradorId: null,
   esdevenimentId: null,
   dataHora: new Date('2026-11-28T21:00:00.000Z'),
   nit: '2026-11-28',
@@ -246,6 +251,75 @@ describe('createObservacionsRepository.create', () => {
       reason: 'punt_not_found',
     });
     expect(queries).toHaveLength(2);
+  });
+
+  describe('en un mirador personal (TG-321)', () => {
+    const MIRADOR = '3a7c9e11-2b4d-4f6a-8c1e-5d7f9a0b2c3d';
+    const A_CASA: RegistreACrear = { ...NOU, puntId: null, miradorId: MIRADOR, fotos: [] };
+    const FILA_CASA = {
+      ...FILA,
+      punt_id: null,
+      punt_nom: null,
+      punt_municipi: null,
+      punt_textos: null,
+      punt_estat: null,
+      mirador_id: MIRADOR,
+      mirador_nom: 'Turó de casa',
+      mirador_data_esborrat: null,
+    };
+
+    it('bloqueja el mirador del perfil (no esborrat) i el desa amb la clau del mirador', async () => {
+      const { db, queries } = fakeDb(
+        fins(
+          [{ id: MIRADOR }],
+          [{ total: '0' }],
+          [{ id: REGISTRE }],
+          [],
+          [],
+          [],
+          [],
+          [FILA_CASA],
+          [],
+        ),
+      );
+      await expect(createObservacionsRepository(db).create(PERFIL, A_CASA)).resolves.toMatchObject({
+        ok: true,
+        registre: { punt: null, mirador: { id: MIRADOR, nom: 'Turó de casa', esborrat: false } },
+      });
+      expect(queries[1]?.sql).toMatch(/^select "id" from "miradors_personals"/);
+      expect(queries[1]?.sql).toContain('"data_esborrat" is null');
+      expect(queries[1]?.sql).toContain('for share');
+      expect(queries[1]?.parameters).toEqual([MIRADOR, PERFIL]);
+      expect(
+        queries.some((q) => q.sql.includes('"punts_observacio"') && q.sql.includes('for share')),
+      ).toBe(false);
+      const insert = queries[3]!;
+      expect(insert.sql).toContain(
+        'on conflict ("perfil_id", "mirador_id", "data_hora") do nothing',
+      );
+      expect(insert.parameters).toEqual(expect.arrayContaining([null, MIRADOR]));
+    });
+
+    it('viewpoint_not_found si no és seu o l’ha esborrat', async () => {
+      const { db, queries } = fakeDb(fins([]));
+      await expect(createObservacionsRepository(db).create(PERFIL, A_CASA)).resolves.toEqual({
+        ok: false,
+        reason: 'viewpoint_not_found',
+      });
+      expect(queries).toHaveLength(2);
+    });
+
+    it('les lectures fan left join als dos i marquen el mirador esborrat', async () => {
+      const esborrat = { ...FILA_CASA, mirador_data_esborrat: new Date('2026-12-08T10:00:00Z') };
+      const { db, queries } = fakeDb([[esborrat], []]);
+      const [registre] = await createObservacionsRepository(db).list(PERFIL);
+      expect(registre).toMatchObject({
+        punt: null,
+        mirador: { id: MIRADOR, nom: 'Turó de casa', esborrat: true },
+      });
+      expect(queries[0]?.sql).toContain('left join "punts_observacio"');
+      expect(queries[0]?.sql).toContain('left join "miradors_personals"');
+    });
   });
 
   it('comprova que l’esdeveniment sigui públic; event_not_found si no', async () => {

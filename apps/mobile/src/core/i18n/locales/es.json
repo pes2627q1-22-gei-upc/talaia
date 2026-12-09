@@ -516,6 +516,17 @@
     "back": "Volver al inicio"
   },
   "explore": {
+    "plans": {
+      "title": "Tus planes",
+      "departure": "Sales a las {{time}}",
+      "estimatedTravel": "{{travel}} en coche (aprox.)",
+      "loadingDirections": "Cargando…",
+      "tonight": "Esta noche sales",
+      "countdown": "Sales dentro de {{duration}}",
+      "started": "El plan ya ha comenzado",
+      "at": "A las {{time}}",
+      "open": "Abre el plan"
+    },
     "title": "Explora",
     "subtitle": "Dónde y cuándo mirar el cielo",
     "ask": "¿Qué quieres ver?",
@@ -1076,7 +1087,8 @@
       "shareCode": "Compartir el código",
       "shareMessage": "Ven a «{{title}}». Únete en Talaia con el código {{code}}.",
       "directions": "Cómo llegar",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "chat": "Chat del plan"
     },
     "join": {
       "open": "Unirse a un plan con un código",
@@ -1089,6 +1101,21 @@
       "full": "Este plan ya tiene 20 personas.",
       "tooMany": "Demasiados intentos. Vuelve a intentarlo dentro de un rato.",
       "error": "No hemos podido unirte. Vuelve a intentarlo."
+    },
+    "chat": {
+      "title": "Chat del plan",
+      "empty": "Aún no hay ningún mensaje. Escribe el primero.",
+      "errorTitle": "No hemos podido cargar el chat",
+      "older": "Cargar los anteriores",
+      "inputLabel": "Mensaje",
+      "placeholder": "Escribe un mensaje",
+      "send": "Enviar",
+      "sendError": "No se ha podido enviar. Vuelve a intentarlo.",
+      "tooMany": "Has enviado demasiados mensajes en un minuto. Espera un poco.",
+      "blocked": "Tu cuenta está bloqueada y no puede escribir.",
+      "gone": "Este plan ya no existe.",
+      "mineA11y": "Tú, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {

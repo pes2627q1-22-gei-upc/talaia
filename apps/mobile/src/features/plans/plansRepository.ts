@@ -2,6 +2,7 @@ import type {
   CalendariPla,
   CodiPla,
   EsdevenimentsResponse,
+  MissatgePla,
   ParticipantPla,
   Pla,
   PlaAmbRol,
@@ -51,6 +52,21 @@ export const plansRepository = {
   /** S'uneix al pla del codi; l'API l'accepta amb espais i en minúscules. */
   join(codi: string): Promise<UnioPla> {
     return apiPost<UnioPla>('/plans/unir-se', { codi });
+  },
+  /**
+   * Els missatges del xat, del més antic al més nou (ADR-0044): sense res, els 200 darrers; amb
+   * `des` (la `dataCreacio` de l'últim), els nous i els del marge; amb `abans` (l'`id` del primer),
+   * els 200 anteriors.
+   */
+  messages(
+    id: string,
+    cursor: { des?: string; abans?: string },
+    signal?: AbortSignal,
+  ): Promise<MissatgePla[]> {
+    return apiGet<MissatgePla[]>(`/plans/${encodeURIComponent(id)}/missatges`, cursor, { signal });
+  },
+  sendMessage(id: string, text: string): Promise<MissatgePla> {
+    return apiPost<MissatgePla>(`/plans/${encodeURIComponent(id)}/missatges`, { text });
   },
   /** El creador primer i després qui s'hi ha unit. */
   participants(id: string, signal?: AbortSignal): Promise<ParticipantPla[]> {

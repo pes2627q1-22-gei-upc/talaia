@@ -21,6 +21,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
+import { observationPlace } from './observationPlace';
 import { observationsRepository } from './observationsRepository';
 
 const historyIcon = require('@/assets/images/calendar/history.svg');
@@ -49,9 +50,9 @@ function ObservationRow({
           {event
             ? t('observationHistory.eventAtPlace', {
                 event: event.nom,
-                place: observation.punt.nom,
+                place: observationPlace(observation).nom,
               })
-            : observation.punt.nom}
+            : observationPlace(observation).nom}
         </AppText>
         <View style={styles.details}>
           <View
@@ -119,7 +120,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
   );
   const observations = query.data ?? [];
   const nights = new Set(observations.map((observation) => observation.nit)).size;
-  const places = new Set(observations.map((observation) => observation.punt.id)).size;
+  const places = new Set(observations.map((observation) => observationPlace(observation).id)).size;
   const title = history ? t('observationHistory.history') : t('profile.observations');
   return (
     <Screen
@@ -150,7 +151,9 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
                 onPress={() =>
                   router.push({ pathname: '/observacio-detall/[id]', params: { id: item.id } })
                 }
-                accessibilityLabel={t('observationHistory.openDetail', { place: item.punt.nom })}
+                accessibilityLabel={t('observationHistory.openDetail', {
+                  place: observationPlace(item).nom,
+                })}
               >
                 {item.esdevenimentId ? (
                   <ObservationWithEvent observation={item} />
@@ -327,7 +330,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
                     params: { id: observations[0]!.id, des: 'resum' },
                   })
                 }
-                accessibilityLabel={`${t('observationHistory.latest')}, ${observations[0].punt.nom}`}
+                accessibilityLabel={`${t('observationHistory.latest')}, ${observationPlace(observations[0]).nom}`}
               >
                 {observations[0].esdevenimentId ? (
                   <ObservationWithEvent observation={observations[0]} />

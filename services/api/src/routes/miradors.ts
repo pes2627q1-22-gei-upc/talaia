@@ -31,6 +31,8 @@ const NomSchema = z
   .trim()
   .min(1, { error: 'nom no pot ser buit' })
   .max(MAX_NOM_MIRADOR, { error: `nom pot tenir com a molt ${MAX_NOM_MIRADOR} caràcters` })
+  // Postgres no desa el caràcter nul en un `text`: sense això, 503 en lloc de 400.
+  .refine((nom) => !nom.includes('\u0000'), { error: 'nom no pot tenir el caràcter nul' })
   .meta({
     description: `D’1 a ${MAX_NOM_MIRADOR} caràcters, sense els espais dels extrems. No n’hi pot haver dos d’iguals (sense mirar majúscules).`,
     example: 'Turó de casa',
@@ -165,7 +167,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Esborra un mirador personal de l’usuari autenticat (HU51)',
   description:
-    'Un mirador d’un altre usuari, o un que ja s’ha esborrat, respon 404 com un que no existeix: l’app pot prendre el 404 com a esborrat.',
+    'Desapareix de la llista i deixa lloc per a un altre (límit, nom i distància). Si té observacions (TG-321), no es perden: el mirador es queda amagat i `GET /observacions` el continua mostrant amb `mirador.esborrat: true`. Un mirador d’un altre usuari, o un que ja s’ha esborrat, respon 404 com un que no existeix: l’app pot prendre el 404 com a esborrat.',
   request: { params: MiradorParamsSchema },
   responses: {
     204: { description: 'El mirador s’ha esborrat' },

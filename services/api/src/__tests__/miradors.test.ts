@@ -184,6 +184,7 @@ describe('POST /api/v1/perfil/miradors', () => {
     ['el nom és buit', { ...TURO, nom: '   ' }],
     [`el nom passa de ${MAX_NOM_MIRADOR} caràcters`, { ...TURO, nom: 'a'.repeat(61) }],
     ['el nom no és un text', { ...TURO, nom: 42 }],
+    ['el nom porta el caràcter nul', { ...TURO, nom: 'Turó\u0000' }],
     ['falta lat', { nom: TURO.nom, lon: TURO.lon }],
     ['lat és un text', { ...TURO, lat: '41.6422' }],
     ['lat és fora de rang', { ...TURO, lat: 91 }],

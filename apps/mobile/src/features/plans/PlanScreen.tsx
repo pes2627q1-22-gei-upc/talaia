@@ -17,6 +17,7 @@ import { usePlanViewModel } from './usePlanViewModel';
 
 const pointIcon = require('@/assets/images/explora/ubicacio.svg');
 const peopleIcon = require('@/assets/images/plans/people.svg');
+const chatIcon = require('@/assets/images/plans/chat.svg');
 const shareIcon = require('@/assets/images/plans/share.svg');
 
 const SKELETON_BLOCKS = [56, 120, 168];
@@ -131,6 +132,7 @@ export function PlanScreen({ planId, origin }: { planId: string; origin?: Origin
             </View>
             <ListCard>
               {vm.pointRow ? <ListRow icon={pointIcon} {...vm.pointRow} /> : null}
+              <ListRow icon={chatIcon} {...vm.chatRow} />
               <ListRow icon={peopleIcon} {...vm.peopleRow} />
               {vm.codeRow ? <ListRow icon={shareIcon} {...vm.codeRow} /> : null}
             </ListCard>
