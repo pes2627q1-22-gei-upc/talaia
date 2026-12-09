@@ -91,8 +91,8 @@ function show(kind: 'trophies' | 'badges') {
 
 it('mostra el progrés i els detalls de la família', async () => {
   await show('trophies');
-  expect(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' })).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' }));
+  expect(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 de 5' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 de 5' }));
   expect(screen.getByText('Registra observacions')).toBeOnTheScreen();
   expect(screen.getByLabelText('Nivell 2 · 5, pendent')).toBeOnTheScreen();
 });
@@ -126,7 +126,7 @@ it('manté completada una família encara que el progrés actual hagi baixat', a
     badges: {},
   } as never);
   await show('trophies');
-  await fireEvent.press(screen.getByRole('button', { name: 'Explorador, Completat, 2 / 5' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Explorador, Completat, 2 de 5' }));
   expect(screen.getByLabelText('Nivell 2 · 5, assolit')).toBeOnTheScreen();
 });
 
@@ -150,7 +150,7 @@ it('distingeix una família encara no assolida sense mostrar nivell zero', async
   } as never);
   await show('trophies');
   expect(
-    screen.getByRole('button', { name: 'Col·leccionador, Encara no, 2 / 6' }),
+    screen.getByRole('button', { name: 'Col·leccionador, Encara no, 2 de 6' }),
   ).toBeOnTheScreen();
   expect(screen.queryByText('Nivell 0')).toBeNull();
 });

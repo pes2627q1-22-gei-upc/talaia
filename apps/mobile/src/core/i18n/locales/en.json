@@ -1063,10 +1063,10 @@
     }
   },
   "achievements": {
+    "progressAccessible": "{{count}} of {{target}}",
     "observationsBack": "Observations",
     "trophyType": "Trophy",
     "badgeType": "Badge",
-    "unlocked": "You've unlocked new achievements!",
     "continue": "Continue",
     "section": "Your achievements",
     "trophies": "Trophies",

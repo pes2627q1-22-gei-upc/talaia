@@ -88,7 +88,7 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
                         <PressableScale
                           key={trophy.codi}
                           onPress={() => setSelectedTrophy(trophy)}
-                          accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellSeguent === null ? 'achievements.completed' : trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
+                          accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellSeguent === null ? 'achievements.completed' : trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${t('achievements.progressAccessible', { count: trophy.progres, target: trophy.objectiu })}`}
                           style={[
                             styles.trophyRow,
                             index > 0 && styles.divider,

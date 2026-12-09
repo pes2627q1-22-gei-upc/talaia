@@ -215,12 +215,17 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
           {achievements.trophies.data?.length ? (
             <View style={styles.previewRow}>
               {[...achievements.trophies.data]
-                .sort((a, b) => b.nivellAssolit - a.nivellAssolit)
+                .filter((trophy) => trophy.nivellSeguent !== null)
+                .sort((a, b) => {
+                  const ratio = (item: typeof a) =>
+                    item.objectiu > 0 ? Math.min(1, Math.max(0, item.progres / item.objectiu)) : 0;
+                  return ratio(b) - ratio(a);
+                })
                 .slice(0, 3)
                 .map((trophy) => (
                   <PressableScale
                     key={trophy.codi}
-                    accessibilityLabel={`${trophy.nom}, ${t('achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
+                    accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${t('achievements.progressAccessible', { count: trophy.progres, target: trophy.objectiu })}`}
                     onPress={() => router.push('/trofeus')}
                     style={styles.previewCard}
                   >
@@ -255,7 +260,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </AppText>
             </PressableScale>
           </View>
-          {achievements.badges.data?.insignies?.length ? (
+          {achievements.badges.data && achievements.badges.data.total > 0 ? (
             <View style={styles.previewRow}>
               {achievements.badges.data.insignies.slice(0, 4).map((badge) => (
                 <PressableScale
@@ -266,7 +271,8 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
                   <AchievementIcon name={badge.icona} size={sizes.touch} />
                 </PressableScale>
               ))}
-              {achievements.badges.data.total > 4 ? (
+              {achievements.badges.data.total >
+              Math.min(4, achievements.badges.data.insignies.length) ? (
                 <PressableScale
                   accessibilityLabel={t('achievements.remainingBadges', {
                     count:

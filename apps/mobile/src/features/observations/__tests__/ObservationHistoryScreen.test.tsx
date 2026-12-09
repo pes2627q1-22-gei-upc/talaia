@@ -55,7 +55,9 @@ beforeEach(async () => {
       objectiu: 20,
     },
   ] as never);
-  jest.mocked(achievementsRepository.badges).mockResolvedValue({ descobertes: 2 } as never);
+  jest
+    .mocked(achievementsRepository.badges)
+    .mockResolvedValue({ total: 22, descobertes: 2, insignies: [] } as never);
   jest
     .mocked(useAuthViewModel)
     .mockReturnValue({ user: { id: 'one' } } as ReturnType<typeof useAuthViewModel>);
@@ -183,4 +185,31 @@ it('mostra el fenomen i el tipus també a la llista de l’historial', async () 
   await show(true);
   expect(await screen.findByText('Gemínides · Montsec')).toBeOnTheScreen();
   expect(screen.getByText("· pluja d'estels")).toBeOnTheScreen();
+});
+
+it('prioritza les famílies pendents més properes al següent nivell', async () => {
+  jest.mocked(observationsRepository.list).mockResolvedValue([]);
+  jest.mocked(achievementsRepository.trophies).mockResolvedValue([
+    { codi: 'a', nom: 'A', nivellAssolit: 5, nivellSeguent: null, progres: 100, objectiu: 100 },
+    { codi: 'b', nom: 'B', nivellAssolit: 3, nivellSeguent: 4, progres: 2, objectiu: 10 },
+    { codi: 'c', nom: 'C', nivellAssolit: 1, nivellSeguent: 2, progres: 4, objectiu: 5 },
+    { codi: 'd', nom: 'D', nivellAssolit: 0, nivellSeguent: 1, progres: 3, objectiu: 4 },
+    { codi: 'e', nom: 'E', nivellAssolit: 1, nivellSeguent: 2, progres: 5, objectiu: 10 },
+  ] as never);
+  await show();
+  expect(await screen.findByRole('button', { name: 'C, Nivell 1, 4 de 5' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'D, Encara no, 3 de 4' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'E, Nivell 1, 5 de 10' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'A, Nivell 5, 100 de 100' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'B, Nivell 3, 2 de 10' })).toBeNull();
+});
+
+it('mostra les insígnies per descobrir quan encara no se n’ha obtingut cap', async () => {
+  jest.mocked(observationsRepository.list).mockResolvedValue([]);
+  jest
+    .mocked(achievementsRepository.badges)
+    .mockResolvedValue({ total: 22, descobertes: 0, insignies: [] } as never);
+  await show();
+  await fireEvent.press(await screen.findByRole('button', { name: '22 insígnies més' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
 });

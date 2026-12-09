@@ -1063,10 +1063,10 @@
     }
   },
   "achievements": {
+    "progressAccessible": "{{count}} de {{target}}",
     "observationsBack": "Observaciones",
     "trophyType": "Trofeo",
     "badgeType": "Insignia",
-    "unlocked": "¡Has conseguido nuevos logros!",
     "continue": "Continuar",
     "section": "Tus logros",
     "trophies": "Trofeos",

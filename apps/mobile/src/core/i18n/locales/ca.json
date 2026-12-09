@@ -1063,10 +1063,10 @@
     }
   },
   "achievements": {
+    "progressAccessible": "{{count}} de {{target}}",
     "observationsBack": "Observacions",
     "trophyType": "Trofeu",
     "badgeType": "Insígnia",
-    "unlocked": "Has aconseguit nous assoliments!",
     "continue": "Continua",
     "section": "Els teus assoliments",
     "trophies": "Trofeus",
