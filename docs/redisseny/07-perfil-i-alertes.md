@@ -71,9 +71,12 @@ El Perfil en dos grups és de la TG-314 ([01-marc-de-navegacio.md](01-marc-de-na
 ## TG-312, TG-203 i TG-207
 
 - **TG-312 (Vinyet), Els meus miradors.** Substitueix «Punts favorits». És una pantalla de la pila del Perfil, amb `ScreenHeader` (`back.to = "Perfil"`), la barra inferior i, buida, el botó «Obre el mapa». La fila del Perfil (TG-314) hi porta quan estigui fusionada.
-- **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** Una sola pantalla de la pila del Perfil, amb la barra. Té, de dalt a baix:
-  - tres caselles: nits observades, llocs diferents i trofeus;
-  - la graella de trofeus. Els aconseguits, en color; els que falten, apagats i amb què falta («4 de 5»); el nou, amb vora `far` i «Nou!»;
-  - «L'última», l'última observació, que obre la seva fitxa. L'historial s'obre amb «Veure tot l’historial».
+- **TG-203 (Vinyet) i TG-207 (Victor), Observacions i trofeus (22).** La TG-203 fa la pantalla de la pila del Perfil i l'historial. La TG-207 hi afegeix el recompte d'assoliments i els accessos a dues pantalles de consulta, amb la barra de navegació:
+  - **Trofeus:** el resum mostra fins a tres famílies i un accés a la llista completa. Les famílies s'agrupen en curs, completades i pendents, en targetes de files compactes. Les previsualitzacions, les files i el detall mostren el progrés amb un anell al voltant de la icona. En tocar-ne una, un full mostra la icona, la descripció, el recompte i una línia vertical amb els nivells, els objectius i els estats assolits o pendents.
+  - **Insígnies:** el resum mostra una selecció de les descobertes i un accés a la col·lecció completa. En tocar-ne una, un full en mostra el nom, la descripció i quan s'ha aconseguit. Les no descobertes es representen amb interrogants genèrics, sense revelar-ne els detalls.
 
-  La TG-203 fa la pantalla i l'historial, i la TG-207 hi posa els trofeus i l'avís quan se'n guanya un. L'avís és una celebració com la de «Pla desat» (13), dins del registre (TG-201). Els trofeus són privats, i el text no compara amb ningú.
+  L'estil segueix la proposta de Joan «Talaia · Proposta de trofeus i insígnies»: anells, files compactes, graella d'insígnies amb targetes discontínues per a les ocultes i fulls de detall. No es mostra «Nou» persistent ni la categoria exacta que falta, perquè el contracte actual no dona aquestes dades.
+
+  Aquesta distribució adapta la graella prevista al Figma al model de famílies amb nivells i d'insígnies ocultes. El recompte d'«assoliments» suma els nivells de trofeu assolits i els tipus d'insígnia descoberts; les edicions anuals d'una mateixa insígnia compten com un sol tipus. És informatiu i no obre cap desglossament. Es mantenen les caselles de nits i llocs i «L'última», amb l'accés a l'historial. Si les observacions no es carreguen, els seus comptadors mostren «—» i els assoliments continuen accessibles.
+
+  En registrar una observació (TG-201), si es guanyen assoliments, una única celebració destaca un assoliment amb la icona gran i el nom; els altres apareixen en files compactes. Tots indiquen si són un trofeu o una insígnia i, per als trofeus, el nivell assolit. Un botó permet continuar. Si no n'hi ha cap, es torna a la pantalla anterior. Els assoliments són privats i el text no compara amb ningú.

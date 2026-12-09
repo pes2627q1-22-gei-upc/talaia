@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoSourceSheet } from '@/core/photos/PhotoSourceSheet';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { AchievementCelebration } from '@/features/achievements/AchievementCelebration';
 import { eventAppearance, filterIcons } from '@/features/calendar/phenomenonAppearance';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { EventSheet } from '@/features/plans/EventSheet';
@@ -70,6 +71,9 @@ export function ObservationScreen({
   };
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const choosePhoto = () => setChoosingPhoto(true);
+  if (vm.celebration) {
+    return <AchievementCelebration result={vm.celebration} onContinue={vm.close} />;
+  }
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
