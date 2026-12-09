@@ -217,7 +217,7 @@ describe('el fenomen i la nit d’on ve (TG-315)', () => {
       screen.getByRole('button', { name: 'Gemínides · nit de dg. 13. Canvia la nit' }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Nit de dg. 13')).toBeOnTheScreen();
-    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-13');
+    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-13', true);
     await fireEvent.press(screen.getByRole('button', { name: 'Planifica aquesta nit' }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/pla/nou',
@@ -241,7 +241,7 @@ describe('el fenomen i la nit d’on ve (TG-315)', () => {
     expect(
       screen.getByRole('button', { name: 'Per a la nit de dt. 15. Canvia la nit' }),
     ).toBeOnTheScreen();
-    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-15');
+    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-15', true);
   });
 });
 
