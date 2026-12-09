@@ -79,7 +79,7 @@ it('indica la càrrega i impedeix tornar a prémer mentre es busquen rutes', asy
   query.mockReturnValue({
     data: [plan({ dataHoraInici: '2026-12-09T21:00:00Z' })],
   } as unknown as ReturnType<typeof usePlansQuery>);
-  const current = jest.mocked(usePointDetailViewModel)();
+  const current = jest.mocked(usePointDetailViewModel)('montsec');
   jest.mocked(usePointDetailViewModel).mockReturnValue({ ...current, openingDirections: true });
   await render(<TonightPlanCard />);
   expect(screen.getByRole('button', { name: 'Carregant…' })).toBeDisabled();
