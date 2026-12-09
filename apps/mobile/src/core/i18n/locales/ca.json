@@ -1107,6 +1107,7 @@
       "empty": "Encara no hi ha cap missatge. Escriu el primer.",
       "errorTitle": "No hem pogut carregar el xat",
       "older": "Carrega els anteriors",
+      "olderError": "No hem pogut carregar els anteriors.",
       "inputLabel": "Missatge",
       "placeholder": "Escriu un missatge",
       "send": "Envia",
@@ -1115,7 +1116,12 @@
       "blocked": "El teu compte està bloquejat i no pot escriure.",
       "gone": "Aquest pla ja no existeix.",
       "mineA11y": "Tu, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Missatge nou de {{name}}: {{text}}",
+      "newMessage_vowel": "Missatge nou d'{{name}}: {{text}}",
+      "newMessageNoName": "Missatge nou: {{text}}",
+      "newMessages_one": "{{count}} missatge nou",
+      "newMessages_other": "{{count}} missatges nous"
     }
   },
   "notifications": {

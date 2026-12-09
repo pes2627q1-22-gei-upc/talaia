@@ -48,6 +48,28 @@ export function readCursor(
   );
 }
 
+/** Com a molt, els caràcters d'un missatge que el lector de pantalla llegeix en anunciar-lo. */
+export const ANNOUNCE_MAX = 80;
+
+/**
+ * Els missatges d'un sondeig que encara no hi eren i no són teus: els que s'anuncien al lector de
+ * pantalla. Sense el teu `Perfil.id` no se sap quins són teus, i no se n'anuncia cap.
+ */
+export function freshFromOthers(
+  known: ReadonlySet<string>,
+  incoming: readonly MissatgePla[],
+  me: string | undefined,
+): MissatgePla[] {
+  if (me === undefined) return [];
+  return incoming.filter((message) => !known.has(message.id) && message.autor.perfilId !== me);
+}
+
+/** El text d'un missatge en una sola línia i, si és llarg, retallat amb «…». */
+export function shorten(text: string, max = ANNOUNCE_MAX): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
+}
+
 /** El text de l'error en enviar un missatge. */
 export function sendErrorKey(error: unknown) {
   if (!(error instanceof ApiError)) return 'plans.chat.sendError' as const;
