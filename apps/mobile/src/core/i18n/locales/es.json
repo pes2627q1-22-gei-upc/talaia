@@ -1333,7 +1333,7 @@
       "title": "¿Desde dónde sales normalmente?",
       "message": "Lo usamos para calcular a cuánto tiempo está cada lugar.",
       "useLocation": "Usar mi ubicación",
-      "typeTown": "Escribir un pueblo"
+      "notNow": "Ahora no"
     },
     "alerts": {
       "title": "¿Te avisamos cuando valga la pena?",

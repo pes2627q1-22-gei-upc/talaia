@@ -42,9 +42,9 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
    Es desa a AsyncStorage `talaia:interessos` com a llista de claus (`'pluges' | 'cel_estrellat' | 'lluna' | 'postes' | 'constellacions' | 'via_lactia'`). La TG-316 en fa servir l'ordre a Explora. La lògica va a `features/onboarding/onboardingModel.ts`, sense React.
 3. **Pas 03, D'on surts?** Preavís abans del permís del sistema:
    - «Fes servir la meva ubicació» demana el permís de localització en primer pla, com fa `useOriginField`.
-   - «Escriu un poble» obre el cercador de poblacions que ja fa servir Explora.
+   - «Ara no» continua sense demanar-lo.
 
-   Si es denega el permís, es continua igual.
+   Si es denega el permís, es continua igual. El mockup hi tenia «Escriu un poble», però Explora no té cap cercador de poblacions ni desa un origen: sempre surt de la ubicació actual, i sense permís es tria un lloc tocant el mapa. Un poble escrit aquí no el faria servir res (TG-300).
 4. **Pas 04, Avisos.** Ensenya dos avisos d'exemple.
    - «Sí, avisa'm» demana el permís amb `usePushPermission()`, com la #212. No cridis `usePushRegistration`: el munta el proveïdor una sola vegada, i una segona instància tornaria a registrar el token. Res de lògica nova de permisos.
    - «Ara no» continua sense demanar-lo.
@@ -73,7 +73,7 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 | Pas | Quan surt | On | Què desa | Textos |
 |---|---|---|---|---|
 | 02 Què t'agrada mirar? | El primer cop, després d'entrar, si no hi ha `talaia:primer-cop` | Ruta `primer-cop` (nova, a pantalla completa), pas 1 de 3 | `talaia:interessos` | `onboarding.interests.*`, `progress`, `continue`, `skip` |
-| 03 D'on surts? | Després del pas 02 | `primer-cop`, pas 2 de 3. «Fes servir la meva ubicació» demana el permís com `useOriginField`; «Escriu un poble» obre el cercador d'Explora | Res de nou | `onboarding.origin.*` |
+| 03 D'on surts? | Després del pas 02 | `primer-cop`, pas 2 de 3. «Fes servir la meva ubicació» demana el permís com `useOriginField`; «Ara no» continua sense demanar-lo | Res de nou | `onboarding.origin.*` |
 | 04 Avisos | Després del pas 03 | `primer-cop`, pas 3 de 3. «Sí, avisa'm» crida `usePushPermission().requestPermission` | `talaia:primer-cop` (també «Ara no») | `onboarding.alerts.*` |
 | «Salta» (qualsevol pas) | A dalt a la dreta dels passos 02, 03 i 04 | Tanca `primer-cop` i porta a `(tabs)`, sense 04B | Les tres claus: `talaia:primer-cop`, `talaia:tour-pestanyes` i `talaia:pista-mapa` | `onboarding.skip` |
 | 04B Les quatre pestanyes | Després del pas 04, i amb Perfil → Tutorial | Capa damunt de `(tabs)`, amb la barra de baix ressaltada i, sota les pestanyes, què és l'índex | `talaia:tour-pestanyes` | `onboarding.tabs.*`; el nom de cada pestanya és el de `tabs.*` |
@@ -119,7 +119,7 @@ El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.
 | `onboarding.origin.title` | D'on surts normalment? | ¿Desde dónde sales normalmente? | Where do you usually set off from? |
 | `onboarding.origin.message` | Ho fem servir per calcular a quanta estona és cada lloc. | Lo usamos para calcular a cuánto tiempo está cada lugar. | We use it to work out how long it takes to get to each place. |
 | `onboarding.origin.useLocation` | Fes servir la meva ubicació | Usar mi ubicación | Use my location |
-| `onboarding.origin.typeTown` | Escriu un poble | Escribir un pueblo | Type a town |
+| `onboarding.origin.notNow` | Ara no | Ahora no | Not now |
 | `onboarding.alerts.title` | Et podem avisar quan valgui la pena? | ¿Te avisamos cuando valga la pena? | Can we let you know when it’s worth it? |
 | `onboarding.alerts.message` | Només del que triïs: una pluja d'estels o una nit molt clara al lloc que vulguis. | Solo de lo que elijas: una lluvia de estrellas o una noche muy clara en el lugar que quieras. | Only about what you choose: a meteor shower or a very clear night wherever you like. |
 | `onboarding.alerts.exampleApp` | Talaia | Talaia | Talaia |

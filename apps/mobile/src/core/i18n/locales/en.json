@@ -1333,7 +1333,7 @@
       "title": "Where do you usually set off from?",
       "message": "We use it to work out how long it takes to get to each place.",
       "useLocation": "Use my location",
-      "typeTown": "Type a town"
+      "notNow": "Not now"
     },
     "alerts": {
       "title": "Can we let you know when it’s worth it?",
