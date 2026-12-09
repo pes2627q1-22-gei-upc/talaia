@@ -1022,7 +1022,8 @@
       "emptyPastMessage": "Once a plan's time has passed, you'll find it here.",
       "create": "Find where to go tonight",
       "errorTitle": "We couldn't load your plans",
-      "retry": "Try again"
+      "retry": "Try again",
+      "joined": "{{subtitle}} · You joined"
     },
     "delete": {
       "button": "Delete “{{title}}”",
@@ -1036,6 +1037,44 @@
       "eventLeftMessage": "The event is still in your phone’s calendar, though. Try again, or delete it in the Calendar app.",
       "retry": "Try again",
       "close": "Close"
+    },
+    "detail": {
+      "title": "The plan",
+      "edit": "Edit",
+      "errorTitle": "We couldn't load the plan",
+      "missingTitle": "This plan no longer exists",
+      "missingMessage": "Whoever created it may have deleted it.",
+      "night": "Night of {{date}}",
+      "finished": "This plan is over",
+      "tonight": "It's tonight",
+      "nightsLeft_one": "{{count}} day to go",
+      "nightsLeft_other": "{{count}} days to go",
+      "people": "Who's going",
+      "peopleCount_one": "{{count}} person",
+      "peopleCount_other": "{{count}} people",
+      "peopleError": "We couldn't load who's going",
+      "organizer": "Created the plan",
+      "noName": "No name",
+      "code": "Code to join",
+      "codeA11y": "Code {{code}}",
+      "codeMessage": "Anyone with it can join from My plans.",
+      "codeError": "We couldn't get the code",
+      "shareCode": "Share the code",
+      "shareMessage": "Join me for “{{title}}”. Use the code {{code}} in Talaia.",
+      "directions": "Get directions",
+      "close": "Close"
+    },
+    "join": {
+      "open": "Join a plan with a code",
+      "title": "Join a plan",
+      "message": "Enter the code the plan's creator gave you.",
+      "label": "Plan code",
+      "submit": "Join",
+      "empty": "Enter the code.",
+      "notFound": "This code doesn't match any plan. Check it.",
+      "full": "This plan already has 20 people.",
+      "tooMany": "Too many attempts. Try again in a while.",
+      "error": "We couldn't add you. Try again."
     }
   },
   "notifications": {

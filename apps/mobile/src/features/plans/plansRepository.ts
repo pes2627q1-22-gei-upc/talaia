@@ -1,10 +1,14 @@
 import type {
   CalendariPla,
+  CodiPla,
   EsdevenimentsResponse,
+  ParticipantPla,
   Pla,
+  PlaAmbRol,
   PlaCanvis,
   PlaNou,
   QuanPlans,
+  UnioPla,
 } from '@talaia/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -28,16 +32,31 @@ export const plansRepository = {
   linkCalendar(id: string, link: CalendariPla): Promise<void> {
     return apiPut<void>(`/plans/${encodeURIComponent(id)}/calendari`, link);
   },
-  get(id: string, signal?: AbortSignal): Promise<Pla> {
-    return apiGet<Pla>(`/plans/${encodeURIComponent(id)}`, undefined, { signal });
+  /** El pla per al creador i per als participants, amb el `rol` (HU50). */
+  get(id: string, signal?: AbortSignal): Promise<PlaAmbRol> {
+    return apiGet<PlaAmbRol>(`/plans/${encodeURIComponent(id)}`, undefined, { signal });
   },
   /** Només els camps que han canviat (`planChanges`); el calendari va per `linkCalendar` (TG-161). */
   update(id: string, changes: PlaCanvis): Promise<Pla> {
     return apiPatch<Pla>(`/plans/${encodeURIComponent(id)}`, changes);
   },
   /** Futurs (del més proper al més llunyà) o passats (del més recent al més antic), TG-160. */
-  list(quan: QuanPlans, signal?: AbortSignal): Promise<Pla[]> {
-    return apiGet<Pla[]>('/plans', { quan }, { signal });
+  list(quan: QuanPlans, signal?: AbortSignal): Promise<PlaAmbRol[]> {
+    return apiGet<PlaAmbRol[]>('/plans', { quan }, { signal });
+  },
+  /** El codi d'invitació (TG-303, ADR-0044): l'API el crea la primera vegada; només el creador. */
+  shareCode(id: string): Promise<CodiPla> {
+    return apiPost<CodiPla>(`/plans/${encodeURIComponent(id)}/codi`, {});
+  },
+  /** S'uneix al pla del codi; l'API l'accepta amb espais i en minúscules. */
+  join(codi: string): Promise<UnioPla> {
+    return apiPost<UnioPla>('/plans/unir-se', { codi });
+  },
+  /** El creador primer i després qui s'hi ha unit. */
+  participants(id: string, signal?: AbortSignal): Promise<ParticipantPla[]> {
+    return apiGet<ParticipantPla[]>(`/plans/${encodeURIComponent(id)}/participants`, undefined, {
+      signal,
+    });
   },
 };
 
@@ -64,12 +83,12 @@ export function usePlansQuery(quan: QuanPlans, enabled = true) {
 export function usePlanQuery(id: string) {
   const { i18n } = useTranslation();
   const client = useQueryClient();
-  return useQuery<Pla>({
+  return useQuery<PlaAmbRol>({
     queryKey: [...PLANS_KEY, 'detail', id, i18n.resolvedLanguage ?? 'ca'] as const,
     queryFn: ({ signal }) => plansRepository.get(id, signal),
-    placeholderData: (): Pla | undefined =>
+    placeholderData: (): PlaAmbRol | undefined =>
       client
-        .getQueriesData<Pla[]>({ queryKey: PLANS_KEY })
+        .getQueriesData<PlaAmbRol[]>({ queryKey: PLANS_KEY })
         .flatMap(([, data]) => (Array.isArray(data) ? data : []))
         .find((plan) => plan.id === id),
     retry: false,
@@ -109,6 +128,16 @@ export function usePlanEventsQuery(date: string) {
     queryKey: ['esdeveniments', 'plan', date] as const,
     queryFn: ({ signal }) => fetchPlanEvents(date, signal),
     staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/** Qui hi va (`GET /plans/{id}/participants`, TG-303): el creador i els participants. */
+export function usePlanParticipantsQuery(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ['plan-participants', id] as const,
+    queryFn: ({ signal }) => plansRepository.participants(id, signal),
+    enabled,
     retry: false,
   });
 }
