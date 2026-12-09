@@ -292,6 +292,18 @@ textarea {
   margin-block: 1rem;
 }
 
+.moderacio-sections {
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+}
+
+.moderacio-foto img {
+  display: block;
+  max-width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+}
+
 .admin-auth-panel {
   display: grid;
   width: min(100%, 34rem);

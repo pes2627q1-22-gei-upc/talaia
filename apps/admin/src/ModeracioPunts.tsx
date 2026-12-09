@@ -113,9 +113,8 @@ export function ModeracioPunts({ accessToken, active, onAccessDenied }: Props) {
   }
 
   return (
-    <section aria-labelledby="moderacio-heading">
-      <h2 id="moderacio-heading">Moderació</h2>
-      <h3>Punts proposats</h3>
+    <section aria-labelledby="moderacio-punts-heading">
+      <h3 id="moderacio-punts-heading">Punts proposats</h3>
       {notice ? (
         <p className="admin-message" role="status">
           {notice}

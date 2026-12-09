@@ -6,6 +6,7 @@ import { PuntForm } from './PuntForm';
 import { PuntsList } from './PuntsList';
 import { UsersList } from './UsersList';
 import { ModeracioPunts } from './ModeracioPunts';
+import { ModeracioFotos } from './ModeracioFotos';
 
 type Screen = { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; puntId: string };
 
@@ -20,6 +21,7 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
   const [usersVisited, setUsersVisited] = useState(false);
   const [calendarVisited, setCalendarVisited] = useState(false);
   const [moderationVisited, setModerationVisited] = useState(false);
+  const [moderationSection, setModerationSection] = useState<'points' | 'photos'>('points');
   const [calendarScreen, setCalendarScreen] = useState<
     { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; codi: string }
   >({ kind: 'list' });
@@ -168,11 +170,39 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         hidden={section !== 'moderation'}
       >
         {moderationVisited ? (
-          <ModeracioPunts
-            accessToken={accessToken}
-            active={section === 'moderation'}
-            onAccessDenied={onAccessDenied}
-          />
+          <section aria-labelledby="moderacio-heading">
+            <h2 id="moderacio-heading">Moderació</h2>
+            <nav className="admin-sections moderacio-sections" aria-label="Cues de moderació">
+              <button
+                type="button"
+                aria-current={moderationSection === 'points' ? 'page' : undefined}
+                onClick={() => setModerationSection('points')}
+              >
+                Punts proposats
+              </button>
+              <button
+                type="button"
+                aria-current={moderationSection === 'photos' ? 'page' : undefined}
+                onClick={() => setModerationSection('photos')}
+              >
+                Fotografies
+              </button>
+            </nav>
+            <div hidden={moderationSection !== 'points'}>
+              <ModeracioPunts
+                accessToken={accessToken}
+                active={section === 'moderation' && moderationSection === 'points'}
+                onAccessDenied={onAccessDenied}
+              />
+            </div>
+            {moderationSection === 'photos' ? (
+              <ModeracioFotos
+                accessToken={accessToken}
+                active={section === 'moderation'}
+                onAccessDenied={onAccessDenied}
+              />
+            ) : null}
+          </section>
         ) : null}
       </div>
     </section>
