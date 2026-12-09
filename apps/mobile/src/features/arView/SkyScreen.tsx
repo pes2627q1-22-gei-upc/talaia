@@ -15,15 +15,13 @@ const closeIcon = require('@/assets/images/profile/close.svg');
 const arrowIcon = require('@/assets/images/sky/arrow.svg');
 const checkIcon = require('@/assets/images/profile/check.svg');
 
-const DOT = 8;
-const MOON = 16;
-const TARGET_RING = 64;
-/** Amplada de l'etiqueta, centrada sota el punt. */
-const LABEL_WIDTH = 160;
-
 function Label({ label }: { label: SkyLabel }) {
   const styles = useStyles();
-  const ring = label.selected ? TARGET_RING : label.kind === 'moon' ? MOON : DOT;
+  const ring = label.selected
+    ? sizes.skyTargetRing
+    : label.kind === 'moon'
+      ? sizes.skyMoon
+      : sizes.skyDot;
   return (
     <View
       pointerEvents="none"
@@ -41,7 +39,7 @@ function Label({ label }: { label: SkyLabel }) {
         color={label.selected ? 'far' : label.kind === 'constellation' ? 'boira' : 'lluna'}
         style={[
           styles.name,
-          { width: LABEL_WIDTH, marginLeft: ring / 2 - LABEL_WIDTH / 2 },
+          { width: sizes.skyLabelWidth, marginLeft: ring / 2 - sizes.skyLabelWidth / 2 },
           label.selected && styles.selectedName,
         ]}
         numberOfLines={1}
@@ -135,6 +133,7 @@ export function SkyScreen({ goal }: { goal?: SkyGoal }) {
 const useStyles = makeStyles(({ colors }) => ({
   // Sense càmera, el cel sobre el fons de nit (ADR-0040).
   root: { flex: 1, backgroundColor: colors.nit },
+  // ponytail: opacitat fixa, prou per no enlluernar i deixar veure l'horitzó; es comprova al mòbil.
   dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.nit, opacity: 0.6 },
   chrome: { flex: 1, justifyContent: 'space-between', padding: spacing.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -170,12 +169,22 @@ const useStyles = makeStyles(({ colors }) => ({
   status: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   statusText: { flexShrink: 1 },
   label: { position: 'absolute', alignItems: 'flex-start' },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.lluna },
-  moon: { width: MOON, height: MOON, borderRadius: MOON / 2, backgroundColor: colors.lluna },
+  dot: {
+    width: sizes.skyDot,
+    height: sizes.skyDot,
+    borderRadius: sizes.skyDot / 2,
+    backgroundColor: colors.lluna,
+  },
+  moon: {
+    width: sizes.skyMoon,
+    height: sizes.skyMoon,
+    borderRadius: sizes.skyMoon / 2,
+    backgroundColor: colors.lluna,
+  },
   ring: {
-    width: TARGET_RING,
-    height: TARGET_RING,
-    borderRadius: TARGET_RING / 2,
+    width: sizes.skyTargetRing,
+    height: sizes.skyTargetRing,
+    borderRadius: sizes.skyTargetRing / 2,
     borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: colors.far,
