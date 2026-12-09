@@ -87,7 +87,7 @@ it('els enllaços i l’enrere es poden tocar amb el dit', async () => {
   const back = screen.getByLabelText('Enrere, Constel·lacions');
   expect(StyleSheet.flatten(back.props.style)).toMatchObject({ height: sizes.touch });
   fireEvent.press(back);
-  expect(router.replace).toHaveBeenCalledWith('/');
+  expect(router.replace).toHaveBeenCalledWith('/constellacions');
 });
 
 it('ensenya esquelets mentre carrega, no un spinner', async () => {

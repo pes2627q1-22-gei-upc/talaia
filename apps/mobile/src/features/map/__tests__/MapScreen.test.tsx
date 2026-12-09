@@ -154,6 +154,8 @@ describe('MapScreen', () => {
       </ThemeProvider>,
       { wrapper: GestureHandlerRootView },
     );
+    // Un fenomen no té nit ni hores per ajustar: sense «Filtres» (TG-316).
+    expect(screen.queryByRole('button', { name: 'Ajusta la cerca' })).toBeNull();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
         night: true,
@@ -531,7 +533,7 @@ describe('MapScreen amb «A prop meu» (HU02)', () => {
     expect(screen.getByLabelText('Buscant els millors punts…')).toBeOnTheScreen();
     expect(mockNightMap).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        origin: expect.objectContaining({ lat: 41.5, lon: 1.9, label: 'Punt de sortida' }),
+        origin: expect.objectContaining({ lat: 41.5, lon: 1.9, label: "D'on surts" }),
         cluster: false,
       }),
     );
@@ -619,6 +621,9 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     expect(screen.getByRole('header', { name: /Pluja d'estels, aquesta nit/ })).toBeOnTheScreen();
     expect(screen.getByText('Des de Girona, fins a 2 h 30 min')).toBeOnTheScreen();
     expect(screen.getByText('Justet')).toBeOnTheScreen();
+    // TG-316: la llegenda de l'escala i «Filtres», que obre «Ajusta la cerca» (07B).
+    expect(screen.getByText('Índex sobre 100: com més alt, millor es veu')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ajusta la cerca' })).toBeOnTheScreen();
     expect(
       screen.getByRole('header', { name: 'Millors punts per a aquesta nit' }),
     ).toBeOnTheScreen();
@@ -671,7 +676,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(montsec);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats' },
+      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
     });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('recommendations.showLess') }));
     expect(screen.queryByRole('button', { name: /^4t: Serra del Cadí/ })).toBeNull();
@@ -783,7 +788,12 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(row);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-02-20' },
+      params: {
+        id: 'montsec',
+        des: 'resultats',
+        data: '2027-02-20',
+        esdevenimentId: 'eclipsi-2027',
+      },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
     await fireEvent(screen.getByTestId('ranking-sheet'), 'layout', {

@@ -101,17 +101,17 @@ export function useRecommendationsViewModel() {
   const pastWindow = result.error instanceof ApiError && result.error.code === 'franja_passada';
 
   const punts = data?.punts ?? [];
-  const openPoint = (id: string) => {
-    const punt = punts.find((item) => item.id === id);
+  // El context viatja (TG-315): la fitxa calcula amb la nit de la cerca i en recorda el fenomen.
+  const openPoint = (id: string) =>
     router.push({
       pathname: '/punt/[id]',
       params: {
         id,
         des: 'resultats',
-        ...(punt && !punt.millorHora && night ? { senseIndexData: night } : {}),
+        ...(night ? { data: night } : {}),
+        ...(query.esdevenimentId ? { esdevenimentId: query.esdevenimentId } : {}),
       },
     });
-  };
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {
     const { millorHora } = punt;
     const rank = ordinal(position + 1, i18n.language);
@@ -170,6 +170,7 @@ export function useRecommendationsViewModel() {
       eventDate: eventSearch ? when : null,
       subtitle,
       legend: LEGEND.map((franja) => ({ franja, label: t(`index.level.${franja}`) })),
+      indexScale: t('recommendations.legend'),
     },
     sheet: {
       title: eventSearch

@@ -59,11 +59,9 @@ describe('useCalendarViewModel', () => {
 
   it('prepara les marques de la previsualització amb els filtres i els passats', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
-    jest
-      .mocked(useCalendarPreviewEventsQuery)
-      .mockReturnValue({
-        data: { data: [event('passat', '2026-10-21'), event('futur', '2026-10-26')] },
-      } as unknown as ReturnType<typeof useCalendarPreviewEventsQuery>);
+    jest.mocked(useCalendarPreviewEventsQuery).mockReturnValue({
+      data: { data: [event('passat', '2026-10-21'), event('futur', '2026-10-26')] },
+    } as unknown as ReturnType<typeof useCalendarPreviewEventsQuery>);
     const { result } = await renderHook(() => useCalendarViewModel());
     await act(() => result.current.monthPicker.open());
     expect(result.current.monthPicker.markersByDay.has('2026-10-21')).toBe(false);

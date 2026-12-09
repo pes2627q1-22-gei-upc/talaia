@@ -1,9 +1,9 @@
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { Sheet } from '@/shared/ui/Sheet';
 
-import type { useExploreViewModel } from './useExploreViewModel';
+import type { AdjustSearch } from './useAdjustSearch';
 
-type CalendarSheetProps = ReturnType<typeof useExploreViewModel>['calendar'];
+type CalendarSheetProps = AdjustSearch['calendar'];
 
 /** «Tria el dia»: el calendari en un full. En tocar un dia, es tria la nit i es tanca. */
 export function CalendarSheet({

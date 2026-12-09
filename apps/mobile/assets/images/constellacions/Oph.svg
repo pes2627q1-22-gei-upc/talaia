@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 54 54">
+  <path d="M16.61 27.90 L18.82 17.90 L19.70 16.41 L21.40 10.00 L28.79 12.55 L34.10 18.48 L37.39 23.03 L36.60 23.83 L32.86 28.53 L26.27 32.67" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <circle cx="19.70" cy="16.41" r="4.5" fill="#FFD9B8" opacity="0.16" /><circle cx="19.70" cy="16.41" r="1.2" fill="#FFD9B8" />
+  <circle cx="21.40" cy="10.00" r="1.2" fill="#EAF0FF" />
+  <circle cx="37.39" cy="23.03" r="1.2" fill="#FFD9B8" />
+  <circle cx="32.86" cy="28.53" r="1.2" fill="#EAF0FF" />
+  <circle cx="26.27" cy="32.67" r="1.2" fill="#EAF0FF" />
+  <path d="M28.79 12.55 L32.86 28.53 L34.05 33.38 L34.87 34.86 L35.45 36.12 L35.16 38.86" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <path d="M19.70 16.41 L26.27 32.67 L23.96 40.10 L22.90 44.00" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <circle cx="9" cy="13" r="0.42" fill="#EEF0F7" opacity="0.28" /><circle cx="44" cy="18" r="0.36" fill="#EEF0F7" opacity="0.22" /><circle cx="43" cy="43" r="0.42" fill="#EEF0F7" opacity="0.3" /></svg>

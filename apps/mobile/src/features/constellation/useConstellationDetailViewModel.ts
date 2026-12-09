@@ -89,7 +89,7 @@ export function useConstellationDetailViewModel(code: string) {
   const time = (iso: string) => clock.format(new Date(iso));
 
   const common = {
-    back: { to: t('constellation.back'), fallback: '/' as const },
+    back: { to: t('constellation.back'), fallback: '/constellacions' as const },
   };
   const constellation = query.data;
   if (!constellation) {
