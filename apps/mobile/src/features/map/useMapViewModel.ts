@@ -7,6 +7,7 @@ import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
+import { useMapHint } from '../onboarding/useMapHint';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
 import {
   type NearbyOrigin,
@@ -87,6 +88,8 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [hintSeen, setHintSeen] = useState(false);
+  // La pista del tutorial (08), el primer cop que s'obre el Mapa (TG-300).
+  const tutorialHint = useMapHint();
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
@@ -226,6 +229,7 @@ export function useMapViewModel() {
       hintSeen || recommendations || mode === 'picking'
         ? null
         : { title: t('map.spot.hint.title'), subtitle: t('map.spot.hint.subtitle') },
+    tutorialHint: tutorialHint.visible ? { onDismiss: () => void tutorialHint.dismiss() } : null,
     spot: spotCard,
     compare:
       recommendations || mode === 'picking'
@@ -289,6 +293,8 @@ export function useMapViewModel() {
               search.current++;
               setNearby('idle');
               setHintSeen(true);
+              // Tocar el mapa és fer el que diu la pista del tutorial: ja no cal tornar-la a ensenyar.
+              if (tutorialHint.visible) void tutorialHint.dismiss();
               spot.pick(lat, lon);
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 
-import { MapHintCard, useMapHint } from '../onboarding/MapHintCard';
+import { MapHintCard } from '../onboarding/MapHintCard';
 import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
 import {
   IndexLegend,
@@ -121,11 +121,6 @@ const exitDown = FadeOutDown.duration(motion.fast).easing(motion.exit);
  */
 export function MapScreen() {
   const vm = useMapViewModel();
-  const { visible: tutorialHintVisible, dismiss: dismissTutorialHint } = useMapHint();
-  // Tocar el mapa és fer el que diu la pista del tutorial: ja no cal tornar-la a ensenyar.
-  useEffect(() => {
-    if (vm.spot && tutorialHintVisible) void dismissTutorialHint();
-  }, [vm.spot, tutorialHintVisible, dismissTutorialHint]);
   const [legendVisible, setLegendVisible] = useState(false);
   const [legendHeight, setLegendHeight] = useState(0);
   const styles = useStyles();
@@ -404,8 +399,8 @@ export function MapScreen() {
               <IndexLegend items={vm.legend} vertical />
             </View>
           )}
-          {tutorialHintVisible ? (
-            <MapHintCard onDismiss={() => void dismissTutorialHint()} />
+          {vm.tutorialHint ? (
+            <MapHintCard onDismiss={vm.tutorialHint.onDismiss} />
           ) : (
             vm.hint &&
             (!vm.notice || vm.notice.kind === 'daytime') && (

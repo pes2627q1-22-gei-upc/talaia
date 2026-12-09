@@ -82,10 +82,7 @@ jest.mock('../visibilityRepository', () => ({ useVisibilityQuery: () => mockVisi
 
 // La pista del tutorial (TG-300) depèn de l'emmagatzematge: aquí, només si surt o no.
 const mockTutorialHint = { visible: false, dismiss: jest.fn() };
-jest.mock('../../onboarding/MapHintCard', () => ({
-  ...jest.requireActual('../../onboarding/MapHintCard'),
-  useMapHint: () => mockTutorialHint,
-}));
+jest.mock('../../onboarding/useMapHint', () => ({ useMapHint: () => mockTutorialHint }));
 
 // La DOM component corre en un WebView: aquí només es comprova què li passa la pantalla.
 const mockNightMap = jest.fn((_props: unknown) => <View testID="night-map" />);
