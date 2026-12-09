@@ -49,7 +49,7 @@ describe('useRecommendationsViewModel', () => {
     expect(result.current).toBeNull();
   });
 
-  it('obre el punt sense índex amb la data consultada, des de la fila i el mapa', async () => {
+  it('obre el punt amb la nit i el fenomen de la cerca, des de la fila i el mapa (TG-315)', async () => {
     mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
     mockResult = {
       data: {
@@ -82,7 +82,12 @@ describe('useRecommendationsViewModel', () => {
     result.current?.openPoint('montsec');
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats', senseIndexData: '2027-08-12' },
+      params: {
+        id: 'montsec',
+        des: 'resultats',
+        data: '2027-08-12',
+        esdevenimentId: 'leonids-2026',
+      },
     });
     expect(router.push).toHaveBeenCalledTimes(2);
   });
@@ -94,7 +99,7 @@ describe('useRecommendationsViewModel', () => {
     result.current?.openPoint('montsec');
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats' },
+      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
     });
   });
 

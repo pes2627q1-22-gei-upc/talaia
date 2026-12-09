@@ -21,7 +21,7 @@ import {
 } from './planModel';
 import { PLANS_KEY, plansRepository, usePlanQuery } from './plansRepository';
 import { type CalendarUpdateResult, usePlanCalendar } from './usePlanCalendar';
-import type { PlanFormViewModel } from './useNewPlanViewModel';
+import type { PlanFormViewModel } from './PlanFormView';
 import { usePlanCalendarFields, usePlanFormFields } from './usePlanFormFields';
 
 /** L'avís del calendari després de desar els canvis: el pla ja és desat. */
@@ -233,7 +233,6 @@ export function useEditPlanViewModel(plan: Pla): PlanFormViewModel {
     busy: working,
     readOnly,
     readOnlyMessage: readOnly ? t('plans.edit.readOnly') : null,
-    saved: null,
     point: {
       label: t('plans.new.point'),
       loading: false,

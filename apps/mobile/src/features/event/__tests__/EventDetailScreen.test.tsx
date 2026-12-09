@@ -100,7 +100,7 @@ it('avisa si l’esdeveniment no existeix i deixa tornar-ho a provar si falla la
   get.mockReset();
   get.mockRejectedValueOnce(new ApiError(404, 'not_found', 'No existeix'));
   const first = await renderScreen();
-  expect(await screen.findByText('No hem trobat aquest esdeveniment')).toBeOnTheScreen();
+  expect(await screen.findByText('No hem trobat aquest fenomen')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
   await first.unmount();
 

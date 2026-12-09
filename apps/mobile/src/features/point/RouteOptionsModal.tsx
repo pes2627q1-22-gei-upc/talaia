@@ -121,12 +121,7 @@ export function RouteOptionsModal({
             { paddingTop: Math.max(insets.top, spacing.xl + spacing.lg) + spacing.md },
           ]}
         >
-          <BackButton
-            onPress={back}
-            label={t(
-              editingDeparture ? 'point.routeDeparturePickerBack' : 'point.routeOptionsBack',
-            )}
-          />
+          <BackButton onPress={back} />
         </View>
         <ScrollView
           key={editingDeparture ? 'departure' : 'routes'}

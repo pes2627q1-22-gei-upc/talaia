@@ -15,6 +15,12 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
+// La mida la llegeix expo-file-system quan el selector no la dona (TG-217).
+jest.mock('expo-file-system', () => ({
+  File: class {
+    size = 5 * 1024 * 1024 + 1;
+  },
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../observationsRepository', () => ({
   observationsRepository: { create: jest.fn(), upload: jest.fn(), events: jest.fn() },
@@ -187,17 +193,12 @@ test('comprova la mida si el selector no la proporciona', async () => {
     canceled: false,
     assets: [{ uri: 'file://large', mimeType: 'image/jpeg' } as never],
   });
-  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-    ok: true,
-    arrayBuffer: async () => new ArrayBuffer(5 * 1024 * 1024 + 1),
-  } as Response);
   const { result } = await renderHook(() => useObservationViewModel('punt'));
   await act(async () => {
     await result.current.pick(false);
   });
   expect(result.current.photos).toHaveLength(0);
   expect(result.current.error).toBe('observation.photoTooLarge');
-  fetchMock.mockRestore();
 });
 
 test('no tanca la pantalla de sota si el formulari es desmunta mentre desa', async () => {
