@@ -86,7 +86,7 @@ Quatre pestanyes, i cadascuna té una sola feina, que es diu al subtítol de la 
 | **Explora** | «Et diem on i quan anar» | «Què vols veure?» amb només els objectius disponibles, «Els teus plans» si en tens (TG-297) |
 | **Mapa** | «Tots els punts, els teus miradors i qualsevol lloc» | Fenomen (HU47), «A prop meu», tocar un punt → fitxa, tocar qualsevol lloc → full del lloc (TG-310) |
 | **Calendari** | «Què passa al cel i quan» | Fenòmens del mes; cada fenomen → «On veure-ho» i «Apunta al cel» (AR) |
-| **Perfil** | «El que has desat i el teu compte» | Dos grups, a la mateixa pila (amb la barra inferior): **El que has desat** (Els meus plans, Alertes, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Tanca la sessió) |
+| **Perfil** | «El que has desat i el teu compte» | Dos grups, a la mateixa pila (amb la barra inferior): **El que has desat** (Els meus plans, Alertes, Els meus favorits, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Tanca la sessió) |
 
 ```mermaid
 flowchart TB
@@ -106,7 +106,8 @@ flowchart TB
   F -->|Crea un pla, amb el fenomen| PN[Nou pla] -->|desat| PE
   P --> PL[Els meus plans] --> PE[El pla: xat i codi]
   P --> AL[Alertes] --> NA[Nova alerta]
-  P --> MI[Els meus miradors] --> F
+  P --> FV[Els meus favorits] --> F
+  P --> MI[Els meus miradors] --> M
   P --> OB[Observacions i trofeus]
 ```
 
@@ -132,7 +133,7 @@ flowchart TB
 | Fenomen del mapa (HU47) | A dalt de la pestanya Mapa | TG-274 |
 | Full d'un lloc qualsevol (HU52) | Mapa → tocar qualsevol lloc | TG-310 |
 | Desa com a mirador (HU51) | Full del lloc i fitxa del punt | TG-311 |
-| Els meus miradors (HU51) | Perfil → El que has desat; substitueix «Punts favorits» | TG-312 |
+| Els meus miradors (HU51) | Perfil → El que has desat, al costat d'«Els meus favorits» | TG-312 |
 | Proposar un punt (HU28) | Full del lloc → «Proposa'l com a punt» | TG-215 |
 | Constel·lacions d'aquesta nit (HU32) | Explora → objectiu «Constel·lacions» (avui és «Aviat») | TG-210 |
 | Fitxa d'una constel·lació (HU33, HU34) | Llista de constel·lacions; «On veure-la» → rànquing | TG-211, TG-213 |
@@ -150,8 +151,9 @@ flowchart TB
 | Concepte | Es diu | No es diu |
 |---|---|---|
 | Un dels llocs del catàleg, publicat | **punt** (d'observació) | lloc, mirador |
+| Un punt que has marcat amb el cor | **favorit** («Els meus favorits») | mirador, punt desat |
 | Qualsevol lloc tocat al mapa | **lloc** («Consulta aquest lloc») | punt («Tria un punt al mapa», «Punt triat al mapa») |
-| Un punt o un lloc que has desat tu | **mirador** («Els meus miradors») | favorit, punt desat |
+| Un lloc que has desat tu, amb un nom (HU51) | **mirador** («Els meus miradors») | favorit, punt desat |
 | D'on surts | **d'on surts** | «Des d'on ets», «On ets ara», «Punt de sortida» |
 | Una sortida planificada | **pla**; «sortida» només és l'hora de sortir | — |
 | El que passa al cel | **fenomen** | esdeveniment (a la interfície) |

@@ -4,12 +4,14 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+import { useAchievements } from '@/features/achievements/useAchievements';
+import { AchievementIcon } from '@/features/achievements/AchievementIcon';
 import { eventTypeLabelKey } from '@/features/calendar/phenomenonAppearance';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
@@ -94,16 +96,26 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { user } = useAuthViewModel();
+  const achievements = useAchievements(
+    history ? undefined : user?.id,
+    i18n.resolvedLanguage ?? 'ca',
+  );
   const query = useQuery({
     queryKey: ['observacions', user?.id, i18n.resolvedLanguage],
     queryFn: ({ signal }) => observationsRepository.list(signal),
     enabled: !!user,
   });
   const { refetch } = query;
+  const refetchTrophies = achievements.trophies.refetch;
+  const refetchBadges = achievements.badges.refetch;
   useFocusEffect(
     useCallback(() => {
       if (user) void refetch();
-    }, [refetch, user]),
+      if (user && !history) {
+        void refetchTrophies();
+        void refetchBadges();
+      }
+    }, [history, refetch, refetchTrophies, refetchBadges, user]),
   );
   const observations = query.data ?? [];
   const nights = new Set(observations.map((observation) => observation.nit)).size;
@@ -119,9 +131,9 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
       }}
       footer={<StackTabBar fallback="perfil" />}
     >
-      {query.isPending ? (
+      {history && query.isPending ? (
         <Skeleton height={sizes.calendarEvent} radius="md" />
-      ) : query.isError ? (
+      ) : history && query.isError ? (
         <StateMessage
           fill
           title={t('observationHistory.error')}
@@ -152,11 +164,18 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
           <StateMessage fill title={t('observationHistory.empty')} />
         )
       ) : (
-        <View style={styles.summary}>
+        <ScrollView style={styles.summary} contentContainerStyle={styles.summaryContent}>
           <View style={styles.stats}>
             {[
-              { value: nights, label: t('observationHistory.nights') },
-              { value: places, label: t('observationHistory.places') },
+              {
+                value: query.isPending || query.isError ? '—' : nights,
+                label: t('observationHistory.nights'),
+              },
+              {
+                value: query.isPending || query.isError ? '—' : places,
+                label: t('observationHistory.places'),
+              },
+              { value: achievements.count ?? '—', label: t('observationHistory.achievements') },
             ].map((stat) => (
               <View key={stat.label} style={styles.stat}>
                 <AppText variant="indexMd" color="far">
@@ -168,7 +187,118 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </View>
             ))}
           </View>
-          {observations[0] ? (
+          {achievements.trophies.isError || achievements.badges.isError ? (
+            <StateMessage
+              title={t('achievements.error')}
+              action={{
+                label: t('profile.retry'),
+                onPress: () => {
+                  void refetchTrophies();
+                  void refetchBadges();
+                },
+              }}
+            />
+          ) : null}
+          <View style={styles.sectionHeader}>
+            <AppText variant="label" accessibilityRole="header">
+              {t('achievements.trophies')}
+            </AppText>
+            <PressableScale
+              accessibilityLabel={t('achievements.trophies')}
+              onPress={() => router.push('/trofeus')}
+            >
+              <AppText variant="link" color="far">
+                {t('achievements.viewAll')}
+              </AppText>
+            </PressableScale>
+          </View>
+          {achievements.trophies.data?.length ? (
+            <View style={styles.previewRow}>
+              {[...achievements.trophies.data]
+                .filter((trophy) => trophy.nivellSeguent !== null)
+                .sort((a, b) => {
+                  const ratio = (item: typeof a) =>
+                    item.objectiu > 0 ? Math.min(1, Math.max(0, item.progres / item.objectiu)) : 0;
+                  return ratio(b) - ratio(a);
+                })
+                .slice(0, 3)
+                .map((trophy) => (
+                  <PressableScale
+                    key={trophy.codi}
+                    accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${t('achievements.progressAccessible', { count: trophy.progres, target: trophy.objectiu })}`}
+                    onPress={() => router.push('/trofeus')}
+                    style={styles.previewCard}
+                  >
+                    <AchievementIcon
+                      name={trophy.icona}
+                      progress={trophy.objectiu > 0 ? trophy.progres / trophy.objectiu : 0}
+                      completed={trophy.nivellSeguent === null}
+                    />
+                    <AppText variant="tag" style={styles.previewName}>
+                      {trophy.nom}
+                    </AppText>
+                    <AppText variant="caption" color="boira">
+                      {trophy.progres} / {trophy.objectiu}
+                    </AppText>
+                  </PressableScale>
+                ))}
+            </View>
+          ) : null}
+          <View style={styles.sectionHeader}>
+            <AppText variant="label" accessibilityRole="header">
+              {t('achievements.badges')}
+              {achievements.badges.data
+                ? ` · ${achievements.badges.data.descobertes} / ${achievements.badges.data.total}`
+                : ''}
+            </AppText>
+            <PressableScale
+              accessibilityLabel={t('achievements.badges')}
+              onPress={() => router.push('/insignies')}
+            >
+              <AppText variant="link" color="far">
+                {t('achievements.viewAll')}
+              </AppText>
+            </PressableScale>
+          </View>
+          {achievements.badges.data && achievements.badges.data.total > 0 ? (
+            <View style={styles.previewRow}>
+              {achievements.badges.data.insignies.slice(0, 4).map((badge) => (
+                <PressableScale
+                  key={badge.codi}
+                  accessibilityLabel={badge.nom}
+                  onPress={() => router.push('/insignies')}
+                >
+                  <AchievementIcon name={badge.icona} size={sizes.touch} />
+                </PressableScale>
+              ))}
+              {achievements.badges.data.total >
+              Math.min(4, achievements.badges.data.insignies.length) ? (
+                <PressableScale
+                  accessibilityLabel={t('achievements.remainingBadges', {
+                    count:
+                      achievements.badges.data.total -
+                      Math.min(4, achievements.badges.data.insignies.length),
+                  })}
+                  onPress={() => router.push('/insignies')}
+                  style={styles.remainingBadges}
+                >
+                  <AppText variant="tag" color="boira">
+                    +
+                    {achievements.badges.data.total -
+                      Math.min(4, achievements.badges.data.insignies.length)}
+                  </AppText>
+                </PressableScale>
+              ) : null}
+            </View>
+          ) : null}
+          {query.isPending ? (
+            <Skeleton height={sizes.calendarEvent} radius="md" />
+          ) : query.isError ? (
+            <StateMessage
+              title={t('observationHistory.error')}
+              action={{ label: t('profile.retry'), onPress: () => void query.refetch() }}
+            />
+          ) : observations[0] ? (
             <>
               <View style={styles.sectionHeader}>
                 <AppText variant="label" accessibilityRole="header">
@@ -207,9 +337,13 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
               </PressableScale>
             </>
           ) : (
-            <StateMessage title={t('observationHistory.empty')} />
+            <View style={styles.emptySummary}>
+              <AppText variant="small" color="boira">
+                {t('observationHistory.empty')}
+              </AppText>
+            </View>
           )}
-        </View>
+        </ScrollView>
       )}
       <Button label={t('observationHistory.add')} onPress={() => router.push('/observacio')} />
     </Screen>
@@ -217,7 +351,31 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  summary: { flex: 1, gap: spacing.md },
+  remainingBadges: {
+    width: sizes.touch,
+    height: sizes.touch,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.vora,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewRow: { flexDirection: 'row', gap: spacing.sm },
+  previewCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.linia,
+  },
+  previewName: { textAlign: 'center' },
+  summary: { flex: 1 },
+  summaryContent: { gap: spacing.md, paddingBottom: spacing.md },
+  emptySummary: { paddingVertical: spacing.sm },
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -1,6 +1,6 @@
 import type { PuntsMapaGeoJson } from '@talaia/shared';
 
-import { createContentHashCache } from '../documentCache';
+import { createContentHashCache, etagFor } from '../documentCache';
 
 const doc = (n: number): PuntsMapaGeoJson => ({
   type: 'FeatureCollection',
@@ -265,5 +265,26 @@ describe('createContentHashCache: invalidate (TG-174)', () => {
     expect(load).toHaveBeenCalledTimes(2);
     t = 10;
     expect((await cache.get()).geojson.features).toHaveLength(1);
+  });
+});
+
+describe('etagFor amb clau (TG-273)', () => {
+  const doc: PuntsMapaGeoJson = { type: 'FeatureCollection', features: [] };
+
+  it('el mateix document amb claus diferents dona ETag diferents', () => {
+    expect(etagFor(doc, 'posta_sol')).not.toBe(etagFor(doc, 'cel_estrellat'));
+    expect(etagFor(doc, 'posta_sol')).toBe(etagFor(doc, 'posta_sol'));
+  });
+
+  it("sense clau, l'ETag d'abans", () => {
+    expect(etagFor(doc)).toBe(etagFor(doc, undefined));
+    expect(etagFor(doc)).not.toBe(etagFor(doc, ''));
+  });
+
+  it('la memòria cau fa servir etagKey', async () => {
+    const a = await createContentHashCache(async () => doc, { etagKey: 'a' }).get();
+    const b = await createContentHashCache(async () => doc, { etagKey: 'b' }).get();
+    expect(a.etag).toBe(etagFor(doc, 'a'));
+    expect(a.etag).not.toBe(b.etag);
   });
 });

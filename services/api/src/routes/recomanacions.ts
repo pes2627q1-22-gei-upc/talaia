@@ -1,7 +1,8 @@
-import type {
-  ObjectiuObservacio,
-  ParametresRecomanacions,
-  RecomanacionsResposta,
+import {
+  OBJECTIUS_INDEX,
+  type ObjectiuObservacio,
+  type ParametresRecomanacions,
+  type RecomanacionsResposta,
 } from '@talaia/shared';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -24,16 +25,11 @@ import { IndexHoraSchema } from '../index/indexSchemas';
 import { secondsToNextHour } from './punts';
 import { numeroAmb, senseBuits, type Numero } from './query';
 
-/** Els valors d'`ObjectiuObservacio`; també els fan servir les alertes (TG-145). */
-export const OBJECTIUS = [
-  'pluja_estels',
-  'eclipsi',
-  'via_lactia',
-  'posta_sol',
-  'sortida_sol',
-  'cel_estrellat',
-  'constellacions',
-] as const satisfies readonly ObjectiuObservacio[];
+/**
+ * Els valors d'`ObjectiuObservacio`; també els fan servir les alertes (TG-145). Són els mateixos
+ * que els de `/punts?objectiu=` (`OBJECTIUS_INDEX`, TG-273), i en el mateix ordre.
+ */
+export const OBJECTIUS = OBJECTIUS_INDEX satisfies readonly ObjectiuObservacio[];
 
 export const TEMPS_MAXIM = 600;
 export const LIMIT_MAXIM = 100;

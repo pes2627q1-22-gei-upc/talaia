@@ -38,8 +38,8 @@ export type FotosPuntRepository = {
 
 export type FotoAprovada = { id: string; path: string; dataCreacio: Date };
 
-/** Si el fitxer de la foto `f` ja és al bucket. */
-const pujada = sql<boolean>`exists (select 1 from storage.objects o where o.bucket_id = ${BUCKET_FOTOS_PUNTS} and o.name = f.path)`;
+/** Si el fitxer de la foto `f` ja és al bucket. També la fa servir la cua de moderació (TG-220). */
+export const pujada = sql<boolean>`exists (select 1 from storage.objects o where o.bucket_id = ${BUCKET_FOTOS_PUNTS} and o.name = f.path)`;
 
 export function createFotosPuntRepository(db: Db): FotosPuntRepository {
   return {
