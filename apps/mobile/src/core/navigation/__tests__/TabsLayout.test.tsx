@@ -141,6 +141,21 @@ describe('el tutorial (HU49, TG-300)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
 
+  it('amb la capa, el que hi ha a sota tampoc no és accessible amb TalkBack', async () => {
+    mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    // A iOS ho fa `accessibilityViewIsModal`, que Android no té.
+    expect(screen.getByTestId('tabs-content', { includeHiddenElements: true })).toHaveProp(
+      'importantForAccessibility',
+      'no-hide-descendants',
+    );
+
+    mockOnboarding = { data: { firstRun: true, tour: true, mapHint: false } };
+    await render(<TabsLayout />);
+    expect(screen.getByTestId('tabs-content')).toHaveProp('importantForAccessibility', 'auto');
+    expect(screen.getByText(i18n.t('tabs.explore'))).toBeOnTheScreen();
+  });
+
   it('tocar una pestanya tanca la capa; sense capa, no desa res', async () => {
     mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
     await render(<TabsLayout />);
