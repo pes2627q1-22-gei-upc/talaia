@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -23,22 +23,44 @@ jest.mock('@/features/auth/AccountBlockedScreen', () => ({
     return <Text>Compte bloquejat</Text>;
   },
 }));
+const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {
     const { Text } = jest.requireActual('react-native');
     return <Text>{`Redirecció: ${href}`}</Text>;
   },
+  useRouter: () => ({ navigate: mockNavigate }),
 }));
+let mockTabPress: (() => void) | undefined;
 jest.mock('expo-router/js-tabs', () => {
   const { View, Text } = jest.requireActual('react-native');
-  const Tabs = Object.assign(({ children }: { children: ReactNode }) => <View>{children}</View>, {
-    Screen: ({ options }: { options: { title: string } }) => <Text>{options.title}</Text>,
-  });
+  const Tabs = Object.assign(
+    ({
+      children,
+      screenListeners,
+    }: {
+      children: ReactNode;
+      screenListeners: { tabPress: () => void };
+    }) => {
+      mockTabPress = screenListeners.tabPress;
+      return <View>{children}</View>;
+    },
+    { Screen: ({ options }: { options: { title: string } }) => <Text>{options.title}</Text> },
+  );
   return { Tabs };
 });
+// Què del tutorial s'ha vist (TG-300): per defecte, tot.
+let mockOnboarding: { data?: { firstRun: boolean; tour: boolean; mapHint: boolean } } = {};
+const mockDismissTour = jest.fn();
+jest.mock('@/features/onboarding/onboardingRepository', () => ({
+  useOnboardingQuery: () => mockOnboarding,
+  useOnboardingActions: () => ({ dismissTour: mockDismissTour }),
+}));
 
 beforeEach(async () => {
   await i18n.changeLanguage('ca');
+  jest.clearAllMocks();
+  mockOnboarding = { data: { firstRun: true, tour: true, mapHint: true } };
 });
 
 it.each([
@@ -81,4 +103,55 @@ it.each([
   jest.mocked(useSessionGate).mockReturnValue(gate);
   await render(<TabsLayout />);
   expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(enabled);
+});
+
+describe('el tutorial (HU49, TG-300)', () => {
+  beforeEach(() => jest.mocked(useSessionGate).mockReturnValue('signedIn'));
+
+  it('el primer cop, abans de les pestanyes, porta a les preguntes', async () => {
+    mockOnboarding = { data: { firstRun: false, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    expect(screen.getByText('Redirecció: /primer-cop')).toBeOnTheScreen();
+    expect(screen.queryByText(i18n.t('tabs.explore'))).toBeNull();
+  });
+
+  it('mentre llegeix què s’ha vist, no ensenya res', async () => {
+    mockOnboarding = {};
+    await render(<TabsLayout />);
+    expect(screen.queryByText(i18n.t('tabs.explore'))).toBeNull();
+    expect(screen.queryByText('Redirecció: /primer-cop')).toBeNull();
+  });
+
+  it('després de les preguntes, la capa de les quatre pestanyes; «Comença per Explora» la tanca i hi va', async () => {
+    mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    expect(screen.getByRole('header', { name: 'Talaia té quatre llocs' })).toBeOnTheScreen();
+    for (const hint of [
+      'On i quan anar. Comença aquí.',
+      'Tots els punts i qualsevol lloc.',
+      'Què passa al cel aquest mes.',
+      'Els teus plans, alertes i trofeus.',
+    ]) {
+      expect(screen.getByText(hint)).toBeOnTheScreen();
+    }
+    expect(screen.getByText(/l'índex de visibilitat/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Comença per Explora' }));
+    expect(mockDismissTour).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+  });
+
+  it('tocar una pestanya tanca la capa; sense capa, no desa res', async () => {
+    mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    await act(async () => mockTabPress?.());
+    expect(mockDismissTour).toHaveBeenCalledTimes(1);
+
+    mockOnboarding = { data: { firstRun: true, tour: true, mapHint: false } };
+    mockDismissTour.mockClear();
+    await render(<TabsLayout />);
+    expect(screen.queryByText('Talaia té quatre llocs')).toBeNull();
+    await act(async () => mockTabPress?.());
+    expect(mockDismissTour).not.toHaveBeenCalled();
+  });
 });

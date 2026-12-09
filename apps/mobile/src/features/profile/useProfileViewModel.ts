@@ -6,6 +6,7 @@ import { isSupportedLanguage, saveLanguage, SUPPORTED_LANGUAGES, type Language }
 import { useAlertsQuery } from '@/features/alerts/alertsRepository';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useNightMode } from '@/features/nightMode/NightModeProvider';
+import { useOnboardingActions } from '@/features/onboarding/onboardingRepository';
 import { usePlansQuery } from '@/features/plans/plansRepository';
 import { useFavoritesQuery } from '@/features/point/favoritesRepository';
 
@@ -70,6 +71,7 @@ export function useProfileViewModel() {
   const auth = useAuthViewModel();
   const nightMode = useNightMode();
   const router = useRouter();
+  const onboarding = useOnboardingActions();
   const { t, i18n } = useTranslation();
   const current: Language = isSupportedLanguage(i18n.language) ? i18n.language : 'ca';
   const profile = useProfileQuery(auth.user?.id);
@@ -149,6 +151,8 @@ export function useProfileViewModel() {
     savedTitle: t('profile.groups.saved'),
     accountTitle: t('profile.groups.account'),
     accountLabel: t('profile.rows.account'),
+    /** Perfil → Tutorial torna a ensenyar les quatre pestanyes (04B) i la pista del Mapa (HU49). */
+    tutorial: { title: t('profile.rows.tutorial'), onPress: () => void onboarding.replay() },
     back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     /** «Dades del compte», amb el nom quan el perfil ja és aquí. */
     account: auth.isAuthenticated

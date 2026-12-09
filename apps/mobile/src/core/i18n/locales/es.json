@@ -241,7 +241,8 @@
       "plansDetail_one": "1 próximo",
       "plansDetail_other": "{{count}} próximos",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} activas"
+      "alertsDetail_other": "{{count}} activas",
+      "tutorial": "Tutorial"
     },
     "name": "Nombre",
     "addName": "Añade tu nombre",
@@ -1333,7 +1334,7 @@
       "title": "¿Desde dónde sales normalmente?",
       "message": "Lo usamos para calcular a cuánto tiempo está cada lugar.",
       "useLocation": "Usar mi ubicación",
-      "typeTown": "Escribir un pueblo"
+      "notNow": "Ahora no"
     },
     "alerts": {
       "title": "¿Te avisamos cuando valga la pena?",

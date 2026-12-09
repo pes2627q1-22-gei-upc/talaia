@@ -241,7 +241,8 @@
       "plansDetail_one": "1 proper",
       "plansDetail_other": "{{count}} propers",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} actives"
+      "alertsDetail_other": "{{count}} actives",
+      "tutorial": "Tutorial"
     },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
@@ -1333,7 +1334,7 @@
       "title": "D'on surts normalment?",
       "message": "Ho fem servir per calcular a quanta estona és cada lloc.",
       "useLocation": "Fes servir la meva ubicació",
-      "typeTown": "Escriu un poble"
+      "notNow": "Ara no"
     },
     "alerts": {
       "title": "Et podem avisar quan valgui la pena?",

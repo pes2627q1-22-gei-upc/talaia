@@ -155,4 +155,11 @@ Després de la revisió de la PR #236 es corregeixen el desplaçament a la capç
 | --- | --- | --- | --- | --- | --- |
 | Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar de nou la capçalera després de la integració amb TG-314, pantalla petita i text ampliat; entrada des del full d’Explora de TG-316 |
 
+## TG-300 · El primer cop
 
+| Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
+| --- | --- | --- | --- | --- | --- |
+| Primer cop (02, 03 i 04) | Interessos marcats i desats, ubicació demanada o «Ara no», avisos amb «Sí, avisa'm» o «Ara no», «Salta» des de qualsevol pas, progrés llegible | `FirstRunScreen.test.tsx`, `onboardingModel.test.ts` | Només tests (Jest) | Tests en verd | Mòbil: mode nit, text gran, VoiceOver i TalkBack, Android |
+| Les quatre pestanyes (04B) | Surt després de les preguntes i amb Perfil → Tutorial; «Comença per Explora» i tocar una pestanya la tanquen | `TabsLayout.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil: la capa sota la barra ressaltada, i que VoiceOver comenci per la targeta |
+| Pista del Mapa (08) | El primer cop que s'obre el Mapa; «D'acord» o tocar el mapa la tanquen | `MapScreen.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil |
+| Perfil → Tutorial | La fila torna a ensenyar 04B i la pista | `ProfileScreen.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil |
