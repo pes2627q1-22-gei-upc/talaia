@@ -1,6 +1,7 @@
 import type { Pla, QuanPlans } from '@talaia/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +9,7 @@ import { ApiError } from '@/core/api/httpClient';
 
 import { planCalendarRepository } from './planCalendarRepository';
 import { planEventsRange, planRow, type PlanRow } from './planModel';
+import { useJoinPlanViewModel } from './useJoinPlanViewModel';
 import {
   PLANS_KEY,
   plansRepository,
@@ -27,7 +29,8 @@ export type PlanListRow = {
   retired: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
-  deleteLabel: string;
+  /** Sense, el pla és d'un altre (s'hi ha unit amb el codi) i no es pot esborrar. */
+  deleteLabel?: string;
 };
 
 export type PlansSection = {
@@ -63,6 +66,26 @@ function usePlansSection(quan: QuanPlans, enabled: boolean) {
   return { state, rows, plans: plans.data ?? [], retry: () => void plans.refetch() };
 }
 
+/** «Oriònides al Montsec»: el títol del pla a la llista i a la seva fitxa. */
+export function planTitle(t: TFunction, row: PlanRow): string {
+  const name =
+    row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky');
+  return t('plans.list.rowTitle', {
+    phenomenon: row.eventRetired ? t('plans.list.eventRetired', { name }) : name,
+    place: row.place.name,
+    context: row.place.article ?? undefined,
+  });
+}
+
+/** «Sortida a les 22:00, Observatori del Montsec». */
+export function planDeparture(t: TFunction, row: PlanRow): string {
+  return t('plans.list.departure', {
+    time: row.time,
+    point: row.pointName,
+    context: row.hour === 1 ? 'single' : undefined,
+  });
+}
+
 /**
  * «Els meus plans» (HU13, mockup 13): els plans futurs per data i, a part, els passats, que es
  * demanen quan l'usuari obre la pestanya. Tocar un pla l'obre per editar-lo (`/pla/[id]`, TG-161),
@@ -82,6 +105,7 @@ export function usePlansViewModel() {
   const [tab, setTab] = useState<QuanPlans>('futurs');
   // Un cop oberts, els passats es queden carregats encara que es torni a «Propers».
   const [pastRequested, setPastRequested] = useState(false);
+  const join = useJoinPlanViewModel();
 
   const upcoming = usePlansSection('futurs', true);
   const past = usePlansSection('passats', pastRequested || tab === 'passats');
@@ -91,20 +115,10 @@ export function usePlansViewModel() {
   const monthsOf = t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
 
   const toListRow = (row: PlanRow): PlanListRow => {
-    const name =
-      row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky');
-    const title = t('plans.list.rowTitle', {
-      phenomenon: row.eventRetired ? t('plans.list.eventRetired', { name }) : name,
-      place: row.place.name,
-      context: row.place.article ?? undefined,
-    });
-    const subtitle = row.retired
-      ? t('plans.list.retired')
-      : t('plans.list.departure', {
-          time: row.time,
-          point: row.pointName,
-          context: row.hour === 1 ? 'single' : undefined,
-        });
+    const title = planTitle(t, row);
+    const departure = row.retired ? t('plans.list.retired') : planDeparture(t, row);
+    // Un pla d'algú altre on s'ha unit amb el codi (HU50): no es pot esborrar des d'aquí.
+    const subtitle = row.participant ? t('plans.list.joined', { subtitle: departure }) : departure;
     return {
       id: row.id,
       day: row.day,
@@ -119,7 +133,7 @@ export function usePlansViewModel() {
         subtitle,
       }),
       accessibilityHint: t('plans.list.openHint'),
-      deleteLabel: t('plans.delete.button', { title }),
+      deleteLabel: row.participant ? undefined : t('plans.delete.button', { title }),
     };
   };
 
@@ -244,5 +258,7 @@ export function usePlansViewModel() {
         },
     /** Sense plans: a Explora, on es busca el lloc i, des de la fitxa, es crea el pla. */
     create: { label: t('plans.list.create'), onPress: () => router.navigate('/') },
+    /** «Uneix-te a un pla amb un codi», a sota de la llista (pantalla 19, TG-303). */
+    join,
   };
 }

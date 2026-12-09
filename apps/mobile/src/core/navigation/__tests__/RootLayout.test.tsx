@@ -97,7 +97,7 @@ describe('RootLayout en mode nit', () => {
       screens.find(({ props }) => props.name === name)?.props.options;
     for (const task of [
       'pla/nou',
-      'pla/[id]',
+      'pla/[id]/edita',
       'nova-alerta',
       'alerta/[id]',
       'observacio',
@@ -106,7 +106,14 @@ describe('RootLayout en mode nit', () => {
       expect(options(task)).toEqual({ presentation: 'modal', animation: 'slide_from_bottom' });
     }
     // Les pantalles de consulta continuen amb el lliscament de la pila (`screenOptions`).
-    for (const consult of ['punt/[id]', 'plans', 'alertes', 'favorits', 'el-meu-perfil']) {
+    for (const consult of [
+      'punt/[id]',
+      'pla/[id]/index',
+      'plans',
+      'alertes',
+      'favorits',
+      'el-meu-perfil',
+    ]) {
       expect(options(consult)).toBeUndefined();
     }
   });

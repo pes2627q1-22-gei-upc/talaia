@@ -29,7 +29,7 @@ LogBox.ignoreLogs(["Unable to find the 'DomWebView' view"]);
 /** Les tasques pugen des de baix (`taskOptions`). */
 const TASKS = [
   'pla/nou',
-  'pla/[id]',
+  'pla/[id]/edita',
   'nova-alerta',
   'alerta/[id]',
   'observacio',

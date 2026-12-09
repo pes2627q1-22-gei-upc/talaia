@@ -331,7 +331,13 @@ describe('«Els meus plans» (TG-160)', () => {
       place: { article: null, name: 'Àger' },
       pointName: 'Serra del Montsec',
       retired: false,
+      participant: false,
     });
+  });
+
+  it('un pla on s’ha unit amb el codi és de participant (TG-303)', () => {
+    expect(planRow({ ...plan(), rol: 'participant' }, names).participant).toBe(true);
+    expect(planRow({ ...plan(), rol: 'creador' }, names).participant).toBe(false);
   });
 
   it('amb fenomen, el nom surt del seu codi; un codi desconegut queda sense nom', () => {

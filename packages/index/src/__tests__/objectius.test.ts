@@ -1,4 +1,4 @@
-import type { ObjectiuObservacio, PrevisioMeteoHora } from '@talaia/shared';
+import { OBJECTIUS_INDEX, type ObjectiuObservacio, type PrevisioMeteoHora } from '@talaia/shared';
 
 import { efemeridesHora, nitAstronomica, posicioSol } from '../astronomia';
 import { calculaIndex } from '../formula';
@@ -71,6 +71,12 @@ const GEMINIDES = {
 const DIA_MS = 86_400_000;
 
 describe('calculaIndexObjectiu', () => {
+  it('OBJECTIUS té els mateixos objectius que OBJECTIUS_INDEX de @talaia/shared, en el mateix ordre (TG-273)', () => {
+    // La validació de `/punts?objectiu=`, `/recomanacions` i `/alertes` fa servir la de shared, i
+    // el worker calcula aquesta: si en falta un, el mapa demanaria un objectiu sense files.
+    expect([...OBJECTIUS]).toEqual([...OBJECTIUS_INDEX]);
+  });
+
   it('té un càlcul per a cada objectiu i el retorna amb el seu nom', () => {
     const hora = '2026-12-09T22:00:00.000Z';
     for (const objectiu of OBJECTIUS) {

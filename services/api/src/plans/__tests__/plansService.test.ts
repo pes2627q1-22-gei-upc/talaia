@@ -40,7 +40,7 @@ const NOU: PlaNou = { puntId: MONTSEC, dataHoraInici: '2026-11-20T21:00:00Z' };
 function repository(overrides: Partial<PlansRepository> = {}): jest.Mocked<PlansRepository> {
   return {
     create: jest.fn(async () => ({ ok: true, pla: PLA_AMB_TEXTOS }) as const),
-    list: jest.fn(async () => [PLA_AMB_TEXTOS]),
+    list: jest.fn(async () => [{ ...PLA_AMB_TEXTOS, rol: 'creador' as const }]),
     findById: jest.fn(async () => PLA_AMB_TEXTOS),
     findVisible: jest.fn(async () => ({ ...PLA_AMB_TEXTOS, rol: 'creador' as const })),
     setCalendarEvent: jest.fn(async () => true),
@@ -105,7 +105,9 @@ describe('plansService', () => {
       punt: { ...PUNT, nom: 'Observatorio del Montsec' },
     });
     // Sense traducció a l'anglès, el català.
-    await expect(service(repo).list(PERFIL, undefined, 'en')).resolves.toEqual([PLA_CA]);
+    await expect(service(repo).list(PERFIL, undefined, 'en')).resolves.toEqual([
+      { ...PLA_CA, rol: 'creador' },
+    ]);
     await expect(service(repo).get(PERFIL, PLA)).resolves.toEqual({ ...PLA_CA, rol: 'creador' });
   });
 
@@ -122,6 +124,19 @@ describe('plansService', () => {
       calendariEventId: null,
       rol: 'participant',
     });
+  });
+
+  it('a la llista, els plans on participa també surten sense el vincle al calendari del creador', async () => {
+    const repo = repository({
+      list: jest.fn(async () => [
+        { ...PLA_AMB_TEXTOS, calendariEventId: 'event-meu', rol: 'creador' as const },
+        { ...PLA_AMB_TEXTOS, calendariEventId: 'event-del-creador', rol: 'participant' as const },
+      ]),
+    });
+    await expect(service(repo).list(PERFIL)).resolves.toEqual([
+      { ...PLA_CA, calendariEventId: 'event-meu', rol: 'creador' },
+      { ...PLA_CA, calendariEventId: null, rol: 'participant' },
+    ]);
   });
 
   it.each([
