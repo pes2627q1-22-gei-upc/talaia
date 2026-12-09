@@ -5,6 +5,7 @@ import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
+import { colors } from '@/core/theme/tokens';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
@@ -99,6 +100,18 @@ it("pas 3: dos avisos d’exemple reals; «Sí, avisa'm» demana el permís un c
   expect(requestPermission).toHaveBeenCalledTimes(1);
   expect(AsyncStorage.multiSet).toHaveBeenCalledWith([['talaia:primer-cop', '1']]);
   expect(replace).toHaveBeenCalledWith('/');
+});
+
+it('«Ara no» és el mateix botó de text als passos 03 i 04', async () => {
+  await show();
+  await press('Continua');
+  // Un enllaç `far`, com el «text» del design system, sense la vora del secundari.
+  expect(screen.getByText('Ara no')).toHaveStyle({ color: colors.far });
+  expect(screen.getByRole('button', { name: 'Ara no' })).not.toHaveStyle({ borderWidth: 1 });
+  await press('Ara no');
+
+  expect(screen.getByText('Ara no')).toHaveStyle({ color: colors.far });
+  expect(screen.getByRole('button', { name: 'Ara no' })).not.toHaveStyle({ borderWidth: 1 });
 });
 
 it('pas 3: «Ara no» acaba sense demanar el permís de notificacions', async () => {

@@ -137,7 +137,7 @@ function OriginStep({ vm, busy }: { vm: FirstRunViewModel['origin']; busy: boole
       </ScrollView>
       <View style={styles.actions}>
         <Button label={vm.useLocationLabel} onPress={vm.onUseLocation} disabled={busy} />
-        <Button variant="secondary" label={vm.notNowLabel} onPress={vm.onNotNow} disabled={busy} />
+        <Button variant="text" label={vm.notNowLabel} onPress={vm.onNotNow} disabled={busy} />
       </View>
     </>
   );
