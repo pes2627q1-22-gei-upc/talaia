@@ -448,6 +448,27 @@
     "daytimeHint": "The index counts from dusk onwards.",
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
   },
+  "pointPhotos": {
+    "title": "Photos",
+    "add": "Add a photo",
+    "camera": "Camera",
+    "gallery": "Gallery",
+    "cancel": "Cancel",
+    "moderationHint": "Nobody sees the photos you add until they are approved.",
+    "login": "Sign in to add photos.",
+    "sending": "Sending the photo…",
+    "sent": "Photo sent. It will appear on this page once it is approved.",
+    "limitPoint": "You have already added {{count}} photos to this spot.",
+    "limitPending": "You have {{count}} photos waiting for approval. Wait until they are reviewed before adding more.",
+    "pointUnavailable": "This spot is no longer available.",
+    "uploadError": "The photo could not be uploaded. Try again.",
+    "sendError": "The photo could not be sent. Try again.",
+    "permission": "Camera access is required.",
+    "photoType": "This photo format is not supported. Choose a JPEG, PNG or WebP one.",
+    "photoTooLarge": "The photo is larger than 5 MiB. Choose a smaller one.",
+    "photoError": "The photo could not be opened.",
+    "retry": "Try again"
+  },
   "index": {
     "unavailable": "Not available",
     "level": {
@@ -473,7 +494,15 @@
     "back": "Back to start"
   },
   "explore": {
-    "title": "What do you want to see?",
+    "title": "Explore",
+    "subtitle": "Where and when to look at the sky",
+    "ask": "What do you want to see?",
+    "alerts": "Alerts",
+    "tonightNear": "Tonight, near you",
+    "openPoint": "Open the spot",
+    "bestMoment": "Best time: {{hour}}",
+    "thisWeek": "This week in the sky",
+    "noOrigin": "Tell us where you're starting from",
     "goals": {
       "pluja_estels": "Meteor shower",
       "eclipsi": "Eclipse",
@@ -483,10 +512,8 @@
       "cel_estrellat": "Starry sky",
       "constellacions": "Constellations"
     },
-    "constellationsHint": "With the myth behind them",
     "soon": "Soon",
     "origin": {
-      "title": "Where you start from",
       "current": "Current location",
       "here": "Where you are now",
       "locating": "Finding where you are…",
@@ -497,12 +524,7 @@
       "allow": "Allow"
     },
     "when": {
-      "title": "When",
-      "tonight": "Tonight",
-      "tomorrow": "Tomorrow",
-      "pick": "Pick a day",
       "range": "From {{from}} to {{to}}",
-      "rangeHint": "Time range",
       "picked": "{{weekday}}, {{month}} {{day}}"
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -565,15 +587,32 @@
       "done": "Done"
     },
     "travel": {
-      "title": "How far",
       "minutes": "{{minutes}} min by car",
       "hours": "{{hours}} h by car",
       "hoursMinutes": "{{hours}} h {{minutes}} min by car",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Find the best spot",
-    "createAlert": "Create an alert"
+    "sheet": {
+      "cancel": "Cancel",
+      "hint": "Tap one to go straight there: the best places to watch, or the spot's page.",
+      "goals": "Sky events",
+      "places": "Your favorites"
+    },
+    "adjust": {
+      "title": "Adjust the search",
+      "short": "Adjust",
+      "reset": "Reset",
+      "night": "Which night",
+      "tonight": "Tonight",
+      "tomorrow": "Tomorrow",
+      "otherDay": "Another day",
+      "hours": "Hours",
+      "allNight": "All night",
+      "origin": "Where you're starting from",
+      "distance": "How far",
+      "cta": "Show the results"
+    }
   },
   "alerts": {
     "title": "Alerts",
@@ -822,7 +861,8 @@
       "place": "From {{place}}",
       "place_vowel": "From {{place}}",
       "emptyHint": "To go further, choose the distance in “What do you want to see?”."
-    }
+    },
+    "legend": "Index out of 100: the higher, the better the view"
   },
   "plans": {
     "new": {
@@ -1158,5 +1198,40 @@
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
     "open": "Record observation"
+  },
+  "constellations": {
+    "showLicense": "View license",
+    "hideLicense": "Hide license",
+    "illustrationSource": "Figures adapted with AI from d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constellations",
+    "tonight": "Tonight",
+    "from": "<bold>Tonight</bold> from {{place}}",
+    "backDestination": "Explore",
+    "back": "Back to Explore",
+    "error": "Could not load constellations",
+    "retry": "Try again",
+    "empty": "No constellations are visible tonight",
+    "skyIndex": "Sky index now · {{time}}",
+    "skyLoading": "Loading the sky index",
+    "skyError": "Sky index unavailable",
+    "skyDay": "During the day, the sky index is not representative",
+    "search": "Search constellations",
+    "closeSearch": "Close search",
+    "noMatches": "No constellations match your search",
+    "visibleNow": "Visible now",
+    "emptyNowHint": "Turn off the filter to see tonight’s constellations.",
+    "emptyNow": "No constellations are visible now",
+    "interval": "Visible from {{start}} to {{end}}",
+    "directions": {
+      "n": "north",
+      "ne": "northeast",
+      "e": "east",
+      "se": "southeast",
+      "s": "south",
+      "sw": "southwest",
+      "w": "west",
+      "nw": "northwest"
+    },
+    "maximum": "Highest at {{time}} · {{direction}}"
   }
 }

@@ -23,6 +23,7 @@ import { StateMessage } from '@/shared/ui/StateMessage';
 import { IndexBreakdown } from './IndexBreakdown';
 import { FavoriteButton } from './FavoriteButton';
 import PointLocationMap from './PointLocationMap';
+import { PointPhotos } from './PointPhotos';
 import { RouteOptionsModal } from './RouteOptionsModal';
 import { usePointDetailViewModel } from './usePointDetailViewModel';
 
@@ -232,6 +233,8 @@ export function PointDetailScreen({
                 retry={vm.retry}
               />
             )}
+            <PointPhotos pointId={pointId} />
+
             {vm.description || vm.accessibility || vm.horizon || vm.skyDarkness ? (
               <View style={styles.pointInfo}>
                 <AppText variant="heading" accessibilityRole="header">

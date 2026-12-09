@@ -448,6 +448,27 @@
     "daytimeHint": "L'índex compta a partir del vespre.",
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
   },
+  "pointPhotos": {
+    "title": "Fotos",
+    "add": "Afegeix una foto",
+    "camera": "Càmera",
+    "gallery": "Galeria",
+    "cancel": "Cancel·la",
+    "moderationHint": "Les fotos que hi afegeixes no les veu ningú fins que s’aproven.",
+    "login": "Inicia la sessió per afegir fotos.",
+    "sending": "Enviant la foto…",
+    "sent": "Foto enviada. Sortirà a la fitxa quan s’aprovi.",
+    "limitPoint": "Ja has afegit {{count}} fotos a aquest punt.",
+    "limitPending": "Tens {{count}} fotos pendents d’aprovar. Espera que se’n revisin abans d’afegir-ne més.",
+    "pointUnavailable": "Aquest punt ja no està disponible.",
+    "uploadError": "No s’ha pogut pujar la foto. Torna-ho a provar.",
+    "sendError": "No s’ha pogut enviar la foto. Torna-ho a provar.",
+    "permission": "Cal permetre l’accés a la càmera.",
+    "photoType": "Aquest format de foto no és compatible. Tria’n una en JPEG, PNG o WebP.",
+    "photoTooLarge": "La foto supera els 5 MiB. Tria’n una de més petita.",
+    "photoError": "No s’ha pogut obrir la foto.",
+    "retry": "Torna-ho a provar"
+  },
   "index": {
     "unavailable": "No disponible",
     "level": {
@@ -473,7 +494,15 @@
     "back": "Torna a l'inici"
   },
   "explore": {
-    "title": "Què vols veure?",
+    "title": "Explora",
+    "subtitle": "On i quan mirar el cel",
+    "ask": "Què vols veure?",
+    "alerts": "Alertes",
+    "tonightNear": "Aquesta nit, a prop teu",
+    "openPoint": "Obre la fitxa",
+    "bestMoment": "Millor moment: {{hour}}",
+    "thisWeek": "Aquesta setmana al cel",
+    "noOrigin": "Digues d'on surts",
     "goals": {
       "pluja_estels": "Pluja d'estels",
       "eclipsi": "Eclipsi",
@@ -483,10 +512,8 @@
       "cel_estrellat": "Cel estrellat",
       "constellacions": "Constel·lacions"
     },
-    "constellationsHint": "Amb el mite que hi ha al darrere",
     "soon": "Aviat",
     "origin": {
-      "title": "Des d'on surts",
       "current": "Ubicació actual",
       "here": "On ets ara",
       "locating": "Buscant on ets…",
@@ -497,12 +524,7 @@
       "allow": "Permet-ho"
     },
     "when": {
-      "title": "Quan",
-      "tonight": "Aquesta nit",
-      "tomorrow": "Demà",
-      "pick": "Tria el dia",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horària",
       "picked": "{{weekday}} {{day}} {{month}}"
     },
     "weekdays": ["dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."],
@@ -565,15 +587,32 @@
       "done": "Fet"
     },
     "travel": {
-      "title": "Fins a quina distància",
       "minutes": "{{minutes}} min en cotxe",
       "hours": "{{hours}} h en cotxe",
       "hoursMinutes": "{{hours}} h {{minutes}} min en cotxe",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Troba el millor lloc",
-    "createAlert": "Crea una alerta"
+    "sheet": {
+      "cancel": "Cancel·la",
+      "hint": "Toca'n un i hi vas directament: et portem als millors llocs o a la fitxa.",
+      "goals": "Fenòmens",
+      "places": "Els teus favorits"
+    },
+    "adjust": {
+      "title": "Ajusta la cerca",
+      "short": "Ajusta",
+      "reset": "Restableix",
+      "night": "Quina nit",
+      "tonight": "Aquesta nit",
+      "tomorrow": "Demà",
+      "otherDay": "Un altre dia",
+      "hours": "Hores",
+      "allNight": "Tota la nit",
+      "origin": "D'on surts",
+      "distance": "Fins a quina distància",
+      "cta": "Mostra els resultats"
+    }
   },
   "alerts": {
     "title": "Alertes",
@@ -822,7 +861,8 @@
       "place": "Des de {{place}}",
       "place_vowel": "Des d'{{place}}",
       "emptyHint": "Per anar més lluny, tria la distància a «Què vols veure?»."
-    }
+    },
+    "legend": "Índex sobre 100: com més alt, millor es veu"
   },
   "plans": {
     "new": {
@@ -1158,5 +1198,40 @@
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
     "open": "Registra l’observació"
+  },
+  "constellations": {
+    "showLicense": "Veure la llicència",
+    "hideLicense": "Amaga la llicència",
+    "illustrationSource": "Figures adaptades amb IA de d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constel·lacions",
+    "tonight": "Aquesta nit",
+    "from": "<bold>Aquesta nit</bold> des de {{place}}",
+    "backDestination": "Explora",
+    "back": "Torna a Explora",
+    "error": "No s’han pogut carregar les constel·lacions",
+    "retry": "Torna-ho a provar",
+    "empty": "No hi ha constel·lacions visibles aquesta nit",
+    "skyIndex": "Índex del cel ara · {{time}}",
+    "skyLoading": "Carregant l’índex del cel",
+    "skyError": "Índex del cel no disponible",
+    "skyDay": "De dia, l’índex del cel no és representatiu",
+    "search": "Cerca constel·lacions",
+    "closeSearch": "Tanca la cerca",
+    "noMatches": "Cap constel·lació coincideix amb la cerca",
+    "visibleNow": "Visibles ara",
+    "emptyNowHint": "Desactiva el filtre per veure les d’aquesta nit.",
+    "emptyNow": "No hi ha constel·lacions visibles ara",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "nord",
+      "ne": "nord-est",
+      "e": "est",
+      "se": "sud-est",
+      "s": "sud",
+      "sw": "sud-oest",
+      "w": "oest",
+      "nw": "nord-oest"
+    },
+    "maximum": "Més alta a les {{time}} · {{direction}}"
   }
 }

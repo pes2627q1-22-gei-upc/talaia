@@ -21,6 +21,7 @@ jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery
 // El WebView no existeix a Jest; es comprova la pantalla nativa amb el repository real.
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
+jest.mock('../PointPhotos', () => ({ PointPhotos: () => null }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
