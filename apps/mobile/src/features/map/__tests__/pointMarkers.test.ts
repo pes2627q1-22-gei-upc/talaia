@@ -4,6 +4,7 @@ import type { Map } from 'maplibre-gl';
 import { colors } from '@/core/theme/tokens';
 
 import {
+  cloudBand,
   EMPTY_MAP_POINTS,
   markerData,
   markerLayers,
@@ -58,6 +59,64 @@ describe('marcadors del mapa', () => {
     expect(feature?.properties).toMatchObject({ label: String(index.valor), band: index.franja });
     expect(feature?.geometry.coordinates).toEqual([0.75, 42.05]);
   });
+
+  it.each([
+    [{ valor: 0, franja: 'tap' as const, deDia: false, actiu: false }, '—', 'unknown'],
+    // La posta: de dia, però el fenomen passa ara (ADR-0041).
+    [{ valor: 92, franja: 'ras' as const, deDia: true, actiu: true }, '92', 'ras'],
+    [{ valor: 20, franja: 'tap' as const, deDia: false, actiu: true }, '20', 'tap'],
+  ])('amb un fenomen, el color surt d’`actiu` i no de `deDia` (%o)', (index, label, band) => {
+    expect(markerData(points(index), 'index').features[0]?.properties).toMatchObject({
+      label,
+      band,
+    });
+  });
+
+  it.each([
+    [1, 'ras'],
+    [0.7, 'ras'],
+    [0.69, 'jus'],
+    [0.4, 'jus'],
+    [0.39, 'tap'],
+    [0, 'tap'],
+  ] as const)('els núvols %d són de la franja %s', (nuvols, band) => {
+    expect(cloudBand(nuvols)).toBe(band);
+  });
+
+  const conditions = (nuvols: number) => ({
+    nuvols,
+    lluna: 0.2,
+    foscor: 0.3,
+    humitat: null,
+    deDia: true,
+    foscorEstimada: false,
+    humitatCorregida: false,
+  });
+
+  it('sense fenomen, els núvols sense xifra, també de dia i amb un índex baix', () => {
+    const data: MapPoints = points({ valor: 0, franja: 'tap', deDia: true });
+    data.features[0]!.properties.condicions = conditions(0.95);
+    expect(markerData(data, 'conditions').features[0]?.properties).toEqual({
+      id: 'montsec',
+      nom: 'Serra del Montsec',
+      label: '',
+      band: 'ras',
+      rank: 95,
+    });
+  });
+
+  it.each([undefined, null, conditions(Number.NaN), conditions(1.2)])(
+    'sense condicions vàlides, gris i sense xifra (%o)',
+    (condicions) => {
+      const data = points(null);
+      data.features[0]!.properties.condicions = condicions;
+      expect(markerData(data, 'conditions').features[0]?.properties).toMatchObject({
+        label: '',
+        band: 'unknown',
+        rank: -1,
+      });
+    },
+  );
 
   it.each([true, false])(
     'genera capes vàlides segons l’especificació de MapLibre (grups: %s)',

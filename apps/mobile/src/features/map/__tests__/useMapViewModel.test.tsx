@@ -58,15 +58,30 @@ jest.mock('../../recommendations/useRecommendationsViewModel', () => ({
 }));
 
 let mockPoints: import('../pointMarkers').MapPoints['features'];
+const mockPointsQuery = jest.fn();
 jest.mock('../mapRepository', () => ({
-  useMapPointsQuery: () => ({
-    data: { type: 'FeatureCollection', features: mockPoints },
-    isPending: false,
-    isError: false,
-    isFetching: false,
-    refetch: jest.fn(),
-  }),
+  useMapPointsQuery: (...args: unknown[]) => (
+    mockPointsQuery(...args),
+    {
+      data: { type: 'FeatureCollection', features: mockPoints },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    }
+  ),
 }));
+
+const point = (
+  index: NonNullable<
+    import('../pointMarkers').MapPoints['features'][number]['properties']['index']
+  >,
+  id = 'montsec',
+): import('../pointMarkers').MapPoints['features'][number] => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [0.75, 42.05] },
+  properties: { id, nom: id, municipi: 'Àger', index },
+});
 
 describe('useMapViewModel', () => {
   beforeEach(async () => {
@@ -120,21 +135,111 @@ describe('useMapViewModel', () => {
     expect(result.current.notice?.title).toBe('Encara no hi ha llocs disponibles');
   });
 
-  it('de dia avisa que l’índex comença a la posta', async () => {
+  it('sense fenomen, no avisa que és de dia i demana les condicions (TG-319)', async () => {
+    mockPoints = [point({ valor: 0, franja: 'tap', deDia: true })];
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.notice).toBeNull();
+    expect(result.current.markers).toBe('conditions');
+    expect(result.current.phenomenonLabel).toBe('Condicions');
+    expect(mockPointsQuery).toHaveBeenLastCalledWith(true, null);
+    expect(result.current.legend.map((item) => item.label)).toEqual([
+      'Cel ras',
+      'Alguns núvols',
+      'Tapat',
+    ]);
+  });
+
+  it('triar un fenomen demana el seu índex i tanca el full (TG-274)', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.phenomenonSheet.onOpen());
+    expect(result.current.phenomenonSheet.open).toBe(true);
+    const options = result.current.phenomenonSheet.options;
+    expect(options.map((option) => option.id)).toEqual([
+      'condicions',
+      'pluja_estels',
+      'eclipsi',
+      'via_lactia',
+      'posta_sol',
+      'sortida_sol',
+      'cel_estrellat',
+      'constellacions',
+    ]);
+    expect(options[0]).toMatchObject({ selected: true, label: 'Condicions' });
+    await act(async () => options.find((o) => o.id === 'via_lactia')!.onPress());
+    expect(result.current.phenomenonSheet.open).toBe(false);
+    expect(result.current.phenomenonLabel).toBe('Via Làctia');
+    expect(result.current.markers).toBe('index');
+    expect(mockPointsQuery).toHaveBeenLastCalledWith(true, 'via_lactia');
+    expect(result.current.legend[0]!.label).toBe('70–100 · Cel ras');
+    result.current.openList();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/mapa/recomanacions',
+      params: { catalog: '1', fenomen: 'via_lactia' },
+    });
+  });
+
+  it('amb un fenomen que ara no passa enlloc, «No hi ha res a veure ara»', async () => {
     mockPoints = [
-      {
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [0.75, 42.05] },
-        properties: {
-          id: 'montsec',
-          nom: 'Serra del Montsec',
-          municipi: 'Àger',
-          index: { valor: 0, franja: 'tap', deDia: true },
-        },
-      },
+      point({ valor: 0, franja: 'tap', deDia: true, actiu: false }),
+      point({ valor: 0, franja: 'tap', deDia: true, actiu: false }, 'pedraforca'),
     ];
     const { result } = await renderHook(() => useMapViewModel());
-    expect(result.current.notice).toMatchObject({ kind: 'daytime', title: 'És de dia' });
+    // Sense fenomen, res.
+    expect(result.current.notice).toBeNull();
+    const eclipse = result.current.phenomenonSheet.options.find((o) => o.id === 'eclipsi')!;
+    await act(async () => eclipse.onPress());
+    expect(result.current.notice).toMatchObject({
+      kind: 'inactive',
+      title: 'No hi ha res a veure ara',
+    });
+  });
+
+  it('un sol punt amb el fenomen actiu ja treu l’avís; sense índex calculat, tampoc avisa', async () => {
+    mockPoints = [
+      point({ valor: 0, franja: 'tap', deDia: true, actiu: false }),
+      point({ valor: 80, franja: 'ras', deDia: true, actiu: true }, 'mar'),
+    ];
+    const { result } = await renderHook(() => useMapViewModel());
+    const sunset = result.current.phenomenonSheet.options.find((o) => o.id === 'posta_sol')!;
+    await act(async () => sunset.onPress());
+    expect(result.current.notice).toBeNull();
+    mockPoints = [];
+    const empty = await renderHook(() => useMapViewModel());
+    const sunset2 = empty.result.current.phenomenonSheet.options.find((o) => o.id === 'posta_sol')!;
+    await act(async () => sunset2.onPress());
+    expect(empty.result.current.notice?.kind).not.toBe('inactive');
+  });
+
+  it('la llista llegeix el fenomen de la ruta i ordena per índex; sense, per nom', async () => {
+    mockParams = { catalog: '1', fenomen: 'posta_sol' };
+    mockPoints = [
+      point({ valor: 40, franja: 'jus', deDia: true, actiu: true }, 'b'),
+      point({ valor: 0, franja: 'tap', deDia: false, actiu: false }, 'a'),
+      point({ valor: 90, franja: 'ras', deDia: true, actiu: true }, 'c'),
+    ];
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(mockPointsQuery).toHaveBeenLastCalledWith(true, 'posta_sol');
+    expect(result.current.listOrder).toBe('Ordenats per índex');
+    expect(result.current.catalogEntries.map((e) => [e.properties.id, e.index?.valor])).toEqual([
+      ['c', 90],
+      ['b', 40],
+      ['a', undefined],
+    ]);
+
+    mockParams = { catalog: '1' };
+    const plain = await renderHook(() => useMapViewModel());
+    expect(mockPointsQuery).toHaveBeenLastCalledWith(true, null);
+    expect(plain.result.current.listOrder).toBe('Ordenats alfabèticament');
+    expect(plain.result.current.catalogEntries.map((e) => e.properties.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+
+    // Un fenomen desconegut a la ruta és com no triar-ne cap.
+    mockParams = { catalog: '1', fenomen: 'lluna' };
+    await renderHook(() => useMapViewModel());
+    expect(mockPointsQuery).toHaveBeenLastCalledWith(true, null);
   });
 });
 
@@ -393,7 +498,7 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     await first.unmount();
     // Amb el `useFocusEffect` dels tests (un efecte), un focus nou és tornar-lo a muntar.
     const { result } = await renderHook(() => useMapViewModel());
-    expect(result.current.notice?.kind).toBe('daytime');
+    expect(result.current.notice).toBeNull();
   });
 
   it('en recuperar el focus: confirmació, sense targeta i, al cap de 5 s, l’avís d’abans', async () => {
@@ -424,13 +529,13 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     await act(async () => jest.advanceTimersByTime(CONFIRMATION_MS - 1));
     expect(result.current.notice?.kind).toBe('confirmation');
     await act(async () => jest.advanceTimersByTime(1));
-    expect(result.current.notice).toMatchObject({ kind: 'daytime', title: 'És de dia' });
+    expect(result.current.notice).toBeNull();
     Platform.OS = os;
     announce.mockRestore();
   });
 
   it('sense cap proposta enviada, el mapa no confirma res', async () => {
     const { result } = await renderHook(() => useMapViewModel());
-    expect(result.current.notice?.kind).toBe('daytime');
+    expect(result.current.notice).toBeNull();
   });
 });

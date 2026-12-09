@@ -48,7 +48,17 @@
     "error": "No hem pogut carregar la comparació"
   },
   "map": {
-    "phenomenon": "Qualsevol cel ras",
+    "conditions": "Condicions",
+    "phenomenonSheet": {
+      "title": "Què vols veure al mapa?",
+      "conditions": "Com està el cel ara: els núvols de cada lloc, sense puntuació",
+      "hint": "Tria si vols veure les condicions o l'índex d'un fenomen"
+    },
+    "clouds": {
+      "ras": "Cel ras",
+      "jus": "Alguns núvols",
+      "tap": "Tapat"
+    },
     "list": "Llista",
     "listOrderName": "Ordenats alfabèticament",
     "listOrderIndex": "Ordenats per índex",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "daytime": "És de dia",
-    "daytimeHint": "L’índex compta des del vespre.",
+    "inactive": "No hi ha res a veure ara",
+    "inactiveHint": "Aquest fenomen no passa a aquesta hora. Prova'n un altre o torna-hi més tard.",
     "origin": "D'on surts",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
