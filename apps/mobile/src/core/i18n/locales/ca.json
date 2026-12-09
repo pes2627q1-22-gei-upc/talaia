@@ -92,6 +92,10 @@
       "at": "Índex de visibilitat de l'hora en curs ({{time}})",
       "daytime": "És de dia: l'índex compta a partir del vespre.",
       "estimated": "La foscor del cel és estimada: no hi ha cap punt mesurat a prop.",
+      "best": "Millor: de {{from}} a {{to}} · {{value}}/100",
+      "best_night": "Millor: nit de {{night}}, de {{from}} a {{to}} · {{value}}/100",
+      "hours": "Previsió hora a hora",
+      "noHours": "Encara no hi ha previsió de nit per a aquest lloc.",
       "outside": {
         "title": "Aquest lloc és fora de Catalunya",
         "description": "L'índex només es calcula dins de Catalunya. Toca un altre lloc."

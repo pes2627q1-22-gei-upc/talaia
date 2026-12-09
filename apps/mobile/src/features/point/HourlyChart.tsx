@@ -135,6 +135,11 @@ export const HourlyChart = memo(function HourlyChart({
               >
                 {item.label}
               </AppText>
+              {item.dayLabel ? (
+                <AppText variant="caption" color="boira" accessible={false}>
+                  {item.dayLabel}
+                </AppText>
+              ) : null}
             </PressableScale>
           )}
         />
