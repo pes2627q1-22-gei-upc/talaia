@@ -1,21 +1,18 @@
 import type { RegistreObservacioCreat } from '@talaia/shared';
-import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/core/theme/theme';
-import { sizes, spacing } from '@/core/theme/tokens';
+import { makeStyles } from '@/core/theme/theme';
+import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
-import { AchievementIcon } from './AchievementsScreen';
+import { AchievementIcon } from './AchievementIcon';
+import { trophyUnitKey } from './achievementPresentation';
 import { useAchievementCelebration } from './useAchievementCelebration';
-
-const trophyTypeIcon = require('@/assets/images/achievements/trophy.svg');
-const badgeTypeIcon = require('@/assets/images/achievements/medal.svg');
 
 export function AchievementCelebration({
   result,
@@ -25,17 +22,53 @@ export function AchievementCelebration({
   onContinue: () => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { trophies, badges, needsTrophies, needsBadges, loading, failed } =
     useAchievementCelebration(result, i18n.resolvedLanguage ?? 'ca');
 
+  const awards = [
+    ...result.trofeusNous.map((item) => {
+      const trophy = trophies.data?.find((family) => family.codi === item.familiaCodi);
+      const target = trophy?.nivells?.find((level) => level.nivell === item.nivell)?.objectiu;
+      const next = trophy?.nivells?.find((level) => level.nivell === item.nivell + 1)?.objectiu;
+      const unit = trophyUnitKey(item.familiaCodi);
+      const description =
+        target === undefined
+          ? (trophy?.descripcio ?? '')
+          : t('achievements.milestoneReached', {
+              target: t(`achievements.units.${unit}`, { count: target }),
+            });
+      return {
+        key: `${item.familiaCodi}-${item.nivell}`,
+        name: trophy?.nom ?? '',
+        icon: trophy?.icona ?? '',
+        title: t('achievements.celebrationTrophy', { name: trophy?.nom, level: item.nivell }),
+        description:
+          next === undefined
+            ? description
+            : `${description} ${t('achievements.nextMilestone', { target: t(`achievements.units.${unit}`, { count: next }) })}`,
+        type: t('achievements.trophyType'),
+        level: t('achievements.level', { level: item.nivell }),
+      };
+    }),
+    ...result.insigniesNoves.map((item) => {
+      const badge = badges.data?.insignies.find((entry) => entry.codi === item.codi);
+      return {
+        key: `${item.codi}-${item.anyEdicio ?? ''}`,
+        name: badge?.nom ?? '',
+        icon: badge?.icona ?? '',
+        title: badge?.nom ?? '',
+        description: badge?.descripcio ?? '',
+        type: t('achievements.badgeType'),
+        level: item.anyEdicio?.toString() ?? '',
+      };
+    }),
+  ];
+  const hero = awards[0];
+
   return (
     <SafeAreaView style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title" accessibilityRole="header">
-          {t('achievements.unlocked')}
-        </AppText>
         {loading ? (
           <Skeleton height={sizes.calendarEvent} radius="md" />
         ) : failed ? (
@@ -49,65 +82,57 @@ export function AchievementCelebration({
               },
             }}
           />
-        ) : (
-          <View style={styles.grid}>
-            {result.trofeusNous.map((item, index) => {
-              const trophy = trophies.data?.find((family) => family.codi === item.familiaCodi);
-              return (
-                <View
-                  style={[styles.item, index === 0 && styles.featured]}
-                  key={`${item.familiaCodi}-${item.nivell}`}
-                  accessible
-                  accessibilityLabel={`${t('achievements.trophyType')}, ${trophy?.nom ?? ''}, ${t('achievements.level', { level: item.nivell })}`}
-                >
-                  <View style={styles.iconWrapper}>
-                    <AchievementIcon name={trophy?.icona ?? ''} />
-                    <View style={styles.typeMarker}>
-                      <Image
-                        source={trophyTypeIcon}
-                        style={styles.typeIcon}
-                        tintColor={colors.far}
-                        accessible={false}
-                      />
+        ) : hero ? (
+          <>
+            <View
+              style={styles.hero}
+              accessible
+              accessibilityLabel={`${hero.type}, ${hero.name}${hero.level ? `, ${hero.level}` : ''}`}
+            >
+              <View style={styles.halo}>
+                <AchievementIcon
+                  name={hero.icon}
+                  progress={1}
+                  size={sizes.pointIndex + spacing.lg}
+                />
+              </View>
+              <AppText variant="display" style={styles.center}>
+                {hero.title}
+              </AppText>
+              <AppText variant="small" color="far">
+                {hero.type}
+                {hero.level ? ` · ${hero.level}` : ''}
+              </AppText>
+              <AppText variant="body" color="boira" style={styles.center}>
+                {hero.description}
+              </AppText>
+            </View>
+            {awards.length > 1 ? (
+              <View style={styles.otherAwards}>
+                <AppText variant="small" color="boira">
+                  {t('achievements.alsoEarned')}
+                </AppText>
+                {awards.slice(1).map((award) => (
+                  <View
+                    key={award.key}
+                    style={styles.awardRow}
+                    accessible
+                    accessibilityLabel={`${award.type}, ${award.name}${award.level ? `, ${award.level}` : ''}`}
+                  >
+                    <AchievementIcon name={award.icon} size={sizes.touch} />
+                    <View style={styles.grow}>
+                      <AppText variant="label">{award.name}</AppText>
+                      <AppText variant="caption" color="boira">
+                        {award.type}
+                        {award.level ? ` · ${award.level}` : ''}
+                      </AppText>
                     </View>
                   </View>
-                  <AppText variant="label" style={styles.name}>
-                    {trophy?.nom ?? t('achievements.trophies')}
-                  </AppText>
-                  <AppText variant="small" color="far">
-                    {t('achievements.level', { level: item.nivell })}
-                  </AppText>
-                </View>
-              );
-            })}
-            {result.insigniesNoves.map((item, index) => {
-              const badge = badges.data?.insignies.find((entry) => entry.codi === item.codi);
-              return (
-                <View
-                  style={[styles.item, !needsTrophies && index === 0 && styles.featured]}
-                  key={`${item.codi}-${item.anyEdicio ?? ''}`}
-                  accessible
-                  accessibilityLabel={`${t('achievements.badgeType')}, ${badge?.nom ?? ''}`}
-                >
-                  <View style={styles.iconWrapper}>
-                    <AchievementIcon name={badge?.icona ?? ''} />
-                    <View style={styles.typeMarker}>
-                      <Image
-                        source={badgeTypeIcon}
-                        style={styles.typeIcon}
-                        tintColor={colors.far}
-                        accessible={false}
-                      />
-                    </View>
-                  </View>
-                  <AppText variant="label" style={styles.name}>
-                    {badge?.nom ?? t('achievements.badges')}
-                  </AppText>
-                </View>
-              );
-            })}
-          </View>
-        )}
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : null}
       </ScrollView>
       <View style={styles.footer}>
         <Button label={t('achievements.continue')} onPress={onContinue} />
@@ -120,33 +145,30 @@ const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   content: {
     flexGrow: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.lg,
+    gap: spacing.xl,
     padding: spacing.ml,
+    paddingVertical: spacing.xl,
   },
-  grid: {
-    width: '100%',
+  hero: { alignItems: 'center', gap: spacing.md },
+  halo: {
+    padding: spacing.lg,
+    borderRadius: radii.pill,
+    backgroundColor: colors.vel,
+    marginBottom: spacing.sm,
+  },
+  center: { textAlign: 'center' },
+  otherAwards: { gap: spacing.sm },
+  awardRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    rowGap: spacing.lg,
-  },
-  item: { width: '50%', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
-  featured: { width: '100%', paddingBottom: spacing.md },
-  iconWrapper: { position: 'relative' },
-  typeMarker: {
-    position: 'absolute',
-    top: -spacing.xs,
-    right: -spacing.xs,
-    width: sizes.icon,
-    height: sizes.icon,
-    borderRadius: sizes.icon / 2,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.nit,
+    gap: spacing.ms,
+    padding: spacing.ms,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.linia,
+    backgroundColor: colors.card,
   },
-  typeIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
-  name: { textAlign: 'center' },
+  grow: { flex: 1 },
   footer: { padding: spacing.md },
 }));

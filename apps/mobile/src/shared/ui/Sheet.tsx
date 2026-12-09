@@ -22,6 +22,8 @@ type SheetProps = PropsWithChildren<{
   onClose: () => void;
   title: string;
   headerAction?: ReactNode;
+  /** Capçalera composta, mantenint el títol accessible dins del contingut. */
+  header?: ReactNode;
   /** Etiqueta del fons, que tanca el full en tocar-lo (lectors de pantalla). */
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
@@ -42,6 +44,7 @@ export function Sheet({
   onClose,
   title,
   headerAction,
+  header,
   closeLabel,
   swipeToClose = false,
   children,
@@ -104,20 +107,31 @@ export function Sheet({
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-      style={[styles.panel, { paddingBottom: insets.bottom + spacing.md }, panel]}
+      style={[
+        styles.panel,
+        header != null && styles.composedPanel,
+        { paddingBottom: insets.bottom + spacing.md },
+        panel,
+      ]}
     >
       <View style={styles.handle} />
       {headerAction ? (
         <View style={styles.headerRow}>
-          <AppText variant="heading" accessibilityRole="header" style={styles.headerTitle}>
-            {title}
-          </AppText>
+          <View style={styles.headerTitle}>
+            {header ?? (
+              <AppText variant="heading" accessibilityRole="header">
+                {title}
+              </AppText>
+            )}
+          </View>
           {headerAction}
         </View>
       ) : (
-        <AppText variant="heading" accessibilityRole="header">
-          {title}
-        </AppText>
+        (header ?? (
+          <AppText variant="heading" accessibilityRole="header">
+            {title}
+          </AppText>
+        ))
       )}
       {children}
     </Animated.View>
@@ -180,6 +194,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.sheet,
   },
+  composedPanel: { maxHeight: '90%' as const },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headerTitle: { flex: 1 },
   handle: {

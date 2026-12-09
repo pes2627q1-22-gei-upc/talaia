@@ -21,8 +21,9 @@ export function useAchievementCelebration(result: RegistreObservacioCreat, langu
   const needsTrophies = result.trofeusNous.length > 0;
   const needsBadges = result.insigniesNoves.length > 0;
   const loading =
-    (needsTrophies && (trophies.isPending || trophies.isFetching)) ||
-    (needsBadges && (badges.isPending || badges.isFetching));
+    !!user &&
+    ((needsTrophies && (trophies.isPending || trophies.isFetching)) ||
+      (needsBadges && (badges.isPending || badges.isFetching)));
   const missingTrophy =
     needsTrophies &&
     !!trophies.data &&
@@ -36,6 +37,7 @@ export function useAchievementCelebration(result: RegistreObservacioCreat, langu
       (item) => !badges.data.insignies.some((entry) => entry.codi === item.codi),
     );
   const failed =
+    !user ||
     (needsTrophies && trophies.isError) ||
     (needsBadges && badges.isError) ||
     missingTrophy ||

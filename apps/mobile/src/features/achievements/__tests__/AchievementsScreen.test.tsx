@@ -16,8 +16,21 @@ jest.mock('expo-router', () => ({
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
 jest.mock('../useAchievements', () => ({ useAchievements: jest.fn() }));
 jest.mock('@/shared/ui/Sheet', () => ({
-  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
-    visible ? <>{children}</> : null,
+  Sheet: ({
+    visible,
+    header,
+    children,
+  }: {
+    visible: boolean;
+    header: React.ReactNode;
+    children: React.ReactNode;
+  }) =>
+    visible ? (
+      <>
+        {header}
+        {children}
+      </>
+    ) : null,
 }));
 
 beforeEach(async () => {
@@ -81,12 +94,12 @@ it('mostra el progrés i els detalls de la família', async () => {
   expect(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Observador, Nivell 1, 3 / 5' }));
   expect(screen.getByText('Registra observacions')).toBeOnTheScreen();
-  expect(screen.getByText('○ Nivell 2 · 5')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Nivell 2 · 5, pendent')).toBeOnTheScreen();
 });
 
 it('mostra només les insígnies descobertes i el detall', async () => {
   await show('badges');
-  expect(screen.getByText('1 de 22 descobertes')).toBeOnTheScreen();
+  expect(screen.getByLabelText('1 de 22 descobertes')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Un petit pas' }));
   expect(screen.getByText('Una nit especial')).toBeOnTheScreen();
 });
@@ -148,7 +161,7 @@ it('mostra un estat buit quan encara no hi ha insígnies', async () => {
     badges: { data: { total: 22, descobertes: 0, insignies: [] } },
   } as never);
   await show('badges');
-  expect(screen.getByText('0 de 22 descobertes')).toBeOnTheScreen();
+  expect(screen.getByLabelText('0 de 22 descobertes')).toBeOnTheScreen();
   expect(screen.getAllByLabelText('Per descobrir')).toHaveLength(22);
 });
 

@@ -1023,6 +1023,7 @@
     }
   },
   "achievements": {
+    "observationsBack": "Observacions",
     "trophyType": "Trofeu",
     "badgeType": "Insígnia",
     "unlocked": "Has aconseguit nous assoliments!",
@@ -1049,11 +1050,34 @@
     "totalLevels": "{{count}} de {{total}} nivells aconseguits",
     "undiscovered": "Per descobrir",
     "achieved": "assolit",
-    "pending": "pendent"
+    "pending": "pendent",
+    "levelSummary": "de {{total}} nivells aconseguits,\nen {{started}} dels {{families}} trofeus",
+    "badgeSummary": "de {{total}} descobertes.\nLes altres apareixen quan observes el cel.",
+    "outOf": "de {{target}}",
+    "levelEarned": "Aconseguit",
+    "nextProgress": "Següent · {{count}} de {{target}}",
+    "alsoEarned": "També has aconseguit",
+    "celebrationTrophy": "{{name}}, nivell {{level}}",
+    "units": {
+      "observations_one": "{{count}} observació",
+      "observations_other": "{{count}} observacions",
+      "places_one": "{{count}} lloc",
+      "places_other": "{{count}} llocs",
+      "categories_one": "{{count}} categoria",
+      "categories_other": "{{count}} categories",
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} mesos",
+      "phenomena_one": "{{count}} fenomen",
+      "phenomena_other": "{{count}} fenòmens",
+      "events_one": "{{count}} esdeveniment",
+      "events_other": "{{count}} esdeveniments"
+    },
+    "remainingBadges": "{{count}} insígnies més",
+    "milestoneReached": "Has arribat a {{target}}.",
+    "nextMilestone": "El pròxim nivell, a {{target}}."
   },
   "observationHistory": {
     "achievements": "assoliments",
-    "achievementsError": "No s’han pogut carregar els assoliments",
     "openDetail": "Obre l’observació a {{place}}",
     "detailTitle": "Observació",
     "detailError": "No s’ha pogut carregar l’observació",

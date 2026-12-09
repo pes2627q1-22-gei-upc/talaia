@@ -1,11 +1,10 @@
 import type { FamiliaTrofeu, InsigniaDescoberta } from '@talaia/shared';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { StackTabBar } from '@/core/navigation/StackTabBar';
-import { makeStyles, useTheme } from '@/core/theme/theme';
+import { makeStyles } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { AppText } from '@/shared/ui/AppText';
@@ -15,72 +14,9 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
+import { AchievementIcon } from './AchievementIcon';
+import { trophyUnitKey } from './achievementPresentation';
 import { useAchievements } from './useAchievements';
-
-const icons: Record<string, number> = {
-  telescopi: require('@/assets/images/achievements/telescope.svg'),
-  bruixola: require('@/assets/images/achievements/binoculars.svg'),
-  punt: require('@/assets/images/explora/ubicacio.svg'),
-  colleccio: require('@/assets/images/achievements/book.svg'),
-  cel: require('@/assets/images/point/sparkle.svg'),
-  nit: require('@/assets/images/point/moon.svg'),
-  estacions: require('@/assets/images/explora/sortida-sol.svg'),
-  rastre: require('@/assets/images/calendar/pluja-estels.svg'),
-  coet: require('@/assets/images/achievements/rocket.svg'),
-  asteroide: require('@/assets/images/achievements/asteroid.svg'),
-  lluna: require('@/assets/images/point/moon.svg'),
-  superlluna: require('@/assets/images/calendar/superlluna.svg'),
-  sol: require('@/assets/images/point/sun.svg'),
-  eclipsi: require('@/assets/images/calendar/eclipsi-solar.svg'),
-  eclipsi_solar: require('@/assets/images/calendar/eclipsi-solar.svg'),
-  eclipsi_llunar: require('@/assets/images/calendar/eclipsi-llunar.svg'),
-  estel_fugac: require('@/assets/images/calendar/pluja-estels.svg'),
-  estels: require('@/assets/images/explora/cel-estrellat.svg'),
-  estrelles: require('@/assets/images/explora/cel-estrellat.svg'),
-  conjuncio: require('@/assets/images/calendar/conjuncio.svg'),
-  calendari: require('@/assets/images/plans/calendari.svg'),
-  ubicacio: require('@/assets/images/explora/ubicacio.svg'),
-};
-const defaultIcon = require('@/assets/images/point/sparkle.svg');
-
-export function AchievementIcon({ name }: { name: string }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={styles.iconCircle}>
-      <Image
-        source={icons[name] ?? defaultIcon}
-        tintColor={colors.far}
-        style={styles.icon}
-        accessible={false}
-      />
-    </View>
-  );
-}
-
-function Progress({ trophy }: { trophy: FamiliaTrofeu }) {
-  const styles = useStyles();
-  const ratio =
-    trophy.objectiu > 0 ? Math.min(1, Math.max(0, trophy.progres / trophy.objectiu)) : 0;
-  return (
-    <View style={styles.progressRow}>
-      <View
-        style={styles.track}
-        accessibilityRole="progressbar"
-        accessibilityValue={{
-          min: 0,
-          max: trophy.objectiu,
-          now: Math.min(trophy.progres, trophy.objectiu),
-        }}
-      >
-        <View style={[styles.progress, { width: `${ratio * 100}%` }]} />
-      </View>
-      <AppText variant="tag">
-        {trophy.progres} / {trophy.objectiu}
-      </AppText>
-    </View>
-  );
-}
 
 export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
   const styles = useStyles();
@@ -91,6 +27,8 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
   const [selectedBadge, setSelectedBadge] = useState<InsigniaDescoberta | null>(null);
   const isTrophies = kind === 'trophies';
   const query = isTrophies ? trophies : badges;
+  const targetLabel = (trophy: FamiliaTrofeu, count: number) =>
+    t(`achievements.units.${trophyUnitKey(trophy.codi)}`, { count });
   const trophyGroups = [
     {
       key: 'inProgress',
@@ -110,7 +48,7 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
   return (
     <Screen
       title={t(isTrophies ? 'achievements.trophies' : 'achievements.badges')}
-      back={{ to: t('profile.observations'), fallback: '/observacions' }}
+      back={{ to: t('achievements.observationsBack'), fallback: '/observacions' }}
       footer={<StackTabBar fallback="perfil" />}
     >
       {query.isPending ? (
@@ -122,68 +60,90 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <AppText variant="heading">
-            {t(isTrophies ? 'achievements.progressTitle' : 'achievements.collectionTitle')}
-          </AppText>
-          <AppText variant="small" color="boira">
-            {t(isTrophies ? 'achievements.progressSubtitle' : 'achievements.collectionSubtitle')}
-          </AppText>
           {isTrophies ? (
             <>
-              <AppText variant="heading">
-                {t('achievements.totalLevels', {
-                  count: trophies.data?.reduce(
+              <View style={styles.summary}>
+                <AppText variant="indexLg" color="far">
+                  {trophies.data?.reduce(
                     (sum, item) => sum + item.nivells.filter((level) => level.assolit).length,
                     0,
-                  ),
-                  total: trophies.data?.reduce((sum, item) => sum + item.nivells.length, 0),
-                })}
-              </AppText>
+                  )}
+                </AppText>
+                <AppText variant="small" color="boira" style={styles.grow}>
+                  {t('achievements.levelSummary', {
+                    total: trophies.data?.reduce((sum, item) => sum + item.nivells.length, 0),
+                    started: trophies.data?.filter((item) => item.nivellAssolit > 0).length,
+                    families: trophies.data?.length,
+                  })}
+                </AppText>
+              </View>
               {trophyGroups.map((group) =>
                 group.items.length ? (
                   <View key={group.key} style={styles.group}>
                     <AppText variant="label" color="boira">
                       {t(`achievements.${group.key}`)}
                     </AppText>
-                    {group.items.map((trophy) => (
-                      <PressableScale
-                        key={trophy.codi}
-                        onPress={() => setSelectedTrophy(trophy)}
-                        accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellSeguent === null ? 'achievements.completed' : trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
-                        style={[styles.card, trophy.nivellAssolit === 0 && styles.notStarted]}
-                      >
-                        <View style={styles.header}>
-                          <AchievementIcon name={trophy.icona} />
-                          <View style={styles.grow}>
-                            <AppText variant="label">{trophy.nom}</AppText>
-                            <AppText variant="small" color="boira">
-                              {t(
-                                trophy.nivellSeguent === null
-                                  ? 'achievements.completed'
-                                  : trophy.nivellAssolit === 0
-                                    ? 'achievements.notStarted'
-                                    : 'achievements.level',
-                                { level: trophy.nivellAssolit },
-                              )}{' '}
-                              · {trophy.progres} / {trophy.objectiu}
-                            </AppText>
+                    <View style={styles.card}>
+                      {group.items.map((trophy, index) => (
+                        <PressableScale
+                          key={trophy.codi}
+                          onPress={() => setSelectedTrophy(trophy)}
+                          accessibilityLabel={`${trophy.nom}, ${t(trophy.nivellSeguent === null ? 'achievements.completed' : trophy.nivellAssolit === 0 ? 'achievements.notStarted' : 'achievements.level', { level: trophy.nivellAssolit })}, ${trophy.progres} / ${trophy.objectiu}`}
+                          style={[
+                            styles.trophyRow,
+                            index > 0 && styles.divider,
+                            trophy.nivellAssolit === 0 && styles.notStarted,
+                          ]}
+                        >
+                          <View style={styles.header}>
+                            <AchievementIcon
+                              name={trophy.icona}
+                              size={sizes.touch}
+                              progress={trophy.objectiu > 0 ? trophy.progres / trophy.objectiu : 0}
+                              completed={trophy.nivellSeguent === null}
+                            />
+                            <View style={styles.grow}>
+                              <AppText variant="label">{trophy.nom}</AppText>
+                              <AppText variant="small" color="boira">
+                                {t(
+                                  trophy.nivellSeguent === null
+                                    ? 'achievements.completed'
+                                    : trophy.nivellAssolit === 0
+                                      ? 'achievements.notStarted'
+                                      : 'achievements.level',
+                                  { level: trophy.nivellAssolit, total: trophy.nivells.length },
+                                )}{' '}
+                                · {trophy.progres} / {trophy.objectiu}
+                              </AppText>
+                            </View>
                           </View>
-                        </View>
-                        <Progress trophy={trophy} />
-                      </PressableScale>
-                    ))}
+                        </PressableScale>
+                      ))}
+                    </View>
                   </View>
                 ) : null,
               )}
             </>
           ) : (
             <>
-              <AppText variant="tag" color="far">
-                {t('achievements.discovered', {
+              <View
+                style={styles.summary}
+                accessible
+                accessibilityLabel={t('achievements.discovered', {
                   count: badges.data?.descobertes,
                   total: badges.data?.total,
                 })}
-              </AppText>
+              >
+                <AppText variant="indexLg" color="far">
+                  {badges.data?.descobertes}
+                </AppText>
+                <AppText variant="small" color="boira" style={styles.grow}>
+                  {t('achievements.badgeSummary', {
+                    count: badges.data?.descobertes,
+                    total: badges.data?.total,
+                  })}
+                </AppText>
+              </View>
               {badges.data ? (
                 <View style={styles.grid}>
                   {badges.data.insignies.map((badge) => (
@@ -204,7 +164,7 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
                     (_, index) => (
                       <View
                         key={`hidden-${index}`}
-                        style={styles.badge}
+                        style={[styles.badge, styles.hiddenBadge]}
                         accessible
                         accessibilityLabel={t('achievements.undiscovered')}
                       >
@@ -231,6 +191,28 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
         visible={!!selectedTrophy}
         onClose={() => setSelectedTrophy(null)}
         title={selectedTrophy?.nom ?? ''}
+        header={
+          selectedTrophy ? (
+            <View style={styles.header}>
+              <AchievementIcon
+                name={selectedTrophy.icona}
+                size={sizes.hourlyChart}
+                progress={
+                  selectedTrophy.objectiu > 0 ? selectedTrophy.progres / selectedTrophy.objectiu : 0
+                }
+                completed={selectedTrophy.nivellSeguent === null}
+              />
+              <View style={styles.grow}>
+                <AppText variant="title" accessibilityRole="header">
+                  {selectedTrophy.nom}
+                </AppText>
+                <AppText variant="small" color="boira">
+                  {selectedTrophy.descripcio}
+                </AppText>
+              </View>
+            </View>
+          ) : undefined
+        }
         closeLabel={t('achievements.close')}
         headerAction={
           <PressableScale
@@ -243,40 +225,94 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
         }
       >
         {selectedTrophy ? (
-          <>
-            <AppText variant="small" color="boira">
-              {selectedTrophy.descripcio}
-            </AppText>
-            <AppText variant="label" color="far">
-              {t(
-                selectedTrophy.nivellSeguent === null
-                  ? 'achievements.completed'
-                  : selectedTrophy.nivellAssolit === 0
-                    ? 'achievements.notStarted'
-                    : 'achievements.level',
-                { level: selectedTrophy.nivellAssolit },
-              )}
-            </AppText>
-            <Progress trophy={selectedTrophy} />
-            <AppText variant="label">{t('achievements.levels')}</AppText>
-            {selectedTrophy.nivells.map((level) => (
-              <AppText
-                key={level.nivell}
-                variant="small"
-                accessibilityLabel={`${t('achievements.levelTarget', { level: level.nivell, target: level.objectiu })}, ${t(level.assolit ? 'achievements.achieved' : 'achievements.pending')}`}
-                color={level.assolit ? 'lluna' : 'boira'}
-              >
-                {level.assolit ? '✓' : '○'}{' '}
-                {t('achievements.levelTarget', { level: level.nivell, target: level.objectiu })}
+          <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent}>
+            <View style={styles.summary}>
+              <AppText variant="indexLg" color="far">
+                {selectedTrophy.progres}
               </AppText>
-            ))}
-          </>
+              <AppText variant="small" color="boira">
+                {t('achievements.outOf', {
+                  target: targetLabel(selectedTrophy, selectedTrophy.objectiu),
+                })}
+              </AppText>
+            </View>
+            <AppText variant="label" color="boira">
+              {t('achievements.levels')}
+            </AppText>
+            <View>
+              {selectedTrophy.nivells.map((level, index) => (
+                <View
+                  key={level.nivell}
+                  style={styles.levelRow}
+                  accessible
+                  accessibilityLabel={`${t('achievements.levelTarget', { level: level.nivell, target: level.objectiu })}, ${t(level.assolit ? 'achievements.achieved' : 'achievements.pending')}`}
+                >
+                  <View style={styles.timeline}>
+                    {index < selectedTrophy.nivells.length - 1 ? (
+                      <View style={styles.connector} />
+                    ) : null}
+                    <View
+                      style={[
+                        styles.levelDot,
+                        level.assolit && styles.achievedDot,
+                        level.nivell === selectedTrophy.nivellAssolit && styles.currentDot,
+                        level.nivell === selectedTrophy.nivellSeguent && styles.nextDot,
+                      ]}
+                    >
+                      <AppText
+                        variant="caption"
+                        color={
+                          level.nivell === selectedTrophy.nivellAssolit
+                            ? 'nit'
+                            : level.assolit
+                              ? 'lluna'
+                              : 'far'
+                        }
+                      >
+                        {level.assolit
+                          ? '✓'
+                          : level.nivell === selectedTrophy.nivellSeguent
+                            ? '●'
+                            : ''}
+                      </AppText>
+                    </View>
+                  </View>
+                  <View style={styles.grow}>
+                    <AppText variant="tag" color={level.assolit ? 'lluna' : 'boira'}>
+                      {t('achievements.level', { level: level.nivell })}
+                    </AppText>
+                    <AppText variant="caption" color="boira">
+                      {targetLabel(selectedTrophy, level.objectiu)}
+                    </AppText>
+                  </View>
+                  <AppText
+                    variant="caption"
+                    color={level.nivell === selectedTrophy.nivellAssolit ? 'far' : 'boira'}
+                  >
+                    {level.assolit
+                      ? t('achievements.levelEarned')
+                      : level.nivell === selectedTrophy.nivellSeguent
+                        ? t('achievements.nextProgress', {
+                            count: selectedTrophy.progres,
+                            target: level.objectiu,
+                          })
+                        : ''}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
         ) : null}
       </Sheet>
       <Sheet
         visible={!!selectedBadge}
         onClose={() => setSelectedBadge(null)}
         title={selectedBadge?.nom ?? ''}
+        header={
+          <AppText variant="tag" color="boira">
+            {t('achievements.badgeType')}
+          </AppText>
+        }
         closeLabel={t('achievements.close')}
         headerAction={
           <PressableScale
@@ -289,8 +325,11 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
         }
       >
         {selectedBadge ? (
-          <View style={styles.badgeDetail}>
-            <AchievementIcon name={selectedBadge.icona} />
+          <ScrollView style={styles.detailScroll} contentContainerStyle={styles.badgeDetail}>
+            <AchievementIcon name={selectedBadge.icona} size={sizes.pointIndex} />
+            <AppText variant="title" accessibilityRole="header" style={styles.center}>
+              {selectedBadge.nom}
+            </AppText>
             <AppText variant="body" style={styles.center}>
               {selectedBadge.descripcio}
             </AppText>
@@ -302,7 +341,7 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
             {selectedBadge.edicions.length ? (
               <AppText variant="small">{selectedBadge.edicions.join(', ')}</AppText>
             ) : null}
-          </View>
+          </ScrollView>
         ) : null}
       </Sheet>
     </Screen>
@@ -310,56 +349,89 @@ export function AchievementsScreen({ kind }: { kind: 'trophies' | 'badges' }) {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  content: { gap: spacing.md, paddingBottom: spacing.lg },
+  content: { gap: spacing.lg, paddingBottom: spacing.lg },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   group: { gap: spacing.sm },
   notStarted: { opacity: 0.65 },
-  hiddenIcon: {
-    width: sizes.button,
-    height: sizes.button,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   card: {
-    padding: spacing.md,
-    gap: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.linia,
+    backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+  trophyRow: { padding: spacing.ms },
+  divider: { borderTopWidth: 1, borderTopColor: colors.linia },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, flex: 1 },
+  grow: { flex: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  badge: {
+    width: '31%',
+    flexGrow: 1,
+    maxWidth: '33.333%',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    paddingVertical: spacing.ms,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.linia,
     backgroundColor: colors.card,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  grow: { flex: 1 },
-  iconCircle: {
+  hiddenBadge: { backgroundColor: colors.nit, borderStyle: 'dashed' },
+  hiddenIcon: {
     width: sizes.button,
     height: sizes.button,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.far,
-    backgroundColor: colors.crep,
+    borderStyle: 'dashed',
+    borderColor: colors.vora,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { width: sizes.icon, height: sizes.icon },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  track: {
-    height: spacing.sm,
-    borderRadius: radii.pill,
-    flex: 1,
-    backgroundColor: colors.crep,
-    overflow: 'hidden',
+  detailScroll: { flexShrink: 1 },
+  detailContent: { gap: spacing.md, paddingBottom: spacing.xl },
+  badgeDetail: {
+    alignItems: 'center',
+    gap: spacing.lg,
+    paddingVertical: spacing.lg,
+    paddingBottom: spacing.xl,
   },
-  progress: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.far },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },
-  badge: { width: '33.333%', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
-  badgeDetail: { alignItems: 'center', gap: spacing.md },
   center: { textAlign: 'center' },
   close: {
     width: sizes.touch,
     height: sizes.touch,
+    borderWidth: 1,
+    borderColor: colors.linia,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  levelRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.ms,
+    minHeight: sizes.button,
+  },
+  timeline: { width: sizes.icon, alignItems: 'center', alignSelf: 'stretch' },
+  connector: {
+    position: 'absolute',
+    width: 1,
+    top: sizes.icon,
+    bottom: 0,
+    backgroundColor: colors.vora,
+  },
+  levelDot: {
+    width: sizes.icon,
+    height: sizes.icon,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.sheet,
+  },
+  achievedDot: { backgroundColor: colors.crep, borderColor: colors.boira },
+  currentDot: { backgroundColor: colors.far, borderColor: colors.far },
+  nextDot: { borderColor: colors.far },
 }));

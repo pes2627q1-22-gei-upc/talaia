@@ -1023,6 +1023,7 @@
     }
   },
   "achievements": {
+    "observationsBack": "Observaciones",
     "trophyType": "Trofeo",
     "badgeType": "Insignia",
     "unlocked": "¡Has conseguido nuevos logros!",
@@ -1049,11 +1050,34 @@
     "totalLevels": "{{count}} de {{total}} niveles conseguidos",
     "undiscovered": "Por descubrir",
     "achieved": "conseguido",
-    "pending": "pendiente"
+    "pending": "pendiente",
+    "levelSummary": "de {{total}} niveles conseguidos,\nen {{started}} de los {{families}} trofeos",
+    "badgeSummary": "de {{total}} descubiertas.\nLas demás aparecen cuando observas el cielo.",
+    "outOf": "de {{target}}",
+    "levelEarned": "Conseguido",
+    "nextProgress": "Siguiente · {{count}} de {{target}}",
+    "alsoEarned": "También has conseguido",
+    "celebrationTrophy": "{{name}}, nivel {{level}}",
+    "units": {
+      "observations_one": "{{count}} observación",
+      "observations_other": "{{count}} observaciones",
+      "places_one": "{{count}} lugar",
+      "places_other": "{{count}} lugares",
+      "categories_one": "{{count}} categoría",
+      "categories_other": "{{count}} categorías",
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} meses",
+      "phenomena_one": "{{count}} fenómeno",
+      "phenomena_other": "{{count}} fenómenos",
+      "events_one": "{{count}} evento",
+      "events_other": "{{count}} eventos"
+    },
+    "remainingBadges": "{{count}} insignias más",
+    "milestoneReached": "Has llegado a {{target}}.",
+    "nextMilestone": "El próximo nivel, a {{target}}."
   },
   "observationHistory": {
     "achievements": "logros",
-    "achievementsError": "No se han podido cargar los logros",
     "openDetail": "Abre la observación en {{place}}",
     "detailTitle": "Observación",
     "detailError": "No se ha podido cargar la observación",

@@ -1023,6 +1023,7 @@
     }
   },
   "achievements": {
+    "observationsBack": "Observations",
     "trophyType": "Trophy",
     "badgeType": "Badge",
     "unlocked": "You've unlocked new achievements!",
@@ -1049,11 +1050,34 @@
     "totalLevels": "{{count}} of {{total}} levels achieved",
     "undiscovered": "Undiscovered",
     "achieved": "achieved",
-    "pending": "pending"
+    "pending": "pending",
+    "levelSummary": "of {{total}} levels earned,\nacross {{started}} of {{families}} trophies",
+    "badgeSummary": "of {{total}} discovered.\nThe others appear as you observe the sky.",
+    "outOf": "of {{target}}",
+    "levelEarned": "Earned",
+    "nextProgress": "Next · {{count}} of {{target}}",
+    "alsoEarned": "You also earned",
+    "celebrationTrophy": "{{name}}, level {{level}}",
+    "units": {
+      "observations_one": "{{count}} observation",
+      "observations_other": "{{count}} observations",
+      "places_one": "{{count}} location",
+      "places_other": "{{count}} locations",
+      "categories_one": "{{count}} category",
+      "categories_other": "{{count}} categories",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "phenomena_one": "{{count}} phenomenon",
+      "phenomena_other": "{{count}} phenomena",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events"
+    },
+    "remainingBadges": "{{count}} more badges",
+    "milestoneReached": "You reached {{target}}.",
+    "nextMilestone": "The next level is at {{target}}."
   },
   "observationHistory": {
     "achievements": "achievements",
-    "achievementsError": "Could not load achievements",
     "openDetail": "Open observation at {{place}}",
     "detailTitle": "Observation",
     "detailError": "Could not load the observation",

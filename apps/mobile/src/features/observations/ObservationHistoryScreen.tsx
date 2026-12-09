@@ -11,7 +11,7 @@ import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useAchievements } from '@/features/achievements/useAchievements';
-import { AchievementIcon } from '@/features/achievements/AchievementsScreen';
+import { AchievementIcon } from '@/features/achievements/AchievementIcon';
 import { eventTypeLabelKey } from '@/features/calendar/phenomenonAppearance';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
@@ -189,7 +189,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
           </View>
           {achievements.trophies.isError || achievements.badges.isError ? (
             <StateMessage
-              title={t('observationHistory.achievementsError')}
+              title={t('achievements.error')}
               action={{
                 label: t('profile.retry'),
                 onPress: () => {
@@ -224,7 +224,11 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
                     onPress={() => router.push('/trofeus')}
                     style={styles.previewCard}
                   >
-                    <AchievementIcon name={trophy.icona} />
+                    <AchievementIcon
+                      name={trophy.icona}
+                      progress={trophy.objectiu > 0 ? trophy.progres / trophy.objectiu : 0}
+                      completed={trophy.nivellSeguent === null}
+                    />
                     <AppText variant="tag" style={styles.previewName}>
                       {trophy.nom}
                     </AppText>
@@ -259,9 +263,26 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
                   accessibilityLabel={badge.nom}
                   onPress={() => router.push('/insignies')}
                 >
-                  <AchievementIcon name={badge.icona} />
+                  <AchievementIcon name={badge.icona} size={sizes.touch} />
                 </PressableScale>
               ))}
+              {achievements.badges.data.total > 4 ? (
+                <PressableScale
+                  accessibilityLabel={t('achievements.remainingBadges', {
+                    count:
+                      achievements.badges.data.total -
+                      Math.min(4, achievements.badges.data.insignies.length),
+                  })}
+                  onPress={() => router.push('/insignies')}
+                  style={styles.remainingBadges}
+                >
+                  <AppText variant="tag" color="boira">
+                    +
+                    {achievements.badges.data.total -
+                      Math.min(4, achievements.badges.data.insignies.length)}
+                  </AppText>
+                </PressableScale>
+              ) : null}
             </View>
           ) : null}
           {query.isPending ? (
@@ -324,6 +345,16 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  remainingBadges: {
+    width: sizes.touch,
+    height: sizes.touch,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.vora,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   previewRow: { flexDirection: 'row', gap: spacing.sm },
   previewCard: {
     flex: 1,
