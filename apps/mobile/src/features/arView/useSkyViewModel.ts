@@ -111,8 +111,16 @@ export function useSkyViewModel(goal?: SkyGoal) {
   const target = positions.find((position) => position.key === goal?.key);
   const targetPoint = projected.find(({ position }) => position.key === goal?.key)?.point;
   const moon = positions.find((position) => position.kind === 'moon' && position.aboveHorizon);
-  // «Calibra»: el que l'usuari ha centrat és l'objectiu, o, si no n'hi ha cap a la vista, la Lluna.
+  // «Calibra» fa servir l'objectiu (o, si és sota l'horitzó, la Lluna), i la pista diu quin dels
+  // dos cal centrar: si l'usuari en centrés un altre, tota la superposició quedaria desplaçada.
   const calibrationTarget = target?.aboveHorizon ? target : moon;
+  const calibrationHint = calibratedWith
+    ? t('sky.calibrated', { name: calibratedWith })
+    : !calibrationTarget
+      ? t('sky.calibrateNone')
+      : calibrationTarget.kind === 'moon'
+        ? t('sky.calibrateHintMoon')
+        : t('sky.calibrateHint', { name: nameOf(calibrationTarget) });
 
   const status = !orientation.motionAvailable
     ? ({ kind: 'message', text: t('sky.noMotion') } as const)
@@ -128,21 +136,31 @@ export function useSkyViewModel(goal?: SkyGoal) {
                 : void place.refetch(),
           },
         } as const)
-      : !current || !location
-        ? ({ kind: 'message', text: t('sky.pointUp') } as const)
-        : orientation.lowAccuracy
-          ? ({ kind: 'message', text: t('sky.lowAccuracy') } as const)
-          : !target
-            ? ({ kind: 'message', text: t('sky.explore') } as const)
-            : !target.aboveHorizon
-              ? ({ kind: 'message', text: t('sky.targetBelow', { name: nameOf(target) }) } as const)
-              : targetPoint?.onScreen
-                ? ({ kind: 'found', text: t('sky.found') } as const)
-                : ({
-                    kind: 'turn',
-                    text: t(`sky.turn.${turnHint(targetPoint?.arrow ?? 90)}`),
-                    arrow: targetPoint?.arrow ?? 90,
-                  } as const);
+      : place.isError
+        ? ({
+            // Hi ha permís, però el mòbil no ha donat la posició (p. ex., la ubicació desactivada).
+            kind: 'message',
+            text: t('sky.locationError'),
+            action: { label: t('sky.retry'), onPress: () => void place.refetch() },
+          } as const)
+        : !current || !location
+          ? ({ kind: 'message', text: t('sky.pointUp') } as const)
+          : orientation.lowAccuracy
+            ? ({ kind: 'message', text: t('sky.lowAccuracy') } as const)
+            : !target
+              ? ({ kind: 'message', text: t('sky.explore') } as const)
+              : !target.aboveHorizon
+                ? ({
+                    kind: 'message',
+                    text: t('sky.targetBelow', { name: nameOf(target) }),
+                  } as const)
+                : targetPoint?.onScreen
+                  ? ({ kind: 'found', text: t('sky.found') } as const)
+                  : ({
+                      kind: 'turn',
+                      text: t(`sky.turn.${turnHint(targetPoint?.arrow ?? 90)}`),
+                      arrow: targetPoint?.arrow ?? 90,
+                    } as const);
 
   return {
     title: t('sky.title'),
@@ -167,7 +185,7 @@ export function useSkyViewModel(goal?: SkyGoal) {
     status,
     calibration: {
       label: t('sky.calibrate'),
-      hint: calibratedWith ? t('sky.calibrated', { name: calibratedWith }) : t('sky.calibrateHint'),
+      hint: calibrationHint,
       disabled: !calibrationTarget || !current,
       onPress: () => {
         if (!calibrationTarget) return;

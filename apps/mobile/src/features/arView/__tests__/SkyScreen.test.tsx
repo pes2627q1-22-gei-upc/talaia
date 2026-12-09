@@ -142,6 +142,10 @@ it('«Calibra» fa servir l’objectiu centrat i diu amb què s’ha calibrat', 
   setup();
   await show({ key: 'jupiter' });
 
+  // La pista demana centrar el mateix objecte que farà servir el calibratge.
+  expect(
+    screen.getByText('Si les etiquetes no quadren, centra Júpiter i toca «Calibra».'),
+  ).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Calibra' }));
 
   expect(calibrate).toHaveBeenCalledWith(JUPITER);
@@ -154,8 +158,32 @@ it('sense objectiu, «Calibra» fa servir la Lluna', async () => {
   setup();
   await show();
   expect(screen.getByRole('header', { name: 'Apunta al cel' })).toBeOnTheScreen();
+  expect(
+    screen.getByText('Si les etiquetes no quadren, centra la Lluna i toca «Calibra».'),
+  ).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Calibra' }));
   expect(calibrate).toHaveBeenCalledWith(MOON);
+});
+
+it('amb l’objectiu sota l’horitzó, la pista demana la Lluna, que és la que es fa servir', async () => {
+  setup({ positions: [{ ...JUPITER, altitude: -20, aboveHorizon: false }, MOON] });
+  await show({ key: 'jupiter' });
+
+  expect(
+    screen.getByText('Si les etiquetes no quadren, centra la Lluna i toca «Calibra».'),
+  ).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Calibra' }));
+  expect(calibrate).toHaveBeenCalledWith(MOON);
+});
+
+it('sense res sobre l’horitzó, «Calibra» està desactivat i diu per què', async () => {
+  setup({ positions: [{ ...MOON, altitude: -10, aboveHorizon: false }] });
+  await show();
+
+  expect(
+    screen.getByText('Per calibrar, cal que la Lluna o l’objectiu siguin sobre l’horitzó.'),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Calibra' })).toBeDisabled();
 });
 
 it('sense permís de càmera, el mateix cel sobre fons negre; si no s’ha demanat, es demana', async () => {
@@ -173,6 +201,21 @@ it('sense ubicació ho diu i la torna a demanar', async () => {
 
   expect(screen.getByText('Sense la teva ubicació no podem situar el cel')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Activa la ubicació' }));
+  expect(refetchPlace).toHaveBeenCalledTimes(1);
+});
+
+it('amb permís però sense posició (la ubicació desactivada), ho diu i deixa tornar-ho a provar', async () => {
+  setup({ place: undefined as never, positions: [] });
+  jest
+    .mocked(useCurrentPlaceQuery)
+    .mockReturnValue({ data: undefined, isError: true, refetch: refetchPlace } as never);
+  await show({ key: 'jupiter' });
+
+  expect(
+    screen.getByText('No hem pogut saber on ets. Comprova que la ubicació estigui activada.'),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText('Apunta el mòbil al cel')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
   expect(refetchPlace).toHaveBeenCalledTimes(1);
 });
 

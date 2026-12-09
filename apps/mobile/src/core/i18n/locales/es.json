@@ -1292,8 +1292,12 @@
     "noMotion": "Este móvil no tiene los sensores para seguir hacia dónde apuntas",
     "noLocation": "Sin tu ubicación no podemos situar el cielo",
     "enableLocation": "Activar la ubicación",
+    "locationError": "No hemos podido saber dónde estás. Comprueba que la ubicación esté activada.",
+    "retry": "Volver a intentar",
     "calibrate": "Calibrar",
-    "calibrateHint": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
+    "calibrateHint": "Si las etiquetas no cuadran, centra {{name}} y toca «Calibrar».",
+    "calibrateHintMoon": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
+    "calibrateNone": "Para calibrar, la Luna o el objetivo tienen que estar sobre el horizonte.",
     "calibrated": "Calibrado con {{name}}. Si aún no cuadra, vuelve a hacerlo.",
     "bodies": {
       "moon": "Luna",

@@ -1292,8 +1292,12 @@
     "noMotion": "This phone doesn’t have the sensors to follow where you point",
     "noLocation": "We can’t place the sky without your location",
     "enableLocation": "Turn on location",
+    "locationError": "We couldn’t find where you are. Check that location services are on.",
+    "retry": "Try again",
     "calibrate": "Calibrate",
-    "calibrateHint": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
+    "calibrateHint": "If the labels don’t line up, centre {{name}} and tap “Calibrate”.",
+    "calibrateHintMoon": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
+    "calibrateNone": "To calibrate, the Moon or your target has to be above the horizon.",
     "calibrated": "Calibrated with {{name}}. If it still doesn’t line up, do it again.",
     "bodies": {
       "moon": "Moon",
