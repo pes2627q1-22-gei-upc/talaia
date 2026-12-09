@@ -251,7 +251,7 @@ credencial absent o invàlida i 503 quan no es pot consultar la base de dades o 
 
 ## `GET /punts` (ADR-0012)
 
-Un sol GeoJSON `FeatureCollection` amb tots els punts `PUBLICAT`: `[lon, lat]` amb 6 decimals i les propietats `id`, `nom`, `municipi` i `index`. `index` és el de l'**hora en curs** que ha desat el worker (TG-99), o `null` si encara no s'ha calculat (l'app pinta el marcador en gris). Porta `deDia: true` quan el Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per l'hora, no pel cel, i l'app també el pinta en gris.
+Un sol GeoJSON `FeatureCollection` amb tots els punts `PUBLICAT`: `[lon, lat]` amb 6 decimals i les propietats `id`, `nom`, `municipi`, `index` i, sense `objectiu`, `condicions`. `index` és el de l'**hora en curs** que ha desat el worker (TG-99), o `null` si encara no s'ha calculat (l'app pinta el marcador en gris). Què volen dir `deDia` i `actiu`, i quin dels dos decideix el color, és al punt «`index.deDia` i `index.actiu`» de sota.
 
 - **`?objectiu=`** (HU47, TG-273, ADR-0041): opcional, un dels set objectius (`OBJECTIUS_INDEX` de `@talaia/shared`); un altre valor és un 400 `validation_error`. Amb objectiu, `index` és el d'aquell fenomen (la fila `index_visibilitat` amb aquell `objectiu`).
 - **`index.deDia` i `index.actiu`** (ADR-0041): `deDia` és el factor `sol` 0 de la fila `cel_estrellat` de la mateixa hora, per a tots els objectius (un segon `left join` quan l'objectiu és un altre). `actiu` diu si el fenomen passa a aquella hora (la `condicio` de l'objectiu més gran que 0; a la fila `cel_estrellat`, el `sol`). El color del mapa es decideix per `actiu`: a l'hora de la posta, `posta_sol` porta `deDia: true` i `actiu: true`. Els favorits també el porten.

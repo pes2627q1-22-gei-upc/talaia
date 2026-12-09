@@ -68,7 +68,9 @@ const CondicionsPuntSchema: z.ZodType<CondicionsPunt> = z
     humitat: Factor.nullable().meta({
       description: "1 fins al 85 % d'humitat i 0,7 al 100 % (v2); `null` a les files de la v1",
     }),
-    deDia: z.boolean().meta({ description: "El Sol encara no s'ha post (factor `sol` 0)" }),
+    deDia: z.boolean().meta({
+      description: "És de dia: factor `sol` 0 (Sol sobre l'horitzó o en el crepuscle civil)",
+    }),
     foscorEstimada: z.boolean().meta({
       description:
         "El punt no té SQM del mapa de contaminació lumínica: `foscor` és l'estimada i no s'ha de presentar com a mesurada (ADR-0020, ADR-0031)",

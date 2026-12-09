@@ -63,7 +63,7 @@ Exemples (Montsec, SQM 21,6, cel ras):
 
 ### El mapa: `GET /punts` (TG-273)
 
-*Canvi de contracte de la HU47 del 07/12. L'opció A i la transició, confirmades per la Martina (08/12); falta la confirmació del Hugo a la PR #234.*
+*Canvi de contracte de la HU47 del 07/12. L'opció A i la transició, confirmades per la Martina i el Hugo (08/12).*
 
 - **Amb `?objectiu=`** (un dels set; si no, 400), `properties.index` és el d'aquell objectiu a l'hora en curs, o `null` si encara no s'ha calculat. No porta `condicions`.
 - **`index.deDia`: és de dia.** El factor `sol` de la fila **`cel_estrellat`** de la mateixa hora és 0 (Sol sobre l'horitzó o en el crepuscle civil), per a tots els objectius: amb un altre objectiu, `/punts` llegeix també aquella fila (un segon `left join`, només per al Sol). No es fa servir el `sol` de cada objectiu: la posta, la sortida i l'eclipsi no en porten, i el de la Via Làctia (Sᵥ) val 0 també en el crepuscle nàutic, quan ja és fosc. Sense la fila `cel_estrellat`, `false`. És un fet, no una ordre de pintar en gris: a l'hora de la posta, `posta_sol` té `deDia: true`.

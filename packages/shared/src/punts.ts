@@ -29,7 +29,7 @@ export type CondicionsPunt = {
   foscor: number;
   /** 1 fins al 85 % d'humitat relativa i 0,7 al 100 % (v2, ADR-0038). `null` a les files de la v1. */
   humitat: number | null;
-  /** El Sol encara no s'ha post (factor `sol` 0). */
+  /** És de dia: factor `sol` 0 (Sol sobre l'horitzó o en el crepuscle civil). */
   deDia: boolean;
   /**
    * El punt no té SQM del mapa de contaminació lumínica i `foscor` és l'estimada (ADR-0020,
