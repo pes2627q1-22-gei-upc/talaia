@@ -50,3 +50,12 @@ S'hi van considerar quatre alternatives:
   - La projecció, el filtre i la tria de la fletxa es proven amb Jest.
   - La vista es prova amb els sensors i la càmera simulats.
   - El criteri dels 10° i el comportament real dels sensors es comproven al mòbil: el simulador d'iOS no té càmera ni magnetòmetre.
+
+## Implementació (TG-246, 09/12)
+
+- **Ruta:** `/apunta-al-cel`, una tasca que puja des de baix (ADR-0043), amb `objectiu` = la clau de l'objecte (`moon`, `jupiter`, el codi IAU `Ori`). Per a un radiant, l'id de l'esdeveniment, `ra` i `dec` (J2000, en graus) i `nom`. És el que fa servir la TG-247.
+- **La superposició és de vistes de React Native, no de Skia.** Són una vintena d'etiquetes, i amb vistes es llegeixen amb VoiceOver, segueixen el text ampliat i fan servir els tokens i les fonts de l'app sense carregar-les a Skia. Si mai calgués dibuixar molts més objectes, el `Canvas` hi cabria igual.
+- **Projecció:** `projectToScreen` (`features/arView/model/skyProjection.ts`), rectilínia, amb el `roll` de la TG-244. El camp de visió vertical és de 66° a iOS i de 62° a Android (`VERTICAL_FOV_DEG`), amb la imatge omplint la pantalla. És una aproximació: el calibratge corregeix l'azimut i l'alçada, però no el camp de visió.
+- **Calibratge:** «Calibra» fa servir l'objectiu, si és sobre l'horitzó, i si no, la Lluna.
+- **Constel·lacions:** les visibles d'aquesta nit (`GET /constellacions/visibles`, TG-209), amb el nom en l'idioma de l'app.
+

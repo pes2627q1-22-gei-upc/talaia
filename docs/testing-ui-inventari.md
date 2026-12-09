@@ -154,4 +154,8 @@ Després de la revisió de la PR #236 es corregeixen el desplaçament a la capç
 | --- | --- | --- | --- | --- | --- |
 | Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar de nou la capçalera després de la integració amb TG-314, pantalla petita i text ampliat; entrada des del full d’Explora de TG-316 |
 
+## TG-246 · Apunta al cel
 
+| Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
+| --- | --- | --- | --- | --- | --- |
+| Apunta al cel (`/apunta-al-cel`, pantalla 24) | Càmera de fons o fons de nit sense permís (es demana en obrir); objectiu davant («Ja el tens davant»), fora de la pantalla (fletxa i cap on girar-se) i sota l'horitzó; etiquetes de la Lluna, els planetes i les constel·lacions visibles; «Calibra» amb l'objectiu o la Lluna; sense ubicació, amb «Activa la ubicació»; ✕ | `arView/SkyScreen.test.tsx` i `arView/skyProjection.test.ts` (nous); `core/navigation/RootLayout.test.tsx` (ampliat) | Pendent (Expo Go, iOS i Android) | Tests automàtics amb la càmera, els sensors i la ubicació simulats | Al mòbil: l'error després de calibrar (< 10°, amb la Lluna o un planeta), el camp de visió de cada plataforma, el mode nit (capa fosca sobre la càmera), VoiceOver i text ampliat |
