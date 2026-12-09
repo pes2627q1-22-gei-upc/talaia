@@ -5,6 +5,8 @@ import i18n from '@/core/i18n';
 import { plan } from '@/features/plans/__fixtures__/plans';
 import { usePlansQuery } from '@/features/plans/plansRepository';
 import { usePointDetailViewModel } from '@/features/point/usePointDetailViewModel';
+import { fetchPointRoutes } from '@/features/point/pointRepository';
+import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { TonightPlanCard } from '../TonightPlanCard';
 
@@ -12,17 +14,19 @@ jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
-jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined }) }));
 jest.mock('@/features/plans/plansRepository', () => ({ usePlansQuery: jest.fn() }));
 jest.mock('@/features/point/pointRepository', () => ({
-  usePointDetailQuery: () => ({ data: undefined }),
+  usePointDetailQuery: () => ({ data: { lat: 42, lon: 1 } }),
+  fetchPointRoutes: jest.fn(),
   pointKeys: { routes: () => ['routes'] },
 }));
 jest.mock('@/features/point/usePointDetailViewModel', () => ({
   usePointDetailViewModel: jest.fn(),
 }));
 jest.mock('@/features/point/RouteOptionsModal', () => ({ RouteOptionsModal: () => null }));
-jest.mock('../locationRepository', () => ({ useCurrentPlaceQuery: () => ({ data: undefined }) }));
+jest.mock('../locationRepository', () => ({
+  useCurrentPlaceQuery: () => ({ data: { status: 'ready', place: { lat: 41, lon: 1 } } }),
+}));
 jest.mock('../PlanIndex', () => ({ PlanIndex: () => null }));
 
 const push = jest.fn();
@@ -55,7 +59,7 @@ it('no mostra la targeta sense un pla aquesta nit', async () => {
   query.mockReturnValue({
     data: [plan({ dataHoraInici: '2026-12-10T21:00:00Z' })],
   } as unknown as ReturnType<typeof usePlansQuery>);
-  await render(<TonightPlanCard />);
+  await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
   expect(screen.queryByText('Aquesta nit surts')).toBeNull();
 });
 
@@ -63,8 +67,9 @@ it('mostra el pla, obre les rutes i navega al pla', async () => {
   query.mockReturnValue({
     data: [plan({ dataHoraInici: '2026-12-09T21:00:00Z' })],
   } as unknown as ReturnType<typeof usePlansQuery>);
-  await render(<TonightPlanCard />);
+  await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
   expect(screen.getByText('Aquesta nit surts')).toBeOnTheScreen();
+  expect(fetchPointRoutes).not.toHaveBeenCalled();
   expect(screen.getByText('Surts d’aquí a 1 h 0 min')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Com arribar' }));
   expect(openDirections).toHaveBeenCalled();
@@ -81,6 +86,6 @@ it('indica la càrrega i impedeix tornar a prémer mentre es busquen rutes', asy
   } as unknown as ReturnType<typeof usePlansQuery>);
   const current = jest.mocked(usePointDetailViewModel)('montsec');
   jest.mocked(usePointDetailViewModel).mockReturnValue({ ...current, openingDirections: true });
-  await render(<TonightPlanCard />);
+  await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
   expect(screen.getByRole('button', { name: 'Carregant…' })).toBeDisabled();
 });

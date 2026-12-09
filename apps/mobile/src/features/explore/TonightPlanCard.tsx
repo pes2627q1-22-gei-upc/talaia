@@ -53,8 +53,7 @@ function TonightPlanContent({ plan, now }: { plan: Pla; now: Date }) {
   const routes = useQuery({
     queryKey: pointKeys.routes(plan.punt.id, origin?.lat ?? 0, origin?.lon ?? 0),
     queryFn: ({ signal }) => fetchPointRoutes(plan.punt.id, origin!, undefined, signal),
-    enabled: Boolean(origin && plan.punt.publicat),
-    staleTime: 5 * 60_000,
+    enabled: false,
     retry: false,
   });
   const car = routes.data?.alternatives.find((route) =>
