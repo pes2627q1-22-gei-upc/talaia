@@ -1,4 +1,5 @@
 import type { ConsultaRecomanacions, Esdeveniment, ObjectiuObservacio } from '@talaia/shared';
+import type { TFunction } from 'i18next';
 
 import { type CalendarFilter, eventDate, eventFilter } from '../calendar/calendarModel';
 
@@ -61,6 +62,21 @@ export function addDays(date: string, days: number): string {
 export function dayParts(date: string): { weekday: number; day: number } {
   const utc = new Date(`${date}T12:00:00Z`);
   return { weekday: utc.getUTCDay(), day: utc.getUTCDate() };
+}
+
+/** Una data `YYYY-MM-DD` ben formada: el `data` d'una ruta pot ser qualsevol text. */
+export const isNightDate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // `2026-02-30` té bon format però no existeix: o no es pot llegir o passa a un altre dia.
+  const day = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
+};
+
+/** «dg. 13»: el dia de la setmana i el del mes d'una nit (la fitxa i el nou pla, TG-315). */
+export function shortNight(t: TFunction, night: string): string {
+  const { weekday, day } = dayParts(night);
+  const weekdays = t('explore.weekdays', { returnObjects: true }) as string[];
+  return t('explore.when.short', { weekday: weekdays[weekday], day });
 }
 
 export const formatHour = (hour: number) => `${pad(hour)}:00`;

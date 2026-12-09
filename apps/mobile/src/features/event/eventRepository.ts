@@ -34,9 +34,10 @@ function fromCalendar(
   return undefined;
 }
 
-export function useEventQuery(eventId: string, language: string) {
+export function useEventQuery(eventId: string, language: string, enabled = true) {
   const client = useQueryClient();
   const query = useQuery<EventData>({
+    enabled,
     queryKey: eventKeys.detail(eventId, language),
     queryFn: ({ signal }) => fetchEvent(eventId, language, signal),
     // La fitxa s'obre a l'instant amb el calendari i el detall la completa quan arriba.

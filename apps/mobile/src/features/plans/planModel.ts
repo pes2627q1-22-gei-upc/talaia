@@ -3,7 +3,14 @@ import type { Esdeveniment, Pla, PlaCanvis, PlaNou } from '@talaia/shared';
 import { ACCOUNT_BLOCKED } from '@/core/api/accountBlocked';
 import { ApiError } from '@/core/api/httpClient';
 import { cataloniaDate } from '@/features/calendar/calendarModel';
-import { addDays } from '@/features/explore/exploreModel';
+import {
+  addDays,
+  DEFAULT_RANGE,
+  isNightDate,
+  nightOf,
+  rangeHours,
+  stepHour,
+} from '@/features/explore/exploreModel';
 
 /** Sortida per defecte quan la fitxa no proposa cap franja: a les 22:00, com «Què vols veure?». */
 export const DEFAULT_DEPARTURE_HOUR = 22;
@@ -56,7 +63,7 @@ function roundUpToStep(instant: Date): Date {
   return rounded;
 }
 
-const toDeparture = (instant: Date): Departure => ({
+export const toDeparture = (instant: Date): Departure => ({
   date: localDate(instant),
   hour: instant.getHours(),
   minute: instant.getMinutes(),
@@ -78,27 +85,92 @@ export function initialDeparture(inici: string | undefined, now: Date = new Date
   return toDeparture(nextHour);
 }
 
-/** Una sortida arrodonida cap amunt queda menys d'un pas (5 minuts) després de l'`inici` original. */
-const STEP_MS = 5 * 60 * 1000;
+/** Les hores d'abans del migdia són de la matinada de l'endemà: una nit va de 12:00 a 12:00. */
+const NIGHT_START_HOUR = 12;
+
+/** Una hora d'una nit (`YYYY-MM-DD`, el dia del vespre): la 01:00 és de l'endemà. */
+export function nightDeparture(night: string, hour: number, minute = 0): Departure {
+  return { date: hour < NIGHT_START_HOUR ? addDays(night, 1) : night, hour, minute };
+}
+
+/** La nit d'una sortida: el dia del vespre. */
+export const departureNight = ({ date, hour }: Departure) =>
+  hour < NIGHT_START_HOUR ? addDays(date, -1) : date;
 
 /**
- * Durada de la franja que la fitxa proposa (de la sortida inicial a `fi`), perquè el pla conservi
- * el final encara que l'usuari mogui la sortida. `null` si no hi ha `fi`, si la sortida no surt de
- * la franja (l'`inici` ja havia passat) o si el final no queda després de la sortida.
+ * El nou pla de la pantalla 12A (TG-315): la nit, les hores d'observació (hores senceres, com la
+ * franja d'Explora, que pot passar de mitjanit) i la sortida. L'API només desa l'inici i el final:
+ * l'inici és la sortida i el final, el de les hores.
  */
-export function initialDuration(
-  departure: Departure,
-  inici: string | undefined,
-  fi: string | undefined,
-): number | null {
-  if (!inici || !fi) return null;
-  const start = Date.parse(departureIso(departure));
-  const from = Date.parse(inici);
-  const end = Date.parse(fi);
-  if (!Number.isFinite(from) || !Number.isFinite(end)) return null;
-  if (start < from || start - from >= STEP_MS) return null;
-  return end > start ? end - start : null;
+export type PlanDraft = {
+  night: string;
+  hours: { from: number; to: number };
+  departure: Departure;
+};
+
+const validDate = (iso: string | undefined) =>
+  iso && Number.isFinite(Date.parse(iso)) ? new Date(iso) : null;
+
+/** Quan comencen i quan s'acaben les hores d'un pla. */
+export function draftHours({ night, hours }: Pick<PlanDraft, 'night' | 'hours'>) {
+  const from = nightDeparture(night, hours.from);
+  // El final és l'hora local triada, no l'inici més N hores: la nit del canvi d'hora en té 7 o 9.
+  const last = hours.from + rangeHours(hours.from, hours.to);
+  const to = { date: addDays(from.date, Math.floor(last / 24)), hour: last % 24, minute: 0 };
+  return { start: Date.parse(departureIso(from)), end: Date.parse(departureIso(to)) };
 }
+
+/**
+ * El pla omplert amb el que es mirava: la nit de la fitxa (`data`) i la millor franja (`inici` i
+ * `fi`) com a hores. Sense franja, la de «Què vols veure?». La sortida és el començament de les
+ * hores, perquè l'app no sap quant dura el trajecte; si ja ha passat, `initialDeparture` en proposa
+ * una altra i la nit és la d'aquesta sortida.
+ */
+export function initialDraft(
+  { data, inici, fi }: { data?: string; inici?: string; fi?: string },
+  now: Date = new Date(),
+): PlanDraft {
+  const start = validDate(inici);
+  const end = validDate(fi);
+  const night = isNightDate(data)
+    ? data
+    : start
+      ? departureNight(toDeparture(start))
+      : nightOf(now);
+  const from = start ? start.getHours() : DEFAULT_RANGE.from;
+  const to = end ? end.getHours() : DEFAULT_RANGE.to;
+  const hours = { from, to: to === from ? stepHour(from, 1) : to };
+  const proposed = start ?? new Date(draftHours({ night, hours }).start);
+  // De matinada, amb la franja ja començada: la mateixa nit, al pròxim pas de 5 minuts que hi cap.
+  if (!isFuture(proposed.toISOString(), now.getTime())) {
+    const next = roundUpToStep(new Date(now.getTime() + 1));
+    if (next.getTime() < draftHours({ night, hours }).end) {
+      return { night, hours, departure: toDeparture(next) };
+    }
+  }
+  const departure = initialDeparture(proposed.toISOString(), now);
+  return { night: departureNight(departure), hours, departure };
+}
+
+/** Cos de `POST /plans` del nou pla: de la sortida al final de les hores. */
+export function buildDraftPlan(input: {
+  puntId: string;
+  esdevenimentId: string | null;
+  draft: PlanDraft;
+}): PlaNou {
+  return {
+    puntId: input.puntId,
+    esdevenimentId: input.esdevenimentId,
+    dataHoraInici: departureIso(input.draft.departure),
+    dataHoraFi: new Date(draftHours(input.draft).end).toISOString(),
+    calendariEventId: null,
+    notes: null,
+  };
+}
+
+/** L'API demana un final posterior a l'inici: no es pot sortir quan ja s'han acabat les hores. */
+export const departsBeforeEnd = (draft: PlanDraft) =>
+  Date.parse(departureIso(draft.departure)) < draftHours(draft).end;
 
 /** Dies (`YYYY-MM-DD`, hora de Catalunya, com `/esdeveniments`) que es demanen per a una data. */
 export function eventWindow(date: string) {
@@ -121,9 +193,8 @@ export function cleanNotes(notes: string): string | null {
 }
 
 /**
- * Cos de `POST /plans`. El final és la sortida més la durada de la franja (`initialDuration`): si
- * l'usuari mou la sortida, el final es mou igual. La relació amb el calendari natiu es desa després
- * amb `PUT /plans/{id}/calendari` (ADR-0036).
+ * Cos d'un pla a partir del formulari de l'edició (`planChanges`): el final és la sortida més la
+ * durada, i si l'usuari mou la sortida, el final es mou igual.
  */
 export function buildNewPlan(input: {
   puntId: string;

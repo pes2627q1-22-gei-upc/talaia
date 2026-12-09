@@ -10,6 +10,7 @@ import { createQueryWrapper } from '@/test-utils/queryWrapper';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
 import { PointDetailScreen } from '../PointDetailScreen';
+import type { PointContext } from '../usePointDetailViewModel';
 import { directionsUrl } from '../pointModel';
 import { asPointResponse, hour, point, respond } from '../__fixtures__/point';
 
@@ -44,7 +45,7 @@ function mockPlace(data: typeof readyPlace | typeof deniedPlace) {
   return refetch;
 }
 
-async function renderScreen(unavailableDate?: string, fromMap = false) {
+async function renderScreen(context: PointContext = {}) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -55,11 +56,7 @@ async function renderScreen(unavailableDate?: string, fromMap = false) {
             insets: { top: 0, left: 0, right: 0, bottom: 34 },
           }}
         >
-          <PointDetailScreen
-            pointId="montsec"
-            unavailableDate={unavailableDate}
-            origin={fromMap ? 'mapa' : 'explora'}
-          />
+          <PointDetailScreen pointId="montsec" {...context} />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryWrapper>,
@@ -75,7 +72,8 @@ beforeEach(async () => {
 });
 
 it('mostra que no hi ha previsió sense ensenyar les dades actuals', async () => {
-  await renderScreen('2027-08-12');
+  get.mockImplementation(respond(point, []));
+  await renderScreen({ night: '2027-08-12' });
   expect(await screen.findByText('No disponible')).toBeOnTheScreen();
   expect(screen.getByText('Consulta-ho més endavant.')).toBeOnTheScreen();
   expect(screen.queryByText('87')).toBeNull();
@@ -178,7 +176,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   await waitFor(() => expect(screen.getByText('A peu → R1')).toBeOnTheScreen());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Com arribar' })).toBeEnabled());
   expect(open).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByRole('button', { name: 'Torna al punt' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
   await waitFor(() =>
     expect(screen.queryByRole('header', { name: 'Opcions per arribar-hi' })).toBeNull(),
   );
@@ -425,7 +423,7 @@ it('explica el 404 sense oferir un reintent inútil', async () => {
 
 it('el botó de la capçalera obre el registre amb el punt seleccionat', async () => {
   mockPush.mockClear();
-  await renderScreen(undefined, true);
+  await renderScreen({ origin: 'mapa' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Registra l’observació' }));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/observacio',
