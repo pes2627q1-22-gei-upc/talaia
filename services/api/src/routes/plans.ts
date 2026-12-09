@@ -205,14 +205,14 @@ registry.registerPath({
   path: '/plans',
   tags: ['Plans'],
   security: [{ BearerSupabase: [] }],
-  summary: 'Els plans de l’usuari autenticat, per data (HU12, TG-160)',
+  summary: 'Els plans de l’usuari autenticat i on participa, per data (HU12, TG-160, HU50)',
   description:
-    'També els d’un punt retirat després de crear-los (`punt.publicat: false`). Els noms segueixen `Accept-Language` (ca, es, en; reserva ca).',
+    'Els que ha creat i aquells on s’ha unit amb el codi (TG-303), cadascun amb el `rol`, com `GET /plans/{id}`: un participant hi rep `calendariEventId: null`. També els d’un punt retirat després de crear-los (`punt.publicat: false`). Els noms segueixen `Accept-Language` (ca, es, en; reserva ca).',
   request: { headers: AcceptLanguageHeaders, query: PlansQuerySchema },
   responses: {
     200: {
       description: 'Els plans (una llista buida si no en té cap)',
-      content: { 'application/json': { schema: z.array(PlaSchema) } },
+      content: { 'application/json': { schema: z.array(PlaAmbRolSchema) } },
     },
     400: errorResponse('`validation_error`: `quan` no és `futurs` ni `passats`'),
     404: errorResponse(NO_PROFILE),

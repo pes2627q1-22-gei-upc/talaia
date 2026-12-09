@@ -1,4 +1,4 @@
-import type { Esdeveniment, Pla, PlaCanvis, PlaNou } from '@talaia/shared';
+import type { Esdeveniment, Pla, PlaCanvis, PlaNou, RolAlPla } from '@talaia/shared';
 
 import { ACCOUNT_BLOCKED } from '@/core/api/accountBlocked';
 import { ApiError } from '@/core/api/httpClient';
@@ -392,13 +392,18 @@ export type PlanRow = {
   pointName: string;
   /** El punt s'ha retirat: la fitxa ja no hi és, però el pla s'obre per triar-ne un altre. */
   retired: boolean;
+  /** El pla és d'un altre, i s'hi ha unit amb el codi (HU50, TG-303). */
+  participant: boolean;
 };
 
 /**
  * Dades d'una fila: el dia i l'hora de sortida en hora del mòbil (com «Crea un pla», que les
  * desa amb `localToIso`), el fenomen pel seu `codi` i el municipi del punt.
  */
-export function planRow(plan: Pla, eventNames: ReadonlyMap<string, string>): PlanRow {
+export function planRow(
+  plan: Pla & { rol?: RolAlPla },
+  eventNames: ReadonlyMap<string, string>,
+): PlanRow {
   const start = new Date(plan.dataHoraInici);
   return {
     id: plan.id,
@@ -415,6 +420,7 @@ export function planRow(plan: Pla, eventNames: ReadonlyMap<string, string>): Pla
     place: splitPlaceArticle(plan.punt.municipi),
     pointName: plan.punt.nom,
     retired: !plan.punt.publicat,
+    participant: plan.rol === 'participant',
   };
 }
 

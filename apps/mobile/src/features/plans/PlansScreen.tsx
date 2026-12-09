@@ -14,6 +14,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
+import { JoinPlanSheet } from './JoinPlanSheet';
 import { type PlanListRow, type PlansSection, usePlansViewModel } from './usePlansViewModel';
 
 const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
@@ -83,15 +84,17 @@ function PlanRowView({
             accessible={false}
           />
         </PressableScale>
-        <PressableScale
-          onPress={onDelete}
-          accessibilityRole="button"
-          accessibilityLabel={row.deleteLabel}
-          style={styles.delete}
-          testID={`plan-delete-${row.id}`}
-        >
-          <Image source={trashIcon} tintColor={colors.boira} style={styles.deleteIcon} />
-        </PressableScale>
+        {row.deleteLabel ? (
+          <PressableScale
+            onPress={onDelete}
+            accessibilityRole="button"
+            accessibilityLabel={row.deleteLabel}
+            style={styles.delete}
+            testID={`plan-delete-${row.id}`}
+          >
+            <Image source={trashIcon} tintColor={colors.boira} style={styles.deleteIcon} />
+          </PressableScale>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -134,6 +137,7 @@ function SectionContent({
             message={section.empty.message}
           />
           <Button label={vm.create.label} onPress={vm.create.onPress} haptic />
+          <Button label={vm.join.openLabel} onPress={vm.join.open} variant="secondary" />
         </>
       );
     case 'ready':
@@ -152,6 +156,11 @@ function SectionContent({
           )}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          ListFooterComponent={
+            past ? undefined : (
+              <Button label={vm.join.openLabel} onPress={vm.join.open} variant="secondary" />
+            )
+          }
         />
       );
   }
@@ -171,6 +180,7 @@ export function PlansScreen() {
       </View>
       <SectionContent key={vm.tab} section={past ? vm.past : vm.upcoming} past={past} vm={vm} />
       <ConfirmationSheet {...vm.deletion} />
+      <JoinPlanSheet sheet={vm.join.sheet} />
     </Screen>
   );
 }

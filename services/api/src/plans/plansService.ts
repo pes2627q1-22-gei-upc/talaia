@@ -16,7 +16,8 @@ export type PlansService = {
    * `plan_limit_reached` (massa plans pendents) o `plan_already_exists` (mateix punt i hora).
    */
   create(perfilId: string, pla: PlaNou, acceptLanguage?: string): Promise<Pla>;
-  list(perfilId: string, quan?: QuanPlans, acceptLanguage?: string): Promise<Pla[]>;
+  /** Els plans que ha creat i on participa (HU50, TG-303), cadascun amb el `rol`, com el `get`. */
+  list(perfilId: string, quan?: QuanPlans, acceptLanguage?: string): Promise<PlaAmbRol[]>;
   /**
    * El pla per al creador i per als participants (HU50, ADR-0044), amb el `rol`. 404
    * `plan_not_found` per a qualsevol altre, igual que si no existís (no se'n revela l'existència).
@@ -135,6 +136,19 @@ function localitzat({ punt, esdeveniment, ...pla }: PlaAmbTextos, acceptLanguage
   };
 }
 
+/** El pla tal com el veu qui el demana: un participant no rep el calendari del creador. */
+function perAlRol(
+  { rol, ...pla }: PlaAmbTextos & { rol: PlaAmbRol['rol'] },
+  acceptLanguage?: string,
+): PlaAmbRol {
+  return {
+    ...localitzat(pla, acceptLanguage),
+    // L'esdeveniment del calendari és del mòbil del creador: per a un participant no hi és.
+    ...(rol === 'participant' && { calendariEventId: null }),
+    rol,
+  };
+}
+
 export function createPlansService(
   repository: PlansRepository,
   { now = () => new Date() }: PlansServiceOptions = {},
@@ -152,7 +166,7 @@ export function createPlansService(
       const plans = await fromDatabase("no s'han pogut llegir els plans", () =>
         repository.list(perfilId, quan, now()),
       );
-      return plans.map((pla) => localitzat(pla, acceptLanguage));
+      return plans.map((pla) => perAlRol(pla, acceptLanguage));
     },
 
     async get(perfilId, id, acceptLanguage) {
@@ -160,13 +174,7 @@ export function createPlansService(
         repository.findVisible(perfilId, id),
       );
       if (!trobat) throw planNotFound();
-      const { rol, ...pla } = trobat;
-      return {
-        ...localitzat(pla, acceptLanguage),
-        // L'esdeveniment del calendari és del mòbil del creador: per a un participant no hi és.
-        ...(rol === 'participant' && { calendariEventId: null }),
-        rol,
-      };
+      return perAlRol(trobat, acceptLanguage);
     },
 
     async setCalendarEvent(perfilId, id, eventId) {

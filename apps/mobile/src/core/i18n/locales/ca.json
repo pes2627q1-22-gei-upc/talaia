@@ -1032,7 +1032,8 @@
       "emptyPastMessage": "Quan hagi passat l'hora d'un pla, el trobaràs aquí.",
       "create": "Busca on anar aquesta nit",
       "errorTitle": "No hem pogut carregar els plans",
-      "retry": "Torna-ho a provar"
+      "retry": "Torna-ho a provar",
+      "joined": "{{subtitle}} · Hi participes"
     },
     "delete": {
       "button": "Elimina «{{title}}»",
@@ -1046,6 +1047,44 @@
       "eventLeftMessage": "L'esdeveniment, però, continua al calendari del mòbil. Torna-ho a provar o esborra'l des de l'app Calendari.",
       "retry": "Torna-ho a provar",
       "close": "Tanca"
+    },
+    "detail": {
+      "title": "El pla",
+      "edit": "Edita",
+      "errorTitle": "No hem pogut carregar el pla",
+      "missingTitle": "Aquest pla ja no existeix",
+      "missingMessage": "Potser l'ha esborrat qui el va crear.",
+      "night": "Nit de {{date}}",
+      "finished": "Aquest pla ja ha passat",
+      "tonight": "És aquesta nit",
+      "nightsLeft_one": "Falta {{count}} dia",
+      "nightsLeft_other": "Falten {{count}} dies",
+      "people": "Qui hi va",
+      "peopleCount_one": "{{count}} persona",
+      "peopleCount_other": "{{count}} persones",
+      "peopleError": "No hem pogut carregar qui hi va",
+      "organizer": "Ha creat el pla",
+      "noName": "Sense nom",
+      "code": "Codi per unir-s'hi",
+      "codeA11y": "Codi {{code}}",
+      "codeMessage": "Qui el tingui s'hi pot unir des d'Els meus plans.",
+      "codeError": "No hem pogut obtenir el codi",
+      "shareCode": "Comparteix el codi",
+      "shareMessage": "Vine a «{{title}}». Uneix-t'hi a Talaia amb el codi {{code}}.",
+      "directions": "Com arribar",
+      "close": "Tanca"
+    },
+    "join": {
+      "open": "Uneix-te a un pla amb un codi",
+      "title": "Uneix-te a un pla",
+      "message": "Escriu el codi que t'ha passat qui ha creat el pla.",
+      "label": "Codi del pla",
+      "submit": "Uneix-t'hi",
+      "empty": "Escriu el codi.",
+      "notFound": "Aquest codi no és de cap pla. Revisa'l.",
+      "full": "Aquest pla ja té 20 persones.",
+      "tooMany": "Massa intents. Torna-ho a provar d'aquí a una estona.",
+      "error": "No t'hi hem pogut unir. Torna-ho a provar."
     }
   },
   "notifications": {

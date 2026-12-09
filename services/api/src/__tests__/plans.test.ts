@@ -100,13 +100,16 @@ function memoryRepository() {
     }),
     list: jest.fn(async (perfilId: string, quan, ara: Date) => {
       return files
-        .filter((f) => f.perfilId === perfilId)
-        .map((f) => f.pla)
-        .filter((p) => !quan || (quan === 'futurs' ? fi(p) >= +ara : fi(p) < +ara))
+        .filter((f) => f.perfilId === perfilId || participants.get(f.pla.id)?.has(perfilId))
+        .filter(({ pla: p }) => !quan || (quan === 'futurs' ? fi(p) >= +ara : fi(p) < +ara))
         .sort(
-          (a, b) => (quan === 'passats' ? -1 : 1) * a.dataHoraInici.localeCompare(b.dataHoraInici),
+          (a, b) =>
+            (quan === 'passats' ? -1 : 1) * a.pla.dataHoraInici.localeCompare(b.pla.dataHoraInici),
         )
-        .map(ambPunt);
+        .map((f) => ({
+          ...ambPunt(f.pla),
+          rol: f.perfilId === perfilId ? ('creador' as const) : ('participant' as const),
+        }));
     }),
     findById: jest.fn(async (perfilId: string, id: string) => {
       const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
@@ -628,6 +631,25 @@ describe('GET /api/v1/plans', () => {
     ]);
     expect(inicis(await llista(PERE.auth))).toEqual(['2026-11-19T21:00:00.000Z']);
     expect(repo.list).toHaveBeenCalledWith(MARIA.perfil, undefined, ARA);
+    expect(maria.body.map((p: { rol: string }) => p.rol)).toEqual([
+      'creador',
+      'creador',
+      'creador',
+    ]);
+  });
+
+  it('també els plans on s’ha unit, amb rol: participant i sense el calendari del creador', async () => {
+    const pla = (await crea(MARIA.auth, { puntId: MONTSEC, dataHoraInici: '2026-11-17T21:00:00Z' }))
+      .body;
+    await crea(PERE.auth, { puntId: PRADES, dataHoraInici: '2026-11-19T21:00:00Z' });
+    participants.set(pla.id, new Set([PERE.perfil]));
+
+    const pere = (await llista(PERE.auth)).body;
+
+    expect(pere).toEqual([
+      { ...pla, calendariEventId: null, rol: 'participant' },
+      expect.objectContaining({ dataHoraInici: '2026-11-19T21:00:00.000Z', rol: 'creador' }),
+    ]);
   });
 
   it('?quan=futurs: els que no s’han acabat (també el que s’està fent), del més proper', async () => {

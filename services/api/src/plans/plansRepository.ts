@@ -69,11 +69,16 @@ export type PlansRepository = {
    */
   create(perfilId: string, pla: PlaNou, ara: Date): Promise<CreatePlaResult>;
   /**
-   * Els plans del perfil. Un pla és futur mentre no s'ha acabat (`fiEfectiu`: `dataHoraFi` o, si no
-   * en té, el final de la nit de l'inici) respecte a `ara`. Els futurs i tots plegats, del més proper al més llunyà; els passats,
+   * Els plans que el perfil ha creat i on s'ha unit amb el codi (HU50, TG-303), amb el rol. Un pla és
+   * futur mentre no s'ha acabat (`fiEfectiu`: `dataHoraFi` o, si no en té, el final de la nit de
+   * l'inici) respecte a `ara`. Els futurs i tots plegats, del més proper al més llunyà; els passats,
    * del més recent al més antic. Els d'un punt retirat també hi surten.
    */
-  list(perfilId: string, quan: QuanPlans | undefined, ara: Date): Promise<PlaAmbTextos[]>;
+  list(
+    perfilId: string,
+    quan: QuanPlans | undefined,
+    ara: Date,
+  ): Promise<(PlaAmbTextos & { rol: RolAlPla })[]>;
   /** El pla, si és del perfil; `undefined` si no existeix o és d'un altre usuari. */
   findById(perfilId: string, id: string): Promise<PlaAmbTextos | undefined>;
   /**
@@ -131,6 +136,25 @@ export function createPlansRepository(db: Db): PlansRepository {
   /** Els plans del perfil: tota lectura d'un pla propi hi filtra (RNF06). */
   const plansDelPerfil = (conn: Db, perfilId: string) =>
     plansAmbPunt(conn).where('pl.perfilId', '=', perfilId);
+
+  /**
+   * Els plans que el perfil pot llegir: els seus i aquells on participa (les regles de `rolAlPla`,
+   * accesPla.ts, ADR-0044), amb el creador per saber-ne el rol.
+   */
+  const plansVisibles = (conn: Db, perfilId: string) =>
+    plansAmbPunt(conn)
+      .leftJoin('plansParticipants as pp', (join) =>
+        join.onRef('pp.plaId', '=', 'pl.id').on('pp.perfilId', '=', perfilId),
+      )
+      .select('pl.perfilId as creadorId')
+      .where((eb) => eb.or([eb('pl.perfilId', '=', perfilId), eb('pp.perfilId', 'is not', null)]));
+
+  const ambRol =
+    (perfilId: string) =>
+    ({ creadorId, ...fila }: Parameters<typeof toPla>[0] & { creadorId: string }) => ({
+      ...toPla(fila),
+      rol: (creadorId === perfilId ? 'creador' : 'participant') as RolAlPla,
+    });
 
   return {
     async create(perfilId, pla, ara) {
@@ -200,7 +224,7 @@ export function createPlansRepository(db: Db): PlansRepository {
     },
 
     async list(perfilId, quan, ara) {
-      let query = plansDelPerfil(db, perfilId);
+      let query = plansVisibles(db, perfilId);
       if (quan) {
         query = query.where(fiEfectiu, quan === 'futurs' ? '>=' : '<', ara);
       }
@@ -209,7 +233,7 @@ export function createPlansRepository(db: Db): PlansRepository {
         // Amb `id` per desempatar: dos plans a la mateixa hora.
         .orderBy('pl.id')
         .execute();
-      return files.map(toPla);
+      return files.map(ambRol(perfilId));
     },
 
     async findById(perfilId, id) {
@@ -219,17 +243,8 @@ export function createPlansRepository(db: Db): PlansRepository {
 
     async findVisible(perfilId, id) {
       // Les regles de `rolAlPla` (accesPla.ts) en la mateixa consulta que el pla.
-      const fila = await plansAmbPunt(db)
-        .leftJoin('plansParticipants as pp', (join) =>
-          join.onRef('pp.plaId', '=', 'pl.id').on('pp.perfilId', '=', perfilId),
-        )
-        .select('pl.perfilId as creadorId')
-        .where('pl.id', '=', id)
-        .where((eb) => eb.or([eb('pl.perfilId', '=', perfilId), eb('pp.perfilId', 'is not', null)]))
-        .executeTakeFirst();
-      if (!fila) return undefined;
-      const { creadorId, ...pla } = fila;
-      return { ...toPla(pla), rol: creadorId === perfilId ? 'creador' : 'participant' };
+      const fila = await plansVisibles(db, perfilId).where('pl.id', '=', id).executeTakeFirst();
+      return fila && ambRol(perfilId)(fila);
     },
 
     async setCalendarEvent(perfilId, id, eventId) {
