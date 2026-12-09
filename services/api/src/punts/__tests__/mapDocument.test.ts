@@ -22,7 +22,7 @@ describe('buildMapDocument', () => {
         municipi: 'Cadaqués',
         lon: 3.3158674321,
         lat: 42.3189126543,
-        index: { valor: 50, franja: 'jus', deDia: false },
+        index: { valor: 50, franja: 'jus', deDia: false, actiu: true },
       },
     ]);
     expect(doc).toEqual({
@@ -35,11 +35,32 @@ describe('buildMapDocument', () => {
             id: 'a',
             nom: 'Cap de Creus',
             municipi: 'Cadaqués',
-            index: { valor: 50, franja: 'jus', deDia: false },
+            index: { valor: 50, franja: 'jus', deDia: false, actiu: true },
           },
         },
       ],
     });
+  });
+
+  it('posa les condicions si el punt en porta (també null), i no les posa si no (TG-273)', () => {
+    const punt = { id: 'a', nom: 'a', municipi: 'm', lon: 1, lat: 41, index: null };
+    const condicions = {
+      nuvols: 1,
+      lluna: 1,
+      foscor: 1,
+      humitat: null,
+      deDia: false,
+      foscorEstimada: false,
+      humitatCorregida: false,
+    };
+    const [amb, nul, sense] = buildMapDocument([
+      { ...punt, condicions },
+      { ...punt, condicions: null },
+      punt,
+    ]).features.map((f) => f.properties);
+    expect(amb?.condicions).toEqual(condicions);
+    expect(nul).toHaveProperty('condicions', null);
+    expect(sense).not.toHaveProperty('condicions');
   });
 
   it('sense punts retorna una col·lecció buida', () => {

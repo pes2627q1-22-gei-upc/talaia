@@ -7,7 +7,7 @@ type Db = ReturnType<typeof createDb>;
 export type PuntCandidat = PuntObservacio & { distanciaM: number; textos?: unknown };
 
 /** Els objectius de l'índex que llegeixen les recomanacions. */
-export type ObjectiuIndex = 'cel_estrellat' | 'constellacions';
+export type ObjectiuRecomanacio = 'cel_estrellat' | 'constellacions';
 
 /** L'índex d'una hora d'un punt concret. */
 export type IndexHoraPunt = IndexHora & { puntId: string };
@@ -27,7 +27,7 @@ export type RecomanacionsRepository = {
     ids: string[],
     desDe: Date,
     finsA: Date,
-    objectiu?: ObjectiuIndex,
+    objectiu?: ObjectiuRecomanacio,
   ): Promise<IndexHoraPunt[]>;
 };
 

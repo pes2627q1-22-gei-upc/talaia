@@ -1032,7 +1032,8 @@
       "emptyPastMessage": "Cuando haya pasado la hora de un plan, lo encontrarás aquí.",
       "create": "Busca adónde ir esta noche",
       "errorTitle": "No hemos podido cargar los planes",
-      "retry": "Vuelve a intentarlo"
+      "retry": "Vuelve a intentarlo",
+      "joined": "{{subtitle}} · Participas"
     },
     "delete": {
       "button": "Eliminar «{{title}}»",
@@ -1046,6 +1047,44 @@
       "eventLeftMessage": "Sin embargo, el evento sigue en el calendario del móvil. Vuelve a intentarlo o bórralo desde la app Calendario.",
       "retry": "Volver a intentarlo",
       "close": "Cerrar"
+    },
+    "detail": {
+      "title": "El plan",
+      "edit": "Editar",
+      "errorTitle": "No hemos podido cargar el plan",
+      "missingTitle": "Este plan ya no existe",
+      "missingMessage": "Puede que lo haya borrado quien lo creó.",
+      "night": "Noche del {{date}}",
+      "finished": "Este plan ya ha pasado",
+      "tonight": "Es esta noche",
+      "nightsLeft_one": "Falta {{count}} día",
+      "nightsLeft_other": "Faltan {{count}} días",
+      "people": "Quién va",
+      "peopleCount_one": "{{count}} persona",
+      "peopleCount_other": "{{count}} personas",
+      "peopleError": "No hemos podido cargar quién va",
+      "organizer": "Ha creado el plan",
+      "noName": "Sin nombre",
+      "code": "Código para unirse",
+      "codeA11y": "Código {{code}}",
+      "codeMessage": "Quien lo tenga puede unirse desde Mis planes.",
+      "codeError": "No hemos podido obtener el código",
+      "shareCode": "Compartir el código",
+      "shareMessage": "Ven a «{{title}}». Únete en Talaia con el código {{code}}.",
+      "directions": "Cómo llegar",
+      "close": "Cerrar"
+    },
+    "join": {
+      "open": "Unirse a un plan con un código",
+      "title": "Unirse a un plan",
+      "message": "Escribe el código que te ha pasado quien creó el plan.",
+      "label": "Código del plan",
+      "submit": "Unirme",
+      "empty": "Escribe el código.",
+      "notFound": "Este código no es de ningún plan. Revísalo.",
+      "full": "Este plan ya tiene 20 personas.",
+      "tooMany": "Demasiados intentos. Vuelve a intentarlo dentro de un rato.",
+      "error": "No hemos podido unirte. Vuelve a intentarlo."
     }
   },
   "notifications": {

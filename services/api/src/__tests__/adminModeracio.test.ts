@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createApp } from '../app';
 import type { ModeracioRepository } from '../moderacio/moderacioRepository';
 import { createModeracioService } from '../moderacio/moderacioService';
+import { unavailableStorage } from '../observacions/storageGateway';
 import type { PropostesRepository } from '../punts/propostesRepository';
 import { createPropostesService } from '../punts/propostesService';
 import type { PuntsRepository } from '../punts/puntsRepository';
@@ -145,6 +146,11 @@ function memoryCatalog() {
       const fila = files.find((f) => f.id === id);
       return fila && { estat: fila.estat, origen: fila.origen };
     },
+    // Les fotos es proven a `adminModeracioFotos.test.ts`.
+    listFotosPendents: async () => [],
+    aprovaFoto: async () => undefined,
+    rebutjaFoto: async () => false,
+    estatFoto: async () => undefined,
   };
 
   return { files, punts, propostes, moderacio };
@@ -175,7 +181,10 @@ beforeEach(() => {
     profileStore,
     punts,
     propostes: createPropostesService(catalog.propostes),
-    moderacio: createModeracioService(catalog.moderacio, { mapa: punts }),
+    moderacio: createModeracioService(catalog.moderacio, {
+      mapa: punts,
+      fotos: unavailableStorage,
+    }),
   });
 });
 

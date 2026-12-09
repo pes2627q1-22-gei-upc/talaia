@@ -55,23 +55,50 @@ const SELECT_PLANS =
   'where "pl"."perfil_id" = $1';
 
 /** Quan s'acaba un pla: `data_hora_fi` o, sense, el migdia de després de la nit de l'inici. */
-const FI_EFECTIU =
-  'coalesce("pl"."data_hora_fi", ((("pl"."data_hora_inici" at time zone $2) - interval \'12 hours\')::date + 1 + time \'12:00\') at time zone $3)';
+/** `fiEfectiu`, amb la zona horària als paràmetres `$n` i `$n+1`. */
+const fiEfectiu = (n: number) =>
+  `coalesce("pl"."data_hora_fi", ((("pl"."data_hora_inici" at time zone $${n}) - interval '12 hours')::date + 1 + time '12:00') at time zone $${n + 1})`;
+const FI_EFECTIU = fiEfectiu(2);
 const TZ = 'Europe/Madrid';
+const ALTRE = 'aaaaaaaa-0000-4000-8000-000000000002';
+
+/**
+ * Els plans que el perfil pot llegir (HU50): els seus i aquells on participa, amb el creador. El
+ * perfil del JWT és a `$1` (la fila de participant) i a `$2` (el creador).
+ */
+const SELECT_VISIBLES =
+  SELECT_PLANS.replace(' where "pl"."perfil_id" = $1', '').replace(
+    ' from "plans" as "pl"',
+    ', "pl"."perfil_id" as "creador_id" from "plans" as "pl"',
+  ) +
+  ' left join "plans_participants" as "pp" on "pp"."pla_id" = "pl"."id" and "pp"."perfil_id" = $1' +
+  ' where ("pl"."perfil_id" = $2 or "pp"."perfil_id" is not null)';
 
 describe('plansRepository.list', () => {
-  it('sense quan, tots els plans del perfil per data, també els d’un punt retirat', async () => {
-    const { db, queries } = fakeDb([FILA, { ...FILA, id: 'altre', punt_estat: 'RETIRAT' }]);
+  it('sense quan, els plans del perfil i on participa per data, també els d’un punt retirat', async () => {
+    const { db, queries } = fakeDb([
+      { ...FILA, creador_id: PERFIL },
+      { ...FILA, id: 'altre', punt_estat: 'RETIRAT', creador_id: PERFIL },
+      { ...FILA, id: 'convidat', creador_id: ALTRE },
+    ]);
 
     const plans = await createPlansRepository(db).list(PERFIL, undefined, ARA);
 
     expect(plans).toEqual([
-      PLA_AMB_TEXTOS,
-      { ...PLA_AMB_TEXTOS, id: 'altre', punt: { ...PLA_AMB_TEXTOS.punt, publicat: false } },
+      { ...PLA_AMB_TEXTOS, rol: 'creador' },
+      {
+        ...PLA_AMB_TEXTOS,
+        id: 'altre',
+        punt: { ...PLA_AMB_TEXTOS.punt, publicat: false },
+        rol: 'creador',
+      },
+      { ...PLA_AMB_TEXTOS, id: 'convidat', rol: 'participant' },
     ]);
     expect(queries).toHaveLength(1);
-    expect(queries[0]?.sql).toBe(`${SELECT_PLANS} order by "pl"."data_hora_inici" asc, "pl"."id"`);
-    expect(queries[0]?.parameters).toEqual([PERFIL]);
+    expect(queries[0]?.sql).toBe(
+      `${SELECT_VISIBLES} order by "pl"."data_hora_inici" asc, "pl"."id"`,
+    );
+    expect(queries[0]?.parameters).toEqual([PERFIL, PERFIL]);
   });
 
   it('futurs: els que no s’han acabat (sense fi, fins al final de la seva nit), del més proper', async () => {
@@ -80,9 +107,9 @@ describe('plansRepository.list', () => {
     await createPlansRepository(db).list(PERFIL, 'futurs', ARA);
 
     expect(queries[0]?.sql).toBe(
-      `${SELECT_PLANS} and ${FI_EFECTIU} >= $4 order by "pl"."data_hora_inici" asc, "pl"."id"`,
+      `${SELECT_VISIBLES} and ${fiEfectiu(3)} >= $5 order by "pl"."data_hora_inici" asc, "pl"."id"`,
     );
-    expect(queries[0]?.parameters).toEqual([PERFIL, TZ, TZ, ARA]);
+    expect(queries[0]?.parameters).toEqual([PERFIL, PERFIL, TZ, TZ, ARA]);
   });
 
   it('passats: els acabats, del més recent al més antic', async () => {
@@ -91,9 +118,9 @@ describe('plansRepository.list', () => {
     await createPlansRepository(db).list(PERFIL, 'passats', ARA);
 
     expect(queries[0]?.sql).toBe(
-      `${SELECT_PLANS} and ${FI_EFECTIU} < $4 order by "pl"."data_hora_inici" desc, "pl"."id"`,
+      `${SELECT_VISIBLES} and ${fiEfectiu(3)} < $5 order by "pl"."data_hora_inici" desc, "pl"."id"`,
     );
-    expect(queries[0]?.parameters).toEqual([PERFIL, TZ, TZ, ARA]);
+    expect(queries[0]?.parameters).toEqual([PERFIL, PERFIL, TZ, TZ, ARA]);
   });
 
   it('un pla sense data de fi surt amb dataHoraFi: null', async () => {
@@ -119,13 +146,6 @@ describe('plansRepository.findById', () => {
 });
 
 describe('plansRepository.findVisible', () => {
-  /** El mateix select que `SELECT_PLANS`, amb el creador, sense filtrar pel perfil. */
-  const SELECT_VISIBLE = SELECT_PLANS.replace(' where "pl"."perfil_id" = $1', '').replace(
-    ' from "plans" as "pl"',
-    ', "pl"."perfil_id" as "creador_id" from "plans" as "pl"',
-  );
-  const ALTRE = 'aaaaaaaa-0000-4000-8000-000000000002';
-
   it('troba el pla si el perfil n’és el creador o hi participa, amb la fila de participant del JWT', async () => {
     const { db, queries } = fakeDb([{ ...FILA, creador_id: PERFIL }]);
 
@@ -133,12 +153,8 @@ describe('plansRepository.findVisible', () => {
       ...PLA_AMB_TEXTOS,
       rol: 'creador',
     });
-    expect(queries[0]?.sql).toBe(
-      `${SELECT_VISIBLE} ` +
-        'left join "plans_participants" as "pp" on "pp"."pla_id" = "pl"."id" and "pp"."perfil_id" = $1 ' +
-        'where "pl"."id" = $2 and ("pl"."perfil_id" = $3 or "pp"."perfil_id" is not null)',
-    );
-    expect(queries[0]?.parameters).toEqual([PERFIL, PLA, PERFIL]);
+    expect(queries[0]?.sql).toBe(`${SELECT_VISIBLES} and "pl"."id" = $3`);
+    expect(queries[0]?.parameters).toEqual([PERFIL, PERFIL, PLA]);
   });
 
   it('si el creador és un altre perfil, el que el demana hi participa', async () => {
