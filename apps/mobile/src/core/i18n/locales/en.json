@@ -1062,7 +1062,8 @@
       "shareCode": "Share the code",
       "shareMessage": "Join me for “{{title}}”. Use the code {{code}} in Talaia.",
       "directions": "Get directions",
-      "close": "Close"
+      "close": "Close",
+      "chat": "Plan chat"
     },
     "join": {
       "open": "Join a plan with a code",
@@ -1075,6 +1076,21 @@
       "full": "This plan already has 20 people.",
       "tooMany": "Too many attempts. Try again in a while.",
       "error": "We couldn't add you. Try again."
+    },
+    "chat": {
+      "title": "Plan chat",
+      "empty": "No messages yet. Write the first one.",
+      "errorTitle": "We couldn't load the chat",
+      "older": "Load earlier messages",
+      "inputLabel": "Message",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "sendError": "Couldn't send it. Try again.",
+      "tooMany": "You've sent too many messages in a minute. Wait a moment.",
+      "blocked": "Your account is blocked and cannot write.",
+      "gone": "This plan no longer exists.",
+      "mineA11y": "You, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {

@@ -1062,7 +1062,8 @@
       "shareCode": "Comparteix el codi",
       "shareMessage": "Vine a «{{title}}». Uneix-t'hi a Talaia amb el codi {{code}}.",
       "directions": "Com arribar",
-      "close": "Tanca"
+      "close": "Tanca",
+      "chat": "Xat del pla"
     },
     "join": {
       "open": "Uneix-te a un pla amb un codi",
@@ -1075,6 +1076,21 @@
       "full": "Aquest pla ja té 20 persones.",
       "tooMany": "Massa intents. Torna-ho a provar d'aquí a una estona.",
       "error": "No t'hi hem pogut unir. Torna-ho a provar."
+    },
+    "chat": {
+      "title": "Xat del pla",
+      "empty": "Encara no hi ha cap missatge. Escriu el primer.",
+      "errorTitle": "No hem pogut carregar el xat",
+      "older": "Carrega els anteriors",
+      "inputLabel": "Missatge",
+      "placeholder": "Escriu un missatge",
+      "send": "Envia",
+      "sendError": "No s'ha pogut enviar. Torna-ho a provar.",
+      "tooMany": "Has enviat massa missatges en un minut. Espera una mica.",
+      "blocked": "El teu compte està bloquejat i no pot escriure.",
+      "gone": "Aquest pla ja no existeix.",
+      "mineA11y": "Tu, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {
