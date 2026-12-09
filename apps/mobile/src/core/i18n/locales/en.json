@@ -516,6 +516,17 @@
     "back": "Back to start"
   },
   "explore": {
+    "plans": {
+      "title": "Your plans",
+      "departure": "Leave at {{time}}",
+      "estimatedTravel": "{{travel}} by car (approx.)",
+      "loadingDirections": "Loading…",
+      "tonight": "You are going out tonight",
+      "countdown": "Leave in {{duration}}",
+      "started": "Your plan has started",
+      "at": "At {{time}}",
+      "open": "Open plan"
+    },
     "title": "Explore",
     "subtitle": "Where and when to look at the sky",
     "ask": "What do you want to see?",
