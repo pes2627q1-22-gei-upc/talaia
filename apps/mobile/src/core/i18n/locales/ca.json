@@ -477,6 +477,18 @@
     "photoError": "No s’ha pogut obrir la foto.",
     "retry": "Torna-ho a provar"
   },
+  "pointGallery": {
+    "photo": "Foto {{number}} de {{total}}, del {{date}}",
+    "loading": "Carregant les fotos…",
+    "empty": "Encara no hi ha cap foto d’aquest punt.",
+    "error": "No s’han pogut carregar les fotos.",
+    "retry": "Torna-ho a provar",
+    "openHint": "Obre la foto en gran",
+    "close": "Tanca",
+    "previous": "Anterior",
+    "next": "Següent",
+    "position": "{{number}} de {{total}}"
+  },
   "index": {
     "unavailable": "No disponible",
     "level": {
