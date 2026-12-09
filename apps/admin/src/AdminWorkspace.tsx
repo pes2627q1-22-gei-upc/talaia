@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: Props) {
-  const [section, setSection] = useState<'points' | 'users' | 'calendar'>('points');
+  const [section, setSection] = useState<'points' | 'users' | 'calendar' | 'moderation'>('points');
   const [usersVisited, setUsersVisited] = useState(false);
   const [calendarVisited, setCalendarVisited] = useState(false);
   const [calendarScreen, setCalendarScreen] = useState<
@@ -73,6 +73,13 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
           }}
         >
           Calendari
+        </button>
+        <button
+          type="button"
+          aria-current={section === 'moderation' ? 'page' : undefined}
+          onClick={() => setSection('moderation')}
+        >
+          Moderació
         </button>
       </nav>
       <div id="admin-punts" className="admin-workspace-content" hidden={section !== 'points'}>
@@ -149,6 +156,13 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
             }}
           />
         )}
+      </div>
+      <div
+        id="admin-moderacio"
+        className="admin-workspace-content"
+        hidden={section !== 'moderation'}
+      >
+        <h1>Moderació</h1>
       </div>
     </section>
   );
