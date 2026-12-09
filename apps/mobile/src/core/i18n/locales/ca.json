@@ -108,7 +108,11 @@
         "title": "No hem pogut calcular l'índex",
         "description": "Torna-ho a provar d'aquí a una estona."
       },
-      "propose": "Proposa aquest lloc"
+      "propose": "Proposa'l com a punt",
+      "save": "Desa com a mirador",
+      "saveLogin": "Inicia la sessió per desar miradors.",
+      "viewpoint": "El teu mirador",
+      "viewpointSaved": "Desat als teus miradors"
     }
   },
   "calendar": {
@@ -1327,5 +1331,25 @@
       "nw": "nord-oest"
     },
     "maximum": "Més alta a les {{time}} · {{direction}}"
+  },
+  "viewpoints": {
+    "save": {
+      "title": "Desa com a mirador",
+      "description": "Posa-li un nom per trobar-lo al mapa. Només el veus tu.",
+      "name": "Nom del mirador",
+      "placeholder": "Per exemple, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Desa",
+      "saving": "S'està desant…",
+      "close": "Tanca",
+      "saved": "Mirador desat: {{name}}",
+      "errors": {
+        "nameTaken": "Ja tens un mirador amb aquest nom.",
+        "limit": "Ja tens {{max}} miradors.",
+        "sameSpot": "Ja tens un mirador en aquest lloc.",
+        "outside": "Aquest lloc és fora de Catalunya: no es pot desar.",
+        "network": "No s'ha pogut desar. Torna-ho a provar."
+      }
+    }
   }
 }

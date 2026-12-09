@@ -18,6 +18,14 @@ import {
   type MarkerPalette,
   syncMapPoints,
 } from './pointMarkers';
+import {
+  EMPTY_PERSONAL_MARKERS,
+  FAVORITES_LAYER,
+  type PersonalMarkers,
+  type PersonalPalette,
+  syncPersonalMarkers,
+  VIEWPOINTS_LAYER,
+} from './personalMarkers';
 
 export type MapCamera = {
   center: [number, number];
@@ -68,6 +76,11 @@ type NightMapProps = {
   points: MapPoints;
   markerPalette: MarkerPalette;
   onPointPress: (id: string) => Promise<void>;
+  /** Els miradors i els favorits de l'usuari, sempre visibles (HU51, TG-311). */
+  personal?: PersonalMarkers;
+  personalPalette: PersonalPalette;
+  /** Tocar un mirador: l'`id` del mirador. Tocar un favorit és `onPointPress`. */
+  onViewpointPress?: (id: string) => Promise<void>;
   /** Un toc al mapa fora dels marcadors, amb on ha caigut. Sense, tocar el mapa no fa res. */
   onMapPress?: (lat: number, lon: number) => Promise<void>;
   /** El lloc triat d'on surt un rànquing «A prop meu» (HU02), amb el seu nom accessible. */
@@ -105,6 +118,9 @@ export default function NightMap({
   userLocationColor,
   markerPalette,
   onPointPress,
+  personal = EMPTY_PERSONAL_MARKERS,
+  personalPalette,
+  onViewpointPress,
   onMapPress,
   origin = null,
   cluster = true,
@@ -116,7 +132,9 @@ export default function NightMap({
   const locationMarker = useRef<maplibregl.Marker | null>(null);
   const headingMarker = useRef<maplibregl.Marker | null>(null);
   const latestPoints = useRef({ points, markerPalette });
+  const latestPersonal = useRef({ personal, personalPalette });
   const onPointPressRef = useRef(onPointPress);
+  const onViewpointPressRef = useRef(onViewpointPress);
   const onMapPressRef = useRef(onMapPress);
   // El pont torna a enviar les props a cada render natiu: el mapa es crea un sol cop amb les inicials.
   const initial = useRef({ mapStyle, camera, cluster, attributionCloseLabel });
@@ -125,14 +143,26 @@ export default function NightMap({
 
   useEffect(() => {
     onPointPressRef.current = onPointPress;
+    onViewpointPressRef.current = onViewpointPress;
     onMapPressRef.current = onMapPress;
-  }, [onPointPress, onMapPress]);
+  }, [onPointPress, onViewpointPress, onMapPress]);
 
   useEffect(() => {
     latestPoints.current = { points, markerPalette };
     const map = mapRef.current;
-    if (map && ready.current) syncMapPoints(map, points, markerPalette, initial.current.cluster);
+    if (map && ready.current) {
+      syncMapPoints(map, points, markerPalette, initial.current.cluster);
+      // Els punts poden haver tornat a crear les seves capes: les personals hi tornen a sobre.
+      const { personal: current, personalPalette: palette } = latestPersonal.current;
+      syncPersonalMarkers(map, current, palette);
+    }
   }, [points, markerPalette]);
+
+  useEffect(() => {
+    latestPersonal.current = { personal, personalPalette };
+    const map = mapRef.current;
+    if (map && ready.current) syncPersonalMarkers(map, personal, personalPalette);
+  }, [personal, personalPalette]);
 
   // El pont torna a enviar les props a cada render: només es mou la càmera si la zona ha canviat.
   const fitKey = fit ? JSON.stringify(fit) : null;
@@ -183,7 +213,25 @@ export default function NightMap({
     }
     mapRef.current = map;
     const unbindClusters = bindClusterInteraction(map);
+    /** Hi ha alguna cosa d'aquestes capes on s'ha tocat. */
+    const hit = (event: maplibregl.MapMouseEvent, ids: string[]) => {
+      const layers = ids.filter((id) => map.getLayer(id));
+      return layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
+    };
     const clickPoint = (event: maplibregl.MapLayerMouseEvent) => {
+      // Un mirador va per sobre: si s'ha tocat, mana ell.
+      if (hit(event, [VIEWPOINTS_LAYER])) return;
+      const id = event.features?.[0]?.properties?.id;
+      if (typeof id === 'string') void onPointPressRef.current(id);
+    };
+    const clickViewpoint = (event: maplibregl.MapLayerMouseEvent) => {
+      const id = event.features?.[0]?.properties?.id;
+      const press = onViewpointPressRef.current;
+      if (typeof id === 'string' && press) void press(id);
+    };
+    // El cor és una marca damunt del pin: fa el mateix que el punt, però només un cop.
+    const clickFavorite = (event: maplibregl.MapLayerMouseEvent) => {
+      if (hit(event, [MARKERS_LAYER, VIEWPOINTS_LAYER])) return;
       const id = event.features?.[0]?.properties?.id;
       if (typeof id === 'string') void onPointPressRef.current(id);
     };
@@ -191,8 +239,7 @@ export default function NightMap({
     const clickMap = (event: maplibregl.MapMouseEvent) => {
       const press = onMapPressRef.current;
       if (!press) return;
-      const layers = [MARKERS_LAYER, CLUSTERS_LAYER].filter((id) => map.getLayer(id));
-      if (layers.length && map.queryRenderedFeatures(event.point, { layers }).length) return;
+      if (hit(event, [MARKERS_LAYER, CLUSTERS_LAYER, VIEWPOINTS_LAYER, FAVORITES_LAYER])) return;
       void press(event.lngLat.lat, event.lngLat.lng);
     };
     const enterPoint = () => {
@@ -202,9 +249,13 @@ export default function NightMap({
       map.getCanvas().style.cursor = '';
     };
     map.on('click', MARKERS_LAYER, clickPoint);
+    map.on('click', VIEWPOINTS_LAYER, clickViewpoint);
+    map.on('click', FAVORITES_LAYER, clickFavorite);
     map.on('click', clickMap);
-    map.on('mouseenter', MARKERS_LAYER, enterPoint);
-    map.on('mouseleave', MARKERS_LAYER, leavePoint);
+    for (const layer of [MARKERS_LAYER, VIEWPOINTS_LAYER, FAVORITES_LAYER]) {
+      map.on('mouseenter', layer, enterPoint);
+      map.on('mouseleave', layer, leavePoint);
+    }
     // Les dades poden arribar abans o després que l'estil s'hagi carregat.
     map.on('load', () => {
       ready.current = true;
@@ -214,14 +265,23 @@ export default function NightMap({
         latestPoints.current.markerPalette,
         initial.current.cluster,
       );
+      syncPersonalMarkers(
+        map,
+        latestPersonal.current.personal,
+        latestPersonal.current.personalPalette,
+      );
       applyFit(map, latestFit.current, appliedFit);
     });
     return () => {
       unbindClusters();
       map.off('click', MARKERS_LAYER, clickPoint);
+      map.off('click', VIEWPOINTS_LAYER, clickViewpoint);
+      map.off('click', FAVORITES_LAYER, clickFavorite);
       map.off('click', clickMap);
-      map.off('mouseenter', MARKERS_LAYER, enterPoint);
-      map.off('mouseleave', MARKERS_LAYER, leavePoint);
+      for (const layer of [MARKERS_LAYER, VIEWPOINTS_LAYER, FAVORITES_LAYER]) {
+        map.off('mouseenter', layer, enterPoint);
+        map.off('mouseleave', layer, leavePoint);
+      }
       ready.current = false;
       mapRef.current = null;
       map.remove();

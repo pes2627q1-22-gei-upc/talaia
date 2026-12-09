@@ -17,6 +17,30 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
 }));
+// Miradors i favorits (TG-311): sense sessió per defecte; cada test que en necessita en posa.
+const mockUser: { id: string } | null = null;
+let mockViewpoints: import('@talaia/shared').MiradorPersonal[] | undefined;
+let mockFavorites: import('@talaia/shared').Favorit[] | undefined;
+const mockQueriesEnabled: boolean[] = [];
+const mockOpenSave = jest.fn();
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuthState: () => ({ user: mockUser }) }));
+jest.mock('@/features/viewpoints/viewpointsRepository', () => ({
+  useViewpointsQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockViewpoints : undefined };
+  },
+}));
+jest.mock('@/features/point/favoritesRepository', () => ({
+  useFavoritesQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockFavorites : undefined };
+  },
+}));
+jest.mock('@/features/viewpoints/useSaveViewpointViewModel', () => ({
+  useSaveViewpointViewModel: () =>
+    jest.requireActual('@/test-utils/viewpointsMocks').fakeSaveViewpoint(mockOpenSave),
+}));
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({}),

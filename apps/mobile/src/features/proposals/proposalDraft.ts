@@ -3,7 +3,7 @@ import type { ProposalDraft } from './proposalModel';
 /**
  * L'esborrany del formulari de «Proposa un punt» (TG-215): el nom, el municipi i la descripció, sense
  * el lloc. Viu fora de la pantalla perquè «Canvia el lloc» torna al mapa i desmunta el formulari: en
- * tocar un altre lloc i tornar a prémer «Proposa aquest lloc», el text hi continua. Es buida quan la
+ * tocar un altre lloc i tornar a prémer «Proposa'l com a punt», el text hi continua. Es buida quan la
  * proposta s'envia.
  */
 let saved: ProposalDraft | null = null;

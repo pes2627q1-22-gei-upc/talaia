@@ -3,6 +3,7 @@ import {
   type IndexHora,
   type IndexVisibilitat,
   isInCataloniaBox,
+  type MiradorPersonal,
 } from '@talaia/shared';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -15,6 +16,7 @@ import type { Place } from '../explore/locationRepository';
 import type { IndexBreakdown } from '../point/IndexBreakdown';
 import { useCurrentHour, useIndexHours } from '../point/useIndexHours';
 import { elision, formatTravel, localTime } from '../recommendations/recommendationsModel';
+import { useSaveViewpointViewModel } from '../viewpoints/useSaveViewpointViewModel';
 
 import type { MapPoints } from './pointMarkers';
 import { type Spot, useVisibilityQuery } from './visibilityRepository';
@@ -59,14 +61,44 @@ export type SpotState =
     };
 
 /**
+ * «Desa com a mirador» (HU51, TG-311). `primary` quan el full no té cap altre botó principal (amb el
+ * resultat, o amb un problema sense reintent); si no, és el secundari, al costat. Sense sessió surt
+ * desactivat i amb la pista, com el cor de favorit.
+ */
+export type SpotSave = {
+  label: string;
+  onPress: () => void;
+  primary: boolean;
+  disabled: boolean;
+  hint: string | null;
+};
+
+type SpotOptions = {
+  /** Hi ha sessió: sense, no es pot desar cap mirador. */
+  signedIn: boolean;
+  /** Els miradors de l'usuari, per posar el nom al full quan se'n toca un. */
+  viewpoints?: readonly MiradorPersonal[];
+};
+
+/**
  * Un lloc qualsevol tocat al mapa (HU05; full 10, HU52): l'índex de l'hora en curs i la previsió de
  * les 48 h següents, hora a hora i amb els factors, com a la fitxa d'un punt. L'índex no es demana
  * fins que l'usuari prem «Calcula l'índex aquí»: cada consulta nova compta per al límit horari de
  * l'API (20 per client), i totes les hores en són una de sola.
  */
-export function useMapSpot(place: Place | null, points?: MapPoints) {
+export function useMapSpot(
+  place: Place | null,
+  points?: MapPoints,
+  { signedIn, viewpoints = [] }: SpotOptions = { signedIn: false },
+) {
   const { t, i18n } = useTranslation();
-  const [spot, setSpot] = useState<Spot | null>(null);
+  // `viewpointId`: el lloc és un mirador de l'usuari (tocat al mapa o acabat de desar).
+  const [spot, setSpot] = useState<(Spot & { viewpointId?: string }) | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const saver = useSaveViewpointViewModel((mirador) => {
+    setSpot((current) => current && { ...current, viewpointId: mirador.id });
+    setJustSaved(true);
+  });
   const [requested, setRequested] = useState(false);
   const query = useVisibilityQuery(requested ? spot : null);
   const currentHour = useCurrentHour();
@@ -79,14 +111,30 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
   const pick = (lat: number, lon: number) => {
     setSpot({ lat, lon });
     setRequested(false);
+    setJustSaved(false);
+  };
+  /** Un mirador tocat al mapa: el mateix full, amb el seu nom i sense oferir desar-lo. */
+  const pickViewpoint = (id: string) => {
+    const mirador = viewpoints.find((item) => item.id === id);
+    if (!mirador) return;
+    setSpot({ lat: mirador.lat, lon: mirador.lon, viewpointId: mirador.id });
+    setRequested(false);
+    setJustSaved(false);
   };
   // Estable: el mapa la crida en tornar d'una proposta enviada (TG-215).
   const clear = useCallback(() => {
     setSpot(null);
     setRequested(false);
+    setJustSaved(false);
   }, []);
 
-  if (!spot) return { spot: null, card: null, pick, clear };
+  if (!spot) {
+    return { spot: null, card: null, pick, pickViewpoint, clear, saveSheet: saver.sheet };
+  }
+  // Si s'ha esborrat (TG-312) o encara no ha arribat la llista, és un lloc qualsevol.
+  const viewpoint = spot.viewpointId
+    ? viewpoints.find((item) => item.id === spot.viewpointId)
+    : undefined;
 
   const coord = new Intl.NumberFormat(i18n.language, {
     minimumFractionDigits: 2,
@@ -184,6 +232,17 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
   const outside =
     !isInCataloniaBox(spot.lat, spot.lon) ||
     (query.error instanceof ApiError && query.error.code === 'fora_de_catalunya');
+  // Un mirador no es torna a desar; reanomenar-lo o esborrar-lo és a «Els meus miradors» (TG-312).
+  const save: SpotSave | null =
+    outside || viewpoint
+      ? null
+      : {
+          label: t('map.spot.save'),
+          onPress: () => saver.open({ lat: spot.lat, lon: spot.lon }),
+          primary: state.kind === 'result' || (state.kind === 'problem' && !state.action),
+          disabled: !signedIn,
+          hint: signedIn ? null : t('map.spot.saveLogin'),
+        };
   const actions = outside
     ? []
     : [
@@ -201,15 +260,17 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
   return {
     spot,
     card: {
-      title: t('map.spot.title'),
-      notCatalog: nearest
-        ? t('map.spot.nearCatalog', {
-            km: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(
-              nearest.km,
-            ),
-            name: nearest.name,
-          })
-        : t('map.spot.notCatalog'),
+      title: viewpoint?.nom ?? t('map.spot.title'),
+      notCatalog: viewpoint
+        ? t(justSaved ? 'map.spot.viewpointSaved' : 'map.spot.viewpoint')
+        : nearest
+          ? t('map.spot.nearCatalog', {
+              km: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(
+                nearest.km,
+              ),
+              name: nearest.name,
+            })
+          : t('map.spot.notCatalog'),
       coords: t('map.spot.coords', { lat: coord.format(spot.lat), lon: coord.format(spot.lon) }),
       travel: !travel
         ? null
@@ -219,9 +280,12 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
       closeLabel: t('map.pick.close'),
       onClose: clear,
       state,
+      save,
       actions,
     },
     pick,
+    pickViewpoint,
     clear,
+    saveSheet: saver.sheet,
   };
 }

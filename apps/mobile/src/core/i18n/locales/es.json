@@ -108,7 +108,11 @@
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
       },
-      "propose": "Proponer este lugar"
+      "propose": "Proponlo como punto",
+      "save": "Guardar como mirador",
+      "saveLogin": "Inicia sesión para guardar miradores.",
+      "viewpoint": "Tu mirador",
+      "viewpointSaved": "Guardado en tus miradores"
     }
   },
   "calendar": {
@@ -1327,5 +1331,25 @@
       "nw": "noroeste"
     },
     "maximum": "Más alta a las {{time}} · {{direction}}"
+  },
+  "viewpoints": {
+    "save": {
+      "title": "Guardar como mirador",
+      "description": "Ponle un nombre para encontrarlo en el mapa. Solo lo ves tú.",
+      "name": "Nombre del mirador",
+      "placeholder": "Por ejemplo, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Guardar",
+      "saving": "Guardando…",
+      "close": "Cerrar",
+      "saved": "Mirador guardado: {{name}}",
+      "errors": {
+        "nameTaken": "Ya tienes un mirador con este nombre.",
+        "limit": "Ya tienes {{max}} miradores.",
+        "sameSpot": "Ya tienes un mirador en este lugar.",
+        "outside": "Este lugar está fuera de Cataluña: no se puede guardar.",
+        "network": "No se ha podido guardar. Vuelve a intentarlo."
+      }
+    }
   }
 }
