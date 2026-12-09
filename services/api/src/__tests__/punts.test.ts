@@ -1,3 +1,4 @@
+import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import request from 'supertest';
 
 import { createApp } from '../app';
@@ -20,7 +21,7 @@ const PUNTS: PuntMapa[] = [
     municipi: 'Roquetes',
     lon: 0.3509,
     lat: 40.8035,
-    index: { valor: 82, franja: 'ras', deDia: false },
+    index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   },
   {
     id: 'c',
@@ -73,6 +74,7 @@ describe('GET /api/v1/punts', () => {
       valor: 82,
       franja: 'ras',
       deDia: false,
+      actiu: true,
     });
   });
 
@@ -257,6 +259,166 @@ describe('versió del worker (ADR-0012)', () => {
   });
 });
 
+describe('GET /api/v1/punts?objectiu= (TG-273)', () => {
+  const CONDICIONS = {
+    nuvols: 0.8,
+    lluna: 0.4,
+    foscor: 0.9,
+    humitat: 1,
+    deDia: false,
+    foscorEstimada: true,
+    humitatCorregida: false,
+  };
+  const VALORS: Partial<Record<ObjectiuIndex, number>> = { cel_estrellat: 61, posta_sol: 95 };
+
+  /**
+   * Com el repositori de debò: amb objectiu, l'índex d'aquell objectiu sense condicions; sense,
+   * l'índex del cel estrellat i les condicions.
+   */
+  function objectiusRepository() {
+    const objectius: (ObjectiuIndex | undefined)[] = [];
+    const repository: PuntsRepository = {
+      ...fakeRepository(),
+      async listPublished(_hora, objectiu) {
+        objectius.push(objectiu);
+        return PUNTS.slice(0, 2).map((p) => {
+          const valor = VALORS[objectiu ?? 'cel_estrellat'];
+          const index =
+            valor === undefined
+              ? null
+              : { valor, franja: 'ras' as const, deDia: false, actiu: true };
+          return objectiu ? { ...p, index } : { ...p, index, condicions: CONDICIONS };
+        });
+      },
+    };
+    return { repository, objectius };
+  }
+
+  it("sense objectiu → 200 amb condicions i l'índex del cel estrellat, igual que abans", async () => {
+    const { repository, objectius } = objectiusRepository();
+    const res = await request(appWith(repository)).get('/api/v1/punts');
+    expect(res.status).toBe(200);
+    expect(res.body.features[0].properties).toEqual({
+      id: 'a',
+      nom: 'Cap de Creus',
+      municipi: 'Cadaqués',
+      condicions: CONDICIONS,
+      index: { valor: 61, franja: 'ras', deDia: false, actiu: true },
+    });
+    expect(objectius).toEqual([undefined]);
+  });
+
+  it("objectiu=posta_sol → l'índex de la posta, sense condicions", async () => {
+    const { repository, objectius } = objectiusRepository();
+    const res = await request(appWith(repository)).get('/api/v1/punts?objectiu=posta_sol');
+    expect(res.status).toBe(200);
+    expect(res.body.features[0].properties).toEqual({
+      id: 'a',
+      nom: 'Cap de Creus',
+      municipi: 'Cadaqués',
+      index: { valor: 95, franja: 'ras', deDia: false, actiu: true },
+    });
+    expect(res.body.features[0].properties).not.toHaveProperty('condicions');
+    expect(objectius).toEqual(['posta_sol']);
+  });
+
+  it('objectiu sense índex calculat → index null', async () => {
+    const { repository } = objectiusRepository();
+    const res = await request(appWith(repository)).get('/api/v1/punts?objectiu=via_lactia');
+    expect(
+      res.body.features.map((f: { properties: { index: unknown } }) => f.properties.index),
+    ).toEqual([null, null]);
+  });
+
+  it.each(['foo', 'lluna', 'CEL_ESTRELLAT', ''])(
+    'objectiu=%s → 400 validation_error',
+    async (valor) => {
+      const res = await request(appWith()).get(`/api/v1/punts?objectiu=${valor}`);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('validation_error');
+    },
+  );
+
+  it('admet els set objectius', async () => {
+    const app = appWith();
+    for (const objectiu of OBJECTIUS_INDEX) {
+      expect((await request(app).get(`/api/v1/punts?objectiu=${objectiu}`)).status).toBe(200);
+    }
+  });
+
+  it('ETag diferent per a cada objectiu i 304 només amb el del mateix objectiu', async () => {
+    // El mateix document per a tots: l'ETag ha de dependre de l'objectiu, no només del contingut.
+    const app = appWith(fakeRepository());
+    const urls = ['/api/v1/punts', ...OBJECTIUS_INDEX.map((o) => `/api/v1/punts?objectiu=${o}`)];
+    const etags = await Promise.all(
+      urls.map(async (url) => (await request(app).get(url)).headers.etag as string),
+    );
+    expect(new Set(etags).size).toBe(urls.length);
+    for (const [i, url] of urls.entries()) {
+      expect((await request(app).get(url).set('If-None-Match', etags[i]!)).status).toBe(304);
+      const altre = etags[(i + 1) % etags.length]!;
+      expect((await request(app).get(url).set('If-None-Match', altre)).status).toBe(200);
+    }
+  });
+
+  it('cada objectiu té el seu document: un no es fa servir per a un altre', async () => {
+    const { repository, objectius } = objectiusRepository();
+    const app = appWith(repository);
+    const posta = await request(app).get('/api/v1/punts?objectiu=posta_sol');
+    const cel = await request(app).get('/api/v1/punts?objectiu=cel_estrellat');
+    const sense = await request(app).get('/api/v1/punts');
+    await request(app).get('/api/v1/punts?objectiu=posta_sol');
+    expect(posta.body.features[0].properties.index.valor).toBe(95);
+    expect(cel.body.features[0].properties.index.valor).toBe(61);
+    expect(cel.body.features[0].properties).not.toHaveProperty('condicions');
+    expect(sense.body.features[0].properties.condicions).toEqual(CONDICIONS);
+    // Generats quan es demanen, i el segon posta_sol surt de la memòria cau.
+    expect(objectius).toEqual(['posta_sol', 'cel_estrellat', undefined]);
+  });
+
+  it('el bbox funciona amb objectiu i sense', async () => {
+    const { repository } = objectiusRepository();
+    const app = appWith(repository);
+    const bbox = 'bbox=3,42,3.5,42.5';
+    const amb = await request(app).get(`/api/v1/punts?objectiu=posta_sol&${bbox}`);
+    const sense = await request(app).get(`/api/v1/punts?${bbox}`);
+    expect(amb.body.features.map((f: { properties: { id: string } }) => f.properties.id)).toEqual([
+      'a',
+    ]);
+    expect(amb.body.features[0].properties.index.valor).toBe(95);
+    expect(sense.body.features.map((f: { properties: { id: string } }) => f.properties.id)).toEqual(
+      ['a'],
+    );
+    expect(sense.body.features[0].properties.condicions).toEqual(CONDICIONS);
+  });
+
+  it('invalidateMapDocument() descarta els documents de tots els objectius', async () => {
+    const { repository, objectius } = objectiusRepository();
+    const service = createDefaultPuntsService(repository);
+    await service.getMapDocument(undefined, 'ca', 'posta_sol');
+    await service.getMapDocument(undefined, 'ca');
+    service.invalidateMapDocument();
+    await service.getMapDocument(undefined, 'ca', 'posta_sol');
+    await service.getMapDocument(undefined, 'ca');
+    expect(objectius).toEqual(['posta_sol', undefined, 'posta_sol', undefined]);
+  });
+
+  it('quan el worker canvia de versió, es regeneren tots', async () => {
+    let t = Date.UTC(2026, 11, 7, 20, 10);
+    const { repository, objectius } = objectiusRepository();
+    let versio = 'v1';
+    repository.indexVersion = async () => versio;
+    const service = createDefaultPuntsService(repository, () => t);
+    await service.getMapDocument(undefined, 'ca', 'posta_sol');
+    await service.getMapDocument(undefined, 'ca');
+    versio = 'v2';
+    t += 61_000;
+    await service.getMapDocument(undefined, 'ca', 'posta_sol');
+    await service.getMapDocument(undefined, 'ca');
+    expect(objectius).toEqual(['posta_sol', undefined, 'posta_sol', undefined]);
+  });
+});
+
 describe('matchesIfNoneMatch', () => {
   it('accepta *, ETag feble i llistes', () => {
     expect(matchesIfNoneMatch('*', '"x"')).toBe(true);
@@ -300,7 +462,7 @@ describe('ETag i 304 entre execucions del worker (TG-91)', () => {
     estat.t += 61_000;
     repository.version = '2026-10-19T11:05:00.000Z';
     estat.punts = PUNTS.map((p) =>
-      p.id === 'a' ? { ...p, index: { valor: 35, franja: 'tap', deDia: false } } : p,
+      p.id === 'a' ? { ...p, index: { valor: 35, franja: 'tap', deDia: false, actiu: true } } : p,
     );
 
     const res = await request(app).get('/api/v1/punts').set('If-None-Match', vell);
@@ -310,6 +472,7 @@ describe('ETag i 304 entre execucions del worker (TG-91)', () => {
       valor: 35,
       franja: 'tap',
       deDia: false,
+      actiu: true,
     });
     expect(repository.calls).toBe(2);
   });
@@ -398,7 +561,34 @@ describe('OpenAPI de GET /punts', () => {
     ]);
     expect(get.responses['304'].content).toBeUndefined();
     expect(get.parameters.map((p: { name: string }) => p.name).sort()).toEqual(
-      ['If-None-Match', 'Accept-Language', 'bbox'].sort(),
+      ['If-None-Match', 'Accept-Language', 'bbox', 'objectiu'].sort(),
+    );
+  });
+
+  it('documenta objectiu amb els set valors, les condicions i index deprecated sense objectiu', async () => {
+    const res = await request(createApp()).get('/api/v1/openapi.json');
+    const get = res.body.paths['/punts'].get;
+    const objectiu = get.parameters.find((p: { name: string }) => p.name === 'objectiu');
+    expect(objectiu.required).toBe(false);
+    expect(objectiu.schema.enum).toEqual([...OBJECTIUS_INDEX]);
+    const propietats =
+      res.body.components.schemas.PuntsMapa.properties.features.items.properties.properties;
+    expect(Object.keys(propietats.properties.condicions.properties).sort()).toEqual(
+      [
+        'deDia',
+        'foscor',
+        'foscorEstimada',
+        'humitat',
+        'humitatCorregida',
+        'lluna',
+        'nuvols',
+      ].sort(),
+    );
+    expect(propietats.required).not.toContain('condicions');
+    expect(propietats.properties.index.description).toMatch(/deprecated/i);
+    expect(propietats.properties.index.required).toEqual(['valor', 'franja', 'deDia', 'actiu']);
+    expect(propietats.properties.index.properties.deDia.description).toContain(
+      'per decidir si es pinta en gris, mireu `actiu`',
     );
   });
 });

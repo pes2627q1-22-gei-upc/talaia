@@ -29,6 +29,7 @@ export function useObservationViewModel(
     null,
   );
   const [isCreated, setIsCreated] = useState(false);
+  const [celebration, setCelebration] = useState<RegistreObservacioCreat | null>(null);
   const [error, setError] = useState('');
   const [date, setDate] = useState(() => {
     const parsed = initialDate ? new Date(initialDate) : new Date();
@@ -160,7 +161,13 @@ export function useObservationViewModel(
         await observationsRepository.upload(photos[upload.ordre]!, upload);
         remaining.current = remaining.current.slice(1);
       }
-      if (focused.current) router.back();
+      if (focused.current) {
+        if (created.current?.trofeusNous?.length || created.current?.insigniesNoves?.length) {
+          setCelebration(created.current);
+        } else {
+          router.back();
+        }
+      }
     } catch (error) {
       const codes: Record<
         string,
@@ -228,6 +235,7 @@ export function useObservationViewModel(
     pick,
     save,
     created: isCreated,
+    celebration,
     close: () => router.back(),
   };
 }

@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from '@/core/i18n';
 import { ThemeProvider } from '@/core/theme/theme';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+import { achievementsRepository } from '@/features/achievements/achievementsRepository';
 import { useEventQuery } from '@/features/event/eventRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
@@ -18,6 +19,10 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
+jest.mock('@/features/achievements/achievementsRepository', () => ({
+  ...jest.requireActual('@/features/achievements/achievementsRepository'),
+  achievementsRepository: { trophies: jest.fn(), badges: jest.fn() },
+}));
 jest.mock('../observationsRepository', () => ({ observationsRepository: { list: jest.fn() } }));
 
 async function show(history = false) {
@@ -40,6 +45,19 @@ async function show(history = false) {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  jest.mocked(achievementsRepository.trophies).mockResolvedValue([
+    {
+      codi: 'observador',
+      nom: 'Observador',
+      icona: 'telescopi',
+      nivellAssolit: 3,
+      progres: 10,
+      objectiu: 20,
+    },
+  ] as never);
+  jest
+    .mocked(achievementsRepository.badges)
+    .mockResolvedValue({ total: 22, descobertes: 2, insignies: [] } as never);
   jest
     .mocked(useAuthViewModel)
     .mockReturnValue({ user: { id: 'one' } } as ReturnType<typeof useAuthViewModel>);
@@ -60,6 +78,12 @@ it('mostra el resum i obre l’historial i el registre', async () => {
   await show();
   expect(await screen.findByText('Montsec')).toBeOnTheScreen();
   expect(screen.getByText('nits observades')).toBeOnTheScreen();
+  expect(await screen.findByText('5')).toBeOnTheScreen();
+  expect(screen.getByText('assoliments')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Trofeus' }));
+  expect(mockPush).toHaveBeenCalledWith('/trofeus');
+  await fireEvent.press(screen.getByRole('button', { name: 'Insígnies' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
   expect(screen.getByLabelText('4 de 5 estrelles')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Última observació, Montsec' }));
   expect(mockPush).toHaveBeenCalledWith({
@@ -84,6 +108,22 @@ it('mostra un error amb reintent', async () => {
   await show();
   expect(await screen.findByText('No s’han pogut carregar les observacions')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Torna-ho a provar' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Trofeus' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Insígnies' })).toBeOnTheScreen();
+  expect(screen.getAllByText('—')).toHaveLength(2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Trofeus' }));
+  expect(mockPush).toHaveBeenCalledWith('/trofeus');
+  await fireEvent.press(screen.getByRole('button', { name: 'Insígnies' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
+});
+
+it('permet accedir als assoliments mentre es carreguen les observacions', async () => {
+  jest.mocked(observationsRepository.list).mockImplementation(() => new Promise(() => {}));
+  await show();
+  expect(screen.getByRole('button', { name: 'Trofeus' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Insígnies' })).toBeOnTheScreen();
+  expect(await screen.findByText('5')).toBeOnTheScreen();
+  expect(screen.getAllByText('—')).toHaveLength(2);
 });
 
 it('mostra el fenomen i el seu tipus al costat de la valoració', async () => {
@@ -145,4 +185,31 @@ it('mostra el fenomen i el tipus també a la llista de l’historial', async () 
   await show(true);
   expect(await screen.findByText('Gemínides · Montsec')).toBeOnTheScreen();
   expect(screen.getByText("· pluja d'estels")).toBeOnTheScreen();
+});
+
+it('prioritza les famílies pendents més properes al següent nivell', async () => {
+  jest.mocked(observationsRepository.list).mockResolvedValue([]);
+  jest.mocked(achievementsRepository.trophies).mockResolvedValue([
+    { codi: 'a', nom: 'A', nivellAssolit: 5, nivellSeguent: null, progres: 100, objectiu: 100 },
+    { codi: 'b', nom: 'B', nivellAssolit: 3, nivellSeguent: 4, progres: 2, objectiu: 10 },
+    { codi: 'c', nom: 'C', nivellAssolit: 1, nivellSeguent: 2, progres: 4, objectiu: 5 },
+    { codi: 'd', nom: 'D', nivellAssolit: 0, nivellSeguent: 1, progres: 3, objectiu: 4 },
+    { codi: 'e', nom: 'E', nivellAssolit: 1, nivellSeguent: 2, progres: 5, objectiu: 10 },
+  ] as never);
+  await show();
+  expect(await screen.findByRole('button', { name: 'C, Nivell 1, 4 de 5' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'D, Encara no, 3 de 4' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'E, Nivell 1, 5 de 10' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'A, Nivell 5, 100 de 100' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'B, Nivell 3, 2 de 10' })).toBeNull();
+});
+
+it('mostra les insígnies per descobrir quan encara no se n’ha obtingut cap', async () => {
+  jest.mocked(observationsRepository.list).mockResolvedValue([]);
+  jest
+    .mocked(achievementsRepository.badges)
+    .mockResolvedValue({ total: 22, descobertes: 0, insignies: [] } as never);
+  await show();
+  await fireEvent.press(await screen.findByRole('button', { name: '22 insígnies més' }));
+  expect(mockPush).toHaveBeenCalledWith('/insignies');
 });

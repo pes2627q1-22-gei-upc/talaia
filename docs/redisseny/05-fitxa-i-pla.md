@@ -93,7 +93,7 @@ Si per a la nit de la fitxa no hi ha índex, l'`IndexIndicator` diu «No disponi
 
 Les fotos van a la fitxa del punt, després dels factors, en una secció «Fotos»:
 - una galeria horitzontal de les aprovades (TG-219);
-- «Afegeix una foto», un botó secundari que obre el selector (TG-217).
+- «Afegeix una foto» (TG-217): un quadrat amb un «+», de la mida de les miniatures, al final de la fila de la galeria. Surt també quan encara no hi ha cap foto i obre el selector.
 
 No toquis la capçalera ni els botons de baix.
 

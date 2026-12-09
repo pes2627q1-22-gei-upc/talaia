@@ -47,7 +47,7 @@ beforeEach(async () => {
 
 it('mostra el botó accessible i marca el punt immediatament, amb un sol POST', async () => {
   await show();
-  const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
+  const button = await screen.findByRole('button', { name: 'Afegeix als favorits' });
   await waitFor(() => expect(button).toBeEnabled());
   let resolve!: (value: typeof favorite) => void;
   post.mockReturnValue(
@@ -57,7 +57,7 @@ it('mostra el botó accessible i marca el punt immediatament, amb un sol POST', 
   );
   await fireEvent.press(button);
   expect(
-    screen.getByRole('button', { name: 'Treu dels miradors' }).props.accessibilityState,
+    screen.getByRole('button', { name: 'Treu dels favorits' }).props.accessibilityState,
   ).toMatchObject({ selected: true });
   await fireEvent.press(button);
   expect(post).toHaveBeenCalledTimes(1);
@@ -65,21 +65,21 @@ it('mostra el botó accessible i marca el punt immediatament, amb un sol POST', 
   get.mockResolvedValue([favorite]);
   resolve(favorite);
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Treu dels miradors' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Treu dels favorits' })).toBeEnabled(),
   );
 });
 
 it('reverteix el marcatge si el POST falla i permet reintentar', async () => {
   post.mockRejectedValueOnce(new Error('offline'));
   await show();
-  const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
+  const button = await screen.findByRole('button', { name: 'Afegeix als favorits' });
   await waitFor(() => expect(button).toBeEnabled());
   await fireEvent.press(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.viewpointError'));
-  expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeEnabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Desa com a mirador' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.favoriteError'));
+  expect(screen.getByRole('button', { name: 'Afegeix als favorits' })).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Afegeix als favorits' }));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Treu dels miradors' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Treu dels favorits' })).toBeEnabled(),
   );
   expect(post).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('alert')).toBeNull();
@@ -88,7 +88,7 @@ it('reverteix el marcatge si el POST falla i permet reintentar', async () => {
 it('respecta els favorits existents i els treu immediatament amb DELETE', async () => {
   get.mockResolvedValue([favorite]);
   await show();
-  const button = await screen.findByRole('button', { name: 'Treu dels miradors' });
+  const button = await screen.findByRole('button', { name: 'Treu dels favorits' });
   expect(button).toBeEnabled();
   let resolve!: () => void;
   del.mockReturnValue(
@@ -98,12 +98,12 @@ it('respecta els favorits existents i els treu immediatament amb DELETE', async 
   );
   await fireEvent.press(button);
   expect(
-    screen.getByRole('button', { name: 'Desa com a mirador' }).props.accessibilityState,
+    screen.getByRole('button', { name: 'Afegeix als favorits' }).props.accessibilityState,
   ).toMatchObject({ selected: false, disabled: true });
   get.mockResolvedValue([]);
   resolve();
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Afegeix als favorits' })).toBeEnabled(),
   );
   expect(del).toHaveBeenCalledWith('/favorits/montsec');
   expect(post).not.toHaveBeenCalled();
@@ -113,12 +113,12 @@ it('si DELETE falla, restaura el cor marcat i permet reintentar', async () => {
   get.mockResolvedValue([favorite]);
   del.mockRejectedValueOnce(new Error('offline'));
   await show();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Treu dels miradors' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.viewpointRemoveError'));
-  expect(screen.getByRole('button', { name: 'Treu dels miradors' })).toBeEnabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Treu dels miradors' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Treu dels favorits' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('point.favoriteRemoveError'));
+  expect(screen.getByRole('button', { name: 'Treu dels favorits' })).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Treu dels favorits' }));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Afegeix als favorits' })).toBeEnabled(),
   );
   expect(del).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('alert')).toBeNull();
@@ -127,7 +127,7 @@ it('si DELETE falla, restaura el cor marcat i permet reintentar', async () => {
 it('pot desar el punt si falla la consulta inicial, perquè el POST és idempotent', async () => {
   get.mockRejectedValue(new Error('offline'));
   await show();
-  const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
+  const button = await screen.findByRole('button', { name: 'Afegeix als favorits' });
   await waitFor(() => expect(button).toBeEnabled());
   await fireEvent.press(button);
   await waitFor(() => expect(post).toHaveBeenCalledWith('/favorits', { puntId: 'montsec' }));
@@ -136,7 +136,7 @@ it('pot desar el punt si falla la consulta inicial, perquè el POST és idempote
 it('sense sessió no consulta els favorits ni permet desar', async () => {
   auth.mockReturnValue({ user: null } as ReturnType<typeof useAuthState>);
   await show();
-  expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Afegeix als favorits' })).toBeDisabled();
   expect(get).not.toHaveBeenCalled();
 });
 
@@ -147,11 +147,11 @@ it('comunica l’error a la fitxa perquè no quedi fix amb el cor', async () => 
   await render(<FavoriteButton pointId="montsec" onErrorChange={onErrorChange} />, {
     wrapper: Wrapper,
   });
-  const button = await screen.findByRole('button', { name: 'Desa com a mirador' });
+  const button = await screen.findByRole('button', { name: 'Afegeix als favorits' });
   await waitFor(() => expect(button).toBeEnabled());
   await fireEvent.press(button);
   await waitFor(() =>
-    expect(onErrorChange).toHaveBeenLastCalledWith(i18n.t('point.viewpointError')),
+    expect(onErrorChange).toHaveBeenLastCalledWith(i18n.t('point.favoriteError')),
   );
   expect(screen.queryByRole('alert')).toBeNull();
 });

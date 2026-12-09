@@ -62,7 +62,7 @@ export function useFavoriteViewModel(pointId: string) {
     label: t(saved ? 'point.removeFavorite' : 'point.addFavorite'),
     hint: !user ? t('point.favoriteLogin') : undefined,
     error: failed
-      ? t(failed === 'add' ? 'point.viewpointError' : 'point.viewpointRemoveError')
+      ? t(failed === 'add' ? 'point.favoriteError' : 'point.favoriteRemoveError')
       : undefined,
     press,
   };

@@ -1,16 +1,20 @@
 import { createHash } from 'node:crypto';
 
-import type { PuntsMapaGeoJson } from '@talaia/shared';
+import type { ObjectiuIndex, PuntsMapaGeoJson } from '@talaia/shared';
 
 /** El document del mapa amb la seva versió, que és l'`ETag` (entre cometes). */
 export type VersionedMapDocument = { geojson: PuntsMapaGeoJson; etag: string };
 
-/** D'on surt el document i quan es regenera: `createContentHashCache`. */
+/**
+ * D'on surt el document i quan es regenera: `createContentHashCache`. N'hi ha un per idioma i per
+ * objectiu, més el de sense objectiu (TG-273).
+ */
 export type MapDocumentCache = {
-  get(acceptLanguage?: string): Promise<VersionedMapDocument>;
+  get(acceptLanguage?: string, objectiu?: ObjectiuIndex): Promise<VersionedMapDocument>;
   /**
-   * Descarta el document: la petició següent el torna a construir. Es crida quan l'administració
-   * canvia el catàleg (TG-174), perquè un punt retirat deixi de sortir al mapa al moment.
+   * Descarta tots els documents: la petició següent el torna a construir. Es crida quan
+   * l'administració canvia el catàleg (TG-174), perquè un punt retirat deixi de sortir al mapa al
+   * moment.
    */
   invalidate(): void;
 };
@@ -31,10 +35,18 @@ export type ContentHashCacheOptions = {
   version?: () => Promise<string>;
   checkMs?: number;
   now?: () => number;
+  /**
+   * Entra al càlcul de l'`ETag` (TG-273): dos documents iguals de memòries cau diferents (per
+   * exemple, dos objectius sense cap índex calculat) no comparteixen `ETag`, i el d'un objectiu no
+   * dona mai un 304 en un altre.
+   */
+  etagKey?: string;
 };
 
-export function etagFor(geojson: PuntsMapaGeoJson): string {
-  return `"${createHash('sha256').update(JSON.stringify(geojson)).digest('base64url')}"`;
+export function etagFor(geojson: PuntsMapaGeoJson, key?: string): string {
+  const hash = createHash('sha256');
+  if (key !== undefined) hash.update(`${key}\n`);
+  return `"${hash.update(JSON.stringify(geojson)).digest('base64url')}"`;
 }
 
 /**
@@ -54,6 +66,7 @@ export function createContentHashCache(
     version,
     checkMs = 60_000,
     now = Date.now,
+    etagKey,
   }: ContentHashCacheOptions = {},
 ): MapDocumentCache {
   let current:
@@ -85,7 +98,7 @@ export function createContentHashCache(
     const loadedPeriod = period?.(now());
     const loadedVersion = await readVersion();
     const geojson = await load(loadedPeriod);
-    const doc = { geojson, etag: etagFor(geojson) };
+    const doc = { geojson, etag: etagFor(geojson, etagKey) };
     current = {
       doc,
       loadedAt: now(),
