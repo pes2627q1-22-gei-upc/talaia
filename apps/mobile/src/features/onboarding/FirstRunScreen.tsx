@@ -125,9 +125,12 @@ function OriginStep({ vm, busy }: { vm: FirstRunViewModel['origin']; busy: boole
     <>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.halo} accessible={false}>
-          <View style={[styles.ring, styles.ringOuter]} />
-          <View style={[styles.ring, styles.ringMiddle]} />
-          <View style={[styles.ring, styles.ringInner]} />
+          {RINGS.map(({ scale, opacity }) => (
+            <View
+              key={scale}
+              style={[styles.ring, { width: HALO * scale, height: HALO * scale, opacity }]}
+            />
+          ))}
           <Image source={placeIcon} tintColor={colors.far} style={styles.placeIcon} />
         </View>
         <Intro title={vm.title} message={vm.message} />
@@ -181,7 +184,18 @@ function AlertsStep({ vm, busy }: { vm: FirstRunViewModel['alerts']; busy: boole
   );
 }
 
+/** La il·lustració del pas 03 (Figma `120:2423`), que només surt aquí: un halo de 220 pt. */
 const HALO = 220;
+/** Els tres anells del halo, de fora a dins: la mida respecte del halo i l'opacitat del `far`. */
+const RINGS = [
+  { scale: 1, opacity: 0.08 },
+  { scale: 0.72, opacity: 0.14 },
+  { scale: 0.44, opacity: 0.32 },
+] as const;
+/** La barra de progrés del Figma: trossos de 4 pt. Només la fa servir el primer cop. */
+const PROGRESS_HEIGHT = 4;
+/** La icona de l'app de les notificacions d'exemple, arrodonida com una d'iOS a 22 pt. */
+const APP_ICON_RADIUS = 5;
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
@@ -193,7 +207,12 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingTop: spacing.md,
   },
   progress: { flex: 1, flexDirection: 'row', gap: spacing.xs },
-  segment: { flex: 1, height: 4, borderRadius: radii.pill, backgroundColor: colors.vora },
+  segment: {
+    flex: 1,
+    height: PROGRESS_HEIGHT,
+    borderRadius: radii.pill,
+    backgroundColor: colors.vora,
+  },
   segmentDone: { backgroundColor: colors.far },
   step: { flex: 1 },
   content: { gap: spacing.md, paddingHorizontal: spacing.ml, paddingTop: spacing.lg },
@@ -208,7 +227,7 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: spacing.md,
     justifyContent: 'space-between',
     borderRadius: radii.md,
-    borderWidth: 1.5,
+    borderWidth: sizes.emphasisBorder,
     borderColor: colors.linia,
     backgroundColor: colors.card,
   },
@@ -233,9 +252,6 @@ const useStyles = makeStyles(({ colors }) => ({
     marginVertical: spacing.lg,
   },
   ring: { position: 'absolute', borderRadius: radii.pill, backgroundColor: colors.far },
-  ringOuter: { width: HALO, height: HALO, opacity: 0.08 },
-  ringMiddle: { width: HALO * 0.72, height: HALO * 0.72, opacity: 0.14 },
-  ringInner: { width: HALO * 0.44, height: HALO * 0.44, opacity: 0.32 },
   placeIcon: { width: sizes.goalIcon + spacing.sm, height: sizes.goalIcon + spacing.sm },
   notification: {
     gap: spacing.xs,
@@ -251,7 +267,7 @@ const useStyles = makeStyles(({ colors }) => ({
     height: sizes.icon,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.sm / 2,
+    borderRadius: APP_ICON_RADIUS,
     backgroundColor: colors.far,
   },
   appIconImage: { width: sizes.iconSmall, height: sizes.iconSmall },

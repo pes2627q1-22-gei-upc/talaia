@@ -160,7 +160,7 @@ const useStyles = makeStyles(({ name, colors }) => ({
     minHeight: sizes.touch + spacing.sm,
     borderRadius: radii.pill,
   },
-  highlighted: { borderColor: colors.far, borderWidth: 1.5 },
+  highlighted: { borderColor: colors.far, borderWidth: sizes.emphasisBorder },
   itemSelected: { backgroundColor: name === 'vermell' ? colors.far : colors.crep },
   icon: { width: sizes.icon + spacing.xxs, height: sizes.icon + spacing.xxs },
 }));
