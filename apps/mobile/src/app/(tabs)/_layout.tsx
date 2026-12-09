@@ -20,9 +20,10 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const router = useRouter();
   const gate = useSessionGate();
-  // En tocar una notificació d'una alerta, la fitxa del punt: només amb sessió (TG-154).
-  useOpenNotifiedPoint(gate === 'signedIn');
   const onboarding = useOnboardingQuery(gate === 'signedIn');
+  // En tocar una notificació d'una alerta, la fitxa del punt: només amb sessió (TG-154), i després
+  // del primer cop, perquè la redirecció a `/primer-cop` no la tapi.
+  useOpenNotifiedPoint(gate === 'signedIn', onboarding.data?.firstRun === true);
   const { dismissTour } = useOnboardingActions();
   const [barHeight, setBarHeight] = useState(0);
   const tour = onboarding.data ? showTour(onboarding.data) : false;

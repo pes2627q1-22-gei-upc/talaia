@@ -102,7 +102,7 @@ it.each([
 ] as const)('en estat %s, obrir la fitxa en tocar una notificació: %s', async (gate, enabled) => {
   jest.mocked(useSessionGate).mockReturnValue(gate);
   await render(<TabsLayout />);
-  expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(enabled);
+  expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(enabled, true);
 });
 
 describe('el tutorial (HU49, TG-300)', () => {
@@ -113,6 +113,20 @@ describe('el tutorial (HU49, TG-300)', () => {
     await render(<TabsLayout />);
     expect(screen.getByText('Redirecció: /primer-cop')).toBeOnTheScreen();
     expect(screen.queryByText(i18n.t('tabs.explore'))).toBeNull();
+  });
+
+  it('una notificació tocada abans de les preguntes espera que s’acabin per obrir la fitxa', async () => {
+    mockOnboarding = {};
+    await render(<TabsLayout />);
+    expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(true, false);
+
+    mockOnboarding = { data: { firstRun: false, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(true, false);
+
+    mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
+    await render(<TabsLayout />);
+    expect(useOpenNotifiedPoint).toHaveBeenLastCalledWith(true, true);
   });
 
   it('mentre llegeix què s’ha vist, no ensenya res', async () => {
