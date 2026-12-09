@@ -8,7 +8,14 @@ import { ApiError } from '@/core/api/httpClient';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useProfileQuery } from '@/features/profile/profileRepository';
 
-import { CHAT_PAGE, CHAT_POLL_MS, MESSAGE_MAX, mergeMessages, sendErrorKey } from './chatModel';
+import {
+  CHAT_PAGE,
+  CHAT_POLL_MS,
+  MESSAGE_MAX,
+  mergeMessages,
+  readCursor,
+  sendErrorKey,
+} from './chatModel';
 import { plansRepository } from './plansRepository';
 
 /** Un missatge a punt per pintar. */
@@ -41,16 +48,12 @@ export function usePlanChatViewModel(planId: string) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  // L'última `dataCreacio` que ja tenim: el cursor de la consulta següent.
+  // L'última `dataCreacio` llegida pel sondeig: el cursor de la consulta següent (`readCursor`).
   const latest = useRef<string | undefined>(undefined);
   const [retryKey, setRetryKey] = useState(0);
 
   const add = useCallback((incoming: MissatgePla[]) => {
-    setMessages((current) => {
-      const next = mergeMessages(current, incoming);
-      latest.current = next[next.length - 1]?.dataCreacio;
-      return next;
-    });
+    setMessages((current) => mergeMessages(current, incoming));
   }, []);
 
   useFocusEffect(
@@ -71,6 +74,7 @@ export function usePlanChatViewModel(planId: string) {
           );
           if (stopped) return;
           add(batch);
+          latest.current = readCursor(latest.current, batch);
           if (first) {
             setHasOlder(batch.length >= CHAT_PAGE);
             setState('ready');
@@ -130,13 +134,15 @@ export function usePlanChatViewModel(planId: string) {
   };
 
   const send = async () => {
-    const text = draft.trim();
+    const sent = draft;
+    const text = sent.trim();
     if (!text || sending) return;
     setSending(true);
     setSendError(null);
     try {
       add([await plansRepository.sendMessage(planId, text)]);
-      setDraft('');
+      // Si mentre s'enviava ja s'ha començat a escriure el següent, no s'esborra.
+      setDraft((current) => (current === sent ? '' : current));
     } catch (error) {
       setSendError(t(sendErrorKey(error)));
     } finally {

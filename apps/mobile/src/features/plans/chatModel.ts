@@ -30,6 +30,24 @@ export function mergeMessages(
   return [...byId.values()].sort(order);
 }
 
+/**
+ * El cursor de lectura després d'una consulta: la `dataCreacio` més recent del que ha arribat pel
+ * sondeig. Un missatge propi acabat d'enviar no hi compta: si el cursor hi saltés, els missatges
+ * dels altres d'abans (un sondeig que ha fallat, l'app en segon pla) no arribarien mai.
+ */
+export function readCursor(
+  since: string | undefined,
+  received: readonly MissatgePla[],
+): string | undefined {
+  return received.reduce<string | undefined>(
+    (max, message) =>
+      max === undefined || Date.parse(message.dataCreacio) > Date.parse(max)
+        ? message.dataCreacio
+        : max,
+    since,
+  );
+}
+
 /** El text de l'error en enviar un missatge. */
 export function sendErrorKey(error: unknown) {
   if (!(error instanceof ApiError)) return 'plans.chat.sendError' as const;

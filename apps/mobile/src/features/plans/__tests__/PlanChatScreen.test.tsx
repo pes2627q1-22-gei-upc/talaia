@@ -8,7 +8,7 @@ import { ApiError, apiGet, apiPost } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
-import { CHAT_PAGE, CHAT_POLL_MS, mergeMessages, sendErrorKey } from '../chatModel';
+import { CHAT_PAGE, CHAT_POLL_MS, mergeMessages, readCursor, sendErrorKey } from '../chatModel';
 import { PlanChatScreen } from '../PlanChatScreen';
 
 jest.mock('@/core/api/httpClient', () => ({
@@ -90,6 +90,12 @@ it('mergeMessages: sense repetits i en l’ordre de l’API', () => {
   expect(mergeMessages(FIRST, [])).toBe(FIRST);
 });
 
+it('readCursor: la data més recent del que arriba; sense res nou, la d’abans', () => {
+  expect(readCursor(undefined, FIRST)).toBe(FIRST[1]!.dataCreacio);
+  expect(readCursor(FIRST[1]!.dataCreacio, [FIRST[0]!])).toBe(FIRST[1]!.dataCreacio);
+  expect(readCursor(FIRST[0]!.dataCreacio, [])).toBe(FIRST[0]!.dataCreacio);
+});
+
 it('sendErrorKey: cada resposta té el seu text', () => {
   expect(sendErrorKey(new ApiError(429, 'too_many_requests', 'x'))).toBe('plans.chat.tooMany');
   expect(sendErrorKey(new ApiError(403, 'account_blocked', 'x'))).toBe('plans.chat.blocked');
@@ -109,6 +115,27 @@ it('envia un missatge, l’afegeix i buida el camp', async () => {
   expect(post).toHaveBeenCalledWith('/plans/plan-1/missatges', { text: 'Ja hi soc' });
   expect(await screen.findByText('Ja hi soc')).toBeOnTheScreen();
   expect(screen.getByLabelText('Missatge').props.value).toBe('');
+});
+
+it('si mentre s’envia ja s’escriu el següent, aquest text no s’esborra', async () => {
+  serve(() => FIRST);
+  let resolve: (sent: MissatgePla) => void = () => undefined;
+  post.mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }) as never,
+  );
+  await show();
+  await screen.findByText('Hi anem a les 22?');
+
+  await fireEvent.changeText(screen.getByLabelText('Missatge'), 'Primer');
+  await fireEvent.press(screen.getByRole('button', { name: 'Envia' }));
+  await fireEvent.changeText(screen.getByLabelText('Missatge'), 'Segon');
+  await act(async () => resolve(message('m3', 'me', 'Joan', 3, 'Primer')));
+
+  expect(await screen.findByText('Primer')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Missatge').props.value).toBe('Segon');
 });
 
 it('si no s’ha pogut enviar, ho diu i el text es queda', async () => {
@@ -183,6 +210,26 @@ it('ensenya els missatges i cada 5 s demana els nous amb el cursor, sense repeti
   expect(messagesCalls[1]).toEqual({ des: FIRST[1]!.dataCreacio });
   expect(await screen.findByText('Perfecte')).toBeOnTheScreen();
   expect(screen.getAllByText('Sí, porto el trípode')).toHaveLength(1);
+});
+
+it('enviar no avança el cursor de lectura: els missatges d’abans dels altres arriben igual', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  // L'Anna escriu a les 19:03, però el sondeig encara no l'ha llegit quan s'envia a les 19:09.
+  const missed = message('m3', 'anna', 'Anna', 3, 'Ja soc aquí');
+  serve((cursor) => (cursor.des ? [missed] : FIRST));
+  post.mockResolvedValue(message('m4', 'me', 'Joan', 9, 'On ets?'));
+  await show();
+  await screen.findByText('Hi anem a les 22?');
+
+  await fireEvent.changeText(screen.getByLabelText('Missatge'), 'On ets?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Envia' }));
+  expect(await screen.findByText('On ets?')).toBeOnTheScreen();
+
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+  });
+  expect(messagesCalls[1]).toEqual({ des: FIRST[1]!.dataCreacio });
+  expect(await screen.findByText('Ja soc aquí')).toBeOnTheScreen();
 });
 
 it('quan es tanca la pantalla, deixa de demanar-los', async () => {
