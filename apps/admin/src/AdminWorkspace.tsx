@@ -80,7 +80,8 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         </button>
         <button
           type="button"
-          aria-current={section === 'moderation' ? 'page' : undefined}
+          aria-expanded={section === 'moderation'}
+          className={section === 'moderation' ? 'admin-section-parent' : undefined}
           onClick={() => {
             setModerationVisited(true);
             setSection('moderation');
@@ -88,6 +89,24 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         >
           Moderació
         </button>
+        {section === 'moderation' ? (
+          <div className="admin-subsections" aria-label="Cues de moderació">
+            <button
+              type="button"
+              aria-current={moderationSection === 'points' ? 'page' : undefined}
+              onClick={() => setModerationSection('points')}
+            >
+              Punts proposats
+            </button>
+            <button
+              type="button"
+              aria-current={moderationSection === 'photos' ? 'page' : undefined}
+              onClick={() => setModerationSection('photos')}
+            >
+              Fotografies
+            </button>
+          </div>
+        ) : null}
       </nav>
       <div id="admin-punts" className="admin-workspace-content" hidden={section !== 'points'}>
         {notice ? (
@@ -172,22 +191,6 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         {moderationVisited ? (
           <section aria-labelledby="moderacio-heading">
             <h2 id="moderacio-heading">Moderació</h2>
-            <nav className="admin-sections moderacio-sections" aria-label="Cues de moderació">
-              <button
-                type="button"
-                aria-current={moderationSection === 'points' ? 'page' : undefined}
-                onClick={() => setModerationSection('points')}
-              >
-                Punts proposats
-              </button>
-              <button
-                type="button"
-                aria-current={moderationSection === 'photos' ? 'page' : undefined}
-                onClick={() => setModerationSection('photos')}
-              >
-                Fotografies
-              </button>
-            </nav>
             <div hidden={moderationSection !== 'points'}>
               <ModeracioPunts
                 accessToken={accessToken}
