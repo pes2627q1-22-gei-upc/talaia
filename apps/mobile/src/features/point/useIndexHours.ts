@@ -230,6 +230,7 @@ export function useIndexHours(
   return {
     hours: displayHours,
     defaultHourId,
+    bestHourId,
     bestPeriod,
     bestWindow,
     indexIsNow,

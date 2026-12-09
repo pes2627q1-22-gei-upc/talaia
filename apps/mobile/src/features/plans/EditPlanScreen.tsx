@@ -7,7 +7,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
-import { PlanFormView } from './NewPlanScreen';
+import { PlanFormView } from './PlanFormView';
 import { useEditPlanViewModel, usePlanLoader } from './useEditPlanViewModel';
 
 const SKELETON_BLOCKS = [56, 96, 56, 120];

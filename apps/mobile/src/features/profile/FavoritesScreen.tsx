@@ -12,6 +12,7 @@ import Animated, {
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
+import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { Screen } from '@/shared/ui/Screen';
@@ -56,7 +57,10 @@ export function FavoritesScreen() {
       ) : vm.error ? (
         <StateMessage title={vm.error} action={{ label: vm.retryLabel, onPress: vm.retry }} fill />
       ) : vm.points.length === 0 ? (
-        <StateMessage title={vm.empty} icon={savedIcon} fill />
+        <>
+          <StateMessage title={vm.empty.title} message={vm.empty.message} icon={savedIcon} fill />
+          <Button label={vm.empty.action.label} onPress={vm.empty.action.onPress} haptic />
+        </>
       ) : (
         <View style={styles.listContainer}>
           <AppText variant="caption" color="boira">

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { motion, typography } from '@/core/theme/tokens';
@@ -66,6 +66,33 @@ describe('Sheet', () => {
     await act(() => jest.advanceTimersByTime(motion.base + 100));
     expect(screen.queryByText('Contingut')).toBeNull();
     jest.useRealTimers();
+  });
+
+  it('a Android, avisa amb onClosed quan el full ja ha desaparegut', async () => {
+    const platform = Platform.OS;
+    Platform.OS = 'android';
+    jest.useFakeTimers();
+    const onClosed = jest.fn();
+    const closable = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet
+          visible={visible}
+          onClose={jest.fn()}
+          onClosed={onClosed}
+          title="Fotos"
+          closeLabel="Tanca"
+        >
+          <Text>Contingut</Text>
+        </Sheet>
+      </SafeAreaProvider>
+    );
+    const view = await render(closable(true));
+    await view.rerender(closable(false));
+    expect(onClosed).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(motion.base + 100));
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+    Platform.OS = platform;
   });
 
   it('el botó enrere d’Android demana tancar el full', async () => {

@@ -97,7 +97,15 @@ export function useFavoritesViewModel() {
     points,
     loading: user !== null && favorites.isPending,
     error: favorites.isError ? t('profile.savedPointsError') : null,
-    empty: t('profile.savedPointsEmpty'),
+    // Els favorits es desen des de la fitxa d'un punt, i els punts es troben al mapa (TG-315, 19B).
+    empty: {
+      title: t('profile.savedPointsEmpty'),
+      message: t('profile.savedPointsEmptyMessage'),
+      action: {
+        label: t('profile.savedPointsEmptyAction'),
+        onPress: () => router.navigate('/mapa'),
+      },
+    },
     help: t('profile.savedPointsHelp'),
     openHint: t('profile.openSavedPoint'),
     removeLabel: (name: string) => t('profile.removeSavedPoint', { name }),
