@@ -1273,5 +1273,57 @@
       "nw": "noroeste"
     },
     "maximum": "Más alta a las {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} de 3",
+    "continue": "Continuar",
+    "skip": "Saltar",
+    "interests": {
+      "title": "¿Qué te gusta mirar?",
+      "message": "Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno.",
+      "options": {
+        "pluges": "Lluvias de estrellas",
+        "cel_estrellat": "Cielo estrellado",
+        "lluna": "La Luna",
+        "postes": "Puestas de sol",
+        "constellacions": "Constelaciones",
+        "via_lactia": "Vía Láctea"
+      }
+    },
+    "origin": {
+      "title": "¿Desde dónde sales normalmente?",
+      "message": "Lo usamos para calcular a cuánto tiempo está cada lugar.",
+      "useLocation": "Usar mi ubicación",
+      "typeTown": "Escribir un pueblo"
+    },
+    "alerts": {
+      "title": "¿Te avisamos cuando valga la pena?",
+      "message": "Solo de lo que elijas: una lluvia de estrellas o una noche muy clara en el lugar que quieras.",
+      "exampleApp": "Talaia",
+      "exampleNow": "ahora",
+      "exampleAgo": "hace {{count}} h",
+      "example1Title": "Buena noche para observar en Siurana",
+      "example1Body": "Índice de visibilidad 87 a las 23:00. Toca para ver el punto.",
+      "example2Title": "Buena noche para observar en Collformic",
+      "example2Body": "Índice de visibilidad 74 a la 01:00. Toca para ver el punto.",
+      "footer": "Puedes cambiarlo cuando quieras en el Perfil.",
+      "allow": "Sí, avísame",
+      "notNow": "Ahora no"
+    },
+    "tabs": {
+      "title": "Talaia tiene cuatro lugares",
+      "message": "Están en la barra de abajo y siempre ahí. Toca uno para ir.",
+      "explore": "Dónde y cuándo ir. Empieza aquí.",
+      "map": "Todos los puntos y cualquier lugar.",
+      "calendar": "Qué pasa en el cielo este mes.",
+      "profile": "Tus planes, alertas y trofeos.",
+      "start": "Empezar por Explorar",
+      "footer": "Puedes volver a verlo en Perfil → Tutorial."
+    },
+    "mapHint": {
+      "title": "Toca cualquier lugar del mapa",
+      "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
+      "ok": "De acuerdo"
+    }
   }
 }
