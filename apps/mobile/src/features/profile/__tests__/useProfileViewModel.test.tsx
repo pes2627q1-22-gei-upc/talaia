@@ -117,7 +117,7 @@ describe('useSavedRows', () => {
         ['Els meus plans', '3 propers'],
         ['Alertes', '1 activa'],
         ['Observacions i trofeus', undefined],
-        ['Els meus miradors', '1'],
+        ['Els meus favorits', '1'],
       ]),
     );
     result.current?.[1]?.onPress();
