@@ -114,16 +114,20 @@ export function useSkyViewModel(goal?: SkyGoal) {
   const target = positions.find((position) => position.key === goal?.key);
   const targetPoint = projected.find(({ position }) => position.key === goal?.key)?.point;
   const moon = positions.find((position) => position.kind === 'moon' && position.aboveHorizon);
-  // «Calibra» fa servir l'objectiu (o, si és sota l'horitzó, la Lluna), i la pista diu quin dels
-  // dos cal centrar: si l'usuari en centrés un altre, tota la superposició quedaria desplaçada.
-  const calibrationTarget = target?.aboveHorizon ? target : moon;
+  // «Calibra» fa servir la Lluna sempre que és sobre l'horitzó: es veu i no es confon. Si no hi és,
+  // l'objectiu només si és un planeta: un radiant o el centre d'una constel·lació no es veuen. La
+  // pista diu quin cal centrar: si l'usuari en centrés un altre, tota la superposició es desplaçaria.
+  const calibrationTarget =
+    moon ?? (target?.kind === 'planet' && target.aboveHorizon ? target : undefined);
   const calibrationHint = calibratedWith
     ? t('sky.calibrated', { name: calibratedWith })
-    : !calibrationTarget
-      ? t('sky.calibrateNone')
-      : calibrationTarget.kind === 'moon'
-        ? t('sky.calibrateHintMoon')
-        : t('sky.calibrateHint', { name: nameOf(calibrationTarget) });
+    : calibrationTarget?.kind === 'moon'
+      ? t('sky.calibrateHintMoon')
+      : calibrationTarget
+        ? t('sky.calibrateHint', { name: nameOf(calibrationTarget) })
+        : target?.kind === 'planet'
+          ? t('sky.calibrateNonePlanet', { name: nameOf(target) })
+          : t('sky.calibrateNone');
 
   const status = !orientation.motionAvailable
     ? ({ kind: 'message', text: t('sky.noMotion') } as const)

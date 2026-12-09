@@ -143,8 +143,8 @@ it('un objectiu sota l’horitzó ho diu', async () => {
   expect(screen.getByText('Júpiter ara és sota l’horitzó')).toBeOnTheScreen();
 });
 
-it('«Calibra» fa servir l’objectiu centrat i diu amb què s’ha calibrat', async () => {
-  setup();
+it('sense la Lluna, «Calibra» fa servir el planeta objectiu i diu amb què s’ha calibrat', async () => {
+  setup({ positions: [JUPITER, { ...MOON, altitude: -10, aboveHorizon: false }, ORION] });
   await show({ key: 'jupiter' });
 
   // La pista demana centrar el mateix objecte que farà servir el calibratge.
@@ -157,6 +157,42 @@ it('«Calibra» fa servir l’objectiu centrat i diu amb què s’ha calibrat', 
   expect(
     screen.getByText('Calibrat amb Júpiter. Si encara no quadra, torna-ho a fer.'),
   ).toBeOnTheScreen();
+});
+
+it('amb la Lluna sobre l’horitzó, «Calibra» la fa servir encara que l’objectiu es vegi', async () => {
+  setup();
+  await show({ key: 'jupiter' });
+
+  expect(
+    screen.getByText('Si les etiquetes no quadren, centra la Lluna i toca «Calibra».'),
+  ).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Calibra' }));
+  expect(calibrate).toHaveBeenCalledWith(MOON);
+});
+
+it('amb una constel·lació i sense la Lluna, «Calibra» està desactivat: el centre no es veu', async () => {
+  setup({ positions: [JUPITER, { ...MOON, altitude: -10, aboveHorizon: false }, ORION] });
+  await show({ key: ORION.key });
+
+  expect(
+    screen.getByText('Per calibrar, cal que la Lluna sigui sobre l’horitzó.'),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Calibra' })).toBeDisabled();
+});
+
+it('amb el planeta i la Lluna sota l’horitzó, la pista anomena tots dos', async () => {
+  setup({
+    positions: [
+      { ...JUPITER, altitude: -20, aboveHorizon: false },
+      { ...MOON, altitude: -10, aboveHorizon: false },
+    ],
+  });
+  await show({ key: 'jupiter' });
+
+  expect(
+    screen.getByText('Per calibrar, cal que la Lluna o Júpiter siguin sobre l’horitzó.'),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Calibra' })).toBeDisabled();
 });
 
 it('sense objectiu, «Calibra» fa servir la Lluna', async () => {
@@ -186,7 +222,7 @@ it('sense res sobre l’horitzó, «Calibra» està desactivat i diu per què', 
   await show();
 
   expect(
-    screen.getByText('Per calibrar, cal que la Lluna o l’objectiu siguin sobre l’horitzó.'),
+    screen.getByText('Per calibrar, cal que la Lluna sigui sobre l’horitzó.'),
   ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Calibra' })).toBeDisabled();
 });

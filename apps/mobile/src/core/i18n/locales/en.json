@@ -1338,7 +1338,8 @@
     "calibrate": "Calibrate",
     "calibrateHint": "If the labels don’t line up, centre {{name}} and tap “Calibrate”.",
     "calibrateHintMoon": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
-    "calibrateNone": "To calibrate, the Moon or your target has to be above the horizon.",
+    "calibrateNone": "To calibrate, the Moon has to be above the horizon.",
+    "calibrateNonePlanet": "To calibrate, the Moon or {{name}} has to be above the horizon.",
     "calibrated": "Calibrated with {{name}}. If it still doesn’t line up, do it again.",
     "radiant": "Radiant",
     "bodies": {

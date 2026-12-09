@@ -22,7 +22,7 @@ La vista té quatre peces, i cadascuna és una tasca de la HU46:
 1. **Orientació del mòbil (TG-244).**
    - `DeviceMotion` d'`expo-sensors` dona la rotació del mòbil, d'on surten l'alçada i la inclinació de la càmera del darrere.
    - El rumb de `watchHeadingAsync` d'`expo-location` dona l'azimut respecte del nord real. El nord real necessita el permís de localització. Sense, `trueHeading` és `-1`, i es fa servir el nord magnètic.
-   - Les lectures passen per un filtre de suavitzat. Un calibratge manual (centrar l'objectiu, o la Lluna si l'objectiu és sota l'horitzó, i tocar «Calibra») en desa la correcció d'azimut i d'alçada mentre la vista és oberta.
+   - Les lectures passen per un filtre de suavitzat. Un calibratge manual (centrar la Lluna, sempre que és sobre l'horitzó, o si no hi és l'objectiu quan és un planeta, i tocar «Calibra»; un radiant o el centre d'una constel·lació no es veuen al cel) en desa la correcció d'azimut i d'alçada mentre la vista és oberta.
    - Les subscripcions als sensors només viuen mentre la pantalla té el focus i l'app és en primer pla.
 2. **Posició al cel dels objectius (TG-245).** `astronomy-engine` calcula a l'app l'azimut i l'alçada de la Lluna, dels planetes, dels radiants i de les constel·lacions per a la ubicació i l'hora de l'usuari, i els recalcula cada pocs segons. La ubicació és la del mòbil, i no en surt.
 3. **Projecció a la pantalla (TG-248).** Una funció pura passa d'alçada i azimut d'un objecte, i de l'orientació i el camp de visió de la càmera, a una posició a la pantalla, amb una projecció rectilínia. Si l'objectiu queda fora, en surt l'angle de la fletxa. Viu al model, sense React, i té tests.
