@@ -88,7 +88,7 @@ src/
     rutes.ts            GET /punts/{id}/rutes: alternatives des de l'origen de l'usuari (TG-135)
     recomanacions.ts    GET /recomanacions (validació de la consulta i OpenAPI)
     adminPunts.ts       /admin/punts: crear, editar i retirar punts (HU39), muntat a admin.ts
-    adminModeracio.ts   /admin/moderacio/punts: cua i aprovar o rebutjar punts proposats (HU40), muntat a admin.ts
+    adminModeracio.ts   /admin/moderacio/punts i /fotos: cues i aprovar o rebutjar punts proposats i fotos (HU40), muntat a admin.ts
     visibilitat.ts      GET /visibilitat: índex d'una ubicació qualsevol (X-Cache i OpenAPI)
     constellacionsVisibles.ts  GET /constellacions/visibles: constel·lacions visibles una nit (OpenAPI)
     query.ts            Helpers de query compartits: números amb missatge en català i paràmetres buits
@@ -102,8 +102,8 @@ src/
     propostesRepository.ts   Inserció de les propostes (COMUNITAT/PENDENT): límit, duplicats i slug en una transacció (HU28)
     propostesService.ts      Contorn de Catalunya (422) i errors 409 de les propostes
   moderacio/
-    moderacioRepository.ts  Cua de punts pendents amb el creador i update atòmic (només PENDENT i COMUNITAT)
-    moderacioService.ts     404 o 409 already_moderated quan l'update no canvia res, i descarta el document del mapa en aprovar
+    moderacioRepository.ts  Cues de punts i de fotos pendents; update atòmic (només PENDENT) i, per rebutjar una foto, delete + fitxer en una transacció
+    moderacioService.ts     404 o 409 already_moderated quan no es modera res; descarta el mapa en aprovar un punt; signa i esborra les fotos de fotos-punts
   mobilicat/
     routesClient.ts     Client HTTP de GET /routes: validació, timeout i errors tipats
     rutesService.ts     Punt publicat + origen → resum de rutes o resposta parcial
@@ -714,7 +714,9 @@ Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation
 
 ## Moderació (TG-220, HU40)
 
-Rutes de `/admin/moderacio` per a la cua de moderació de la web d'administració (TG-221). Van darrere de `requireUser` i `requireAdmin` com la resta de `/admin` i responen amb `Cache-Control: no-store`. Codi a `src/moderacio/`. Tipus `PuntPendent` i `DecisioModeracioPunt` a `@talaia/shared`.
+Rutes de `/admin/moderacio` per a la cua de moderació de la web d'administració (TG-221). Van darrere de `requireUser` i `requireAdmin` com la resta de `/admin` i responen amb `Cache-Control: no-store`. Codi a `src/moderacio/`. Tipus `PuntPendent`, `DecisioModeracioPunt`, `FotoPendent`, `DecisioModeracioFoto` i `FotoModerada` a `@talaia/shared`.
+
+### Punts proposats
 
 - `GET /admin/moderacio/punts`: la cua, és a dir, els punts `COMUNITAT` en estat `PENDENT` (proposats amb `POST /punts`, HU28), del més antic al més nou. Cada element és un `PuntAdmin` amb `creador: { id, nom } | null`; `null` si aquella persona ha eliminat el compte (TG-167).
 - `PATCH /admin/moderacio/punts/{id}` amb `{ "estat": "PUBLICAT" | "REBUTJAT" }`: aprova o rebutja la proposta i respon 200 amb el `PuntAdmin`.
@@ -728,7 +730,19 @@ L'estat d'un punt `PENDENT` o `REBUTJAT` no es canvia amb `PATCH /admin/punts/{i
 
 Errors: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error` (l'`id` no és un UUID, o l'`estat` no és `PUBLICAT` ni `REBUTJAT`, o hi ha camps de més); 404 `punt_not_found`; 409 `already_moderated` (el punt ja s'ha moderat o és `OFICIAL`); 503 `database_unavailable`.
 
-Les fotos (TG-216) s'hi afegiran en una segona PR, quan la seva migració sigui a `snapshot`.
+### Fotos dels punts
+
+Les fotos que els usuaris pugen a un punt (`POST /punts/{id}/fotos`, TG-216) queden `PENDENT` a `fotos_punt`, i la galeria (`GET /punts/{id}/fotos`, TG-218) només ensenya les `APROVADA`.
+
+- `GET /admin/moderacio/fotos`: la cua, és a dir, les fotos `PENDENT` **que ja s'han pujat** (el fitxer és al bucket: la mateixa condició `pujada` de `fotosPuntRepository`), de la més antiga a la més nova (índex `fotos_punt_estat_idx`). Cada element és un `FotoPendent`: `{ id, puntId, puntNom, url, creador: { id, nom }, dataCreacio }`. `url` és una URL signada d'1 h del bucket privat `fotos-punts` (ADR-0039), totes en una sola crida; si Storage no les pot signar, la cua surt igual amb `url: null`.
+- `PATCH /admin/moderacio/fotos/{id}` amb `{ "estat": "APROVADA" | "REBUTJADA" }`:
+  - **`APROVADA`**: un sol `update fotos_punt set estat = 'APROVADA' where id = $1 and estat = 'PENDENT' returning …`. Respon 200 amb `{ id, puntId, estat, dataCreacio }` (`FotoModerada`). La galeria la llegeix de la base de dades a cada petició, així que surt a la petició següent; una app que ja tenia la galeria la pot tenir fins a 5 minuts més (`Cache-Control: public, max-age=300`).
+  - **`REBUTJADA`**: dins d'una transacció, `delete from fotos_punt where id = $1 and estat = 'PENDENT' and <pujada> returning path` i, abans del `commit`, `remove([path])` a Storage. Respon **204**. S'esborra en lloc de marcar-la `REBUTJADA` perquè no ocupi per sempre una de les 5 posicions (`ordre`) de l'usuari al punt i perquè no es guardi un fitxer que no es farà servir; l'estat `REBUTJADA` de la taula es queda, però l'API no l'escriu. Primer s'esborra el fitxer i després la fila (el `commit`), el mateix ordre que `DELETE /perfil`. Si Storage falla abans d'esborrar-lo, no es toca res: 503 `storage_unavailable`, rollback, i la foto continua a la cua. Si el fitxer s'ha esborrat però falla la base de dades (o es perd la resposta de Storage), la fila queda `PENDENT` sense fitxer: no surt a la cua ni a la galeria (`pujada`), no compta per al límit de pendents, i `addFoto` l'esborra la propera vegada que aquell usuari pugi una foto al punt (passat el termini de 2 h de la pujada).
+  - **Després d'un rebuig, la foto ja no existeix**: un segon `PATCH` respon 404 `photo_not_found`, i no 409. Passa si dos moderadors decideixen alhora i el primer la rebutja, o si es torna a enviar un rebuig després d'un timeout. Un client (la cua de l'admin, TG-221) l'ha de tractar com si el rebuig s'hagués fet bé.
+  - **Només es modera una foto que ja s'ha pujat.** L'`update` i el `delete` porten la mateixa condició `pujada` que la cua. Si no, es podria aprovar una foto reservada sense fitxer, i qui l'havia reservada hi podria pujar el que volgués amb el token (2 h) i sortiria a la galeria sense revisar. Una reservada que no s'ha pujat no es modera: passat el termini de 2 h no compta per al límit, i `addFoto` la neteja la propera vegada que aquell usuari pugi una foto al punt.
+  - Si no es modera cap fila, un `select` decideix: la fila no existeix → 404 `photo_not_found` (una foto rebutjada ja no existeix); encara és `PENDENT` (no té el fitxer) → 409 `photo_not_uploaded`; ja no és `PENDENT` → 409 `already_moderated`.
+
+Errors de les fotos: 401 `unauthorized`; 403 `forbidden` o `account_blocked`; 400 `validation_error` (l'`id` no és un UUID, o l'`estat` no és `APROVADA` ni `REBUTJADA`, o hi ha camps de més); 404 `photo_not_found`; 409 `photo_not_uploaded` o `already_moderated`; 503 `storage_unavailable` (rebutjar) o `database_unavailable`. Moderar una foto no toca el document del mapa.
 
 ## `/perfil/dispositius` (HU17, TG-152, ADR-0028)
 
