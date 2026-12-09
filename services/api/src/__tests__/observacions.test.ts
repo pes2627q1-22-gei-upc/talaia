@@ -30,6 +30,8 @@ const SENSE_PERFIL = 'sense-perfil-auth';
 const MONTSEC = '6f1c2b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
 const NO_EXISTEIX = '9c4f5ea1-4d5e-4f60-b12c-3d4e5f607182';
 const GEMINIDES = 'geminides-2026';
+/** Un mirador personal de la Maria (TG-321). */
+const CASA = '3a7c9e11-2b4d-4f6a-8c1e-5d7f9a0b2c3d';
 
 const ARA = new Date('2026-11-29T12:00:00.000Z');
 const HORA = 60 * 60 * 1000;
@@ -64,20 +66,29 @@ function memoryRepository(objectes: Set<string>) {
 
   const repo: jest.Mocked<ObservacionsRepository> = {
     create: jest.fn(async (perfilId, nou) => {
-      if (nou.puntId !== MONTSEC) return { ok: false, reason: 'punt_not_found' } as const;
+      if (nou.miradorId !== null) {
+        // Només la Maria té el mirador CASA.
+        if (nou.miradorId !== CASA || perfilId !== MARIA.perfil) {
+          return { ok: false, reason: 'viewpoint_not_found' } as const;
+        }
+      } else if (nou.puntId !== MONTSEC) return { ok: false, reason: 'punt_not_found' } as const;
       if (nou.esdevenimentId && nou.esdevenimentId !== GEMINIDES) {
         return { ok: false, reason: 'event_not_found' } as const;
       }
       const propis = files.filter((f) => f.perfilId === perfilId);
       if (propis.length >= MAX_REGISTRES) return { ok: false, reason: 'limit' } as const;
       const mateixaHora = (f: Fila) =>
-        f.registre.punt.id === nou.puntId && f.registre.dataHora === nou.dataHora.toISOString();
+        (f.registre.punt?.id ?? f.registre.mirador?.id) === (nou.puntId ?? nou.miradorId) &&
+        f.registre.dataHora === nou.dataHora.toISOString();
       if (propis.some(mateixaHora)) {
         return { ok: false, reason: 'duplicate' } as const;
       }
       const registre: RegistreDesat = {
         id: nou.id,
-        punt: { id: MONTSEC, nom: 'Observatori del Montsec', municipi: 'Àger', publicat: true },
+        punt: nou.puntId
+          ? { id: MONTSEC, nom: 'Observatori del Montsec', municipi: 'Àger', publicat: true }
+          : null,
+        mirador: nou.miradorId ? { id: CASA, nom: 'Turó de casa', esborrat: false } : null,
         esdevenimentId: nou.esdevenimentId,
         dataHora: nou.dataHora.toISOString(),
         nit: nou.nit,
@@ -290,6 +301,10 @@ describe('POST /api/v1/observacions', () => {
     ['un perfilId al cos', { ...NOU, perfilId: PERE.perfil }],
     ['dataHora sense zona', { ...NOU, dataHora: '2026-11-28T21:00:00' }],
     ['notes de més de 2000 caràcters', { ...NOU, notes: 'x'.repeat(2001) }],
+    ['notes amb el caràcter nul', { ...NOU, notes: 'Cel\u0000net' }],
+    ['un punt i un mirador alhora', { ...NOU, miradorId: CASA }],
+    ['cap lloc', { ...NOU, puntId: undefined }],
+    ['un miradorId que no és un UUID', { ...NOU, puntId: undefined, miradorId: 'casa' }],
   ])('400 validation_error amb %s', async (_cas, body) => {
     const res = await crea(MARIA.auth, body);
     expect(res.status).toBe(400);
@@ -369,6 +384,39 @@ describe('POST /api/v1/observacions', () => {
     const event = await crea(MARIA.auth, { ...NOU, esdevenimentId: 'no-hi-es-2026' });
     expect(event.status).toBe(422);
     expect(event.body.error.code).toBe('event_not_found');
+  });
+
+  describe('en un mirador personal (TG-321)', () => {
+    const aCasa = { ...NOU, puntId: undefined, miradorId: CASA };
+
+    it('201 amb el mirador i sense punt', async () => {
+      const res = await crea(MARIA.auth, aCasa);
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({
+        punt: null,
+        mirador: { id: CASA, nom: 'Turó de casa', esborrat: false },
+        nit: '2026-11-28',
+      });
+      expect(memory.repo.create).toHaveBeenCalledWith(
+        MARIA.perfil,
+        expect.objectContaining({ puntId: null, miradorId: CASA }),
+      );
+    });
+
+    it('422 viewpoint_not_found amb el mirador d’un altre usuari', async () => {
+      const res = await crea(PERE.auth, aCasa);
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('viewpoint_not_found');
+    });
+
+    it('409 observation_already_exists amb un doble toc al mateix mirador', async () => {
+      expect((await crea(MARIA.auth, aCasa)).status).toBe(201);
+      const res = await crea(MARIA.auth, aCasa);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('observation_already_exists');
+      // Al Montsec, a la mateixa hora, sí: és un altre lloc.
+      expect((await crea(MARIA.auth, NOU)).status).toBe(201);
+    });
   });
 
   it('422 si l’esdeveniment és fora de la finestra, sense desar el registre', async () => {
@@ -646,6 +694,12 @@ describe('/observacions a l’OpenAPI', () => {
     expect(paths['/observacions'].post.responses['503'].description).toContain(
       'storage_unavailable',
     );
+    expect(paths['/observacions'].post.responses['422'].description).toContain(
+      'viewpoint_not_found',
+    );
+    const nou = res.body.components.schemas.RegistreObservacioNou;
+    expect(Object.keys(nou.properties)).toEqual(expect.arrayContaining(['puntId', 'miradorId']));
+    expect(nou.required ?? []).not.toContain('puntId');
     const tipus = res.body.components.schemas.FotoNova.properties.tipus.enum;
     expect(tipus).toEqual(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
   });

@@ -47,7 +47,7 @@ describe('miradorsRepository.list', () => {
     await expect(createMiradorsRepository(db).list(PERFIL)).resolves.toEqual([MIRADOR]);
 
     expect(pla(queries[0]?.sql)).toBe(
-      `select ${COLUMNES} from "miradors_personals" where "perfil_id" = $1 order by "data_creacio" desc, "id"`,
+      `select ${COLUMNES} from "miradors_personals" where "perfil_id" = $1 and "data_esborrat" is null order by "data_creacio" desc, "id"`,
     );
     expect(queries[0]?.parameters).toEqual([PERFIL]);
   });
@@ -71,10 +71,10 @@ describe('miradorsRepository.create', () => {
     expect(pla(queries[0]?.sql)).toBe('select "id" from "perfils" where "id" = $1 for update');
     expect(queries[0]?.parameters).toEqual([PERFIL]);
     expect(pla(queries[1]?.sql)).toBe(
-      'select count(*) as "total" from "miradors_personals" where "perfil_id" = $1',
+      'select count(*) as "total" from "miradors_personals" where "perfil_id" = $1 and "data_esborrat" is null',
     );
     expect(pla(queries[2]?.sql)).toBe(
-      'select "id" from "miradors_personals" where "perfil_id" = $1 and st_dwithin("ubicacio", st_setsrid(st_makepoint($2, $3), 4326)::geography, $4) limit $5',
+      'select "id" from "miradors_personals" where "perfil_id" = $1 and "data_esborrat" is null and st_dwithin("ubicacio", st_setsrid(st_makepoint($2, $3), 4326)::geography, $4) limit $5',
     );
     expect(queries[2]?.parameters).toEqual([PERFIL, NOU.lon, NOU.lat, MATEIX_LLOC_M, 1]);
     expect(pla(queries[3]?.sql)).toBe(
@@ -129,7 +129,7 @@ describe('miradorsRepository.rename', () => {
       mirador: { ...MIRADOR, nom: 'Nou nom' },
     });
     expect(pla(queries[0]?.sql)).toBe(
-      `update "miradors_personals" set "nom" = $1 where "id" = $2 and "perfil_id" = $3 returning ${COLUMNES}`,
+      `update "miradors_personals" set "nom" = $1 where "id" = $2 and "perfil_id" = $3 and "data_esborrat" is null returning ${COLUMNES}`,
     );
     expect(queries[0]?.parameters).toEqual(['Nou nom', ID, PERFIL]);
   });
@@ -148,7 +148,9 @@ describe('miradorsRepository.rename', () => {
     const execute = jest.fn();
     jest.spyOn(db, 'updateTable').mockReturnValue({
       set: () => ({
-        where: () => ({ where: () => ({ returning: () => ({ executeTakeFirst: execute }) }) }),
+        where: () => ({
+          where: () => ({ where: () => ({ returning: () => ({ executeTakeFirst: execute }) }) }),
+        }),
       }),
     } as never);
 
@@ -165,17 +167,35 @@ describe('miradorsRepository.rename', () => {
 });
 
 describe('miradorsRepository.remove', () => {
-  it('esborra filtrant per id i perfil: true si hi era', async () => {
-    const { db, queries } = fakeDb([{ id: ID }]);
+  const BLOQUEIG =
+    'select "id" from "miradors_personals" where "id" = $1 and "perfil_id" = $2 and "data_esborrat" is null for update';
+
+  it('sense observacions, bloqueja el mirador del perfil i l’esborra de debò', async () => {
+    const { db, queries } = fakeDb([[{ id: ID }], [], []]);
     await expect(createMiradorsRepository(db).remove(PERFIL, ID)).resolves.toBe(true);
-    expect(pla(queries[0]?.sql)).toBe(
-      'delete from "miradors_personals" where "id" = $1 and "perfil_id" = $2 returning "id"',
-    );
+    expect(pla(queries[0]?.sql)).toBe(BLOQUEIG);
     expect(queries[0]?.parameters).toEqual([ID, PERFIL]);
+    expect(pla(queries[1]?.sql)).toBe(
+      'select "id" from "registres_observacio" where "mirador_id" = $1 limit $2',
+    );
+    expect(pla(queries[2]?.sql)).toBe('delete from "miradors_personals" where "id" = $1');
+    expect(queries[2]?.parameters).toEqual([ID]);
   });
 
-  it('false si el perfil no en té cap amb aquest id', async () => {
-    const { db } = fakeDb([]);
+  it('amb observacions (TG-321), el marca com a esborrat i no l’esborra', async () => {
+    const { db, queries } = fakeDb([[{ id: ID }], [{ id: 'una-observacio' }], []]);
+    await expect(createMiradorsRepository(db).remove(PERFIL, ID)).resolves.toBe(true);
+    expect(pla(queries[2]?.sql)).toBe(
+      'update "miradors_personals" set "data_esborrat" = $1 where "id" = $2',
+    );
+    expect(queries[2]?.parameters[0]).toBeInstanceOf(Date);
+    expect(queries[2]?.parameters[1]).toBe(ID);
+    expect(queries.some((q) => /^delete/.test(q.sql))).toBe(false);
+  });
+
+  it('false, sense tocar res, si el perfil no en té cap amb aquest id (o ja és esborrat)', async () => {
+    const { db, queries } = fakeDb([[]]);
     await expect(createMiradorsRepository(db).remove(PERFIL, ID)).resolves.toBe(false);
+    expect(queries).toHaveLength(1);
   });
 });

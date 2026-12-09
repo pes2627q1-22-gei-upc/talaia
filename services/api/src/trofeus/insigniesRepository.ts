@@ -9,7 +9,9 @@ export function createInsigniesRepository(conn: Db) {
   return {
     async observacions(perfilId: string): Promise<ObservacioInsignia[]> {
       const { rows } = await sql<ObservacioInsignia>`
-        select r.nit::text as nit, r.punt_id, r.esdeveniment_id, e.fenomen_codi, f.tipus_codi
+        -- punt_id és el lloc: el punt o el mirador personal (TG-321).
+        select r.nit::text as nit, coalesce(r.punt_id, r.mirador_id) as punt_id, r.esdeveniment_id,
+          e.fenomen_codi, f.tipus_codi
         from public.registres_observacio r
         left join public.esdeveniments_astronomics e on e.codi = r.esdeveniment_id
         left join public.fenomens_astronomics f on f.codi = e.fenomen_codi

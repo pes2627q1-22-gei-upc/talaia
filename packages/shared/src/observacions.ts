@@ -22,19 +22,27 @@ export type FotoRegistre = {
 
 /**
  * Un registre d'observació de l'usuari autenticat (HU21, taula `registres_observacio`, TG-200):
- * un punt, una data i hora, una valoració (1–5), notes i fins a 5 fotos privades. Només el veu qui
- * l'ha creat. Dates en ISO 8601 (UTC).
+ * un lloc (un punt del catàleg o un mirador personal, TG-321), una data i hora, una valoració
+ * (1–5), notes i fins a 5 fotos privades. Només el veu qui l'ha creat. Dates en ISO 8601 (UTC).
+ * Exactament un de `punt` i `mirador` no és `null`.
  */
 export type RegistreObservacio = {
   id: string;
-  /** El punt, amb el nom en l'idioma de l'usuari (`Accept-Language`). */
+  /** El punt, amb el nom en l'idioma de l'usuari (`Accept-Language`); `null` si és d'un mirador. */
   punt: {
     id: string;
     nom: string;
     municipi: string;
     /** `false` si el punt s'ha retirat després de registrar l'observació. */
     publicat: boolean;
-  };
+  } | null;
+  /** El mirador personal (`GET /perfil/miradors`); `null` si és d'un punt. */
+  mirador: {
+    id: string;
+    nom: string;
+    /** `true` si l'usuari l'ha esborrat després: ja no és a la llista ni al mapa. */
+    esborrat: boolean;
+  } | null;
   /** L'`id` de `GET /api/v1/esdeveniments/{id}`; `null` si no va lligat a cap fenomen. */
   esdevenimentId: string | null;
   dataHora: string;
@@ -61,10 +69,15 @@ export type ResumRegistreObservacio = Omit<RegistreObservacio, 'fotos'> & {
 /** Una foto que l'app vol pujar: el tipus del fitxer, que en fixa l'extensió. */
 export type FotoNova = { tipus: TipusFoto };
 
-/** Cos de `POST /api/v1/observacions`. No porta cap usuari: l'API el treu del JWT. */
+/**
+ * Cos de `POST /api/v1/observacions`. No porta cap usuari: l'API el treu del JWT. Porta exactament
+ * un de `puntId` i `miradorId`.
+ */
 export type RegistreObservacioNou = {
   /** Un punt publicat (`PuntObservacio.id`). */
-  puntId: string;
+  puntId?: string;
+  /** Un mirador personal de l'usuari que no s'ha esborrat (`MiradorPersonal.id`, TG-321). */
+  miradorId?: string;
   /** ISO 8601 amb zona; com a molt 1 h en el futur. */
   dataHora: string;
   /** De 1 a 5. */
