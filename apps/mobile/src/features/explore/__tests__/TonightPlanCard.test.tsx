@@ -70,7 +70,8 @@ it('mostra el pla, obre les rutes i navega al pla', async () => {
   await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
   expect(screen.getByText('Aquesta nit surts')).toBeOnTheScreen();
   expect(fetchPointRoutes).not.toHaveBeenCalled();
-  expect(screen.getByText('Surts d’aquí a 1 h 0 min')).toBeOnTheScreen();
+  expect(usePointDetailViewModel).toHaveBeenCalledWith('montsec', { breakdownEnabled: false });
+  expect(screen.getByText('Surts d’aquí a 1 h')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Com arribar' }));
   expect(openDirections).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Obre el pla' }));
@@ -88,4 +89,27 @@ it('indica la càrrega i impedeix tornar a prémer mentre es busquen rutes', asy
   jest.mocked(usePointDetailViewModel).mockReturnValue({ ...current, openingDirections: true });
   await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
   expect(screen.getByRole('button', { name: 'Carregant…' })).toBeDisabled();
+});
+
+it('mostra només minuts quan falta menys d’una hora', async () => {
+  query.mockReturnValue({
+    data: [plan({ dataHoraInici: '2026-12-09T20:12:00Z' })],
+  } as unknown as ReturnType<typeof usePlansQuery>);
+  await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
+  expect(screen.getByText('Surts d’aquí a 12 min')).toBeOnTheScreen();
+});
+
+it('fa servir el títol compartit per a un fenomen retirat i un municipi sense article', async () => {
+  query.mockReturnValue({
+    data: [
+      plan({
+        esdevenimentId: 'event',
+        esdeveniment: { nom: 'Oriònides', publicat: false },
+        punt: { id: 'montsec', nom: 'Mirador', municipi: 'Collada de Toses', publicat: true },
+        dataHoraInici: '2026-12-09T21:00:00Z',
+      }),
+    ],
+  } as unknown as ReturnType<typeof usePlansQuery>);
+  await render(<TonightPlanCard />, { wrapper: createQueryWrapper() });
+  expect(screen.getByText('Oriònides (retirat) a Collada de Toses')).toBeOnTheScreen();
 });

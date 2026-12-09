@@ -13,6 +13,7 @@ import { formatTravel } from '@/features/recommendations/recommendationsModel';
 import { RouteOptionsModal } from '@/features/point/RouteOptionsModal';
 import { usePointDetailViewModel } from '@/features/point/usePointDetailViewModel';
 import { planRow } from '@/features/plans/planModel';
+import { planTitle } from '@/features/plans/usePlansViewModel';
 import { usePlansQuery } from '@/features/plans/plansRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
@@ -46,7 +47,9 @@ function TonightPlanContent({ plan, now }: { plan: Pla; now: Date }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const router = useRouter();
-  const point = usePointDetailViewModel(plan.punt.publicat ? plan.punt.id : '');
+  const point = usePointDetailViewModel(plan.punt.publicat ? plan.punt.id : '', {
+    breakdownEnabled: false,
+  });
   const detail = usePointDetailQuery(plan.punt.publicat ? plan.punt.id : '');
   const currentPlace = useCurrentPlaceQuery(false);
   const origin = currentPlace.data?.status === 'ready' ? currentPlace.data.place : undefined;
@@ -67,16 +70,9 @@ function TonightPlanContent({ plan, now }: { plan: Pla; now: Date }) {
       ? t('explore.plans.estimatedTravel', { travel: formatTravel(t, estimatedMinutes) })
       : null;
   const row = planRow(plan, new Map());
-  const title = t('explore.plans.planTitle', {
-    phenomenon:
-      row.phenomenon ?? t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky'),
-    point: row.pointName,
-  });
+  const title = planTitle(t, row);
   const minutes = minutesUntilDeparture(plan, now);
-  const duration = t('explore.plans.duration', {
-    hours: Math.floor(minutes / 60),
-    minutes: minutes % 60,
-  });
+  const duration = formatTravel(t, minutes);
 
   return (
     <View style={styles.card}>

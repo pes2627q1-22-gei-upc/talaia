@@ -3,6 +3,7 @@ import { nightWindow, type InsigniaNova } from '@talaia/shared';
 
 export type ObservacioInsignia = {
   nit: string;
+  /** El lloc: l'id del punt o del mirador personal (TG-321). */
   puntId: string;
   esdevenimentId: string | null;
   fenomenCodi: string | null;

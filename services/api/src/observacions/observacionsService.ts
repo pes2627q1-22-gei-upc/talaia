@@ -45,8 +45,9 @@ export function fotoPath(perfilId: string, registreId: string, fotoId: string, t
  */
 export type ObservacionsService = {
   /**
-   * 400 `validation_error` si `dataHora` és a més d'1 h en el futur; 422 `punt_not_found` o
-   * `event_not_found`; 409 `observation_limit_reached` o `observation_already_exists`.
+   * 400 `validation_error` si `dataHora` és a més d'1 h en el futur; 422 `punt_not_found`,
+   * `viewpoint_not_found` o `event_not_found`; 409 `observation_limit_reached` o
+   * `observation_already_exists`.
    */
   create(
     perfilId: string,
@@ -72,6 +73,7 @@ const notFound = () =>
 function createError(
   reason:
     | 'punt_not_found'
+    | 'viewpoint_not_found'
     | 'event_not_found'
     | 'event_outside_observation_window'
     | 'limit'
@@ -84,6 +86,12 @@ function createError(
         422,
         'punt_not_found',
         `No hi ha cap punt publicat amb id ${registre.puntId}`,
+      );
+    case 'viewpoint_not_found':
+      return new ApiError(
+        422,
+        'viewpoint_not_found',
+        `No tens cap mirador amb id ${registre.miradorId}`,
       );
     case 'event_not_found':
       return new ApiError(
@@ -107,7 +115,7 @@ function createError(
       return new ApiError(
         409,
         'observation_already_exists',
-        'Ja tens una observació en aquest punt a aquesta hora',
+        'Ja tens una observació en aquest lloc a aquesta hora',
       );
   }
 }
@@ -143,7 +151,7 @@ export function createObservacionsService(
   const localitzat = (
     { punt, ...registre }: RegistreDesat,
     acceptLanguage: string | undefined,
-  ) => ({ ...registre, punt: puntLocalitzat(punt, acceptLanguage) });
+  ) => ({ ...registre, punt: punt && puntLocalitzat(punt, acceptLanguage) });
 
   return {
     async create(perfilId, registre, acceptLanguage) {
@@ -162,7 +170,8 @@ export function createObservacionsService(
       const tokens = await storage.signedUploadUrls(fotos.map((f) => f.path));
       const result = await repository.create(perfilId, {
         id,
-        puntId: registre.puntId,
+        puntId: registre.puntId ?? null,
+        miradorId: registre.miradorId ?? null,
         esdevenimentId: registre.esdevenimentId ?? null,
         dataHora,
         // La nit de l'hora d'observació, la mateixa que fan servir el desglossament i les alertes.

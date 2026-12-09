@@ -21,6 +21,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
+import { observationPlace } from './observationPlace';
 import { observationsRepository } from './observationsRepository';
 
 function EventName({ id }: { id: string }) {
@@ -94,11 +95,13 @@ export function ObservationDetailScreen({
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.heading}>
             <AppText variant="display" accessibilityRole="header">
-              {observation.punt.nom}
+              {observationPlace(observation).nom}
             </AppText>
-            <AppText variant="body" color="boira">
-              {observation.punt.municipi}
-            </AppText>
+            {observationPlace(observation).municipi ? (
+              <AppText variant="body" color="boira">
+                {observationPlace(observation).municipi}
+              </AppText>
+            ) : null}
             <AppText variant="small" color="boira">
               {new Intl.DateTimeFormat(i18n.resolvedLanguage, {
                 dateStyle: 'long',

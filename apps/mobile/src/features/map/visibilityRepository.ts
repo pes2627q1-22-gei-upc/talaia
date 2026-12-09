@@ -18,13 +18,21 @@ export const visibilityKeys = {
 export const millisecondsUntilNextHour = (now = Date.now()) =>
   HOUR_MS - (now % HOUR_MS) + HOUR_MARGIN_MS;
 
+/** L'hora en curs i les 47 següents: les 48 h del full del lloc (HU52). */
+export const SPOT_FORECAST_HOURS = 47;
+
 /**
- * `GET /visibilitat` (TG-130): l'índex d'un lloc qualsevol de Catalunya per a l'hora en curs. Les
- * coordenades van tal com s'han tocat: l'API mira si són a Catalunya abans d'arrodonir-les a la
- * cel·la de 0,01°, i una cel·la de la costa o de la frontera pot quedar a fora encara que el toc no.
+ * `GET /visibilitat` (TG-130): l'índex d'un lloc qualsevol de Catalunya per a l'hora en curs i, amb
+ * `hores` (TG-308), el de les hores següents, en una sola consulta per al límit. Les coordenades van
+ * tal com s'han tocat: l'API mira si són a Catalunya abans d'arrodonir-les a la cel·la de 0,01°, i
+ * una cel·la de la costa o de la frontera pot quedar a fora encara que el toc no.
  */
 export function fetchVisibility(spot: Spot) {
-  return apiGet<VisibilitatUbicacio>('/visibilitat', { lat: spot.lat, lon: spot.lon });
+  return apiGet<VisibilitatUbicacio>('/visibilitat', {
+    lat: spot.lat,
+    lon: spot.lon,
+    hores: SPOT_FORECAST_HOURS,
+  });
 }
 
 /**

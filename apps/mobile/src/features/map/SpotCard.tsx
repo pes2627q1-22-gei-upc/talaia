@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
@@ -9,8 +9,11 @@ import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 
-import type { SpotState } from './useMapSpot';
 import { svgIcon } from '@/shared/ui/svgIcon';
+
+import { IndexBreakdown } from '../point/IndexBreakdown';
+
+import type { SpotState } from './useMapSpot';
 
 /** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
 export type SpotCardAction = { label: string; onPress: () => void };
@@ -45,12 +48,13 @@ const closeIcon = svgIcon(`
   `);
 
 /**
- * «Punt triat al mapa» (mockup 04): on s'ha tocat, a quant és d'on ets i, en prémer el botó,
- * l'índex d'aquell lloc a l'hora en curs.
+ * «Lloc triat» (full 10): on s'ha tocat, a quant és d'on ets i, en prémer el botó, l'índex d'aquell
+ * lloc a l'hora en curs, la millor franja i la previsió hora a hora amb els factors (HU52).
  */
 export function SpotCard({ card }: { card: SpotCardModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { height } = useWindowDimensions();
   const { state } = card;
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
@@ -104,17 +108,26 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
       )}
 
       {state.kind === 'result' && (
-        <View style={styles.result}>
-          {state.index && <IndexIndicator index={state.index} withScale />}
-          <View style={styles.text}>
-            <AppText variant="label">{state.at}</AppText>
-            {state.notes.map((note) => (
-              <AppText key={note} variant="small" color="boira">
-                {note}
-              </AppText>
-            ))}
+        // La previsió i els factors no hi caben sempre: el full es desplaça i el mapa es veu a sobre.
+        <ScrollView style={{ maxHeight: height * 0.45 }} contentContainerStyle={styles.forecast}>
+          <View style={styles.result}>
+            {state.index && <IndexIndicator index={state.index} withScale />}
+            <View style={styles.text}>
+              <AppText variant="label">{state.at}</AppText>
+              {state.best && (
+                <AppText variant="label" color={state.best.level}>
+                  {state.best.label}
+                </AppText>
+              )}
+              {state.notes.map((note) => (
+                <AppText key={note} variant="small" color="boira">
+                  {note}
+                </AppText>
+              ))}
+            </View>
           </View>
-        </View>
+          <IndexBreakdown {...state.breakdown} />
+        </ScrollView>
       )}
 
       {state.kind === 'problem' && (
@@ -184,6 +197,7 @@ const useStyles = makeStyles(({ colors }) => ({
   closeIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  forecast: { gap: spacing.lg },
   retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
   action: { minHeight: sizes.touch, justifyContent: 'center' },

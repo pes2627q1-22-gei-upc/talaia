@@ -6,6 +6,7 @@ import { makeStyles } from '@/core/theme/theme';
 import { radii, spacing } from '@/core/theme/tokens';
 import { usePlansQuery } from '@/features/plans/plansRepository';
 import { planRow } from '@/features/plans/planModel';
+import { planTitle } from '@/features/plans/usePlansViewModel';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
@@ -26,12 +27,7 @@ export function PlansSection() {
       </AppText>
       {plans.map((plan) => {
         const row = planRow(plan, new Map());
-        const title = t('explore.plans.planTitle', {
-          phenomenon:
-            row.phenomenon ??
-            t(row.eventLinked ? 'plans.list.eventUnknown' : 'plans.list.starrySky'),
-          point: row.pointName,
-        });
+        const title = planTitle(t, row);
         return (
           <PressableScale
             key={plan.id}

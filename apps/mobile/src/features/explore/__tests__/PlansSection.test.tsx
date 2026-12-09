@@ -40,3 +40,18 @@ it('mostra fins a dos plans i obre el pla amb origen Explora', async () => {
     params: { id: 'p1', des: 'explora' },
   });
 });
+
+it('fa servir el títol compartit per a un fenomen retirat i un municipi sense article', async () => {
+  query.mockReturnValue({
+    data: [
+      plan({
+        esdevenimentId: 'event',
+        esdeveniment: { nom: 'Oriònides', publicat: false },
+        punt: { id: 'montsec', nom: 'Mirador', municipi: 'Collada de Toses', publicat: true },
+        dataHoraInici: '2026-12-09T21:00:00Z',
+      }),
+    ],
+  } as unknown as ReturnType<typeof usePlansQuery>);
+  await render(<PlansSection />);
+  expect(screen.getByText('Oriònides (retirat) a Collada de Toses')).toBeOnTheScreen();
+});

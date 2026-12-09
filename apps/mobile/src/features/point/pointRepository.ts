@@ -95,11 +95,11 @@ export function fetchPointBreakdown(pointId: string, night: string, signal?: Abo
   );
 }
 
-export function usePointBreakdownQuery(pointId: string, night: string) {
+export function usePointBreakdownQuery(pointId: string, night: string, enabled = true) {
   return useQuery({
     queryKey: pointKeys.breakdown(pointId, night),
     queryFn: ({ signal }) => fetchPointBreakdown(pointId, night, signal),
-    enabled: pointId.trim().length > 0,
+    enabled: enabled && pointId.trim().length > 0,
     staleTime: 60_000,
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextPointRefresh() : false),
   });
