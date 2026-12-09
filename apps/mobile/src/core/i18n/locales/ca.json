@@ -494,6 +494,19 @@
     "back": "Torna a l'inici"
   },
   "explore": {
+    "plans": {
+      "title": "Els teus plans",
+      "planTitle": "{{phenomenon}} al {{point}}",
+      "departure": "Surts a les {{time}}",
+      "estimatedTravel": "{{travel}} en cotxe (aprox.)",
+      "loadingDirections": "Carregant…",
+      "tonight": "Aquesta nit surts",
+      "duration": "{{hours}} h {{minutes}} min",
+      "countdown": "Surts d’aquí a {{duration}}",
+      "started": "El pla ja ha començat",
+      "at": "A les {{time}}",
+      "open": "Obre el pla"
+    },
     "title": "Explora",
     "subtitle": "On i quan mirar el cel",
     "ask": "Què vols veure?",

@@ -494,6 +494,19 @@
     "back": "Volver al inicio"
   },
   "explore": {
+    "plans": {
+      "title": "Tus planes",
+      "planTitle": "{{phenomenon}} en {{point}}",
+      "departure": "Sales a las {{time}}",
+      "estimatedTravel": "{{travel}} en coche (aprox.)",
+      "loadingDirections": "Cargando…",
+      "tonight": "Esta noche sales",
+      "duration": "{{hours}} h {{minutes}} min",
+      "countdown": "Sales dentro de {{duration}}",
+      "started": "El plan ya ha comenzado",
+      "at": "A las {{time}}",
+      "open": "Abre el plan"
+    },
     "title": "Explora",
     "subtitle": "Dónde y cuándo mirar el cielo",
     "ask": "¿Qué quieres ver?",
