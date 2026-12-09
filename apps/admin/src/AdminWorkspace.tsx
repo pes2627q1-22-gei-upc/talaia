@@ -5,6 +5,7 @@ import { CalendariForm } from './CalendariForm';
 import { PuntForm } from './PuntForm';
 import { PuntsList } from './PuntsList';
 import { UsersList } from './UsersList';
+import { ModeracioPunts } from './ModeracioPunts';
 
 type Screen = { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; puntId: string };
 
@@ -18,6 +19,7 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
   const [section, setSection] = useState<'points' | 'users' | 'calendar' | 'moderation'>('points');
   const [usersVisited, setUsersVisited] = useState(false);
   const [calendarVisited, setCalendarVisited] = useState(false);
+  const [moderationVisited, setModerationVisited] = useState(false);
   const [calendarScreen, setCalendarScreen] = useState<
     { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; codi: string }
   >({ kind: 'list' });
@@ -77,7 +79,10 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         <button
           type="button"
           aria-current={section === 'moderation' ? 'page' : undefined}
-          onClick={() => setSection('moderation')}
+          onClick={() => {
+            setModerationVisited(true);
+            setSection('moderation');
+          }}
         >
           Moderació
         </button>
@@ -162,7 +167,13 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         className="admin-workspace-content"
         hidden={section !== 'moderation'}
       >
-        <h1>Moderació</h1>
+        {moderationVisited ? (
+          <ModeracioPunts
+            accessToken={accessToken}
+            active={section === 'moderation'}
+            onAccessDenied={onAccessDenied}
+          />
+        ) : null}
       </div>
     </section>
   );

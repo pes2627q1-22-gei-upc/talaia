@@ -276,6 +276,22 @@ textarea {
   background: var(--admin-surface);
 }
 
+.moderacio-punt {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  overflow-wrap: anywhere;
+}
+
+.moderacio-punt h4 {
+  margin: 0;
+}
+
+.moderacio-punt details {
+  margin-block: 1rem;
+}
+
 .admin-auth-panel {
   display: grid;
   width: min(100%, 34rem);
