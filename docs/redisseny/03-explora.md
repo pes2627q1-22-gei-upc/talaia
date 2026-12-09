@@ -38,7 +38,7 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
    - **«Aquesta setmana al cel».** Una llista horitzontal amb els fenòmens dels pròxims set dies, del mateix repositori que el Calendari. Si n'hi ha d'interessos de l'usuari, van primer. Si no n'hi ha cap, el pròxim. En tocar-ne un, es va als resultats del fenomen, com fa «On veure-ho» al Calendari (`useEventRecommendations`).
    - **El lloc de `PlansSection`**, que omple la TG-297. Deixa el component creat i que retorni `null`.
    - Fora el formulari, la graella amb «Aviat» i «Troba el millor lloc».
-   - **«Crea una alerta»** (secundari, de la TG-278) es queda: va al final, a sota de «Aquesta setmana al cel», i continua obrint `nova-alerta`. No el treguis.
+   - **Les alertes:** un botó amb una campaneta a la capçalera, a dalt a la dreta, que obre `alertes` (afegit de l'equip del 07/12). Substitueix el «Crea una alerta» del final d'Explora.
 3. **06, «Què vols veure?».** Un `Sheet` gairebé de pantalla completa, amb el títol «Què vols veure?» i «Cancel·la». No té camp de text, perquè aquest sprint no es busca escrivint. Té tres seccions:
    - **«Aquesta setmana al cel»:** els fenòmens de la setmana, en files.
    - **«Què vols veure»:** una graella de 2 × 3 amb els objectius que funcionen. Constel·lacions hi és quan la TG-210 està fusionada.
@@ -65,7 +65,7 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
 | `explore.tonightNear` · `explore.openPoint` | Aquesta nit, a prop teu · Obre la fitxa |
 | `explore.thisWeek` | Aquesta setmana al cel |
 | `explore.noOrigin` | Digues d'on surts |
-| `explore.sheet.cancel` · `explore.sheet.goals` · `explore.sheet.places` | Cancel·la · Què vols veure · Llocs |
+| `explore.sheet.cancel` · `explore.sheet.goals` · `explore.sheet.places` | Cancel·la · Fenòmens · Els teus favorits (canviat a la prova del 08/12: «Què vols veure» repetia el títol, i «Llocs» no deia d'on surten) |
 | `explore.adjust.title` · `explore.adjust.reset` | Ajusta la cerca · Restableix |
 | `explore.adjust.night` · `…tonight` · `…tomorrow` · `…otherDay` | Quina nit · Aquesta nit · Demà · Un altre dia |
 | `explore.adjust.hours` · `…allNight` | Hores · Tota la nit |

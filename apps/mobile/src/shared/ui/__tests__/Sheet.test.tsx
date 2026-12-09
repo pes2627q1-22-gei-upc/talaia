@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { motion } from '@/core/theme/tokens';
+import { motion, typography } from '@/core/theme/tokens';
 
 import { Sheet } from '../Sheet';
 
@@ -38,6 +38,23 @@ describe('Sheet', () => {
     // El full és modal per a VoiceOver: el fons hi queda amagat, però es pot tocar.
     await fireEvent.press(screen.getByRole('button', { name: 'Fet', includeHiddenElements: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('amb `titleVariant="title"`, el títol és el gran (TG-316, pantalla 06)', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet
+          visible
+          onClose={jest.fn()}
+          title="Què vols veure?"
+          closeLabel="Tanca"
+          titleVariant="title"
+        >
+          <Text>Contingut</Text>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole('header', { name: 'Què vols veure?' })).toHaveStyle(typography.title);
   });
 
   it('en tancar-se, fa la sortida i després desapareix', async () => {

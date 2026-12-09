@@ -29,6 +29,8 @@ type SheetProps = PropsWithChildren<{
   onClose: () => void;
   title: string;
   headerAction?: ReactNode;
+  /** Un full gairebé de pantalla completa (Explora, pantalla 06) fa servir el títol gran. */
+  titleVariant?: 'heading' | 'title';
   /** Etiqueta del fons, que tanca el full en tocar-lo (lectors de pantalla). */
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
@@ -54,6 +56,7 @@ export function Sheet({
   onClose,
   title,
   headerAction,
+  titleVariant = 'heading',
   closeLabel,
   swipeToClose = false,
   onClosed,
@@ -132,13 +135,13 @@ export function Sheet({
       <View style={styles.handle} />
       {headerAction ? (
         <View style={styles.headerRow}>
-          <AppText variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+          <AppText variant={titleVariant} accessibilityRole="header" style={styles.headerTitle}>
             {title}
           </AppText>
           {headerAction}
         </View>
       ) : (
-        <AppText variant="heading" accessibilityRole="header">
+        <AppText variant={titleVariant} accessibilityRole="header">
           {title}
         </AppText>
       )}
