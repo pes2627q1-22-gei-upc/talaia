@@ -75,8 +75,16 @@
         "expo-image-picker",
         {
           "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
-          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin, i per ensenyar-te sobre la imatge on és cada astre a «Apunta al cel», sense desar-ne cap foto.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin, i per ensenyar-te sobre la imatge on és cada astre a «Apunta al cel», sense desar-ne cap foto.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],
