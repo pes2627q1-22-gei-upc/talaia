@@ -26,7 +26,7 @@ Va al final perquè es fa sobre la navegació definitiva.
 
 ### TG-299 · Guió
 
-Els textos de sota, en català, castellà i anglès, i on surt cada pas. El català és definitiu.
+Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja són a l'app, a les claus `onboarding.*` dels tres idiomes. La TG-300 només els ha de fer servir.
 
 ### TG-300 · Implementació
 
@@ -66,30 +66,82 @@ Els textos de sota, en català, castellà i anglès, i on surt cada pas. El cata
 - El ViewModel: no torna a sortir, «Salta» ho marca tot com a fet, «Sí, avisa'm» crida `requestPermission` una vegada i «Ara no» no la crida.
 - La pantalla 04B: totes quatre files i el focus de VoiceOver a la targeta.
 
-## Textos (ca)
+## Guió (TG-299)
 
-| Pas | Text |
+### Els passos i on surten
+
+| Pas | Quan surt | On | Què desa | Textos |
+|---|---|---|---|---|
+| 02 Què t'agrada mirar? | El primer cop, després d'entrar, si no hi ha `talaia:primer-cop` | Ruta `primer-cop` (nova, a pantalla completa), pas 1 de 3 | `talaia:interessos` | `onboarding.interests.*`, `progress`, `continue`, `skip` |
+| 03 D'on surts? | Després del pas 02 | `primer-cop`, pas 2 de 3. «Fes servir la meva ubicació» demana el permís com `useOriginField`; «Escriu un poble» obre el cercador d'Explora | Res de nou | `onboarding.origin.*` |
+| 04 Avisos | Després del pas 03 | `primer-cop`, pas 3 de 3. «Sí, avisa'm» crida `usePushPermission().requestPermission` | `talaia:primer-cop` (també «Ara no» i «Salta») | `onboarding.alerts.*` |
+| 04B Les quatre pestanyes | Després del pas 04, i amb Perfil → Tutorial | Capa damunt de `(tabs)`, amb la barra de baix ressaltada | `talaia:tour-pestanyes` | `onboarding.tabs.*`; el nom de cada pestanya és el de `tabs.*` |
+| 08 Pista del Mapa | El primer cop que s'obre la pestanya Mapa | Targeta a baix del mapa | `talaia:pista-mapa` (Perfil → Tutorial l'esborra) | `onboarding.mapHint.*` |
+
+### Què canvia respecte del mockup
+
+- **04, els avisos d'exemple.** Ara són dos avisos reals, amb el format de `pushMessage` (`services/worker/src/alertes/enviament.ts`, TG-154). Els del Figma no ho eren:
+  - «Gemínides: cel ras aquesta nit» no és cap avís que enviï l'API;
+  - «Hora de sortir» tampoc: cap pla no avisa.
+- **04, l'explicació.** Ja no promet «l'hora de sortir cap a un pla».
+- **03, l'explicació.** S'ha tret «La ubicació no surt del mòbil». No és cert: Explora envia l'origen a `GET /recomanacions`, que en calcula les distàncies.
+- **Sense guions llargs.** Els avisos d'exemple tenen el títol i el text separats, com a la notificació de veritat.
+
+**Pendent:** les notificacions s'envien només en català (ADR-0028). En castellà i en anglès, els exemples de la pantalla 04 estan traduïts, però l'avís de veritat arribarà en català fins que el worker faci servir l'idioma del perfil.
+
+### Els criteris de la HU49
+
+| Criteri | Com es cobreix |
 |---|---|
-| 02 títol | Què t'agrada mirar? |
-| 02 explicació | Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un. |
-| 02 opcions | Pluges d'estels · Cel estrellat · La Lluna · Postes de sol · Constel·lacions · Via Làctia |
-| comú | Continua · Salta · {{n}} de 3 |
-| 03 títol | D'on surts normalment? |
-| 03 explicació | Ho fem servir per calcular a quanta estona és cada lloc. La ubicació no surt del mòbil. |
-| 03 botons | Fes servir la meva ubicació · Escriu un poble |
-| 04 títol | Et podem avisar quan valgui la pena? |
-| 04 explicació | Només del que triïs: una pluja d'estels, una nit molt clara o l'hora de sortir cap a un pla. |
-| 04 avís 1 | Gemínides: cel ras aquesta nit — Serra del Montsec, 87/100. Surt a les 23:35 per arribar-hi a temps. |
-| 04 avís 2 | Hora de sortir — El teu pla de les Gemínides comença d'aquí a 2 hores. |
-| 04 peu | Ho pots canviar quan vulguis al Perfil. |
-| 04 botons | Sí, avisa'm · Ara no |
-| 04B títol | Talaia té quatre llocs |
-| 04B explicació | Són a la barra de baix i hi són sempre. Toca'n un per anar-hi. |
-| 04B files | Explora: On i quan anar. Comença aquí. · Mapa: Tots els punts i qualsevol lloc. · Calendari: Què passa al cel aquest mes. · Perfil: Els teus plans, alertes i trofeus. |
-| 04B botó i peu | Comença per Explora · Ho pots tornar a veure a Perfil → Tutorial. |
-| 08 pista | Toca qualsevol lloc del mapa — Et diem com es veurà el cel des d'allà, encara que no sigui un punt. — D'acord |
+| Tour la primera vegada: mapa, índex, Explora, calendari, plans i alertes | 04B ensenya les quatre pestanyes (els plans i les alertes són a la fila del Perfil), la pista 08 explica el mapa i el pas 04 explica les alertes. L'índex de visibilitat no hi surt: l'explica la fitxa del punt al costat de la xifra (`point.indexExplanation`, TG-264) |
+| Es pot saltar i no torna a sortir | «Salta» desa `talaia:primer-cop`, i 04B i la pista desen la seva clau |
+| Es pot tornar a veure des de Perfil | Perfil → Tutorial torna a ensenyar 04B i esborra `talaia:pista-mapa` |
+| Expo Go i ca/es/en | Sense mòduls natius nous; els textos són als tres idiomes |
 
-Els avisos d'exemple són il·lustratius, però han de tenir el format real dels avisos de l'API (TG-154).
+### Textos
+
+El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.json`.
+
+| Clau | ca | es | en |
+|---|---|---|---|
+| `onboarding.progress` | {{step}} de 3 | {{step}} de 3 | {{step}} of 3 |
+| `onboarding.continue` | Continua | Continuar | Continue |
+| `onboarding.skip` | Salta | Saltar | Skip |
+| `onboarding.interests.title` | Què t'agrada mirar? | ¿Qué te gusta mirar? | What do you like to look at? |
+| `onboarding.interests.message` | Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un. | Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno. | We'll use it to choose what you see first and which alerts we suggest. You can pick more than one. |
+| `onboarding.interests.options.pluges` | Pluges d'estels | Lluvias de estrellas | Meteor showers |
+| `onboarding.interests.options.cel_estrellat` | Cel estrellat | Cielo estrellado | Starry sky |
+| `onboarding.interests.options.lluna` | La Lluna | La Luna | The Moon |
+| `onboarding.interests.options.postes` | Postes de sol | Puestas de sol | Sunsets |
+| `onboarding.interests.options.constellacions` | Constel·lacions | Constelaciones | Constellations |
+| `onboarding.interests.options.via_lactia` | Via Làctia | Vía Láctea | Milky Way |
+| `onboarding.origin.title` | D'on surts normalment? | ¿Desde dónde sales normalmente? | Where do you usually set off from? |
+| `onboarding.origin.message` | Ho fem servir per calcular a quanta estona és cada lloc. | Lo usamos para calcular a cuánto tiempo está cada lugar. | We use it to work out how long it takes to get to each place. |
+| `onboarding.origin.useLocation` | Fes servir la meva ubicació | Usar mi ubicación | Use my location |
+| `onboarding.origin.typeTown` | Escriu un poble | Escribir un pueblo | Type a town |
+| `onboarding.alerts.title` | Et podem avisar quan valgui la pena? | ¿Te avisamos cuando valga la pena? | Can we let you know when it’s worth it? |
+| `onboarding.alerts.message` | Només del que triïs: una pluja d'estels o una nit molt clara al lloc que vulguis. | Solo de lo que elijas: una lluvia de estrellas o una noche muy clara en el lugar que quieras. | Only about what you choose: a meteor shower or a very clear night wherever you like. |
+| `onboarding.alerts.exampleApp` | Talaia | Talaia | Talaia |
+| `onboarding.alerts.exampleNow` | ara | ahora | now |
+| `onboarding.alerts.exampleAgo` | fa {{count}} h | hace {{count}} h | {{count}} h ago |
+| `onboarding.alerts.example1Title` | Bona nit per observar a Siurana | Buena noche para observar en Siurana | Good night for stargazing at Siurana |
+| `onboarding.alerts.example1Body` | Índex de visibilitat 87 a les 23:00. Toca per veure el punt. | Índice de visibilidad 87 a las 23:00. Toca para ver el punto. | Visibility index 87 at 23:00. Tap to see the spot. |
+| `onboarding.alerts.example2Title` | Bona nit per observar a Collformic | Buena noche para observar en Collformic | Good night for stargazing at Collformic |
+| `onboarding.alerts.example2Body` | Índex de visibilitat 74 a la 01:00. Toca per veure el punt. | Índice de visibilidad 74 a la 01:00. Toca para ver el punto. | Visibility index 74 at 01:00. Tap to see the spot. |
+| `onboarding.alerts.footer` | Ho pots canviar quan vulguis al Perfil. | Puedes cambiarlo cuando quieras en el Perfil. | You can change this anytime in Profile. |
+| `onboarding.alerts.allow` | Sí, avisa'm | Sí, avísame | Yes, notify me |
+| `onboarding.alerts.notNow` | Ara no | Ahora no | Not now |
+| `onboarding.tabs.title` | Talaia té quatre llocs | Talaia tiene cuatro lugares | Talaia has four places |
+| `onboarding.tabs.message` | Són a la barra de baix i hi són sempre. Toca'n un per anar-hi. | Están en la barra de abajo y siempre ahí. Toca uno para ir. | They’re in the bar at the bottom, always. Tap one to go there. |
+| `onboarding.tabs.explore` | On i quan anar. Comença aquí. | Dónde y cuándo ir. Empieza aquí. | Where and when to go. Start here. |
+| `onboarding.tabs.map` | Tots els punts i qualsevol lloc. | Todos los puntos y cualquier lugar. | Every spot, and anywhere else. |
+| `onboarding.tabs.calendar` | Què passa al cel aquest mes. | Qué pasa en el cielo este mes. | What’s happening in the sky this month. |
+| `onboarding.tabs.profile` | Els teus plans, alertes i trofeus. | Tus planes, alertas y trofeos. | Your plans, alerts and trophies. |
+| `onboarding.tabs.start` | Comença per Explora | Empezar por Explorar | Start with Explore |
+| `onboarding.tabs.footer` | Ho pots tornar a veure a Perfil → Tutorial. | Puedes volver a verlo en Perfil → Tutorial. | You can see it again in Profile → Tutorial. |
+| `onboarding.mapHint.title` | Toca qualsevol lloc del mapa | Toca cualquier lugar del mapa | Tap anywhere on the map |
+| `onboarding.mapHint.message` | Et diem com es veurà el cel des d'allà, encara que no sigui un punt. | Te decimos cómo se verá el cielo desde allí, aunque no sea un punto. | We’ll tell you how the sky will look from there, even if it isn’t a spot. |
+| `onboarding.mapHint.ok` | D'acord | De acuerdo | OK |
 
 ## Criteris d'acceptació
 
