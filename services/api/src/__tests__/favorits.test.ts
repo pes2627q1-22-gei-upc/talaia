@@ -31,7 +31,7 @@ const PUNTS: (Omit<Favorit, 'dataCreacio'> & { textos?: unknown })[] = [
     textos: { ca: { nom: 'Observatori del Montsec' }, es: { nom: 'Observatorio del Montsec' } },
     lat: 42.0244,
     lon: 0.7364,
-    index: { valor: 82, franja: 'ras', deDia: false },
+    index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   },
   {
     id: PRADES,
@@ -163,7 +163,7 @@ describe('POST /api/v1/favorits', () => {
       municipi: 'Àger',
       lat: 42.0244,
       lon: 0.7364,
-      index: { valor: 82, franja: 'ras', deDia: false },
+      index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
       dataCreacio: '2026-11-11T18:01:00.000Z',
     });
     // El perfil surt del JWT (via requireUser), no de la petició.

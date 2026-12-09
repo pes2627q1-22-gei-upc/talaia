@@ -144,7 +144,7 @@ it('mostra que l’ocurrència vinculada està retirada', async () => {
     esdevenimentId: 'orionides-2026',
     esdeveniment: { nom: 'Oriònides', publicat: false },
   });
-  expect(await screen.findByText('Oriònides (esdeveniment retirat)')).toBeOnTheScreen();
+  expect(await screen.findByText('Oriònides (fenomen retirat)')).toBeOnTheScreen();
 });
 
 it('el full del punt cerca entre els punts publicats i canvia el punt del pla', async () => {

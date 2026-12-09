@@ -79,7 +79,7 @@ it('s’obre a l’instant amb el calendari i el detall de l’API la completa',
   const { result } = await renderVm('orionids-2026', [orionids]);
   expect(result.current).toMatchObject({
     status: 'ok',
-    headerTitle: 'Esdeveniment',
+    headerTitle: 'Fenomen',
     name: 'Oriònids',
     typeLabel: "Pluja d'estels",
     dateLabel: "Dimecres, 21 d'octubre",
@@ -181,7 +181,7 @@ it('també en castellà i en anglès, i demana el detall en aquest idioma', asyn
   await act(() => i18n.changeLanguage('es'));
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current).toMatchObject({
-    headerTitle: 'Evento',
+    headerTitle: 'Fenómeno',
     typeLabel: 'Lluvia de estrellas',
     dateLabel: 'Miércoles, 21 de octubre',
     when: 'Activa del 2 de octubre al 7 de noviembre. El máximo es el 21 de octubre.',
@@ -211,7 +211,7 @@ it('diu que l’esdeveniment no existeix, sense «torna-ho a provar»', async ()
   get.mockRejectedValue(new ApiError(404, 'not_found', 'No existeix'));
   const { result } = await renderVm('no-hi-es');
   await waitFor(() => expect(result.current.status).toBe('notFound'));
-  expect(result.current).toMatchObject({ errorTitle: 'No hem trobat aquest esdeveniment' });
+  expect(result.current).toMatchObject({ errorTitle: 'No hem trobat aquest fenomen' });
 });
 
 it('si falla la xarxa, es pot tornar a provar', async () => {

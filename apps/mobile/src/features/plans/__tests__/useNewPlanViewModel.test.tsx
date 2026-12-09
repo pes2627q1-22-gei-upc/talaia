@@ -1,12 +1,13 @@
-import type { Esdeveniment } from '@talaia/shared';
+import type { Esdeveniment, IndexHora, PuntsMapaGeoJson } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 
 import { ApiError, apiGet, apiPost, apiPut } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
-import { asPointResponse } from '@/features/point/__fixtures__/point';
+import { CURRENT_PLACE_KEY } from '@/features/explore/locationKeys';
+import { asBreakdown, asPointResponse, hour, point } from '@/features/point/__fixtures__/point';
 
 import { type NewPlanParams, useNewPlanViewModel } from '../useNewPlanViewModel';
 import { plan } from '../__fixtures__/plan';
@@ -35,7 +36,10 @@ jest.mock('expo-haptics');
 const get = jest.mocked(apiGet);
 const post = jest.mocked(apiPost);
 const back = jest.fn();
-jest.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
+const replace = jest.fn();
+jest
+  .mocked(useRouter)
+  .mockReturnValue({ back, replace } as unknown as ReturnType<typeof useRouter>);
 
 const event = (overrides: Partial<Esdeveniment>): Esdeveniment =>
   ({
@@ -60,7 +64,26 @@ const llunaPlena = event({
   maxim: null,
 });
 
-/** Com l'API: la fitxa del punt o els fenòmens de la finestra demanada. */
+const POINTS: PuntsMapaGeoJson = {
+  type: 'FeatureCollection',
+  features: [
+    { id: 'prades', nom: 'Coll de Prades', municipi: 'Prades' },
+    { id: 'montsec', nom: 'Serra del Montsec', municipi: 'Àger' },
+  ].map((properties) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [1, 41] },
+    properties: { ...properties, index: null },
+  })),
+};
+
+/** Les hores de la nit del punt: la de les 20:00 no compta (encara és de dia). */
+const NIGHT_HOURS: IndexHora[] = [
+  { ...hour, hora: '2026-10-21T18:00:00Z', valor: 95, factors: { ...hour.factors, sol: 0 } },
+  { ...hour, hora: '2026-10-21T21:00:00Z', valor: 87 },
+  { ...hour, hora: '2026-10-21T22:00:00Z', valor: 41, franja: 'jus' },
+];
+
+/** Com l'API: els fenòmens de la finestra, els punts, el desglossament o la fitxa del punt. */
 function respond(events: Esdeveniment[] = [orionides, llunaPlena]) {
   return async (path: string, query?: Record<string, unknown>) => {
     if (path === '/esdeveniments') {
@@ -70,6 +93,8 @@ function respond(events: Esdeveniment[] = [orionides, llunaPlena]) {
         data: events.filter((e) => e.inici.slice(0, 10) <= to && e.fi.slice(0, 10) >= from),
       };
     }
+    if (path === '/punts') return POINTS;
+    if (path.endsWith('/index')) return asBreakdown(point, NIGHT_HOURS);
     return asPointResponse();
   };
 }
@@ -77,7 +102,10 @@ function respond(events: Esdeveniment[] = [orionides, llunaPlena]) {
 /** Dimecres 21 d'octubre de 2026 a les 18:07 (hora de Catalunya, `jest.timezone.js`). */
 const NOW = new Date(2026, 9, 21, 18, 7);
 
-async function renderVm(params: Partial<NewPlanParams> = {}) {
+/** Els punts i la fitxa es refresquen sols: sense buidar-los, Jest no surt. */
+const clients: QueryClient[] = [];
+
+async function renderVm(params: Partial<NewPlanParams> = {}, { place }: { place?: string } = {}) {
   const client = new QueryClient({
     // Sense `gcTime` a les mutacions, en queda un temporitzador de 5 minuts i Jest no surt.
     defaultOptions: {
@@ -85,6 +113,13 @@ async function renderVm(params: Partial<NewPlanParams> = {}) {
       mutations: { retry: false, gcTime: Infinity },
     },
   });
+  clients.push(client);
+  if (place !== undefined) {
+    client.setQueryData(CURRENT_PLACE_KEY, {
+      status: 'ready',
+      place: { name: place, lat: 41.58, lon: 1.62 },
+    });
+  }
   const invalidate = jest.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -93,6 +128,8 @@ async function renderVm(params: Partial<NewPlanParams> = {}) {
     () => useNewPlanViewModel({ puntId: 'montsec', inici: '2026-10-21T21:15:00Z', ...params }),
     { wrapper },
   );
+  // El punt, l'índex de la nit i els fenòmens arriben dins d'`act`.
+  await waitFor(() => expect(client.isFetching()).toBe(0));
   return { ...hook, invalidate };
 }
 
@@ -137,50 +174,153 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Primer es desmunta: buidar la memòria cau amb el hook muntat el faria pintar fora d'`act`.
+  await cleanup();
+  clients.splice(0).forEach((client) => client.clear());
   jest.useRealTimers();
 });
 
-it('arrenca amb el punt de la fitxa i la millor franja com a hora de sortida', async () => {
-  // El punt arriba quan el test ho diu: si no, pot ser a la memòria cau abans del primer `expect`.
-  let resolvePoint: (value: unknown) => void = () => undefined;
-  const events = respond();
-  get.mockImplementation(((path: string, query?: Record<string, unknown>) =>
-    path === '/esdeveniments'
-      ? events(path, query)
-      : new Promise<unknown>((resolve) => {
-          resolvePoint = resolve;
-        })) as typeof apiGet);
+const values = (vm: ReturnType<typeof useNewPlanViewModel>) =>
+  Object.fromEntries(Object.entries(vm.rows).map(([key, row]) => [key, row.value]));
+
+it('arrenca omplert amb el que es mirava: el punt, la nit i les hores de la fitxa (12A)', async () => {
   const { result } = await renderVm();
-  expect(result.current.point.loading).toBe(true);
-  await act(async () => resolvePoint(asPointResponse()));
-  await waitFor(() => expect(result.current.point.name).toBe('Serra del Montsec'));
-  expect(result.current.title).toBe('Nou pla');
-  expect(result.current.point.accessibilityLabel).toBe(
-    "Punt d'observació: Serra del Montsec, Àger",
+  await waitFor(() => expect(result.current.rows.point.value).toBe('Serra del Montsec'));
+  await waitFor(() => expect(result.current.rows.night.value).toBe('dc. 21 · 87/100'));
+  expect(result.current.title).toBe('El teu pla');
+  expect(result.current.subtitle).toBe(
+    "L'hem omplert amb el que miraves. Toca una fila per canviar-la.",
   );
-  expect(result.current.day.value).toBe("Dc. 21 d'oct.");
-  expect(result.current.time.value).toBe('23:15');
-  expect(result.current.event.value).toBe('Cap en concret');
+  expect(Object.values(result.current.rows).map((row) => row.title)).toEqual([
+    'Què veuràs',
+    'On',
+    'Quina nit',
+    'Hores',
+    'Sortida',
+  ]);
+  expect(values(result.current)).toEqual({
+    event: 'Qualsevol cel ras',
+    point: 'Serra del Montsec',
+    night: 'dc. 21 · 87/100',
+    // Sense el final de la franja, fins a les 06:00, com «Què vols veure?».
+    hours: 'De 23:00 a 06:00',
+    // Sense la ubicació, només l'hora: l'app no sap quant dura el trajecte.
+    departure: '23:15',
+  });
+  expect(get).toHaveBeenCalledWith(
+    '/punts/montsec/index',
+    { nit: '2026-10-21' },
+    expect.anything(),
+  );
   expect(result.current.save).toMatchObject({ label: 'Desa el pla', disabled: false });
-  expect(result.current.pastMessage).toBeUndefined();
+  expect(result.current.timeError).toBeUndefined();
 });
 
-it('sense franja de la fitxa, surt a les 22:00', async () => {
+it('amb el fenomen, la nit i la franja de la fitxa, el pla se’ls emporta', async () => {
+  post.mockResolvedValue(plan);
+  const { result } = await renderVm({
+    esdevenimentId: 'orionides-2026',
+    data: '2026-10-21',
+    inici: '2026-10-21T21:00:00Z',
+    fi: '2026-10-22T02:00:00Z',
+  });
+  await waitFor(() => expect(result.current.rows.event.value).toBe('Oriònides'));
+  expect(result.current.rows.hours.value).toBe('De 23:00 a 04:00');
+  expect(result.current.rows.departure.value).toBe('23:00');
+  expect(result.current.eventSheet.options[1]?.selected).toBe(true);
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith('/plans', {
+    puntId: 'montsec',
+    esdevenimentId: 'orionides-2026',
+    dataHoraInici: '2026-10-21T21:00:00.000Z',
+    dataHoraFi: '2026-10-22T02:00:00.000Z',
+    calendariEventId: null,
+    notes: null,
+  });
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it('sense franja, les hores de «Què vols veure?» i la sortida a les 22:00', async () => {
+  post.mockResolvedValue(plan);
   const { result } = await renderVm({ inici: undefined });
-  expect(result.current.time.value).toBe('22:00');
+  expect(result.current.rows.hours.value).toBe('De 22:00 a 06:00');
+  expect(result.current.rows.departure.value).toBe('22:00');
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith('/plans', {
+    puntId: 'montsec',
+    esdevenimentId: null,
+    dataHoraInici: '2026-10-21T20:00:00.000Z',
+    dataHoraFi: '2026-10-22T04:00:00.000Z',
+    calendariEventId: null,
+    notes: null,
+  });
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it.each([
+  ['Barcelona', '23:15 de Barcelona'],
+  ['Igualada', "23:15 d'Igualada"],
+])('la sortida diu d’on surts si l’app ja ho sap: %s', async (place, expected) => {
+  const { result } = await renderVm({}, { place });
+  expect(result.current.rows.departure.value).toBe(expected);
+});
+
+it('canviar la sortida no mou les hores, i la matinada és de l’endemà', async () => {
+  post.mockResolvedValue(plan);
+  const { result } = await renderVm();
+  await act(async () => result.current.departureSheet.onHourChange(21));
+  expect(result.current.rows.departure.value).toBe('21:15');
+  expect(result.current.rows.hours.value).toBe('De 23:00 a 06:00');
+  await act(async () => result.current.departureSheet.onHourChange(1));
+  expect(result.current.rows.departure.value).toBe('01:15');
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith(
+    '/plans',
+    expect.objectContaining({
+      dataHoraInici: '2026-10-21T23:15:00.000Z',
+      dataHoraFi: '2026-10-22T04:00:00.000Z',
+    }),
+  );
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it('moure el començament de les hores mou la sortida igual', async () => {
+  const { result } = await renderVm();
+  await act(async () => result.current.departureSheet.onHourChange(21));
+  await act(async () => result.current.hoursSheet.wheels[0]!.onChange(1));
+  expect(result.current.rows.hours.value).toBe('De 01:00 a 06:00');
+  // Sortia dues hores abans de començar: continua sortint dues hores abans.
+  expect(result.current.rows.departure.value).toBe('23:15');
+  expect(result.current.hoursSheet.duration).toBe("5 hores d'observació");
+  // Les hores duren almenys una hora: si es toquen, l'altra roda es mou.
+  await act(async () => result.current.hoursSheet.wheels[1]!.onChange(1));
+  expect(result.current.rows.hours.value).toBe('De 00:00 a 01:00');
+});
+
+it('si la sortida queda després de les hores, ho diu i no deixa desar', async () => {
+  const { result } = await renderVm();
+  await act(async () => result.current.departureSheet.onHourChange(7));
+  expect(result.current.timeError).toBe("Has de sortir abans que s'acabin les hores del pla.");
+  expect(result.current.save.disabled).toBe(true);
+  await act(async () => result.current.save.onPress());
+  expect(post).not.toHaveBeenCalled();
 });
 
 it("desactiva el botó si l'hora de sortida ja ha passat", async () => {
   const { result } = await renderVm();
-  await act(async () => {
-    result.current.time.onPress();
-    result.current.timeSheet.onHourChange(17);
-  });
+  await act(async () => result.current.departureSheet.onHourChange(17));
   expect(result.current.save.disabled).toBe(true);
-  expect(result.current.pastMessage).toBe(
-    "L'hora de sortida ja ha passat. Tria'n una de més tard.",
-  );
+  expect(result.current.timeError).toBe("L'hora de sortida ja ha passat. Tria'n una de més tard.");
 });
 
 it("torna a mirar l'hora en enviar: amb la pantalla oberta, pot haver passat", async () => {
@@ -189,63 +329,126 @@ it("torna a mirar l'hora en enviar: amb la pantalla oberta, pot haver passat", a
   jest.setSystemTime(new Date(2026, 9, 21, 23, 20));
   await act(async () => save());
   expect(post).not.toHaveBeenCalled();
-  expect(result.current.pastMessage).toBeDefined();
+  expect(result.current.timeError).toBeDefined();
   expect(result.current.save.disabled).toBe(true);
 });
 
-it('envia el punt, la sortida en UTC, el fenomen i les notes', async () => {
-  post.mockResolvedValue({ id: 'p1' });
-  const { result } = await renderVm();
-  await waitFor(() => expect(result.current.eventSheet.status).toBe('ok'));
-  expect(result.current.eventSheet.options.map((option) => option.label)).toEqual([
-    'Cap en concret',
-    "Pluja d'estels: Oriònides",
-  ]);
-  await act(async () => {
-    result.current.eventSheet.options[1]!.onPress();
-    result.current.notes.onChange('  Frontal vermell ');
-  });
-  expect(result.current.event.value).toBe("Pluja d'estels: Oriònides");
-  await act(async () => result.current.save.onPress());
-  expect(post).toHaveBeenCalledWith('/plans', {
-    puntId: 'montsec',
-    esdevenimentId: 'orionides-2026',
-    dataHoraInici: '2026-10-21T21:15:00.000Z',
-    dataHoraFi: null,
-    calendariEventId: null,
-    notes: 'Frontal vermell',
-  });
-});
+it('canviar la nit hi mou tot el pla i treu el fenomen que hi queda fora', async () => {
+  post.mockResolvedValue(plan);
+  const { result } = await renderVm({ esdevenimentId: 'orionides-2026' });
+  await waitFor(() => expect(result.current.rows.event.value).toBe('Oriònides'));
 
-it('sense fenomen ni notes, envia null', async () => {
-  post.mockResolvedValue({ id: 'p1' });
-  const { result } = await renderVm({ inici: undefined });
-  await act(async () => result.current.save.onPress());
-  expect(post).toHaveBeenCalledWith('/plans', {
-    puntId: 'montsec',
-    esdevenimentId: null,
-    dataHoraInici: '2026-10-21T20:00:00.000Z',
-    dataHoraFi: null,
-    calendariEventId: null,
-    notes: null,
-  });
-});
+  await act(async () => result.current.nightSheet.onChange('2026-10-24'));
+  expect(result.current.nightSheet.visible).toBe(false);
+  expect(result.current.rows.event.value).toBe('Oriònides');
+  await waitFor(() => expect(result.current.rows.night.value).toMatch(/^ds\. 24/));
+  expect(result.current.rows.departure.value).toBe('23:15');
+  expect(get).toHaveBeenCalledWith(
+    '/punts/montsec/index',
+    { nit: '2026-10-24' },
+    expect.anything(),
+  );
 
-it('amb el final de la franja, envia dataHoraFi i en conserva la durada si es mou la sortida', async () => {
-  post.mockResolvedValue({ id: 'p1' });
-  const { result } = await renderVm({ fi: '2026-10-22T00:00:00Z' });
-  await act(async () => {
-    result.current.time.onPress();
-    result.current.timeSheet.onHourChange(22);
-  });
+  await act(async () => result.current.nightSheet.onChange('2026-11-20'));
+  expect(result.current.rows.event.value).toBe('Qualsevol cel ras');
   await act(async () => result.current.save.onPress());
   expect(post).toHaveBeenCalledWith(
     '/plans',
     expect.objectContaining({
-      dataHoraInici: '2026-10-21T20:15:00.000Z',
-      dataHoraFi: '2026-10-21T23:00:00.000Z',
+      esdevenimentId: null,
+      // A l'hivern, les 23:15 són les 22:15 UTC.
+      dataHoraInici: '2026-11-20T22:15:00.000Z',
+      dataHoraFi: '2026-11-21T05:00:00.000Z',
     }),
   );
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it('«Qualsevol cel ras» treu el fenomen triat', async () => {
+  const { result } = await renderVm({ esdevenimentId: 'orionides-2026' });
+  await waitFor(() => expect(result.current.rows.event.value).toBe('Oriònides'));
+  expect(result.current.eventSheet.options.map((option) => option.label)).toEqual([
+    'Qualsevol cel ras',
+    "Pluja d'estels: Oriònides",
+  ]);
+  await act(async () => result.current.eventSheet.options[0]!.onPress());
+  expect(result.current.rows.event.value).toBe('Qualsevol cel ras');
+  expect(result.current.eventSheet.options[0]?.selected).toBe(true);
+});
+
+it('un fenomen que no és a la llista ho diu i no s’envia', async () => {
+  post.mockResolvedValue(plan);
+  const { result } = await renderVm({ esdevenimentId: 'retirat' });
+  await waitFor(() => expect(result.current.rows.event.value).toBe('Fenomen no disponible'));
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith('/plans', expect.objectContaining({ esdevenimentId: null }));
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it('«On» obre el full de punts i el pla porta el punt triat', async () => {
+  post.mockResolvedValue(plan);
+  const { result } = await renderVm();
+  expect(get).not.toHaveBeenCalledWith('/punts');
+  await act(async () => result.current.rows.point.onPress());
+  expect(result.current.pointSheet.visible).toBe(true);
+  await waitFor(() => expect(result.current.pointSheet.status).toBe('ok'));
+  await act(async () => result.current.pointSheet.search.onChange('prades'));
+  expect(result.current.pointSheet.options.map((option) => option.label)).toEqual([
+    'Coll de Prades',
+  ]);
+  await act(async () => result.current.pointSheet.options[0]!.onPress());
+  expect(result.current.pointSheet.visible).toBe(false);
+  expect(result.current.rows.point.value).toBe('Coll de Prades');
+  // L'índex de la nit és el del punt nou.
+  expect(get).toHaveBeenCalledWith('/punts/prades/index', { nit: '2026-10-21' }, expect.anything());
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith('/plans', expect.objectContaining({ puntId: 'prades' }));
+  await waitFor(() => {
+    expect(result.current.done).not.toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
+});
+
+it('cada fila obre el seu full i el tanca', async () => {
+  const { result } = await renderVm();
+  const sheets = () => [
+    result.current.eventSheet,
+    result.current.pointSheet,
+    result.current.nightSheet,
+    result.current.hoursSheet,
+    result.current.departureSheet,
+  ];
+  const rows = () => Object.values(result.current.rows);
+  expect(sheets().map((sheet) => sheet.visible)).toEqual([false, false, false, false, false]);
+  for (const index of [0, 1, 2, 3, 4]) {
+    await act(async () => rows()[index]!.onPress());
+    expect(sheets().map((sheet) => sheet.visible)).toEqual(
+      [0, 1, 2, 3, 4].map((other) => other === index),
+    );
+    // El títol del full és el de la fila que l'obre.
+    expect(sheets()[index]!.title).toBe(rows()[index]!.title);
+    await act(async () => sheets()[index]!.onClose());
+    expect(sheets().every((sheet) => !sheet.visible)).toBe(true);
+  }
+});
+
+it('el full de la nit comença aquesta nit i porta els noms del calendari', async () => {
+  const { result } = await renderVm();
+  expect(result.current.nightSheet).toMatchObject({
+    today: '2026-10-21',
+    min: '2026-10-21',
+    max: '2027-10-21',
+    value: '2026-10-21',
+    firstDay: 1,
+  });
+  expect(result.current.nightSheet.formatTitle({ year: 2026, month: 9 })).toBe('octubre de 2026');
+  expect(result.current.nightSheet.dayLabel('2026-10-05')).toBe("5 d'octubre");
 });
 
 it('no envia dues vegades amb un doble toc', async () => {
@@ -266,7 +469,6 @@ it.each([
   ['plan_already_exists', 409, 'Ja tens un pla en aquest punt a aquesta hora.'],
   ['plan_limit_reached', 409, 'Has arribat al màxim de 20 plans pendents.'],
   ['punt_not_found', 422, 'Aquest punt ja no està disponible.'],
-  // El fenomen surt de la llista de /esdeveniments: si l'API no el troba, el missatge genèric.
   ['event_not_found', 422, "No hem pogut desar el pla. Torna-ho a provar d'aquí a un moment."],
   ['validation_error', 400, "No hem pogut desar el pla. Torna-ho a provar d'aquí a un moment."],
 ])('%s → «%s»', async (code, status, message) => {
@@ -275,8 +477,10 @@ it.each([
   await act(async () => result.current.save.onPress());
   await waitFor(() => expect(result.current.error).toBe(message));
   expect(back).not.toHaveBeenCalled();
-  // Es pot tornar a provar.
   expect(result.current.save.disabled).toBe(false);
+  // Canviar una fila esborra l'error.
+  await act(async () => result.current.departureSheet.onMinuteChange(45));
+  expect(result.current.error).toBeUndefined();
 });
 
 it('un compte bloquejat no mostra cap error: ho fa AccountBlockedScreen', async () => {
@@ -286,56 +490,6 @@ it('un compte bloquejat no mostra cap error: ho fa AccountBlockedScreen', async 
   await waitFor(() => expect(result.current.save.disabled).toBe(false));
   expect(result.current.error).toBeUndefined();
   expect(back).not.toHaveBeenCalled();
-});
-
-it('canviar els minuts esborra l’error anterior i mou la sortida', async () => {
-  post.mockRejectedValueOnce(new ApiError(409, 'plan_already_exists', ''));
-  const { result } = await renderVm();
-  await act(async () => result.current.save.onPress());
-  await waitFor(() => expect(result.current.error).toBeDefined());
-  await act(async () => result.current.timeSheet.onMinuteChange(45));
-  expect(result.current.error).toBeUndefined();
-  expect(result.current.time.value).toBe('23:45');
-  expect(result.current.timeSheet.minute).toBe(45);
-});
-
-it('cada camp obre el seu full i el tanca', async () => {
-  const { result } = await renderVm();
-  const visibles = () => [
-    result.current.dateSheet.visible,
-    result.current.timeSheet.visible,
-    result.current.eventSheet.visible,
-  ];
-  expect(visibles()).toEqual([false, false, false]);
-  for (const [open, close, expected] of [
-    [() => result.current.day.onPress(), () => result.current.dateSheet.onClose(), 0],
-    [() => result.current.time.onPress(), () => result.current.timeSheet.onClose(), 1],
-    [() => result.current.event.onPress(), () => result.current.eventSheet.onClose(), 2],
-  ] as const) {
-    await act(async () => open());
-    expect(visibles().map((visible, index) => visible === (index === expected))).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    await act(async () => close());
-    expect(visibles()).toEqual([false, false, false]);
-  }
-});
-
-it('el calendari del full porta el títol del mes i el nom de cada dia', async () => {
-  const { result } = await renderVm();
-  const { dateSheet } = result.current;
-  expect(dateSheet.max).toBe('2027-10-21');
-  expect(dateSheet.firstDay).toBe(1);
-  expect(dateSheet.formatTitle({ year: 2026, month: 9 })).toBe('octubre de 2026');
-  expect(dateSheet.dayLabel('2026-10-05')).toBe("5 d'octubre");
-});
-
-it('en anglès, la setmana del calendari comença en diumenge', async () => {
-  await i18n.changeLanguage('en');
-  const { result } = await renderVm();
-  expect(result.current.dateSheet.firstDay).toBe(0);
 });
 
 it('si els fenòmens no arriben, el full ho diu i es pot tornar a provar', async () => {
@@ -353,53 +507,70 @@ it('si els fenòmens no arriben, el full ho diu i es pot tornar a provar', async
   expect(result.current.eventSheet.options).toHaveLength(2);
 });
 
-it('«Cap en concret» treu el fenomen triat', async () => {
-  const { result } = await renderVm({ esdevenimentId: 'orionides-2026' });
-  await waitFor(() => expect(result.current.event.value).toBe("Pluja d'estels: Oriònides"));
-  await act(async () => result.current.eventSheet.options[0]!.onPress());
-  expect(result.current.event.value).toBe('Cap en concret');
-  expect(result.current.eventSheet.options[0]?.selected).toBe(true);
+it('mentre arriben els fenòmens no es pot desar, i si fallen, el pla conserva el de la fitxa', async () => {
+  let fail: (error: Error) => void = () => undefined;
+  get.mockImplementation((async (path: string, query?: Record<string, unknown>) => {
+    if (path === '/esdeveniments') {
+      return new Promise((_, reject) => {
+        fail = reject;
+      });
+    }
+    if (path === '/esdeveniments/orionides-2026') return orionides;
+    return respond()(path, query);
+  }) as typeof apiGet);
+  post.mockResolvedValue({ ...plan, esdevenimentId: 'orionides-2026' });
+  // Sense `renderVm`: espera que no quedi cap consulta en curs, i aquí n'ha de quedar una.
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  clients.push(client);
+  const { result } = await renderHook(
+    () => useNewPlanViewModel({ puntId: 'montsec', esdevenimentId: 'orionides-2026' }),
+    {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.eventSheet.status).toBe('loading'));
+  expect(result.current.save.disabled).toBe(true);
+
+  await act(async () => fail(new Error('xarxa')));
+  await waitFor(() => expect(result.current.eventSheet.status).toBe('error'));
+  expect(result.current.rows.event.value).toBe('No hem pogut carregar els fenòmens');
+  await act(async () => result.current.save.onPress());
+  expect(post).toHaveBeenCalledWith(
+    '/plans',
+    expect.objectContaining({ esdevenimentId: 'orionides-2026' }),
+  );
+  // «Pla desat» en diu el nom, que surt del detall del fenomen.
+  await waitFor(() => expect(result.current.done?.message).toMatch(/^Oriònides a Àger/));
 });
 
-it("en desar, invalida els plans i torna a la pantalla d'abans", async () => {
-  post.mockResolvedValue({ id: 'p1' });
+it('en desar, invalida els plans i passa a «Pla desat» (13) amb les dues sortides', async () => {
+  post.mockResolvedValue(plan);
+  back.mockClear();
+  replace.mockClear();
   const { result, invalidate } = await renderVm();
   await act(async () => result.current.save.onPress());
-  await waitFor(() => expect(back).toHaveBeenCalled());
+  await waitFor(() => expect(result.current.done).not.toBeNull());
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['plans'] });
-});
-
-it('en canviar el dia, treu el fenomen que hi queda fora i manté el que encara hi és', async () => {
-  const { result } = await renderVm();
-  await waitFor(() => expect(result.current.eventSheet.status).toBe('ok'));
-  await act(async () => result.current.eventSheet.options[1]!.onPress());
-
-  await act(async () => result.current.dateSheet.onChange('2026-10-25'));
-  expect(result.current.event.value).toBe("Pluja d'estels: Oriònides");
-  expect(result.current.day.value).toBe("Dg. 25 d'oct.");
-
-  await waitFor(() => expect(result.current.eventSheet.options).toHaveLength(3));
-  await act(async () => result.current.eventSheet.options[2]!.onPress());
-  expect(result.current.event.value).toBe('Fase lunar: Lluna plena');
-
-  await act(async () => result.current.dateSheet.onChange('2026-10-21'));
-  expect(result.current.event.value).toBe('Cap en concret');
-});
-
-it('el fenomen dels paràmetres surt triat quan arriba la llista', async () => {
-  const { result } = await renderVm({ esdevenimentId: 'orionides-2026' });
-  await waitFor(() => expect(result.current.event.value).toBe("Pluja d'estels: Oriònides"));
-  expect(result.current.eventSheet.options[1]?.selected).toBe(true);
-});
-
-it('el calendari comença avui i enfosqueix els dies passats', async () => {
-  const { result } = await renderVm();
-  expect(result.current.dateSheet).toMatchObject({
-    today: '2026-10-21',
-    min: '2026-10-21',
-    dimPastDays: true,
-    value: '2026-10-21',
+  expect(back).not.toHaveBeenCalled();
+  const done = result.current.done!;
+  expect(done.title).toBe('Pla desat');
+  expect(done.message).toMatch(/^Cel estrellat a Àger, nit de \S+ 21\.$/);
+  expect(done.view.label).toBe('Veure el pla');
+  await act(async () => done.view.onPress());
+  expect(replace).toHaveBeenCalledWith({
+    pathname: '/pla/[id]',
+    params: { id: 'plan-1', des: 'plans' },
   });
+  expect(done.back.label).toBe('Torna a la fitxa');
+  await act(async () => done.back.onPress());
+  expect(back).toHaveBeenCalledTimes(1);
 });
 
 describe('calendari del mòbil (TG-158)', () => {
@@ -412,11 +583,34 @@ describe('calendari del mòbil (TG-158)', () => {
     return vm;
   }
 
+  it('fa d’avís per sortir: «Afegeix-lo al calendari del mòbil»', async () => {
+    jest.mocked(planCalendarRepository.isSupported).mockReturnValue(true);
+    const { result } = await renderVm();
+    expect(result.current.calendar).toMatchObject({
+      label: 'Afegeix-lo al calendari del mòbil',
+      hint: "Amb l'hora de sortida i el punt",
+      value: false,
+      disabled: false,
+    });
+  });
+
+  it('sense calendari (Expo Go), ho diu i deixa desar igualment', async () => {
+    const { result } = await renderVm();
+    expect(result.current.calendar).toMatchObject({
+      hint: i18n.t('plans.calendar.unavailable'),
+      disabled: true,
+    });
+    expect(result.current.save.disabled).toBe(false);
+  });
+
   it('desa el pla abans de crear l’esdeveniment al calendari triat, i retorna en acabar', async () => {
     const { result } = await enabled();
     await act(() => result.current.calendarSheet.options[1]!.onPress());
     await act(() => result.current.save.onPress());
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(result.current.done).not.toBeNull();
+      expect(result.current.busy).toBe(false);
+    });
     expect(post).toHaveBeenCalledTimes(1);
     expect(planCalendarRepository.createEvent).toHaveBeenCalledWith(
       'local',
@@ -452,7 +646,10 @@ describe('calendari del mòbil (TG-158)', () => {
     expect(result.current.saved?.message).toBe(i18n.t('plans.calendar.syncErrors.create'));
     expect(back).not.toHaveBeenCalled();
     await act(() => result.current.saved?.retry.onPress());
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(result.current.done).not.toBeNull();
+      expect(result.current.busy).toBe(false);
+    });
     expect(post).toHaveBeenCalledTimes(1);
   });
 
@@ -463,7 +660,10 @@ describe('calendari del mòbil (TG-158)', () => {
     await waitFor(() => expect(result.current.saved?.busy).toBe(false));
     expect(result.current.saved?.message).toBe(i18n.t('plans.calendar.syncErrors.link'));
     await act(() => result.current.saved?.retry.onPress());
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(result.current.done).not.toBeNull();
+      expect(result.current.busy).toBe(false);
+    });
     expect(post).toHaveBeenCalledTimes(1);
     expect(planCalendarRepository.createEvent).toHaveBeenCalledTimes(1);
     expect(apiPut).toHaveBeenCalledTimes(2);
@@ -484,7 +684,10 @@ describe('calendari del mòbil (TG-158)', () => {
     expect(result.current.calendar.action?.label).toBe(i18n.t('plans.calendar.settings'));
     await act(() => result.current.calendar.onChange(false));
     await act(() => result.current.save.onPress());
-    await waitFor(() => expect(back).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(result.current.done).not.toBeNull();
+      expect(result.current.busy).toBe(false);
+    });
     expect(planCalendarRepository.createEvent).not.toHaveBeenCalled();
   });
 });

@@ -126,9 +126,6 @@ export function RouteOptionsModal({
           <BackButton
             to={backTo ? (editingDeparture ? t('point.routeOptionsTitle') : backTo) : undefined}
             onPress={back}
-            label={t(
-              editingDeparture ? 'point.routeDeparturePickerBack' : 'point.routeOptionsBack',
-            )}
           />
         </View>
         <ScrollView

@@ -28,6 +28,7 @@ export type * from './trofeus';
 export { EFECTES_AVIS_RUTA, MODES_RUTA } from './rutes';
 export type * from './rutes';
 export type * from './visibilitat';
+export { OBJECTIUS_INDEX } from './indexObjectiu';
 export type * from './indexObjectiu';
 export type * from './constellacions';
 export { MAX_MIRADORS_PERSONALS, MAX_NOM_MIRADOR } from './miradors';

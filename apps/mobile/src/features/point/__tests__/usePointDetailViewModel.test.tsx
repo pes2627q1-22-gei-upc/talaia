@@ -29,20 +29,173 @@ beforeEach(async () => {
   await i18n.changeLanguage('ca');
 });
 
-it('manté la data consultada sense mostrar l’índex actual ni les hores d’avui', async () => {
-  const { result } = await renderHook(() => usePointDetailViewModel('montsec', '2027-08-12'), {
-    wrapper: createQueryWrapper(),
-  });
-  await waitFor(() => expect(result.current.status).toBe('ok'));
+it('una nit sense previsió no ensenya l’índex actual ni les hores d’avui', async () => {
+  get.mockImplementation(respond(point, []));
+  const { result } = await renderHook(
+    () => usePointDetailViewModel('montsec', { night: '2027-08-12' }),
+    { wrapper: createQueryWrapper() },
+  );
+  await waitFor(() => expect(result.current.unavailable).toBe(true));
   expect(result.current.currentIndex).toBeNull();
   expect(result.current.currentLevel).toBeUndefined();
   expect(result.current.currentLabel).toBe('Consulta-ho més endavant.');
   expect(result.current.hours).toEqual([]);
   expect(result.current.bestWindow).toBeUndefined();
-  expect(get).not.toHaveBeenCalledWith(
+  expect(get).toHaveBeenCalledWith(
     '/punts/montsec/index',
+    { nit: '2027-08-12' },
     expect.anything(),
-    expect.anything(),
+  );
+});
+
+describe('el context de la ruta (TG-315)', () => {
+  const geminides = {
+    id: 'geminides-2026',
+    tipus: 'pluja_estels',
+    nom: 'Gemínides',
+    inici: '2026-12-04T00:00:00Z',
+    fi: '2026-12-17T00:00:00Z',
+    maxim: '2026-12-14T07:00:00Z',
+    descripcio: '',
+    ubicacio: 'global',
+    font: 'IMO',
+  };
+  // Les hores de la nit del 13 de desembre: la millor és la de les 03:00 (02:00Z).
+  const nightHours = [
+    { ...hour, hora: '2026-12-14T00:00:00Z', valor: 60, franja: 'jus' as const },
+    { ...hour, hora: '2026-12-14T02:00:00Z', valor: 91 },
+  ];
+
+  beforeEach(() => {
+    // Dissabte 5 de desembre de 2026 al matí: aquesta nit és la del 5.
+    jest.useFakeTimers({
+      now: new Date('2026-12-05T10:00:00Z'),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'performance',
+        'hrtime',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+      ],
+    });
+    get.mockImplementation(async (path: string) =>
+      path === '/esdeveniments/geminides-2026'
+        ? geminides
+        : respond(
+            { ...point, indexActual: { ...hour, valor: 12, franja: 'tap' } },
+            nightHours,
+          )(path),
+    );
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it('sense data, és aquesta nit i la càpsula ho diu', async () => {
+    jest.setSystemTime(new Date('2026-12-13T19:00:00Z'));
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    expect(get).toHaveBeenCalledWith(
+      '/punts/montsec/index',
+      { nit: '2026-12-13' },
+      expect.anything(),
+    );
+    expect(result.current.context.label).toBe('Per a la nit de dg. 13');
+    expect(result.current.context.icon).toBeNull();
+    expect(result.current.hoursLabel).toBe('Aquesta nit');
+    expect(result.current.bestWindowKey).toBe('point.bestHour');
+    // Aquesta nit, la targeta continua sent l'índex d'ara.
+    expect(result.current.currentIndex?.valor).toBe(12);
+  });
+
+  it('una altra nit calcula amb aquella nit i no ensenya mai l’índex d’ara', async () => {
+    const { result } = await renderHook(
+      () => usePointDetailViewModel('montsec', { night: '2026-12-13', origin: 'resultats' }),
+      { wrapper: createQueryWrapper() },
+    );
+    await waitFor(() => expect(result.current.hours).toHaveLength(2));
+    expect(get).toHaveBeenCalledWith(
+      '/punts/montsec/index',
+      { nit: '2026-12-13' },
+      expect.anything(),
+    );
+    expect(result.current.currentIndex?.valor).toBe(91);
+    expect(result.current.currentLevel).toBe('Cel ras');
+    expect(result.current.currentLabel).toBe('Índex de visibilitat del 14 de des., 03:00');
+    expect(result.current.daytime).toBe(false);
+    expect(result.current.unavailable).toBe(false);
+    expect(result.current.hoursLabel).toBe('Nit de dg. 13');
+    expect(result.current.bestWindowKey).toBe('point.bestHourNight');
+    expect(result.current.context.label).toBe('Per a la nit de dg. 13');
+  });
+
+  it('amb fenomen, la càpsula en diu el nom amb la seva icona', async () => {
+    const { result } = await renderHook(
+      () => usePointDetailViewModel('montsec', { night: '2026-12-13', eventId: 'geminides-2026' }),
+      { wrapper: createQueryWrapper() },
+    );
+    await waitFor(() => expect(result.current.context.label).toBe('Gemínides · nit de dg. 13'));
+    expect(result.current.context.icon).not.toBeNull();
+    expect(result.current.context.changeLabel).toBe('Canvia');
+    expect(result.current.context.accessibilityLabel).toBe(
+      'Gemínides · nit de dg. 13. Canvia la nit',
+    );
+  });
+
+  it('«Canvia» tria una altra nit, i un fenomen que no hi toca es treu', async () => {
+    const { result } = await renderHook(
+      () => usePointDetailViewModel('montsec', { night: '2026-12-13', eventId: 'geminides-2026' }),
+      { wrapper: createQueryWrapper() },
+    );
+    await waitFor(() => expect(result.current.context.label).toBe('Gemínides · nit de dg. 13'));
+    await act(async () => result.current.context.onPress());
+    expect(result.current.nightSheet.visible).toBe(true);
+    expect(result.current.nightSheet.value).toBe('2026-12-13');
+    // Dins de les Gemínides, el fenomen es queda.
+    await act(async () => result.current.nightSheet.onChange('2026-12-15'));
+    expect(result.current.nightSheet.visible).toBe(false);
+    expect(result.current.context.label).toBe('Gemínides · nit de dt. 15');
+    expect(get).toHaveBeenCalledWith(
+      '/punts/montsec/index',
+      { nit: '2026-12-15' },
+      expect.anything(),
+    );
+    // Al gener, ja no.
+    await act(async () => result.current.nightSheet.onChange('2027-01-10'));
+    expect(result.current.context.label).toBe('Per a la nit de dg. 10');
+  });
+
+  it('una data mal formada és com no tenir-ne', async () => {
+    const { result } = await renderHook(
+      () => usePointDetailViewModel('montsec', { night: 'demà' }),
+      { wrapper: createQueryWrapper() },
+    );
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    expect(result.current.hoursLabel).toBe('Aquesta nit');
+  });
+
+  it.each(['2026-12-04', '2026-02-30'])(
+    'una nit passada o que no existeix (%s) és aquesta nit',
+    async (night) => {
+      const { result } = await renderHook(() => usePointDetailViewModel('montsec', { night }), {
+        wrapper: createQueryWrapper(),
+      });
+      await waitFor(() => expect(result.current.status).toBe('ok'));
+      expect(get).toHaveBeenCalledWith(
+        '/punts/montsec/index',
+        { nit: '2026-12-05' },
+        expect.anything(),
+      );
+      expect(result.current.hoursLabel).toBe('Aquesta nit');
+    },
   );
 });
 
@@ -55,13 +208,15 @@ it('codifica l’identificador i transmet el senyal de cancel·lació', async ()
   });
 });
 
-it('demana el desglossament d’aquesta nit del punt (TG-104)', async () => {
+it('demana el desglossament d’una nit del punt (TG-104)', async () => {
   get.mockImplementation(respond());
   const controller = new AbortController();
-  await fetchPointBreakdown('id/amb espais', controller.signal);
-  expect(get).toHaveBeenCalledWith('/punts/id%2Famb%20espais/index', undefined, {
-    signal: controller.signal,
-  });
+  await fetchPointBreakdown('id/amb espais', '2026-10-18', controller.signal);
+  expect(get).toHaveBeenCalledWith(
+    '/punts/id%2Famb%20espais/index',
+    { nit: '2026-10-18' },
+    { signal: controller.signal },
+  );
 });
 
 it('mostra càrrega mentre espera la resposta', async () => {

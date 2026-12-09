@@ -189,7 +189,7 @@ it('si els fenòmens no arriben, la llista surt igualment sense els noms', async
   }) as typeof apiGet);
   const { result } = await renderVm();
   await waitFor(() => expect(result.current.upcoming.state).toBe('ready'));
-  expect(result.current.upcoming.rows[0]!.title).toBe('Esdeveniment no disponible a Àger');
+  expect(result.current.upcoming.rows[0]!.title).toBe('Fenomen no disponible a Àger');
 });
 
 it('mostra el nom i la retirada del pla encara que falli el calendari', async () => {

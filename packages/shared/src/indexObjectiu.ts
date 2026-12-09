@@ -7,6 +7,26 @@ import type { IndexVisibilitat } from './indexVisibilitat';
 import type { ObjectiuObservacio } from './recomanacions';
 
 /**
+ * Els objectius que tenen índex propi a `index_visibilitat` (ADR-0041): els mateixos set que
+ * `ObjectiuObservacio`. És el que admet `GET /punts?objectiu=` (TG-273).
+ */
+export type ObjectiuIndex = ObjectiuObservacio;
+
+/**
+ * Els valors d'`ObjectiuIndex`, en l'ordre de «Què vols veure?». Els fan servir la validació de
+ * l'API i el desplegable de «Mostra el mapa» (TG-274).
+ */
+export const OBJECTIUS_INDEX = [
+  'pluja_estels',
+  'eclipsi',
+  'via_lactia',
+  'posta_sol',
+  'sortida_sol',
+  'cel_estrellat',
+  'constellacions',
+] as const satisfies readonly ObjectiuIndex[];
+
+/**
  * Els factors de l'índex d'un objectiu, de 0 a 1: `índex = 100 × nuvols × condicio × qualitat ×
  * humitat`. Els opcionals són les peces de la condició i de la qualitat que fa servir cada
  * objectiu, perquè la fitxa pugui explicar el resultat.

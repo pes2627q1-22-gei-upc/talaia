@@ -15,7 +15,7 @@ const FAVORIT: Favorit = {
   municipi: 'Àger',
   lat: 42.0244,
   lon: 0.7364,
-  index: { valor: 82, franja: 'ras', deDia: false },
+  index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   dataCreacio: '2026-11-11T18:00:00.000Z',
 };
 

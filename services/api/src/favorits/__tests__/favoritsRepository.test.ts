@@ -27,7 +27,7 @@ const FAVORIT = {
   textos: FILA.textos,
   lon: 0.7364,
   lat: 42.0244,
-  index: { valor: 82, franja: 'ras', deDia: false },
+  index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   dataCreacio: '2026-11-11T18:00:00.000Z',
 };
 
@@ -57,7 +57,7 @@ describe('favoritsRepository.list', () => {
 
     const [senseIndex, deDia] = await createFavoritsRepository(db).list(PERFIL, HORA);
     expect(senseIndex?.index).toBeNull();
-    expect(deDia?.index).toEqual({ valor: 0, franja: 'tap', deDia: true });
+    expect(deDia?.index).toEqual({ valor: 0, franja: 'tap', deDia: true, actiu: false });
   });
 
   it('torna una llista buida si no en té cap', async () => {

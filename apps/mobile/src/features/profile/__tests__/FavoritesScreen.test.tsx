@@ -27,6 +27,7 @@ const get = jest.mocked(apiGet);
 const del = jest.mocked(apiDelete);
 const post = jest.mocked(apiPost);
 const push = jest.fn();
+const navigate = jest.fn();
 const back = jest.fn();
 
 async function show(theme: ThemeName = 'normal') {
@@ -51,7 +52,9 @@ beforeEach(async () => {
   jest.clearAllMocks();
   del.mockResolvedValue(undefined);
   post.mockResolvedValue({ id: 'montsec', nom: 'Montsec', municipi: 'Àger' });
-  jest.mocked(useRouter).mockReturnValue({ push, back } as unknown as ReturnType<typeof useRouter>);
+  jest
+    .mocked(useRouter)
+    .mockReturnValue({ push, back, navigate } as unknown as ReturnType<typeof useRouter>);
   jest
     .mocked(useAuthViewModel)
     .mockReturnValue({ user: { id: 'one' } } as ReturnType<typeof useAuthViewModel>);
@@ -64,7 +67,7 @@ it('mostra les files sense tapar el text i obre la fitxa tocada', async () => {
     { id: 'pirineu', nom: 'Mirador del Pirineu', municipi: 'Sort' },
   ]);
   await show();
-  expect(screen.getByRole('header', { name: 'Els meus miradors' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Els meus favorits' })).toBeOnTheScreen();
   expect(await screen.findByText('2 llocs desats per tornar-hi')).toBeOnTheScreen();
   expect(screen.getByText('Toca el cor per treure un punt dels favorits.')).toBeOnTheScreen();
   const row = await screen.findByRole('button', { name: 'Parc Astronòmic del Montsec, Àger' });
@@ -180,10 +183,13 @@ it('manté les targetes coherents en mode nit sense fer dependre la llista de l�
   });
 });
 
-it('mostra un estat buit quan no hi ha favorits', async () => {
+it('sense favorits, el buit explica com se’n desa un i porta al mapa (19B)', async () => {
   get.mockResolvedValue([]);
   await show();
   expect(await screen.findByText('Encara no tens cap punt favorit.')).toBeOnTheScreen();
+  expect(screen.getByText("Toca el cor a la fitxa d'un punt per desar-lo aquí.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Obre el mapa' }));
+  expect(navigate).toHaveBeenCalledWith('/mapa');
 });
 
 it('permet reintentar una càrrega fallida', async () => {

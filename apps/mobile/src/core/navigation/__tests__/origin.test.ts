@@ -6,7 +6,7 @@ import { originBack, originTab, type OriginKey, parseOrigin } from '../origin';
 const EXPECTED: Record<OriginKey, [to: string, fallback: string, tab: string]> = {
   resultats: ['Resultats', '/', '(explora)'],
   mapa: ['Mapa', '/mapa', 'mapa'],
-  miradors: ['Els meus miradors', '/favorits', 'perfil'],
+  miradors: ['Els meus favorits', '/favorits', 'perfil'],
   explora: ['Explora', '/', '(explora)'],
   pla: ['El pla', '/plans', 'perfil'],
   // Una notificació obre la fitxa sobre Explora (`useOpenNotifiedPoint`), i l'enrere hi torna.

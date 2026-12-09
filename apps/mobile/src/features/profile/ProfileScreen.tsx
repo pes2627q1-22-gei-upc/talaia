@@ -44,7 +44,11 @@ export function ProfileScreen() {
   const busy = vm.auth.signingOut || vm.auth.loading;
   return (
     <Screen title={vm.title} subtitle={vm.subtitle}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         {saved ? (
           <Group title={vm.savedTitle}>
             {saved.map(({ key, ...row }) => (

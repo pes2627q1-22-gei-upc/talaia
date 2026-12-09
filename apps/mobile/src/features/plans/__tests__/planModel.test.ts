@@ -1,14 +1,19 @@
 import { ApiError } from '@/core/api/httpClient';
 
 import {
+  buildDraftPlan,
   buildNewPlan,
   cleanNotes,
+  departsBeforeEnd,
+  departureNight,
+  draftHours,
   eventFitsDay,
   eventWindow,
   initialDeparture,
-  initialDuration,
+  initialDraft,
   isFuture,
   localToIso,
+  nightDeparture,
   planErrorKey,
   planEventsRange,
   planRow,
@@ -178,49 +183,116 @@ describe('buildNewPlan', () => {
   });
 });
 
-describe('initialDuration', () => {
-  // La franja de la fitxa: de 23:15 a 02:00 (hora de Catalunya).
-  const inici = '2026-10-21T21:15:00Z';
-  const fi = '2026-10-22T00:00:00Z';
-  const departure = { date: '2026-10-21', hour: 23, minute: 15 };
-
-  it('és del començament de la franja a `fi`', () => {
-    expect(initialDuration(departure, inici, fi)).toBe(2 * HOUR + 45 * MINUTE);
-  });
-
-  it('sense fi (o sense inici), null: el pla dura fins al final de la nit', () => {
-    expect(initialDuration(departure, inici, undefined)).toBeNull();
-    expect(initialDuration(departure, undefined, fi)).toBeNull();
-  });
-
-  it("amb l'inici arrodonit als 5 minuts, el final continua sent `fi`", () => {
-    // Franja de 23:12: la roda proposa 23:15.
-    const duration = initialDuration(departure, '2026-10-21T21:12:00Z', fi);
-    expect(buildNewPlan({ ...base, departure, durationMs: duration }).dataHoraFi).toBe(
-      '2026-10-22T00:00:00.000Z',
-    );
-  });
-
-  it('si la sortida es mou, el final es mou igual i la durada es manté', () => {
-    const duration = initialDuration(departure, inici, fi);
-    const later = buildNewPlan({
-      puntId: 'montsec',
-      esdevenimentId: null,
-      departure: { date: '2026-10-22', hour: 0, minute: 30 },
-      durationMs: duration,
-      notes: '',
+describe('el nou pla de la pantalla 12A (TG-315)', () => {
+  it('una hora de la matinada és de l’endemà de la nit, i al revés', () => {
+    expect(nightDeparture('2026-10-21', 23, 15)).toEqual({
+      date: '2026-10-21',
+      hour: 23,
+      minute: 15,
     });
-    expect(later.dataHoraInici).toBe('2026-10-21T22:30:00.000Z');
-    expect(later.dataHoraFi).toBe('2026-10-22T01:15:00.000Z');
+    expect(nightDeparture('2026-10-21', 1)).toEqual({ date: '2026-10-22', hour: 1, minute: 0 });
+    expect(departureNight({ date: '2026-10-22', hour: 1, minute: 0 })).toBe('2026-10-21');
+    expect(departureNight({ date: '2026-10-21', hour: 12, minute: 0 })).toBe('2026-10-21');
   });
 
-  it("si la sortida no surt de la franja (l'inici ja havia passat), null", () => {
-    expect(initialDuration({ date: '2026-10-21', hour: 22, minute: 0 }, inici, fi)).toBeNull();
+  it('les hores comencen a la nit i poden passar de mitjanit', () => {
+    const { start, end } = draftHours({ night: '2026-10-21', hours: { from: 23, to: 6 } });
+    expect(new Date(start).toISOString()).toBe('2026-10-21T21:00:00.000Z');
+    expect(end - start).toBe(7 * HOUR);
+    const late = draftHours({ night: '2026-10-21', hours: { from: 1, to: 4 } });
+    expect(new Date(late.start).toISOString()).toBe('2026-10-21T23:00:00.000Z');
   });
 
-  it('un final que no queda després de la sortida, o mal format, null', () => {
-    expect(initialDuration(departure, inici, inici)).toBeNull();
-    expect(initialDuration(departure, inici, 'demà')).toBeNull();
+  it('la nit del canvi d’hora, les hores acaben a l’hora local triada', () => {
+    // 24 al 25/10/2026: la nit té 9 hores de 22:00 a 06:00 (03:00 → 02:00).
+    const autumn = draftHours({ night: '2026-10-24', hours: { from: 22, to: 6 } });
+    expect(new Date(autumn.start).toISOString()).toBe('2026-10-24T20:00:00.000Z');
+    expect(new Date(autumn.end).toISOString()).toBe('2026-10-25T05:00:00.000Z');
+    // 27 al 28/3/2027: en té 7 (02:00 → 03:00).
+    const spring = draftHours({ night: '2027-03-27', hours: { from: 22, to: 6 } });
+    expect(new Date(spring.start).toISOString()).toBe('2027-03-27T21:00:00.000Z');
+    expect(new Date(spring.end).toISOString()).toBe('2027-03-28T04:00:00.000Z');
+  });
+
+  it('s’omple amb la nit i la franja de la fitxa, i surt quan comencen les hores', () => {
+    const now = local(2026, 10, 21, 18, 7);
+    expect(
+      initialDraft(
+        { data: '2026-10-21', inici: '2026-10-21T23:00:00Z', fi: '2026-10-22T03:00:00Z' },
+        now,
+      ),
+    ).toEqual({
+      night: '2026-10-21',
+      hours: { from: 1, to: 5 },
+      departure: { date: '2026-10-22', hour: 1, minute: 0 },
+    });
+  });
+
+  it('sense franja, la de «Què vols veure?» d’aquella nit', () => {
+    expect(initialDraft({ data: '2026-10-24' }, local(2026, 10, 21, 18, 7))).toEqual({
+      night: '2026-10-24',
+      hours: { from: 22, to: 6 },
+      departure: { date: '2026-10-24', hour: 22, minute: 0 },
+    });
+    // Sense nit, aquesta.
+    expect(initialDraft({}, local(2026, 10, 21, 18, 7)).night).toBe('2026-10-21');
+  });
+
+  it('si la franja ja ha començat, proposa el pròxim pas de 5 minuts i la nit és la seva', () => {
+    const draft = initialDraft(
+      { data: '2026-10-21', inici: '2026-10-21T19:00:00Z', fi: '2026-10-22T02:00:00Z' },
+      local(2026, 10, 21, 22, 40),
+    );
+    expect(draft.departure).toEqual({ date: '2026-10-21', hour: 22, minute: 45 });
+    expect(draft.night).toBe('2026-10-21');
+    expect(draft.hours).toEqual({ from: 21, to: 4 });
+  });
+
+  it('de matinada, amb la franja començada, el pla es queda a la nit de la fitxa', () => {
+    // A la 01:00, una franja de 22:00 a 02:00: no ha de passar a la nit següent.
+    const draft = initialDraft(
+      { data: '2026-10-21', inici: '2026-10-21T20:00:00Z', fi: '2026-10-22T00:00:00Z' },
+      local(2026, 10, 22, 1, 0),
+    );
+    expect(draft).toEqual({
+      night: '2026-10-21',
+      hours: { from: 22, to: 2 },
+      departure: { date: '2026-10-22', hour: 1, minute: 5 },
+    });
+    // Si la franja ja s'ha acabat, es proposa la nit següent.
+    const ended = initialDraft(
+      { data: '2026-10-21', inici: '2026-10-21T20:00:00Z', fi: '2026-10-22T00:00:00Z' },
+      local(2026, 10, 22, 3, 0),
+    );
+    expect(ended.night).toBe('2026-10-22');
+  });
+
+  it('unes hores que acaben quan comencen duren una hora', () => {
+    const draft = initialDraft(
+      { inici: '2026-10-21T21:00:00Z', fi: '2026-10-21T21:00:00Z' },
+      local(2026, 10, 21, 18, 7),
+    );
+    expect(draft.hours).toEqual({ from: 23, to: 0 });
+  });
+
+  it('desa de la sortida al final de les hores, sense notes', () => {
+    const draft = {
+      night: '2026-10-21',
+      hours: { from: 1, to: 5 },
+      departure: { date: '2026-10-21', hour: 23, minute: 30 },
+    };
+    expect(buildDraftPlan({ puntId: 'montsec', esdevenimentId: 'orionides-2026', draft })).toEqual({
+      puntId: 'montsec',
+      esdevenimentId: 'orionides-2026',
+      dataHoraInici: '2026-10-21T21:30:00.000Z',
+      dataHoraFi: '2026-10-22T03:00:00.000Z',
+      calendariEventId: null,
+      notes: null,
+    });
+    expect(departsBeforeEnd(draft)).toBe(true);
+    expect(
+      departsBeforeEnd({ ...draft, departure: { date: '2026-10-22', hour: 5, minute: 0 } }),
+    ).toBe(false);
   });
 });
 

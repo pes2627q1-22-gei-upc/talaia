@@ -1,5 +1,6 @@
 import type { Esdeveniment } from '@talaia/shared';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -24,12 +25,30 @@ import {
 import { usePlanEventsQuery } from './plansRepository';
 import type { usePlanCalendar } from './usePlanCalendar';
 
+/** El que comparteixen el full de fenòmens del nou pla i el de l'edició: la càrrega i els buits. */
+export function eventSheetBase(
+  t: TFunction,
+  events: ReturnType<typeof usePlanEventsQuery>,
+  onClose: () => void,
+) {
+  return {
+    closeLabel: t('plans.new.close'),
+    onClose,
+    status: (events.isPending ? 'loading' : events.isError ? 'error' : 'ok') as
+      'loading' | 'error' | 'ok',
+    errorMessage: t('plans.new.eventsError'),
+    retryLabel: t('plans.new.retry'),
+    retry: () => void events.refetch(),
+    emptyMessage: t('plans.new.noEvents'),
+  };
+}
+
 /** Fins on arriba el calendari del pla: un any, com «Tria el dia» d'Explora. */
 const CALENDAR_DAYS = 365;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export type PlanSheet = 'date' | 'time' | 'event' | 'calendar' | 'point';
+export type PlanSheet = 'date' | 'time' | 'hours' | 'event' | 'calendar' | 'point';
 
 export type Action = { label: string; onPress: () => void };
 
@@ -55,8 +74,8 @@ export type PointSheetProps = {
 };
 
 /**
- * El formulari comú de «Crea un pla» (TG-157) i «Edita el pla» (TG-161): dia, hora de sortida,
- * fenomen, notes i els seus fulls. `onEdit` es crida a cada canvi (per esborrar l'error de l'enviament).
+ * El formulari d'«Edita el pla» (TG-161): dia, hora de sortida, fenomen, notes i els seus fulls. El
+ * nou pla ja no és un formulari (TG-315). `onEdit` es crida a cada canvi (per esborrar l'error).
  */
 export function usePlanFormFields(
   initial: {
@@ -231,14 +250,7 @@ export function usePlanFormFields(
     eventSheet: {
       visible: sheet === 'event',
       title: t('plans.new.eventSheet'),
-      closeLabel: t('plans.new.close'),
-      onClose: () => setSheet(null),
-      status: (events.isPending ? 'loading' : events.isError ? 'error' : 'ok') as
-        'loading' | 'error' | 'ok',
-      errorMessage: t('plans.new.eventsError'),
-      retryLabel: t('plans.new.retry'),
-      retry: () => void events.refetch(),
-      emptyMessage: t('plans.new.noEvents'),
+      ...eventSheetBase(t, events, () => setSheet(null)),
       options: [
         {
           id: 'none',

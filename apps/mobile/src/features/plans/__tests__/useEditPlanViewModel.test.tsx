@@ -146,12 +146,12 @@ it('conserva un esdeveniment retirat quan canvia el dia i les notes', async () =
     esdeveniment: { nom: 'Oriònides', publicat: false },
   };
   const { result } = await renderVm(retirat);
-  expect(result.current.event.value).toBe('Oriònides (esdeveniment retirat)');
+  expect(result.current.event.value).toBe('Oriònides (fenomen retirat)');
   await act(async () => {
     result.current.dateSheet.onChange('2026-10-22');
     result.current.notes.onChange('Nova nota');
   });
-  expect(result.current.event.value).toBe('Oriònides (esdeveniment retirat)');
+  expect(result.current.event.value).toBe('Oriònides (fenomen retirat)');
   await act(async () => result.current.save!.onPress());
   await waitFor(() => expect(patch).toHaveBeenCalled());
   expect(patch.mock.calls[0]?.[1]).not.toHaveProperty('esdevenimentId');

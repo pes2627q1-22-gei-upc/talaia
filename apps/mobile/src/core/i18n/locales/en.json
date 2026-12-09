@@ -63,7 +63,7 @@
     "retry": "Try again",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk.",
-    "origin": "Starting point",
+    "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
       "title": "Tap the map to choose your starting point",
@@ -260,10 +260,12 @@
     },
     "plans": "My plans",
     "alerts": "Alerts",
-    "savedPoints": "My saved spots",
+    "savedPoints": "My favorites",
     "savedPointsCount_one": "{{count}} saved spot to revisit",
     "savedPointsCount_other": "{{count}} saved spots to revisit",
     "savedPointsEmpty": "You don't have any favorite spots yet.",
+    "savedPointsEmptyMessage": "Tap the heart on a spot's page to save it here.",
+    "savedPointsEmptyAction": "Open the map",
     "savedPointsError": "Couldn't load your favorite spots.",
     "savedPointsHelp": "Tap the heart to remove a spot from favorites.",
     "savedPointRemoved": "Removed {{name}} from favorites.",
@@ -288,7 +290,14 @@
     "checkLater": "Check back later.",
     "noIndex": "Index not available yet",
     "bestHour": "Tonight's best time: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
+    "bestHourNight": "Best time that night: from <strong>{{from}}</strong> to <strong>{{to}}</strong>, peaking at <strong>{{value}}</strong>.",
     "altitudeTag": "Altitude: {{value}}",
+    "context": {
+      "event": "{{event}} · night of {{date}}",
+      "night": "For the night of {{date}}",
+      "change": "Change",
+      "a11y": "{{label}}. Change the night"
+    },
     "metres": "{{value}} m",
     "unavailable": "No data",
     "darkness": "Sky darkness",
@@ -324,6 +333,7 @@
     "description": "Description",
     "accessibility": "Accessibility",
     "directions": "Get directions",
+    "planNight": "Plan this night",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -355,9 +365,7 @@
       "ferry": "Ferry"
     },
     "routeOptionsTitle": "Ways to get there",
-    "routeOptionsBack": "Back to spot",
     "routeDeparturePickerTitle": "Departure time",
-    "routeDeparturePickerBack": "Back to route options",
     "routeOptionsIntro": "Sorted by arrival time.",
     "routeDepartureChoice": "Departure time:",
     "routeDepartureNow": "Now",
@@ -387,14 +395,11 @@
       "car": "Car",
       "publicTransport": "Public transport"
     },
-    "createPlan": "Create a plan",
-    "addFavorite": "Save this spot",
-    "removeFavorite": "Remove saved spot",
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
     "favoriteLogin": "Sign in to save this spot.",
     "favoriteError": "We couldn't save this favorite. Try again.",
-    "viewpointError": "We couldn't save this spot. Try again.",
     "favoriteRemoveError": "We couldn't remove this favorite. Try again.",
-    "viewpointRemoveError": "We couldn't remove this saved spot. Try again.",
     "mapsErrorTitle": "Could not open maps",
     "mapsErrorMessage": "Please try again in a moment.",
     "timezone": "Local time in Catalonia · Europe/Madrid",
@@ -416,6 +421,7 @@
     "hoursTapHint": "Tap an hour to see its breakdown.",
     "hourA11yHint": "Shows the index breakdown for this hour",
     "tonight": "Tonight",
+    "nightOf": "Night of {{date}}",
     "hoursError": "We couldn't load tonight's forecast.",
     "factorHints": {
       "nuvols": {
@@ -468,6 +474,18 @@
     "photoTooLarge": "The photo is larger than 5 MiB. Choose a smaller one.",
     "photoError": "The photo could not be opened.",
     "retry": "Try again"
+  },
+  "pointGallery": {
+    "photo": "Photo {{number}} of {{total}}, from {{date}}",
+    "loading": "Loading photos…",
+    "empty": "There are no photos of this spot yet.",
+    "error": "The photos couldn’t be loaded.",
+    "retry": "Try again",
+    "openHint": "Opens the photo full size",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "{{number}} of {{total}}"
   },
   "index": {
     "unavailable": "Not available",
@@ -528,7 +546,7 @@
     "soon": "Soon",
     "origin": {
       "current": "Current location",
-      "here": "Where you are now",
+      "here": "Your location",
       "locating": "Finding where you are…",
       "denied": "Turn on location",
       "settings": "Settings",
@@ -538,7 +556,8 @@
     },
     "when": {
       "range": "From {{from}} to {{to}}",
-      "picked": "{{weekday}}, {{month}} {{day}}"
+      "picked": "{{weekday}}, {{month}} {{day}}",
+      "short": "{{weekday}} {{day}}"
     },
     "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "calendar": {
@@ -880,7 +899,18 @@
   "plans": {
     "new": {
       "back": "Back",
-      "title": "New plan",
+      "title": "Your plan",
+      "subtitle": "We've filled it in with what you were looking at. Tap a row to change it.",
+      "rows": {
+        "event": "What you'll see",
+        "point": "Where",
+        "night": "Which night",
+        "hours": "Hours",
+        "departure": "Departure"
+      },
+      "nightValue": "{{date}} · {{value}}/100",
+      "departureFrom": "{{time}} from {{place}}",
+      "departureFrom_vowel": "{{time}} from {{place}}",
       "point": "Viewpoint",
       "pointA11y": "Viewpoint: {{name}}, {{municipality}}",
       "pointUnavailable": "We couldn't load the viewpoint",
@@ -904,9 +934,11 @@
       "hour": "Hour",
       "minute": "Minutes",
       "past": "That departure time has already passed. Pick a later one.",
+      "departsAfterEnd": "You need to leave before the plan's hours end.",
       "event": "Sky event",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Nothing in particular",
+      "anySky": "Any clear sky",
       "retiredEvent": "{{name}} (event withdrawn)",
       "unknownEvent": "Event unavailable",
       "eventSheet": "What are you going to see?",
@@ -916,6 +948,8 @@
       "notes": "Notes",
       "notesPlaceholder": "Warm clothes, red headlamp…",
       "save": "Save plan",
+      "calendarLabel": "Add it to your phone's calendar",
+      "calendarHint": "With the departure time and the viewpoint",
       "saving": "Saving…",
       "dateSheet": "Pick a day",
       "timeSheet": "Departure time",
@@ -962,7 +996,7 @@
       }
     },
     "calendar": {
-      "label": "Add it to my calendar",
+      "label": "Add it to your phone's calendar",
       "hint": "Choose a calendar on your phone. If it belongs to your Google account and syncing is enabled, it will also appear in Google Calendar.",
       "unavailable": "Calendar access is unavailable in this environment. You can still save the plan.",
       "loading": "Loading calendars…",
@@ -983,6 +1017,12 @@
         "denied": "Your plan is saved, but calendar permission is missing. Grant permission and retry, or continue with your saved plan."
       }
     },
+    "saved": {
+      "title": "Plan saved",
+      "message": "{{name}}, night of {{date}}.",
+      "view": "View plan",
+      "back": "Back to the spot"
+    },
     "list": {
       "header": "My plans",
       "title": "My plans",
@@ -1000,10 +1040,10 @@
       "a11y": "{{title}}. {{month}} {{day}}. {{subtitle}}",
       "openHint": "Opens the plan",
       "emptyUpcomingTitle": "You don't have any plans yet",
-      "emptyUpcomingMessage": "Find a good spot in Explore and create a plan from its page.",
+      "emptyUpcomingMessage": "When you save one, it will show up here and at the top of Explore.",
       "emptyPastTitle": "No past plans yet",
       "emptyPastMessage": "Once a plan's time has passed, you'll find it here.",
-      "create": "Find a spot",
+      "create": "Find where to go tonight",
       "errorTitle": "We couldn't load your plans",
       "retry": "Try again"
     },
@@ -1075,7 +1115,62 @@
       "generic": "It couldn't be sent. Try again."
     }
   },
+  "achievements": {
+    "progressAccessible": "{{count}} of {{target}}",
+    "observationsBack": "Observations",
+    "trophyType": "Trophy",
+    "badgeType": "Badge",
+    "continue": "Continue",
+    "section": "Your achievements",
+    "trophies": "Trophies",
+    "badges": "Badges",
+    "progressTitle": "Your progress",
+    "progressSubtitle": "Every observation moves you forward.",
+    "collectionTitle": "Your collection",
+    "collectionSubtitle": "Discover them by observing the sky.",
+    "discovered": "{{count}} of {{total}} discovered",
+    "level": "Level {{level}}",
+    "levels": "Levels",
+    "levelTarget": "Level {{level}} · {{target}}",
+    "earned": "Earned · {{date}}",
+    "empty": "You haven't discovered any badges yet",
+    "error": "Could not load achievements",
+    "close": "Close",
+    "viewAll": "See all",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "notStarted": "Not yet",
+    "totalLevels": "{{count}} of {{total}} levels achieved",
+    "undiscovered": "Undiscovered",
+    "achieved": "achieved",
+    "pending": "pending",
+    "levelSummary": "of {{total}} levels earned,\nacross {{started}} of {{families}} trophies",
+    "badgeSummary": "of {{total}} discovered.\nThe others appear as you observe the sky.",
+    "outOf": "of {{target}}",
+    "levelEarned": "Earned",
+    "nextProgress": "Next · {{count}} of {{target}}",
+    "alsoEarned": "You also earned",
+    "celebrationTrophy": "{{name}}, level {{level}}",
+    "units": {
+      "observations_one": "{{count}} observation",
+      "observations_other": "{{count}} observations",
+      "places_one": "{{count}} location",
+      "places_other": "{{count}} locations",
+      "categories_one": "{{count}} category",
+      "categories_other": "{{count}} categories",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "phenomena_one": "{{count}} phenomenon",
+      "phenomena_other": "{{count}} phenomena",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events"
+    },
+    "remainingBadges": "{{count}} more badges",
+    "milestoneReached": "You reached {{target}}.",
+    "nextMilestone": "The next level is at {{target}}."
+  },
   "observationHistory": {
+    "achievements": "achievements",
     "openDetail": "Open observation at {{place}}",
     "detailTitle": "Observation",
     "detailError": "Could not load the observation",
