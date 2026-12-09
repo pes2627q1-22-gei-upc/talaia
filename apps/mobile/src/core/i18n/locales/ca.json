@@ -1317,6 +1317,7 @@
       "map": "Tots els punts i qualsevol lloc.",
       "calendar": "Què passa al cel aquest mes.",
       "profile": "Els teus plans, alertes i trofeus.",
+      "index": "El número de cada lloc és l'índex de visibilitat: de 0 a 100, com més alt, millor es veurà el cel.",
       "start": "Comença per Explora",
       "footer": "Ho pots tornar a veure a Perfil → Tutorial."
     },

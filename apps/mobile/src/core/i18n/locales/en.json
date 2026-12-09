@@ -1317,6 +1317,7 @@
       "map": "Every spot, and anywhere else.",
       "calendar": "What’s happening in the sky this month.",
       "profile": "Your plans, alerts and trophies.",
+      "index": "The number on each place is the visibility index: from 0 to 100, the higher it is, the better the sky will look.",
       "start": "Start with Explore",
       "footer": "You can see it again in Profile → Tutorial."
     },

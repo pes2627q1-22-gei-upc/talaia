@@ -30,7 +30,7 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 
 ### TG-300 · Implementació
 
-1. **Ruta `primer-cop`**, nova i a pantalla completa, sense barra, que puja des de baix. S'obre un cop, després del primer inici de sessió, si a AsyncStorage no hi ha `talaia:primer-cop`. Té una barra de progrés de tres trossos i «Salta» a dalt a la dreta, que la tanca i la marca com a feta. Un pas per pantalla, amb el botó principal a baix.
+1. **Ruta `primer-cop`**, nova i a pantalla completa, sense barra, que puja des de baix. S'obre un cop, després del primer inici de sessió, si a AsyncStorage no hi ha `talaia:primer-cop`. Té una barra de progrés de tres trossos i «Salta» a dalt a la dreta, que la tanca i marca com a fet tot el tutorial: desa `talaia:primer-cop`, `talaia:tour-pestanyes` i `talaia:pista-mapa`, perquè no surtin ni 04B ni la pista del Mapa. Un pas per pantalla, amb el botó principal a baix.
 2. **Pas 02, Què t'agrada mirar?** Opcions de selecció múltiple, en una graella de 2 × 3, que es marquen amb vora `far` i el ✓:
    - pluges d'estels;
    - cel estrellat;
@@ -53,7 +53,7 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 5. **04B, Les quatre pestanyes.** És una capa damunt de `(tabs)`, no una ruta:
    - el fons, `nit` amb opacitat;
    - la barra de baix, a sobre de la capa i ressaltada amb una vora `far`;
-   - una targeta amb les quatre pestanyes i «Comença per Explora».
+   - una targeta amb les quatre pestanyes, una línia que explica l'índex de visibilitat (`onboarding.tabs.index`) i «Comença per Explora».
 
    Surt després del pas 04, i quan es toca Perfil → Tutorial. Es pot tancar tocant una pestanya, que hi porta. Desa `talaia:tour-pestanyes`.
 6. **Pista del Mapa (08).** El primer cop que s'obre la pestanya Mapa, una targeta a baix (fons `crep`, vora `far`) amb «D'acord». Desa `talaia:pista-mapa`.
@@ -63,7 +63,7 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 ### TG-301 · Tests
 
 - `onboardingModel`: quan s'ha d'ensenyar, què es desa i com se salta.
-- El ViewModel: no torna a sortir, «Salta» ho marca tot com a fet, «Sí, avisa'm» crida `requestPermission` una vegada i «Ara no» no la crida.
+- El ViewModel: no torna a sortir, «Salta» desa les tres claus i després no surten ni 04B ni la pista del Mapa, «Sí, avisa'm» crida `requestPermission` una vegada i «Ara no» no la crida.
 - La pantalla 04B: totes quatre files i el focus de VoiceOver a la targeta.
 
 ## Guió (TG-299)
@@ -74,8 +74,9 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 |---|---|---|---|---|
 | 02 Què t'agrada mirar? | El primer cop, després d'entrar, si no hi ha `talaia:primer-cop` | Ruta `primer-cop` (nova, a pantalla completa), pas 1 de 3 | `talaia:interessos` | `onboarding.interests.*`, `progress`, `continue`, `skip` |
 | 03 D'on surts? | Després del pas 02 | `primer-cop`, pas 2 de 3. «Fes servir la meva ubicació» demana el permís com `useOriginField`; «Escriu un poble» obre el cercador d'Explora | Res de nou | `onboarding.origin.*` |
-| 04 Avisos | Després del pas 03 | `primer-cop`, pas 3 de 3. «Sí, avisa'm» crida `usePushPermission().requestPermission` | `talaia:primer-cop` (també «Ara no» i «Salta») | `onboarding.alerts.*` |
-| 04B Les quatre pestanyes | Després del pas 04, i amb Perfil → Tutorial | Capa damunt de `(tabs)`, amb la barra de baix ressaltada | `talaia:tour-pestanyes` | `onboarding.tabs.*`; el nom de cada pestanya és el de `tabs.*` |
+| 04 Avisos | Després del pas 03 | `primer-cop`, pas 3 de 3. «Sí, avisa'm» crida `usePushPermission().requestPermission` | `talaia:primer-cop` (també «Ara no») | `onboarding.alerts.*` |
+| «Salta» (qualsevol pas) | A dalt a la dreta dels passos 02, 03 i 04 | Tanca `primer-cop` i porta a `(tabs)`, sense 04B | Les tres claus: `talaia:primer-cop`, `talaia:tour-pestanyes` i `talaia:pista-mapa` | `onboarding.skip` |
+| 04B Les quatre pestanyes | Després del pas 04, i amb Perfil → Tutorial | Capa damunt de `(tabs)`, amb la barra de baix ressaltada i, sota les pestanyes, què és l'índex | `talaia:tour-pestanyes` | `onboarding.tabs.*`; el nom de cada pestanya és el de `tabs.*` |
 | 08 Pista del Mapa | El primer cop que s'obre la pestanya Mapa | Targeta a baix del mapa | `talaia:pista-mapa` (Perfil → Tutorial l'esborra) | `onboarding.mapHint.*` |
 
 ### Què canvia respecte del mockup
@@ -93,8 +94,8 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 
 | Criteri | Com es cobreix |
 |---|---|
-| Tour la primera vegada: mapa, índex, Explora, calendari, plans i alertes | 04B ensenya les quatre pestanyes (els plans i les alertes són a la fila del Perfil), la pista 08 explica el mapa i el pas 04 explica les alertes. L'índex de visibilitat no hi surt: l'explica la fitxa del punt al costat de la xifra (`point.indexExplanation`, TG-264) |
-| Es pot saltar i no torna a sortir | «Salta» desa `talaia:primer-cop`, i 04B i la pista desen la seva clau |
+| Tour la primera vegada: mapa, índex, Explora, calendari, plans i alertes | 04B ensenya les quatre pestanyes (els plans i les alertes són a la fila del Perfil), la pista 08 explica el mapa i el pas 04 explica les alertes. 04B també explica l'índex de visibilitat (`onboarding.tabs.index`), i la fitxa del punt ho amplia al costat de la xifra (`point.indexExplanation`, TG-264) |
+| Es pot saltar i no torna a sortir | «Salta» desa les tres claus (`talaia:primer-cop`, `talaia:tour-pestanyes` i `talaia:pista-mapa`). Si no se salta, 04B i la pista desen la seva quan es tanquen |
 | Es pot tornar a veure des de Perfil | Perfil → Tutorial torna a ensenyar 04B i esborra `talaia:pista-mapa` |
 | Expo Go i ca/es/en | Sense mòduls natius nous; els textos són als tres idiomes |
 
@@ -137,6 +138,7 @@ El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.
 | `onboarding.tabs.map` | Tots els punts i qualsevol lloc. | Todos los puntos y cualquier lugar. | Every spot, and anywhere else. |
 | `onboarding.tabs.calendar` | Què passa al cel aquest mes. | Qué pasa en el cielo este mes. | What’s happening in the sky this month. |
 | `onboarding.tabs.profile` | Els teus plans, alertes i trofeus. | Tus planes, alertas y trofeos. | Your plans, alerts and trophies. |
+| `onboarding.tabs.index` | El número de cada lloc és l'índex de visibilitat: de 0 a 100, com més alt, millor es veurà el cel. | El número de cada lugar es el índice de visibilidad: de 0 a 100, cuanto más alto, mejor se verá el cielo. | The number on each place is the visibility index: from 0 to 100, the higher it is, the better the sky will look. |
 | `onboarding.tabs.start` | Comença per Explora | Empezar por Explorar | Start with Explore |
 | `onboarding.tabs.footer` | Ho pots tornar a veure a Perfil → Tutorial. | Puedes volver a verlo en Perfil → Tutorial. | You can see it again in Profile → Tutorial. |
 | `onboarding.mapHint.title` | Toca qualsevol lloc del mapa | Toca cualquier lugar del mapa | Tap anywhere on the map |
@@ -146,7 +148,7 @@ El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.
 ## Criteris d'acceptació
 
 - [ ] La primera vegada, després d'entrar, surten els tres passos i després 04B. La segona vegada, no.
-- [ ] «Salta» porta directament a l'app i no torna a sortir.
+- [ ] «Salta» porta directament a l'app, i no torna a sortir res del tutorial: ni els passos, ni 04B, ni la pista del Mapa.
 - [ ] «Sí, avisa'm» mostra el diàleg del sistema, i després les alertes avisen. Ho comproves al mòbil amb una alerta que es compleixi.
 - [ ] La pista del Mapa surt només el primer cop.
 - [ ] Perfil → Tutorial torna a ensenyar 04B.

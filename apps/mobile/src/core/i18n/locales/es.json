@@ -1317,6 +1317,7 @@
       "map": "Todos los puntos y cualquier lugar.",
       "calendar": "Qué pasa en el cielo este mes.",
       "profile": "Tus planes, alertas y trofeos.",
+      "index": "El número de cada lugar es el índice de visibilidad: de 0 a 100, cuanto más alto, mejor se verá el cielo.",
       "start": "Empezar por Explorar",
       "footer": "Puedes volver a verlo en Perfil → Tutorial."
     },
