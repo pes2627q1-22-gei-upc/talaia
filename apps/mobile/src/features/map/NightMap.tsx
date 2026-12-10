@@ -15,6 +15,7 @@ import {
   CLUSTERS_LAYER,
   MARKERS_LAYER,
   type MapPoints,
+  type MarkerMode,
   type MarkerPalette,
   syncMapPoints,
 } from './pointMarkers';
@@ -67,6 +68,8 @@ type NightMapProps = {
   userLocationColor: string;
   points: MapPoints;
   markerPalette: MarkerPalette;
+  /** Els núvols sense xifra (sense fenomen) o l'índex amb la xifra. Per defecte, l'índex. */
+  markers?: MarkerMode;
   onPointPress: (id: string) => Promise<void>;
   /** Un toc al mapa fora dels marcadors, amb on ha caigut. Sense, tocar el mapa no fa res. */
   onMapPress?: (lat: number, lon: number) => Promise<void>;
@@ -104,6 +107,7 @@ export default function NightMap({
   userLocationLabel,
   userLocationColor,
   markerPalette,
+  markers = 'index',
   onPointPress,
   onMapPress,
   origin = null,
@@ -115,7 +119,7 @@ export default function NightMap({
   const ready = useRef(false);
   const locationMarker = useRef<maplibregl.Marker | null>(null);
   const headingMarker = useRef<maplibregl.Marker | null>(null);
-  const latestPoints = useRef({ points, markerPalette });
+  const latestPoints = useRef({ points, markerPalette, markers });
   const onPointPressRef = useRef(onPointPress);
   const onMapPressRef = useRef(onMapPress);
   // El pont torna a enviar les props a cada render natiu: el mapa es crea un sol cop amb les inicials.
@@ -129,10 +133,12 @@ export default function NightMap({
   }, [onPointPress, onMapPress]);
 
   useEffect(() => {
-    latestPoints.current = { points, markerPalette };
+    latestPoints.current = { points, markerPalette, markers };
     const map = mapRef.current;
-    if (map && ready.current) syncMapPoints(map, points, markerPalette, initial.current.cluster);
-  }, [points, markerPalette]);
+    if (map && ready.current) {
+      syncMapPoints(map, points, markerPalette, initial.current.cluster, markers);
+    }
+  }, [points, markerPalette, markers]);
 
   // El pont torna a enviar les props a cada render: només es mou la càmera si la zona ha canviat.
   const fitKey = fit ? JSON.stringify(fit) : null;
@@ -213,6 +219,7 @@ export default function NightMap({
         latestPoints.current.points,
         latestPoints.current.markerPalette,
         initial.current.cluster,
+        latestPoints.current.markers,
       );
       applyFit(map, latestFit.current, appliedFit);
     });

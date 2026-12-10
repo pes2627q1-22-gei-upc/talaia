@@ -18,6 +18,8 @@ import { twoDigitHours } from '../point/pointModel';
 export type RecommendationParams = Partial<
   Record<
     | 'catalog'
+    // El fenomen triat al mapa (TG-274), per a la llista: no és l'`objectiu` d'una cerca.
+    | 'fenomen'
     | 'objectiu'
     | 'lat'
     | 'lon'
