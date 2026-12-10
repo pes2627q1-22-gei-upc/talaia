@@ -111,7 +111,7 @@ El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.
 | `onboarding.continue` | Continua | Continuar | Continue |
 | `onboarding.skip` | Salta | Saltar | Skip |
 | `onboarding.interests.title` | Què t'agrada mirar? | ¿Qué te gusta mirar? | What do you like to look at? |
-| `onboarding.interests.message` | Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un. | Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno. | We'll use it to choose what you see first and which alerts we suggest. You can pick more than one. |
+| `onboarding.interests.message` | Ho farem servir per triar què et surt a l'inici. Pots triar-ne més d'un. | Lo usaremos para elegir qué te sale al inicio. Puedes elegir más de uno. | We'll use it to choose what you see first. You can pick more than one. |
 | `onboarding.interests.options.pluges` | Pluges d'estels | Lluvias de estrellas | Meteor showers |
 | `onboarding.interests.options.cel_estrellat` | Cel estrellat | Cielo estrellado | Starry sky |
 | `onboarding.interests.options.lluna` | La Lluna | La Luna | The Moon |
