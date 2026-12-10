@@ -50,6 +50,23 @@ describe('mapRepository', () => {
     expect(mockedApiGet).toHaveBeenCalledWith('/punts');
   });
 
+  it('amb un fenomen, demana el seu índex (TG-274)', async () => {
+    mockedApiGet.mockResolvedValue(points);
+    await fetchMapPoints('via_lactia');
+    expect(mockedApiGet).toHaveBeenCalledWith('/punts', { objectiu: 'via_lactia' });
+  });
+
+  it('les condicions i cada fenomen tenen la seva entrada a la memòria cau', async () => {
+    mockedApiGet.mockResolvedValue(points);
+    for (const objectiu of [null, 'posta_sol', 'posta_sol'] as const) {
+      const { result } = await renderHook(() => useMapPointsQuery(true, objectiu), {
+        wrapper: QueryWrapper,
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    }
+    expect(mockedApiGet.mock.calls).toEqual([['/punts'], ['/punts', { objectiu: 'posta_sol' }]]);
+  });
+
   it('reutilitza els punts en tornar al mapa i els renova després del canvi d’hora', async () => {
     const now = jest.spyOn(Date, 'now');
     now.mockReturnValue(Date.parse('2026-10-16T10:45:00Z'));
