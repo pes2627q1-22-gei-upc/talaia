@@ -166,7 +166,7 @@ export function Sheet({
   // Amb un camp de text, el teclat no ha de tapar el full: a iOS, el `Modal` no es redimensiona.
   const content = (
     <KeyboardAvoidingView
-      style={styles.fill}
+      style={styles.keyboard}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Animated.View style={[styles.backdrop, backdrop]}>
@@ -202,6 +202,7 @@ export function Sheet({
 
 const useStyles = makeStyles(({ colors }) => ({
   fill: { flex: 1 },
+  keyboard: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     position: 'absolute',
     top: 0,
@@ -210,11 +211,8 @@ const useStyles = makeStyles(({ colors }) => ({
     left: 0,
     backgroundColor: colors.nit,
   },
+  // Al flux (no absolut), al final del `KeyboardAvoidingView`: així el `padding` del teclat el puja.
   panel: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
     gap: spacing.md,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.ml,

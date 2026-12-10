@@ -129,13 +129,18 @@ describe('Sheet', () => {
           .mockReturnValue(avoiding as unknown as typeof reactNative.KeyboardAvoidingView);
         await renderSheet(true);
         expect(avoiding).toHaveBeenCalledWith(
-          expect.objectContaining({ behavior, style: { flex: 1 } }),
+          expect.objectContaining({ behavior, style: { flex: 1, justifyContent: 'flex-end' } }),
           undefined,
         );
         // El títol i el contingut del full hi són a dins.
         const wrapper = screen.getByTestId('keyboard-avoiding', { includeHiddenElements: true });
         expect(within(wrapper).getByText('Contingut')).toBeOnTheScreen();
-        expect(within(wrapper).getByRole('header', { name: 'Franja horària' })).toBeOnTheScreen();
+        const header = within(wrapper).getByRole('header', { name: 'Franja horària' });
+        expect(header).toBeOnTheScreen();
+        // El panell va al flux, al final: amb `position: 'absolute'`, el `padding` no el mouria.
+        const panel = header.parent;
+        expect(panel?.props.accessibilityViewIsModal).toBe(true);
+        expect(panel).not.toHaveStyle({ position: 'absolute' });
         spy.mockRestore();
       } finally {
         Platform.OS = platform;
