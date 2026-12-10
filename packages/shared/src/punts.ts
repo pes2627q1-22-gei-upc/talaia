@@ -146,7 +146,7 @@ export type OrigenPunt = 'OFICIAL' | 'COMUNITAT';
  * Un punt tal com el veu la web d'administració (`/api/v1/admin/punts`, HU39): les metadades de la
  * fitxa sense l'índex, en qualsevol estat. Dates en ISO 8601.
  */
-export type PuntAdmin = Omit<PuntFitxa, 'index'> & {
+export type PuntAdmin = Omit<PuntFitxa, 'index' | 'valoracio'> & {
   /** Únic i estable (`kebab-case`). No es pot canviar. */
   slug: string;
   estat: EstatPunt;
