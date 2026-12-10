@@ -19,7 +19,7 @@ import type { useMapViewModel } from './useMapViewModel';
 type Card = NonNullable<ReturnType<typeof useMapViewModel>['selectedPoint']>;
 
 export function PointCard({ card }: { card: Card }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const styles = useStyles();
   const { height } = useWindowDimensions();
@@ -28,6 +28,15 @@ export function PointCard({ card }: { card: Card }) {
   const directions = usePointDirections(point.properties.id, { lat, lon });
   const conditions = data && !phenomenon ? pointConditions(data.condicions, t) : null;
   const index = phenomenon ? data?.index : null;
+  const time =
+    card.hour === undefined
+      ? undefined
+      : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
+          timeZone: 'Europe/Madrid',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(card.hour * 60 * 60 * 1000);
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
       <View style={styles.header}>
@@ -53,14 +62,22 @@ export function PointCard({ card }: { card: Card }) {
         <AppText variant="label">
           {phenomenon ? t(`explore.goals.${phenomenon}`) : t('map.pointCard.conditions')}
         </AppText>
+        {time && data && (
+          <AppText variant="small" color="boira">
+            {t('map.pointCard.at', { time })}
+          </AppText>
+        )}
         {card.loading && !data ? (
           <AppText variant="small" color="boira">
             {t('map.pointsLoading')}
           </AppText>
         ) : card.error && !data ? (
-          <AppText variant="small" color="boira">
-            {t('map.pointCard.unavailable')}
-          </AppText>
+          <View>
+            <AppText variant="small" color="boira">
+              {t('map.pointCard.unavailable')}
+            </AppText>
+            <Button variant="text" label={t('map.retry')} onPress={card.retry} />
+          </View>
         ) : phenomenon ? (
           index && index.actiu !== false ? (
             <IndexIndicator index={index} withScale />

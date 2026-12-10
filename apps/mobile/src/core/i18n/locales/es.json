@@ -51,6 +51,7 @@
     "pointCard": {
       "subtitle": "Punto de observación · {{municipality}}",
       "conditions": "Condiciones actuales",
+      "at": "A las {{time}}",
       "humidityUnavailable": "Humedad no disponible",
       "inactive": "Este fenómeno no se puede observar ahora",
       "unavailable": "Condiciones no disponibles",

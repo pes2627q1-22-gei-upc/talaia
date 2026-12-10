@@ -36,6 +36,8 @@ const card: Card = {
   phenomenon: 'cel_estrellat',
   loading: false,
   error: false,
+  hour: Math.floor(Date.parse('2026-12-10T13:00:00Z') / 3600000),
+  retry: jest.fn(),
   close,
   open,
 };
@@ -60,10 +62,20 @@ it('presenta l’índex actiu amb escala i connecta les accions', async () => {
     />,
   );
   expect(screen.getByLabelText(/82.*100/)).toBeOnTheScreen();
+  expect(screen.getByText('A les 14:00')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Com arribar' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Obre la fitxa' }));
   expect(mockDirections).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('permet reintentar quan no hi ha dades de la consulta', async () => {
+  const retry = jest.fn();
+  await render(<PointCard card={{ ...card, data: null, error: true, retry }} />);
+  expect(screen.getByText('Condicions no disponibles')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: i18n.t('map.retry') }));
+  expect(retry).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('A les 14:00')).toBeNull();
 });
 
 it('distingeix un fenomen inactiu de l’absència de dades', async () => {

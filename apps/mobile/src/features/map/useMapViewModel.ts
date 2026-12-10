@@ -308,6 +308,8 @@ export function useMapViewModel() {
             phenomenon,
             loading: query.isPending || query.isFetching,
             error: query.isError,
+            hour: query.hour,
+            retry: () => void query.refetch(),
             close: () => setSelectedPoint(null),
             open: () => {
               setSelectedPoint(null);
@@ -398,6 +400,9 @@ export function useMapViewModel() {
       } else {
         const point = points.features.find(({ properties }) => properties.id === id);
         if (point) {
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
           spot.clear();
           setSelectedPoint(point);
         }
