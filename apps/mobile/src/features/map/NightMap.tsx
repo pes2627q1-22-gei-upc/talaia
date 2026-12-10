@@ -15,6 +15,7 @@ import {
   CLUSTERS_LAYER,
   MARKERS_LAYER,
   type MapPoints,
+  type MarkerMode,
   type MarkerPalette,
   syncMapPoints,
 } from './pointMarkers';
@@ -75,6 +76,8 @@ type NightMapProps = {
   userLocationColor: string;
   points: MapPoints;
   markerPalette: MarkerPalette;
+  /** Els núvols sense xifra (sense fenomen) o l'índex amb la xifra. Per defecte, l'índex. */
+  markers?: MarkerMode;
   onPointPress: (id: string) => Promise<void>;
   /** Els miradors i els favorits de l'usuari, sempre visibles (HU51, TG-311). */
   personal?: PersonalMarkers;
@@ -117,6 +120,7 @@ export default function NightMap({
   userLocationLabel,
   userLocationColor,
   markerPalette,
+  markers = 'index',
   onPointPress,
   personal = EMPTY_PERSONAL_MARKERS,
   personalPalette,
@@ -131,7 +135,7 @@ export default function NightMap({
   const ready = useRef(false);
   const locationMarker = useRef<maplibregl.Marker | null>(null);
   const headingMarker = useRef<maplibregl.Marker | null>(null);
-  const latestPoints = useRef({ points, markerPalette });
+  const latestPoints = useRef({ points, markerPalette, markers });
   const latestPersonal = useRef({ personal, personalPalette });
   const onPointPressRef = useRef(onPointPress);
   const onViewpointPressRef = useRef(onViewpointPress);
@@ -148,15 +152,15 @@ export default function NightMap({
   }, [onPointPress, onViewpointPress, onMapPress]);
 
   useEffect(() => {
-    latestPoints.current = { points, markerPalette };
+    latestPoints.current = { points, markerPalette, markers };
     const map = mapRef.current;
     if (map && ready.current) {
-      syncMapPoints(map, points, markerPalette, initial.current.cluster);
+      syncMapPoints(map, points, markerPalette, initial.current.cluster, markers);
       // Els punts poden haver tornat a crear les seves capes: les personals hi tornen a sobre.
       const { personal: current, personalPalette: palette } = latestPersonal.current;
       syncPersonalMarkers(map, current, palette);
     }
-  }, [points, markerPalette]);
+  }, [points, markerPalette, markers]);
 
   useEffect(() => {
     latestPersonal.current = { personal, personalPalette };
@@ -264,6 +268,7 @@ export default function NightMap({
         latestPoints.current.points,
         latestPoints.current.markerPalette,
         initial.current.cluster,
+        latestPoints.current.markers,
       );
       syncPersonalMarkers(
         map,

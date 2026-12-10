@@ -130,6 +130,12 @@ it('el creador veu quan és el pla, qui hi va i «Edita», que obre l’edició'
   });
 });
 
+it('«Xat del pla» obre el xat (TG-304), també per a un participant', async () => {
+  await renderScreen({ ...plan, rol: 'participant' });
+  await fireEvent.press(await screen.findByText('Xat del pla'));
+  expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]/xat', params: { id: 'plan-1' } });
+});
+
 it('«Qui hi va» ensenya el creador primer i un nom buit com a «Sense nom»', async () => {
   await renderScreen();
   await fireEvent.press(await screen.findByText('Qui hi va'));

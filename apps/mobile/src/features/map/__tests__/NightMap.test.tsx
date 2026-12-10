@@ -146,14 +146,29 @@ it('espera l’estil, utilitza les últimes dades i conserva el mapa en actualit
   };
   await act(async () => root.render(<NightMap {...props} points={points} />));
   await act(async () => load());
-  expect(syncMapPoints).toHaveBeenLastCalledWith(map, points, props.markerPalette, true);
+  expect(syncMapPoints).toHaveBeenLastCalledWith(map, points, props.markerPalette, true, 'index');
+  // Canviar què diuen els marcadors (TG-319) els torna a pintar amb les mateixes dades.
+  await act(async () => root.render(<NightMap {...props} points={points} markers="conditions" />));
+  expect(syncMapPoints).toHaveBeenLastCalledWith(
+    map,
+    points,
+    props.markerPalette,
+    true,
+    'conditions',
+  );
   const pointClick = map.on.mock.calls.find(
     ([event, layer]) => event === 'click' && layer === 'talaia-point-markers',
   )?.[2];
   pointClick?.({ features: [{ properties: { id: 'test' } }] });
   expect(props.onPointPress).toHaveBeenCalledWith('test');
   await act(async () => root.render(<NightMap {...props} />));
-  expect(syncMapPoints).toHaveBeenLastCalledWith(map, props.points, props.markerPalette, true);
+  expect(syncMapPoints).toHaveBeenLastCalledWith(
+    map,
+    props.points,
+    props.markerPalette,
+    true,
+    'index',
+  );
   expect(maplibregl.Map).toHaveBeenCalledTimes(1);
   expect(maplibregl.Marker).not.toHaveBeenCalled();
   await act(async () => root.unmount());
@@ -214,7 +229,13 @@ it('amb un rànquing, no agrupa els punts i enquadra la càmera un sol cop per z
   // Fins que l'estil no ha carregat, la càmera no es mou.
   expect(map.fitBounds).not.toHaveBeenCalled();
   await act(async () => load());
-  expect(syncMapPoints).toHaveBeenLastCalledWith(map, props.points, props.markerPalette, false);
+  expect(syncMapPoints).toHaveBeenLastCalledWith(
+    map,
+    props.points,
+    props.markerPalette,
+    false,
+    'index',
+  );
   expect(map.fitBounds).toHaveBeenCalledTimes(1);
   expect(map.fitBounds).toHaveBeenCalledWith(
     fit.bounds,

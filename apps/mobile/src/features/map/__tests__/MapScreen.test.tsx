@@ -305,18 +305,24 @@ describe('MapScreen', () => {
       },
     };
     const view = await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
     const legend = screen.getByRole('button', { name: 'Llegenda' });
+    // Sense fenomen, la llegenda és la dels núvols, sense xifres (TG-319).
+    await fireEvent.press(legend);
+    expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();
+    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
+    await fireEvent.press(legend);
+    expect(screen.queryByText('Alguns núvols')).toBeNull();
+    // Amb un fenomen, les franges de l'índex (TG-274).
+    await fireEvent.press(screen.getByRole('button', { name: 'Condicions' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Cel estrellat' }));
     await fireEvent.press(legend);
     expect(screen.getByText('70–100 · Cel ras')).toBeOnTheScreen();
-    await fireEvent.press(legend);
-    expect(screen.queryByText('70–100 · Cel ras')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Llista' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mapa/recomanacions',
-      params: { catalog: '1' },
+      params: { catalog: '1', fenomen: 'cel_estrellat' },
     });
-    mockParams = { catalog: '1' };
+    mockParams = { catalog: '1', fenomen: 'cel_estrellat' };
     await view.rerender(<MapScreen />);
     expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
     expect(screen.getByText('Ordenats per índex')).toBeOnTheScreen();
@@ -326,6 +332,47 @@ describe('MapScreen', () => {
       pathname: '/punt/[id]',
       params: { id: 'alt', des: 'mapa' },
     });
+  });
+
+  it('amb «Condicions», cada fila de la llista diu com està el cel (TG-319)', async () => {
+    const conditions = (id: string, nuvols: number) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [1, 41] as [number, number] },
+      properties: {
+        id,
+        nom: id,
+        municipi: 'Àger',
+        index: { valor: 0, franja: 'tap' as const },
+        condicions: {
+          nuvols,
+          lluna: 1,
+          foscor: 1,
+          humitat: 1,
+          deDia: true,
+          foscorEstimada: false,
+          humitatCorregida: false,
+        },
+      },
+    });
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          conditions('Montsec', 0.95),
+          conditions('Pedraforca', 0.5),
+          conditions('Tagamanent', 0.2),
+        ],
+      },
+    };
+    mockParams = { catalog: '1' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByText('Ordenats alfabèticament')).toBeOnTheScreen();
+    expect(screen.getByText('Cel ras')).toBeOnTheScreen();
+    expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();
+    expect(screen.getByText('Tapat')).toBeOnTheScreen();
   });
 
   it('mostra que està carregant els punts', async () => {
@@ -388,7 +435,15 @@ describe('MapScreen', () => {
     expect(screen.queryByRole('button', { name: 'Enrere' })).toBeNull();
   });
 
-  it('mostra l’avís diürn amb els punts disponibles sense proposar un reintent', async () => {
+  const montsec = (
+    extra: Partial<MapPoints['features'][number]['properties']>,
+  ): MapPoints['features'][number] => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [0.75, 42.05] },
+    properties: { id: 'montsec', nom: 'Montsec', municipi: 'Àger', ...extra },
+  });
+
+  it('sense fenomen, de dia: marcadors per núvols i cap avís de dia (TG-319)', async () => {
     mockQuery = {
       ...mockQuery,
       isPending: false,
@@ -396,24 +451,76 @@ describe('MapScreen', () => {
       data: {
         type: 'FeatureCollection',
         features: [
-          {
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [0.75, 42.05] },
-            properties: {
-              id: 'montsec',
-              nom: 'Montsec',
-              municipi: 'Àger',
-              index: { valor: 0, franja: 'tap', deDia: true },
+          montsec({
+            index: { valor: 0, franja: 'tap', deDia: true },
+            condicions: {
+              nuvols: 0.9,
+              lluna: 1,
+              foscor: 0.8,
+              humitat: 1,
+              deDia: true,
+              foscorEstimada: false,
+              humitatCorregida: false,
             },
-          },
+          }),
         ],
       },
     };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
-    expect(screen.getByText('És de dia.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Condicions' })).toBeOnTheScreen();
+    expect(screen.queryByText(/És de dia/)).toBeNull();
     expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Torna-ho a provar' })).toBeNull();
-    expect(screen.getByTestId('night-map')).toBeOnTheScreen();
+    expect(mockNightMap).toHaveBeenLastCalledWith(
+      expect.objectContaining({ markers: 'conditions' }),
+    );
+  });
+
+  it('el full del fenomen tria què mostra el mapa i es tanca (TG-274)', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: { type: 'FeatureCollection', features: [montsec({ index: null })] },
+    };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    const chip = screen.getByRole('button', { name: 'Condicions' });
+    expect(chip).toHaveProp(
+      'accessibilityHint',
+      "Tria si vols veure les condicions o l'índex d'un fenomen",
+    );
+    await fireEvent.press(chip);
+    expect(screen.getByRole('header', { name: 'Què vols veure al mapa?' })).toBeOnTheScreen();
+    // Les condicions i els set fenòmens, amb les condicions triades.
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(screen.getByTestId('phenomenon-condicions')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Via Làctia' }));
+    expect(screen.getByRole('button', { name: 'Via Làctia' })).toBeOnTheScreen();
+    expect(mockNightMap).toHaveBeenLastCalledWith(expect.objectContaining({ markers: 'index' }));
+    // Es pot tornar a les condicions.
+    await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /^Condicions/ }));
+    expect(screen.getByRole('button', { name: 'Condicions' })).toBeOnTheScreen();
+  });
+
+  it('un fenomen que ara no passa enlloc: «No hi ha res a veure ara»', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [montsec({ index: { valor: 0, franja: 'tap', deDia: false, actiu: false } })],
+      },
+    };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    await fireEvent.press(screen.getByRole('button', { name: 'Condicions' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Eclipsi' }));
+    expect(screen.getByText('No hi ha res a veure ara.')).toBeOnTheScreen();
+    // El suggeriment de tocar el mapa continua: l'avís no és un error.
+    expect(screen.getByText('Toca el mapa per consultar qualsevol lloc')).toBeOnTheScreen();
   });
 
   it('«A prop meu» sense ubicació demana tocar el mapa, i el toc obre el rànquing', async () => {

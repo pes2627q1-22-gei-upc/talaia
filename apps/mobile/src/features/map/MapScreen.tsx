@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
 import {
@@ -24,9 +25,9 @@ import { RecommendationsSheet } from '../recommendations/RecommendationsSheet';
 import { SaveViewpointSheet } from '../viewpoints/SaveViewpointSheet';
 
 import NightMap from './NightMap';
+import { PhenomenonSheet } from './PhenomenonSheet';
 import { SpotCard } from './SpotCard';
 import { useMapViewModel } from './useMapViewModel';
-import { svgIcon } from '@/shared/ui/svgIcon';
 
 /**
  * Marges de l'enquadrament (mockup 03): la capçalera i la llegenda a dalt, i el full a baix (obert
@@ -110,8 +111,9 @@ const menuIcon = (paths: string) =>
       '</svg>',
   );
 const listIcon = menuIcon('<path d="M8 6h12M8 12h12M8 18h12M3 6h.1M3 12h.1M3 18h.1"/>');
-const sunIcon = menuIcon(
-  '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+/** Un ull ratllat: el fenomen triat ara no passa enlloc. */
+const nothingIcon = menuIcon(
+  '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/>',
 );
 
 const closeIcon = svgIcon(`
@@ -175,19 +177,9 @@ export function MapScreen() {
   );
 
   if (vm.catalogList) {
-    const entries = vm.points.features
-      .map(({ properties }) => ({
-        properties,
-        index: properties.index?.deDia ? null : properties.index,
-      }))
-      .sort(
-        (a, b) =>
-          (b.index?.valor ?? -1) - (a.index?.valor ?? -1) ||
-          a.properties.nom.localeCompare(b.properties.nom),
-      );
     return (
       <Screen title={vm.listTitle} subtitle={vm.listOrder} back={vm.listBack} edges={['top']}>
-        {vm.notice && vm.notice.kind !== 'daytime' && (
+        {vm.notice && (
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
             {canRetry && (
@@ -203,7 +195,7 @@ export function MapScreen() {
           <Button variant="secondary" label={vm.compare.label} onPress={vm.compare.onPress} />
         )}
         <ScrollView contentContainerStyle={styles.catalogList} showsVerticalScrollIndicator={false}>
-          {entries.map(({ properties, index }, position) => {
+          {vm.catalogEntries.map(({ properties, index, clouds }, position) => {
             return (
               <PressableScale
                 key={properties.id}
@@ -219,6 +211,11 @@ export function MapScreen() {
                   </AppText>
                 </View>
                 {index && <IndexIndicator index={index} />}
+                {clouds && (
+                  <AppText variant="small" color="boira">
+                    {clouds}
+                  </AppText>
+                )}
               </PressableScale>
             );
           })}
@@ -303,6 +300,7 @@ export function MapScreen() {
         userLocationColor={theme.ubicacio}
         points={vm.points}
         markerPalette={night ? nightMarkerPalette : markerPalette}
+        markers={vm.markers}
         onPointPress={vm.openPoint}
         personal={vm.personal}
         personalPalette={night ? nightPersonalPalette : personalPalette}
@@ -323,7 +321,7 @@ export function MapScreen() {
         }}
       />
       <View style={[styles.top, { top: insets.top + spacing.ms }]} pointerEvents="box-none">
-        {(!showMapActions || vm.notice?.kind !== 'daytime') && noticeCard}
+        {(!showMapActions || vm.notice?.kind !== 'inactive') && noticeCard}
         <View style={styles.topRow}>
           {vm.back && <BackButton {...vm.back} />}
           {recommendations && <RecommendationsSummary header={recommendations.header} />}
@@ -336,7 +334,15 @@ export function MapScreen() {
               style={styles.mapButtonsScroll}
               contentContainerStyle={styles.mapButtons}
             >
-              <View style={styles.dockButton}>
+              <PressableScale
+                haptic
+                onPress={vm.phenomenonSheet.onOpen}
+                accessibilityRole="button"
+                accessibilityLabel={vm.phenomenonLabel}
+                accessibilityHint={vm.phenomenonHint}
+                accessibilityState={{ expanded: vm.phenomenonSheet.open }}
+                style={styles.dockButton}
+              >
                 <AppText variant="label" numberOfLines={1} style={styles.dockLabel}>
                   {vm.phenomenonLabel}
                 </AppText>
@@ -346,7 +352,7 @@ export function MapScreen() {
                   style={styles.legendChevron}
                   accessible={false}
                 />
-              </View>
+              </PressableScale>
               {vm.nearby && (
                 <PressableScale
                   haptic
@@ -379,10 +385,10 @@ export function MapScreen() {
             </ScrollView>
           )}
         </View>
-        {showMapActions && vm.notice?.kind === 'daytime' && (
-          <View style={styles.daytimeChip} accessibilityLiveRegion="polite">
+        {showMapActions && vm.notice?.kind === 'inactive' && (
+          <View style={styles.statusChip} accessibilityLiveRegion="polite">
             <Image
-              source={sunIcon}
+              source={nothingIcon}
               tintColor={theme.far}
               style={styles.mapHintIcon}
               accessible={false}
@@ -414,7 +420,7 @@ export function MapScreen() {
               <IndexLegend items={vm.legend} vertical />
             </View>
           )}
-          {vm.hint && (!vm.notice || vm.notice.kind === 'daytime') && (
+          {vm.hint && (!vm.notice || vm.notice.kind === 'inactive') && (
             <View style={styles.mapHint} pointerEvents="none">
               <Image
                 source={tapIcon}
@@ -471,6 +477,7 @@ export function MapScreen() {
           </View>
         </View>
       )}
+      <PhenomenonSheet sheet={vm.phenomenonSheet} />
       {vm.spot && (
         <Animated.View
           entering={enterUp}
@@ -588,7 +595,7 @@ const useStyles = makeStyles(({ colors }) => ({
   legendChevronOpen: { transform: [{ rotate: '90deg' }] },
   rankingViewport: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.ms },
-  daytimeChip: {
+  statusChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',

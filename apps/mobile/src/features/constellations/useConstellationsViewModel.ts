@@ -142,6 +142,8 @@ export function useConstellationsViewModel() {
           : undefined;
         return {
           ...item,
+          open: () =>
+            router.push({ pathname: '/constellacions/[codi]', params: { codi: item.codi } }),
           interval: t('constellations.interval', {
             start: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
               hour: '2-digit',
