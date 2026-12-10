@@ -1283,7 +1283,8 @@
     "empty": "Todavía no tienes observaciones",
     "add": "Añade una observación",
     "error": "No se han podido cargar las observaciones",
-    "rating": "{{rating}} de 5 estrellas"
+    "rating": "{{rating}} de 5 estrellas",
+    "edit": "Edita"
   },
   "observation": {
     "add": "Registra la observación",
@@ -1340,7 +1341,13 @@
     "validationError": "Revisa la fecha y la hora de la observación.",
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
-    "open": "Registra la observación"
+    "open": "Registra la observación",
+    "editTitle": "Edita la observación",
+    "placeLocked": "El lugar de una observación guardada no se puede cambiar.",
+    "saveChanges": "Guarda los cambios",
+    "removeSavedPhotoTitle": "¿Quieres quitar esta foto?",
+    "removeSavedPhotoMessage": "La foto se borra de la observación ahora mismo, aunque no guardes los demás cambios.",
+    "removePhotoError": "No hemos podido quitar la foto. Vuelve a intentarlo."
   },
   "constellations": {
     "showLicense": "Ver la licencia",

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -18,11 +18,12 @@ import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
+import { SheetLink } from '@/features/explore/SheetLink';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { observationPlace } from './observationPlace';
-import { observationsRepository } from './observationsRepository';
+import { useObservationQuery } from './useObservationQuery';
 
 function EventName({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -64,11 +65,7 @@ export function ObservationDetailScreen({
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const { t, i18n } = useTranslation();
   const { user } = useAuthViewModel();
-  const query = useQuery({
-    queryKey: ['observacions', 'detail', user?.id, i18n.resolvedLanguage, id],
-    queryFn: ({ signal }) => observationsRepository.detail(id, signal),
-    enabled: !!user && !!id,
-  });
+  const query = useObservationQuery(id);
   const observation = query.data;
   const photos = observation?.fotos.filter((photo) => photo.url) ?? [];
   return (
@@ -79,6 +76,14 @@ export function ObservationDetailScreen({
         to: t(fromSummary ? 'profile.observations' : 'observationHistory.history'),
         fallback: fromSummary ? '/observacions' : '/historial-observacions',
       }}
+      headerAction={
+        observation ? (
+          <SheetLink
+            label={t('observationHistory.edit')}
+            onPress={() => router.push({ pathname: '/observacio', params: { id } })}
+          />
+        ) : null
+      }
       footer={<StackTabBar fallback="perfil" />}
     >
       {!id || !user ? (

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
@@ -8,16 +9,23 @@ import { useEventQuery } from '@/features/event/eventRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { ObservationDetailScreen } from '../ObservationDetailScreen';
+import { EditObservationScreen } from '../ObservationScreen';
 import { observationsRepository } from '../observationsRepository';
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
+  router: {
+    back: jest.fn(),
+    canDismiss: jest.fn(() => true),
+    replace: jest.fn(),
+    push: jest.fn(),
+  },
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
 jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
 jest.mock('../observationsRepository', () => ({ observationsRepository: { detail: jest.fn() } }));
 
-async function show() {
+async function show(screenElement = <ObservationDetailScreen id="one" />) {
   const QueryWrapper = createQueryWrapper();
   return render(
     <QueryWrapper>
@@ -28,7 +36,7 @@ async function show() {
             insets: { top: 20, left: 0, right: 0, bottom: 0 },
           }}
         >
-          <ObservationDetailScreen id="one" />
+          {screenElement}
         </SafeAreaProvider>
       </ThemeProvider>
     </QueryWrapper>,
@@ -83,4 +91,47 @@ it('permet tornar-ho a provar si la consulta falla', async () => {
   await show();
   expect(await screen.findByText('No s’ha pogut carregar l’observació')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Torna-ho a provar' })).toBeOnTheScreen();
+});
+
+it('«Edita» obre el formulari amb l’observació (TG-204)', async () => {
+  jest.mocked(observationsRepository.detail).mockResolvedValue({
+    id: 'one',
+    punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: null,
+    dataHora: '2026-12-13T21:00:00Z',
+    valoracio: 4,
+    notes: null,
+    fotos: [],
+  } as never);
+  await show();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Edita' }));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/observacio', params: { id: 'one' } });
+});
+
+it('mentre carrega no ensenya «Edita»', async () => {
+  jest.mocked(observationsRepository.detail).mockReturnValue(new Promise(() => {}));
+  await show();
+  expect(screen.queryByRole('button', { name: 'Edita' })).toBeNull();
+});
+
+it('el formulari d’edició espera el registre i el nom del fenomen', async () => {
+  jest.mocked(observationsRepository.detail).mockResolvedValue({
+    id: 'one',
+    punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: 'geminides',
+    dataHora: '2026-12-13T21:00:00Z',
+    valoracio: 4,
+    notes: null,
+    fotos: [],
+  } as never);
+  jest.mocked(useEventQuery).mockReturnValue({
+    isPending: false,
+    data: { nom: 'Gemínides', tipus: 'pluja_estels' },
+  } as never);
+  await show(<EditObservationScreen id="one" />);
+  expect(await screen.findByLabelText('Punt: Montsec')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' })).toBeOnTheScreen();
+  expect(useEventQuery).toHaveBeenLastCalledWith('geminides', 'ca', true);
 });

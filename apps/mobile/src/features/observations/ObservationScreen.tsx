@@ -1,6 +1,8 @@
-import { MAX_FOTOS_REGISTRE } from '@talaia/shared';
+import { type FotoRegistre, type RegistreObservacio } from '@talaia/shared';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,18 +11,24 @@ import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AchievementCelebration } from '@/features/achievements/AchievementCelebration';
 import { eventAppearance, filterIcons } from '@/features/calendar/phenomenonAppearance';
+import { useEventQuery } from '@/features/event/eventRepository';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { EventSheet } from '@/features/plans/EventSheet';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Sheet } from '@/shared/ui/Sheet';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { StateMessage } from '@/shared/ui/StateMessage';
 import { TextField } from '@/shared/ui/TextField';
 import { WheelPicker } from '@/shared/ui/WheelPicker';
 
 import { ObservationPointSheet } from './ObservationPointSheet';
+import { observationPlace } from './observationPlace';
+import { useObservationQuery } from './useObservationQuery';
 import { useObservationViewModel } from './useObservationViewModel';
 
 const pointIcon = require('@/assets/images/explora/ubicacio.svg');
@@ -31,22 +39,67 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const formatTimePart = (value: number) => String(value).padStart(2, '0');
 
+/**
+ * Modificar una observació desada (TG-204, HU23): el mateix formulari amb els valors carregats.
+ * Mentre no arriba el registre (o el nom del fenomen), un esquelet.
+ */
+export function EditObservationScreen({ id }: { id: string }) {
+  const { t, i18n } = useTranslation();
+  const styles = useStyles();
+  const query = useObservationQuery(id);
+  const eventId = query.data?.esdevenimentId ?? null;
+  const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId);
+  const close = () => router.back();
+  if (query.data && (!eventId || !event.isPending)) {
+    return <ObservationScreen observation={query.data} nomFenomen={event.data?.nom} />;
+  }
+  return (
+    <SafeAreaView style={styles.root}>
+      <View style={styles.header}>
+        <ScreenHeader title={t('observation.editTitle')} close={{ onPress: close }} />
+      </View>
+      <View style={styles.content}>
+        {query.isError ? (
+          <StateMessage
+            fill
+            title={t('observationHistory.detailError')}
+            action={{ label: t('profile.retry'), onPress: () => void query.refetch() }}
+          />
+        ) : (
+          <Skeleton height={sizes.calendarEvent} radius="md" />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export function ObservationScreen({
-  puntId,
-  nom,
+  puntId = '',
+  nom = '',
   dataHora,
   esdevenimentId,
   nomFenomen,
+  observation,
 }: {
-  puntId: string;
-  nom: string;
+  puntId?: string;
+  nom?: string;
   dataHora?: string;
   esdevenimentId?: string;
   nomFenomen?: string;
+  /** Mode edició (TG-204): el lloc és fix i el fenomen desat es diu `nomFenomen`. */
+  observation?: RegistreObservacio;
 }) {
-  const [point, setPoint] = useState(() => (puntId ? { id: puntId, nom, municipi: '' } : null));
+  const [point, setPoint] = useState(() =>
+    observation ? observationPlace(observation) : puntId ? { id: puntId, nom, municipi: '' } : null,
+  );
   const [pointOpen, setPointOpen] = useState(false);
-  const vm = useObservationViewModel(point?.id ?? '', dataHora, esdevenimentId);
+  const vm = useObservationViewModel(
+    point?.id ?? '',
+    dataHora,
+    observation ? undefined : esdevenimentId,
+    observation,
+  );
+  const [photoToRemove, setPhotoToRemove] = useState<FotoRegistre | null>(null);
   const styles = useStyles();
   const { colors } = useTheme();
   const [dateOpen, setDateOpen] = useState(false);
@@ -55,7 +108,13 @@ export function ObservationScreen({
   const weekdays = vm.t('explore.weekdays', { returnObjects: true }) as string[];
   const months = vm.t('explore.calendar.months', { returnObjects: true }) as string[];
   const monthsOf = vm.t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
-  const fromPlan = !!dataHora;
+  const editing = !!observation;
+  const fromPlan = !editing && !!dataHora;
+  // El nom del fenomen que ja hi ha (del pla o de l'observació desada) fins que se'n tria un altre.
+  const savedEventId = editing ? observation.esdevenimentId : fromPlan ? esdevenimentId : null;
+  const knownEventName = savedEventId && !vm.eventEdited ? nomFenomen : undefined;
+  const eventLabel = vm.event?.nom ?? knownEventName ?? vm.t('observation.noEvent');
+  const photoCount = vm.savedPhotos.length + vm.photos.length;
   const saveHint =
     !point && !vm.rating
       ? vm.t('observation.needPointAndRating')
@@ -64,7 +123,8 @@ export function ObservationScreen({
         : !vm.rating
           ? vm.t('observation.needRating')
           : null;
-  const canAddPhoto = !vm.saving && !vm.created && vm.photos.length < MAX_FOTOS_REGISTRE;
+  const canAddPhoto =
+    !vm.saving && !vm.created && !vm.removingPhoto && vm.photos.length < vm.maxNewPhotos;
   const removePhoto = (index: number) => {
     vm.setPhotos(vm.photos.filter((_, i) => i !== index));
     setPreviewIndex(null);
@@ -77,7 +137,10 @@ export function ObservationScreen({
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
-        <ScreenHeader title={vm.t('observation.title')} close={{ onPress: vm.close }} />
+        <ScreenHeader
+          title={vm.t(editing ? 'observation.editTitle' : 'observation.title')}
+          close={{ onPress: vm.close }}
+        />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppText variant="display">{vm.t('observation.how')}</AppText>
@@ -102,7 +165,22 @@ export function ObservationScreen({
           ))}
         </View>
         <View style={styles.fields}>
-          {!fromPlan ? (
+          {editing ? (
+            <View style={styles.field}>
+              <AppText variant="small" color="boira">
+                {vm.t('observation.point')}
+              </AppText>
+              <FieldRow
+                icon={pointIcon}
+                iconTint={colors.lluna}
+                label={point?.nom ?? ''}
+                accessibilityLabel={`${vm.t('observation.point')}: ${point?.nom ?? ''}`}
+              />
+              <AppText variant="small" color="boira">
+                {vm.t('observation.placeLocked')}
+              </AppText>
+            </View>
+          ) : !fromPlan ? (
             <View style={styles.field}>
               <AppText variant="small" color="boira">
                 {vm.t('observation.point')}
@@ -152,13 +230,9 @@ export function ObservationScreen({
             <FieldRow
               icon={vm.event ? eventAppearance(vm.event).icon : filterIcons.all}
               iconTint={colors.lluna}
-              label={
-                vm.event?.nom ??
-                (fromPlan && esdevenimentId && !vm.eventEdited ? nomFenomen : undefined) ??
-                vm.t('observation.noEvent')
-              }
+              label={eventLabel}
               loading={vm.eventPending}
-              accessibilityLabel={`${vm.t('observation.event')}: ${vm.event?.nom ?? (fromPlan && esdevenimentId && !vm.eventEdited ? nomFenomen : undefined) ?? vm.t('observation.noEvent')}`}
+              accessibilityLabel={`${vm.t('observation.event')}: ${eventLabel}`}
               onPress={
                 vm.saving || vm.created || vm.eventPending ? undefined : () => vm.setEventOpen(true)
               }
@@ -190,19 +264,22 @@ export function ObservationScreen({
           maxLength={2000}
           editable={!vm.saving && !vm.created}
         />
-        <AppText variant="label">{vm.t('observation.photos', { count: vm.photos.length })}</AppText>
+        <AppText variant="label">{vm.t('observation.photos', { count: photoCount })}</AppText>
         <View style={styles.row}>
-          {vm.photos.map((photo, index) => (
-            <View key={`${photo.uri}-${index}`} style={styles.photoContainer}>
+          {vm.savedPhotos.map((photo, index) => (
+            <View key={photo.id} style={styles.photoContainer}>
+              {photo.url ? (
+                <Image
+                  source={{ uri: photo.url }}
+                  style={styles.photo}
+                  accessibilityLabel={vm.t('observationHistory.photoLabel', { number: index + 1 })}
+                />
+              ) : (
+                <View style={[styles.photo, styles.unavailablePhoto]} />
+              )}
               <PressableScale
-                onPress={() => setPreviewIndex(index)}
-                accessibilityLabel={vm.t('observation.viewPhoto', { number: index + 1 })}
-              >
-                <Image source={{ uri: photo.uri }} style={styles.photo} />
-              </PressableScale>
-              <PressableScale
-                disabled={vm.saving || vm.created}
-                onPress={() => removePhoto(index)}
+                disabled={vm.saving || vm.created || vm.removingPhoto}
+                onPress={() => setPhotoToRemove(photo)}
                 accessibilityLabel={vm.t('observation.removePhoto', { number: index + 1 })}
                 style={styles.removeHit}
               >
@@ -217,7 +294,36 @@ export function ObservationScreen({
               </PressableScale>
             </View>
           ))}
-          {vm.photos.length < MAX_FOTOS_REGISTRE ? (
+          {vm.photos.map((photo, index) => (
+            <View key={`${photo.uri}-${index}`} style={styles.photoContainer}>
+              <PressableScale
+                onPress={() => setPreviewIndex(index)}
+                accessibilityLabel={vm.t('observation.viewPhoto', {
+                  number: vm.savedPhotos.length + index + 1,
+                })}
+              >
+                <Image source={{ uri: photo.uri }} style={styles.photo} />
+              </PressableScale>
+              <PressableScale
+                disabled={vm.saving || vm.created}
+                onPress={() => removePhoto(index)}
+                accessibilityLabel={vm.t('observation.removePhoto', {
+                  number: vm.savedPhotos.length + index + 1,
+                })}
+                style={styles.removeHit}
+              >
+                <View style={styles.removeBadge}>
+                  <Image
+                    source={removeIcon}
+                    tintColor={colors.lluna}
+                    style={styles.removeIcon}
+                    accessible={false}
+                  />
+                </View>
+              </PressableScale>
+            </View>
+          ))}
+          {vm.photos.length < vm.maxNewPhotos ? (
             <PressableScale
               onPress={choosePhoto}
               disabled={!canAddPhoto}
@@ -368,7 +474,7 @@ export function ObservationScreen({
             label: vm.t('observation.noEvent'),
             hint: undefined,
             icon: filterIcons.all,
-            selected: !vm.event,
+            selected: !vm.event && !knownEventName,
             onPress: () => {
               vm.setEvent(null);
               vm.setEventOpen(false);
@@ -379,7 +485,7 @@ export function ObservationScreen({
             label: event.nom,
             hint: undefined,
             icon: eventAppearance(event).icon,
-            selected: vm.event?.id === event.id,
+            selected: vm.event ? vm.event.id === event.id : event.id === savedEventId,
             onPress: () => {
               vm.setEvent(event);
               vm.setEventOpen(false);
@@ -401,11 +507,41 @@ export function ObservationScreen({
           </AppText>
         ) : null}
         <Button
-          label={vm.t(vm.saving ? 'observation.saving' : 'observation.save')}
+          label={vm.t(
+            vm.saving
+              ? 'observation.saving'
+              : editing
+                ? 'observation.saveChanges'
+                : 'observation.save',
+          )}
           onPress={() => void vm.save()}
-          disabled={!point || !vm.rating || vm.saving || vm.eventPending || !!vm.initialEventError}
+          disabled={
+            !point ||
+            !vm.rating ||
+            vm.saving ||
+            vm.removingPhoto ||
+            vm.eventPending ||
+            !!vm.initialEventError
+          }
         />
       </View>
+      <ConfirmationSheet
+        visible={!!photoToRemove}
+        title={vm.t('observation.removeSavedPhotoTitle')}
+        message={vm.t('observation.removeSavedPhotoMessage')}
+        error={photoToRemove ? vm.error || null : null}
+        cancelLabel={vm.t('observation.cancel')}
+        confirmLabel={vm.t('observation.deletePhoto')}
+        disabled={vm.removingPhoto}
+        cancelDisabled={vm.removingPhoto}
+        onCancel={() => setPhotoToRemove(null)}
+        onConfirm={() => {
+          if (!photoToRemove) return;
+          void vm.removeSavedPhoto(photoToRemove.id).then((removed) => {
+            if (removed) setPhotoToRemove(null);
+          });
+        }}
+      />
       <PhotoSourceSheet
         visible={choosingPhoto}
         labels={{
@@ -434,6 +570,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   photoContainer: { position: 'relative' },
   photo: { width: sizes.goalCard, height: sizes.goalCard, borderRadius: radii.field },
+  unavailablePhoto: { backgroundColor: colors.linia },
   removeHit: {
     position: 'absolute',
     top: 0,

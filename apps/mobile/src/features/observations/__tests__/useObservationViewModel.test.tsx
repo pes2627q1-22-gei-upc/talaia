@@ -4,8 +4,13 @@ import { ApiError } from '@/core/api/httpClient';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { observationsRepository } from '../observationsRepository';
-import { useObservationViewModel } from '../useObservationViewModel';
+import { observationChanges, useObservationViewModel } from '../useObservationViewModel';
 
+const mockInvalidateQueries = jest.fn();
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }),
+}));
 jest.mock('@/core/api/httpClient', () => ({ ApiError: class ApiError extends Error {} }));
 jest.mock('@/features/plans/planModel', () => ({
   localDate: (date: Date) =>
@@ -23,7 +28,14 @@ jest.mock('expo-file-system', () => ({
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../observationsRepository', () => ({
-  observationsRepository: { create: jest.fn(), upload: jest.fn(), events: jest.fn() },
+  observationsRepository: {
+    create: jest.fn(),
+    upload: jest.fn(),
+    events: jest.fn(),
+    update: jest.fn(),
+    addPhoto: jest.fn(),
+    removePhoto: jest.fn(),
+  },
 }));
 
 test('una pujada fallida es reprèn sense crear una segona observació', async () => {
@@ -300,4 +312,193 @@ test('diferencia un error de xarxa d’un fenomen no disponible', async () => {
   await waitFor(() => expect(result.current.initialEventError).toBe('unavailable'));
   await act(() => result.current.setEvent(null));
   expect(result.current.initialEventError).toBeNull();
+});
+
+describe('modificar una observació (TG-204)', () => {
+  const saved = {
+    id: 'obs',
+    punt: { id: 'montsec', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: 'geminides',
+    dataHora: '2026-12-08T21:00:00.000Z',
+    nit: '2026-12-08',
+    valoracio: 3,
+    notes: 'Fred',
+    fotos: [
+      { id: 'f1', ordre: 0, url: 'https://example.com/1', dataCreacio: '2026-12-08T21:10:00Z' },
+      { id: 'f2', ordre: 2, url: 'https://example.com/2', dataCreacio: '2026-12-08T21:11:00Z' },
+    ],
+  } as never as import('@talaia/shared').RegistreObservacio;
+  const values = {
+    date: new Date(saved.dataHora),
+    rating: 3,
+    notes: 'Fred',
+    event: null,
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockInvalidateQueries.mockResolvedValue(undefined);
+  });
+
+  test('observationChanges només porta els camps que canvien', () => {
+    expect(observationChanges(saved, values, false)).toEqual({});
+    expect(observationChanges(saved, { ...values, rating: 5, notes: '  ' }, false)).toEqual({
+      valoracio: 5,
+      notes: null,
+    });
+    // L'esdeveniment només s'envia si s'ha tocat: treure'l és `null`.
+    expect(observationChanges(saved, values, true)).toEqual({ esdevenimentId: null });
+    expect(
+      observationChanges(
+        saved,
+        { ...values, date: new Date('2026-12-08T22:30:00.000Z'), notes: ' Molt fred ' },
+        false,
+      ),
+    ).toEqual({ dataHora: '2026-12-08T22:30:00.000Z', notes: 'Molt fred' });
+  });
+
+  test('arrenca amb els valors desats i envia només el que canvia', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    expect(result.current.editing).toBe(true);
+    expect(result.current.rating).toBe(3);
+    expect(result.current.notes).toBe('Fred');
+    expect(result.current.date.toISOString()).toBe(saved.dataHora);
+    expect(result.current.savedPhotos).toHaveLength(2);
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
+    expect(observationsRepository.create).not.toHaveBeenCalled();
+    expect(observationsRepository.events).not.toHaveBeenCalled();
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['observacions'] });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  test("una observació d'un mirador es modifica igual, sense punt", async () => {
+    const atViewpoint = {
+      ...saved,
+      punt: null,
+      mirador: { id: 'mirador', nom: 'Terrat' },
+      esdevenimentId: null,
+      fotos: [],
+    } as never as typeof saved;
+    jest.mocked(observationsRepository.update).mockResolvedValue(atViewpoint);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('', undefined, undefined, atViewpoint),
+    );
+    await act(() => result.current.setNotes(''));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { notes: null });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  test('sense canvis no fa el PATCH, però hi puja les fotos noves fins a 5 en total', async () => {
+    jest
+      .mocked(observationsRepository.addPhoto)
+      .mockResolvedValueOnce({ fotoId: 'n1', ordre: 1, path: 'p1', token: 't1' })
+      .mockResolvedValueOnce({ fotoId: 'n2', ordre: 3, path: 'p2', token: 't2' });
+    jest.mocked(observationsRepository.upload).mockResolvedValue();
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    expect(result.current.maxNewPhotos).toBe(3);
+    const photo = (n: number) => ({ uri: `file://${n}`, tipus: 'image/jpeg' as const });
+    await act(() => result.current.setPhotos([photo(1), photo(2)]));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).not.toHaveBeenCalled();
+    expect(observationsRepository.addPhoto).toHaveBeenNthCalledWith(1, 'obs', 'image/jpeg');
+    expect(observationsRepository.upload).toHaveBeenNthCalledWith(2, photo(2), {
+      fotoId: 'n2',
+      ordre: 3,
+      path: 'p2',
+      token: 't2',
+    });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  test('una pujada fallida es reprèn sense repetir el PATCH ni demanar una altra posició', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    jest
+      .mocked(observationsRepository.addPhoto)
+      .mockResolvedValue({ fotoId: 'n1', ordre: 1, path: 'p1', token: 't1' });
+    jest
+      .mocked(observationsRepository.upload)
+      .mockRejectedValueOnce(new Error('xarxa'))
+      .mockResolvedValueOnce();
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    await act(() => {
+      result.current.setRating(4);
+      result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+    });
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.error).toBe('observation.uploadError');
+    expect(router.back).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledTimes(1);
+    expect(observationsRepository.addPhoto).toHaveBeenCalledTimes(1);
+    expect(observationsRepository.upload).toHaveBeenCalledTimes(2);
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  test('un error del PATCH es mostra amb el mateix missatge que en crear-la', async () => {
+    jest.mocked(observationsRepository.update).mockRejectedValue(
+      Object.assign(new ApiError(409, 'observation_already_exists', 'error'), {
+        code: 'observation_already_exists',
+      }),
+    );
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    await act(() => result.current.changeTime(23, 15));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.error).toBe('observation.duplicateError');
+    expect(result.current.created).toBe(false);
+  });
+
+  test('treure una foto desada la treu de la llista i refresca l’historial i el detall', async () => {
+    jest.mocked(observationsRepository.removePhoto).mockResolvedValue();
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    let removed = false;
+    await act(async () => {
+      removed = await result.current.removeSavedPhoto('f1');
+    });
+    expect(removed).toBe(true);
+    expect(observationsRepository.removePhoto).toHaveBeenCalledWith('obs', 'f1');
+    expect(result.current.savedPhotos.map(({ id }) => id)).toEqual(['f2']);
+    expect(result.current.maxNewPhotos).toBe(4);
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['observacions'] });
+  });
+
+  test('si no es pot treure la foto, es queda i ho diu', async () => {
+    jest.mocked(observationsRepository.removePhoto).mockRejectedValue(new Error('503'));
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    let removed = true;
+    await act(async () => {
+      removed = await result.current.removeSavedPhoto('f1');
+    });
+    expect(removed).toBe(false);
+    expect(result.current.savedPhotos).toHaveLength(2);
+    expect(result.current.error).toBe('observation.removePhotoError');
+  });
 });

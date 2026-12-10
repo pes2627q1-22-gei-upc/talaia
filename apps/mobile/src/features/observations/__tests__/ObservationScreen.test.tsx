@@ -7,6 +7,11 @@ import i18n from '@/core/i18n';
 import { ObservationScreen } from '../ObservationScreen';
 import { observationsRepository } from '../observationsRepository';
 
+const mockInvalidateQueries = jest.fn();
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }),
+}));
 jest.mock('@/shared/ui/Sheet', () => ({
   // Sense animació: `onClosed` arriba quan el full deixa de ser visible.
   Sheet: ({
@@ -51,7 +56,14 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
 }));
 jest.mock('../observationsRepository', () => ({
-  observationsRepository: { create: jest.fn(), upload: jest.fn(), events: jest.fn() },
+  observationsRepository: {
+    create: jest.fn(),
+    upload: jest.fn(),
+    events: jest.fn(),
+    update: jest.fn(),
+    addPhoto: jest.fn(),
+    removePhoto: jest.fn(),
+  },
 }));
 
 test('la valoració és accessible i habilita el desament', async () => {
@@ -205,4 +217,96 @@ test('mentre es desa mostra que està treballant i impedeix tornar a desar', asy
   expect(observationsRepository.create).toHaveBeenCalledTimes(1);
   finish({ pujades: [] } as never);
   await waitFor(() => expect(screen.queryByText('Desant l’observació…')).toBeNull());
+});
+
+describe('mode edició (TG-204)', () => {
+  const saved = {
+    id: 'obs',
+    punt: null,
+    mirador: { id: 'mirador', nom: 'Terrat de casa' },
+    esdevenimentId: 'geminides',
+    dataHora: '2026-12-08T21:00:00.000Z',
+    nit: '2026-12-08',
+    valoracio: 4,
+    notes: 'Fred',
+    fotos: [
+      { id: 'f1', ordre: 0, url: 'https://example.com/1', dataCreacio: '2026-12-08T21:10:00Z' },
+      { id: 'f2', ordre: 1, url: 'https://example.com/2', dataCreacio: '2026-12-08T21:11:00Z' },
+    ],
+  } as never as import('@talaia/shared').RegistreObservacio;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await i18n.changeLanguage('ca');
+  });
+
+  test('el formulari surt ple i el lloc és només de lectura', async () => {
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    expect(screen.getByText('Edita l’observació')).toBeTruthy();
+    // El lloc no és un botó: no obre el full de punts.
+    expect(screen.getByLabelText('Punt: Terrat de casa')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Punt: Terrat de casa' })).toBeNull();
+    expect(screen.getByText('El lloc d’una observació desada no es pot canviar.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: '4 estrelles' }).props.accessibilityState.selected,
+    ).toBe(true);
+    expect(screen.getByDisplayValue('Fred')).toBeTruthy();
+    expect(screen.getByText('Fotos (2/5)')).toBeTruthy();
+    expect(screen.getByLabelText('Foto 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Desa els canvis' })).toBeTruthy();
+    // La data i el fenomen desats no es tornen a comprovar en obrir-lo.
+    expect(observationsRepository.events).not.toHaveBeenCalled();
+  });
+
+  test('treure una foto desada demana confirmació abans d’esborrar-la', async () => {
+    jest.mocked(observationsRepository.removePhoto).mockResolvedValue();
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina la foto 1' }));
+    expect(
+      screen.getByText(
+        'La foto s’esborra de l’observació ara mateix, encara que no desis els altres canvis.',
+      ),
+    ).toBeTruthy();
+    expect(observationsRepository.removePhoto).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina la foto' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          'La foto s’esborra de l’observació ara mateix, encara que no desis els altres canvis.',
+        ),
+      ).toBeNull(),
+    );
+    expect(observationsRepository.removePhoto).toHaveBeenCalledWith('obs', 'f1');
+    expect(screen.getByText('Fotos (1/5)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Elimina la foto 2' })).toBeNull();
+  });
+
+  test('cancel·lar la confirmació no treu la foto', async () => {
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina la foto 2' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel·la' }));
+    expect(
+      screen.queryByText(
+        'La foto s’esborra de l’observació ara mateix, encara que no desis els altres canvis.',
+      ),
+    ).toBeNull();
+    expect(observationsRepository.removePhoto).not.toHaveBeenCalled();
+    expect(screen.getByText('Fotos (2/5)')).toBeTruthy();
+  });
+
+  test('amb 5 fotos desades no se n’hi poden afegir més', async () => {
+    const full = {
+      ...saved,
+      fotos: [0, 1, 2, 3, 4].map((ordre) => ({
+        id: `f${ordre}`,
+        ordre,
+        url: `https://example.com/${ordre}`,
+        dataCreacio: '2026-12-08T21:10:00Z',
+      })),
+    };
+    await render(<ObservationScreen observation={full} nomFenomen="Gemínides" />);
+    expect(screen.getByText('Fotos (5/5)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Afegeix fotos' })).toBeNull();
+  });
 });

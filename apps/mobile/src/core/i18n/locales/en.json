@@ -1283,7 +1283,8 @@
     "empty": "You have no observations yet",
     "add": "Add an observation",
     "error": "Could not load observations",
-    "rating": "{{rating}} out of 5 stars"
+    "rating": "{{rating}} out of 5 stars",
+    "edit": "Edit"
   },
   "observation": {
     "add": "Record observation",
@@ -1340,7 +1341,13 @@
     "validationError": "Check the observation date and time.",
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
-    "open": "Record observation"
+    "open": "Record observation",
+    "editTitle": "Edit observation",
+    "placeLocked": "The place of a saved observation can’t be changed.",
+    "saveChanges": "Save changes",
+    "removeSavedPhotoTitle": "Remove this photo?",
+    "removeSavedPhotoMessage": "The photo is deleted from the observation right away, even if you don’t save the other changes.",
+    "removePhotoError": "We couldn’t remove the photo. Please try again."
   },
   "constellations": {
     "showLicense": "View license",

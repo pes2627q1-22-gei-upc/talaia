@@ -2,13 +2,14 @@ import type {
   EsdevenimentsResponse,
   PujadaFoto,
   RegistreObservacio,
+  RegistreObservacioCanvis,
   RegistreObservacioCreat,
   RegistreObservacioNou,
   ResumRegistreObservacio,
   TipusFoto,
 } from '@talaia/shared';
 
-import { apiGet, apiPost } from '@/core/api/httpClient';
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/core/api/httpClient';
 import { uploadPhoto, type PickedPhoto } from '@/core/photos/photos';
 
 export type SelectedPhoto = PickedPhoto<TipusFoto>;
@@ -25,6 +26,16 @@ export const observationsRepository = {
   },
   create(observation: RegistreObservacioNou): Promise<RegistreObservacioCreat> {
     return apiPost('/observacions', observation);
+  },
+  /** Només els camps que canvien (TG-204). Retorna el registre sencer, com `detail`. */
+  update(id: string, changes: RegistreObservacioCanvis): Promise<RegistreObservacio> {
+    return apiPatch(`/observacions/${encodeURIComponent(id)}`, changes);
+  },
+  addPhoto(id: string, tipus: TipusFoto): Promise<PujadaFoto> {
+    return apiPost(`/observacions/${encodeURIComponent(id)}/fotos`, { tipus });
+  },
+  removePhoto(id: string, fotoId: string): Promise<void> {
+    return apiDelete(`/observacions/${encodeURIComponent(id)}/fotos/${encodeURIComponent(fotoId)}`);
   },
   upload(photo: SelectedPhoto, upload: PujadaFoto): Promise<void> {
     return uploadPhoto('observacions', photo, upload);
