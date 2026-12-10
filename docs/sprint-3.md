@@ -2,7 +2,7 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 183 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 73 tasques · 183 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 189 story points en 23 històries (22 d'usuari + la tècnica [TEC]) · 75 tasques · 189 h estimades (amb la HU53, del 09/12). Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
@@ -306,6 +306,23 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-308 | GET /visibilitat amb ?hores=: previsió de diverses hores en una sola consulta | Hugo | 05/12 | 05/12 | 2 |
 | TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
 
+## HU53 · Valorar un punt d'observació i veure'n la puntuació general · [TG-327](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/327)
+Èpica E06 · Registre personal d'observacions · **6 SP**  
+*Com a usuari, vull veure la puntuació general d'un punt d'observació (accés, aparcament, foscor de l'entorn) i poder-lo valorar quan hi registro una observació, de manera que pugui triar un bon lloc a més d'una bona nit.*
+
+**Criteris d'acceptació**
+- [ ] En registrar una observació en un punt del catàleg, a més de la valoració de la nit, puc valorar el lloc d'1 a 5 estrelles (opcional). Amb un mirador personal no surt.
+- [ ] La fitxa del punt mostra la mitjana i el nombre de valoracions («★ 4,3 · 12 valoracions») o «Encara sense valoracions».
+- [ ] La valoració de la nit (`valoracio`) no canvia i no compta per a la puntuació del lloc.
+- [ ] Textos en ca, es i en; la puntuació es llegeix bé amb VoiceOver i TalkBack.
+
+Petició del professor (09/12). La valoració que ja teníem és de la nit, no del lloc, i fer-ne la mitjana barrejaria les dues coses. Per això el lloc es valora a part, dins del mateix registre: no cal cap taula, pantalla ni endpoint nou, i només valora el lloc qui hi ha anat. Es va descartar una valoració independent a la fitxa (taula nova i més feina a 5 dies del final). Fora d'abast: editar la valoració, ressenyes de text, ordenar les recomanacions per puntuació i treure els repetits d'un mateix usuari.
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-328 | Valoració del lloc a les observacions i mitjana a la fitxa (API) | Hugo | 10/12 | 11/12 | 3 |
+| TG-329 | Valorar el lloc en registrar una observació i puntuació a la fitxa (app) | Martina | 11/12 | 12/12 | 3 |
+
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
 Història tècnica (sense èpica de producte) · **67 SP** (53 fins a l'01/12)  
 Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16, 19–23 i 28, full «Troballes i decisions» del Drive) i testing final de cada membre.
@@ -373,9 +390,11 @@ Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El
 |---|---|---|---|---|
 | Victor | 39 | — | 39 | 69,35 |
 | Mohamed | 38 | 7 | 45 | 74,05 |
-| Hugo | 36 | 7 | 43 | 78,6 |
-| Martina | 26 | 14 | 40 | 82,3 |
+| Hugo | 39 | 7 | 46 | 78,6 |
+| Martina | 29 | 14 | 43 | 82,3 |
 | Vinyet | 31 | — | 31 | 94,6 |
 | Joan | 33 | — | 33 | 108,05 |
 
 **Canvis del 07/12** (acordats per WhatsApp): sense fenomen triat, el mapa mostra les condicions en lloc de la puntuació (TG-319 i TG-320, amb la TG-273 i la TG-274); es poden registrar observacions en miradors personals (TG-321 i TG-322); les rutes mostren els avisos de Mobilicat (TG-323); «Registra l'observació» surt de la fitxa del punt i passa a l'historial («Afegeix una observació», TG-201 i TG-203) i a un pla passat; i el Victor no fa la presentació (TG-292 esborrada). Hi entren 12 h noves i se'n treuen 4 de presentació. A la taula, la TG-316 i la TG-318 ja hi compten (5 h i 3 h).
+
+**Canvi del 09/12** (petició del professor): la HU53, valorar el lloc d'un punt d'observació (TG-328, Hugo, i TG-329, Martina; 6 h). La Martina ja tenia gairebé tot el desenvolupament acabat i el Hugo s'hi va oferir.
