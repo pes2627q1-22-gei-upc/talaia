@@ -99,6 +99,24 @@ describe('useMapViewModel', () => {
     await i18n.changeLanguage('ca');
   });
 
+  it('canvia el punt seleccionat, tanca el full i distingeix un lloc qualsevol', async () => {
+    mockPoints = [
+      point({ valor: 80, franja: 'ras' }, 'a'),
+      point({ valor: 60, franja: 'jus' }, 'b'),
+    ];
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.openPoint('a'));
+    expect(result.current.selectedPoint?.point.properties.id).toBe('a');
+    await act(async () => result.current.openPoint('b'));
+    expect(result.current.selectedPoint?.point.properties.id).toBe('b');
+    await act(async () => result.current.selectedPoint?.close());
+    expect(result.current.selectedPoint).toBeNull();
+    await act(async () => result.current.openPoint('a'));
+    await act(async () => result.current.onMapPress?.(41.5, 2));
+    expect(result.current.selectedPoint).toBeNull();
+    expect(result.current.spot).not.toBeNull();
+  });
+
   it('una cerca de «Què vols veure?» manté la xifra i la franja del rànquing (TG-319)', async () => {
     // Com `toMapPoints`: l'índex de la millor hora, sense `condicions` ni `actiu`.
     mockRecommendations = {

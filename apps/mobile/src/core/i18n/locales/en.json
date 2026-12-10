@@ -48,6 +48,15 @@
     "error": "Could not load comparison"
   },
   "map": {
+    "pointCard": {
+      "subtitle": "Observation point · {{municipality}}",
+      "conditions": "Current conditions",
+      "humidityUnavailable": "Humidity unavailable",
+      "inactive": "This phenomenon cannot be observed now",
+      "unavailable": "Conditions unavailable",
+      "open": "Open details",
+      "darknessHint": "Darkness reflects light pollution at this place."
+    },
     "conditions": "Conditions",
     "phenomenonSheet": {
       "title": "What do you want to see on the map?",
