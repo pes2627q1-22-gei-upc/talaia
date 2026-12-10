@@ -135,3 +135,31 @@ it('el formulari d’edició espera el registre i el nom del fenomen', async () 
   expect(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' })).toBeOnTheScreen();
   expect(useEventQuery).toHaveBeenLastCalledWith('geminides', 'ca', true);
 });
+
+it.each([
+  ['ca', 'Fenomen (opcional): Fenomen no disponible'],
+  ['es', 'Fenómeno (opcional): Fenómeno no disponible'],
+  ['en', 'Phenomenon (optional): Phenomenon not available'],
+])(
+  '%s: si el fenomen desat no es pot carregar, ho diu en lloc de «Cap en concret»',
+  async (lng, name) => {
+    await i18n.changeLanguage(lng);
+    jest.mocked(observationsRepository.detail).mockResolvedValue({
+      id: 'one',
+      punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+      mirador: null,
+      esdevenimentId: 'geminides',
+      dataHora: '2026-12-13T21:00:00Z',
+      valoracio: 4,
+      notes: null,
+      fotos: [],
+    } as never);
+    jest.mocked(useEventQuery).mockReturnValue({
+      isPending: false,
+      isError: true,
+      data: undefined,
+    } as never);
+    await show(<EditObservationScreen id="one" />);
+    expect(await screen.findByRole('button', { name })).toBeOnTheScreen();
+  },
+);

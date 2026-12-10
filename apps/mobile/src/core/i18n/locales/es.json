@@ -1316,6 +1316,7 @@
     "day": "Día",
     "event": "Fenómeno (opcional)",
     "noEvent": "Ninguno en concreto",
+    "eventUnavailable": "Fenómeno no disponible",
     "chooseDay": "Elige el día",
     "chooseEvent": "Elige un fenómeno",
     "planEventError": "No se puede vincular el fenómeno del plan. Inténtalo de nuevo.",

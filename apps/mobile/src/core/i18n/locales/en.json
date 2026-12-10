@@ -1316,6 +1316,7 @@
     "day": "Day",
     "event": "Phenomenon (optional)",
     "noEvent": "None in particular",
+    "eventUnavailable": "Phenomenon not available",
     "chooseDay": "Choose the day",
     "chooseEvent": "Choose a phenomenon",
     "planEventError": "The plan’s phenomenon could not be linked. Try again.",

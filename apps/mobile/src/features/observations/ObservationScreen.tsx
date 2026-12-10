@@ -41,7 +41,8 @@ const formatTimePart = (value: number) => String(value).padStart(2, '0');
 
 /**
  * Modificar una observació desada (TG-204, HU23): el mateix formulari amb els valors carregats.
- * Mentre no arriba el registre (o el nom del fenomen), un esquelet.
+ * Mentre no arriba el registre (o el nom del fenomen), un esquelet. Si el fenomen desat ja no es
+ * pot carregar (p. ex. ja no és públic), «Fenomen no disponible» i no «Cap en concret».
  */
 export function EditObservationScreen({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -51,7 +52,9 @@ export function EditObservationScreen({ id }: { id: string }) {
   const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId);
   const close = () => router.back();
   if (query.data && (!eventId || !event.isPending)) {
-    return <ObservationScreen observation={query.data} nomFenomen={event.data?.nom} />;
+    const nomFenomen =
+      event.data?.nom ?? (eventId && event.isError ? t('observation.eventUnavailable') : undefined);
+    return <ObservationScreen observation={query.data} nomFenomen={nomFenomen} />;
   }
   return (
     <SafeAreaView style={styles.root}>
