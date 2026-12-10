@@ -1453,10 +1453,7 @@
     "noCamera": "Sense la càmera, el cel es veu sobre fons negre",
     "enableCamera": "Activa la càmera",
     "calibrate": "Calibra",
-    "calibrateHint": "Si les etiquetes no quadren, centra {{name}} i toca «Calibra».",
     "calibrateHintMoon": "Si les etiquetes no quadren, centra la Lluna i toca «Calibra».",
-    "calibrateNone": "Per calibrar, cal que la Lluna sigui sobre l’horitzó.",
-    "calibrateNonePlanet": "Per calibrar, cal que la Lluna o {{name}} siguin sobre l’horitzó.",
     "calibrated": "Calibrat amb {{name}}. Si encara no quadra, torna-ho a fer.",
     "radiant": "Radiant",
     "bodies": {

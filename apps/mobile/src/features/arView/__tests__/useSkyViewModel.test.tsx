@@ -203,7 +203,7 @@ describe('un radiant com a objectiu', () => {
     );
     expect(result.current.status).toEqual({ kind: 'found', text: 'Ja el tens davant' });
     // El radiant no es veu al cel: es calibra amb la Lluna.
-    expect(result.current.calibration.hint).toBe(
+    expect(result.current.calibration?.hint).toBe(
       'Si les etiquetes no quadren, centra la Lluna i toca «Calibra».',
     );
   });

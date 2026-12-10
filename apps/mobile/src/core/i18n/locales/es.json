@@ -1453,10 +1453,7 @@
     "noCamera": "Sin la cámara, el cielo se ve sobre fondo negro",
     "enableCamera": "Activar la cámara",
     "calibrate": "Calibrar",
-    "calibrateHint": "Si las etiquetas no cuadran, centra {{name}} y toca «Calibrar».",
     "calibrateHintMoon": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
-    "calibrateNone": "Para calibrar, la Luna tiene que estar sobre el horizonte.",
-    "calibrateNonePlanet": "Para calibrar, la Luna o {{name}} tienen que estar sobre el horizonte.",
     "calibrated": "Calibrado con {{name}}. Si aún no cuadra, vuelve a hacerlo.",
     "radiant": "Radiante",
     "bodies": {
