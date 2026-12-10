@@ -22,7 +22,7 @@ const METEORS = [
 ] as const;
 
 /** Generador pseudoaleatori amb llavor (mulberry32): el mateix esdeveniment, el mateix cel. */
-function random(seed: string) {
+export function random(seed: string) {
   let state = [...seed].reduce(
     (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619),
     2166136261,

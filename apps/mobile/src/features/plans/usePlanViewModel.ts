@@ -27,8 +27,8 @@ export type PlanPerson = { id: string; name: string; role: string | null };
 /**
  * La fitxa del pla (`/pla/[id]`, pantalla 14, TG-303): el pla per al creador i per als participants
  * (HU50, ADR-0044). Diu quan és, qui hi va i com arribar-hi. El creador en comparteix el codi i
- * l'edita (`/pla/[id]/edita`, TG-161); un participant només el llegeix. El xat (TG-304), «Apunta al
- * cel» (TG-246) i el calendari encara no hi són.
+ * l'edita (`/pla/[id]/edita`, TG-161); un participant només el llegeix. «Xat del pla» obre
+ * `/pla/[id]/xat` (TG-304). «Apunta al cel» (TG-246) i el calendari encara no hi són.
  */
 export function usePlanViewModel(planId: string, origin?: OriginKey) {
   const { t } = useTranslation();
@@ -118,6 +118,10 @@ export function usePlanViewModel(planId: string, origin?: OriginKey) {
         ? t('plans.detail.peopleCount', { count: people.length })
         : undefined,
       onPress: () => setPeopleVisible(true),
+    },
+    chatRow: {
+      title: t('plans.detail.chat'),
+      onPress: () => router.push({ pathname: '/pla/[id]/xat', params: { id: planId } }),
     },
     codeRow: creator
       ? {

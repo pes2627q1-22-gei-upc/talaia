@@ -30,7 +30,8 @@ export type RenameMiradorResult =
  * Miradors personals d'un perfil (HU51, TG-309). Totes les operacions reben el perfil de l'usuari
  * del JWT (`perfils.id`, el que deixa `requireUser`) i hi filtren a l'SQL: els miradors d'un altre
  * usuari no es poden ni llegir ni tocar (RNF06). Les consultes només s'escriuen aquí (ADR-0013). Un
- * error inesperat de la base de dades es llança tal qual.
+ * error inesperat de la base de dades es llança tal qual. Un mirador esborrat que té observacions
+ * es queda a la taula amb `data_esborrat` (TG-321): cap operació d'aquí no el veu.
  */
 export type MiradorsRepository = {
   /** Els miradors del perfil, els més nous primer. */
@@ -39,7 +40,11 @@ export type MiradorsRepository = {
   create(perfilId: string, nou: MiradorPersonalNou): Promise<CreateMiradorResult>;
   /** Canvia el nom d'un mirador del perfil. */
   rename(perfilId: string, id: string, nom: string): Promise<RenameMiradorResult>;
-  /** Esborra un mirador del perfil. `false` si el perfil no en té cap amb aquest `id`. */
+  /**
+   * Esborra un mirador del perfil: de debò si no té observacions, i si en té, el marca amb
+   * `data_esborrat` perquè les observacions el continuïn mostrant (TG-321). `false` si el perfil no
+   * en té cap amb aquest `id`.
+   */
   remove(perfilId: string, id: string): Promise<boolean>;
 };
 
@@ -66,6 +71,7 @@ export function createMiradorsRepository(db: Db): MiradorsRepository {
           'dataActualitzacio',
         ])
         .where('perfilId', '=', perfilId)
+        .where('dataEsborrat', 'is', null)
         // Amb `id` per desempatar: dos miradors desats en la mateixa transacció tenen la mateixa data.
         .orderBy('dataCreacio', 'desc')
         .orderBy('id')
@@ -91,6 +97,7 @@ export function createMiradorsRepository(db: Db): MiradorsRepository {
             .selectFrom('miradorsPersonals')
             .select((eb) => eb.fn.countAll<string>().as('total'))
             .where('perfilId', '=', perfilId)
+            .where('dataEsborrat', 'is', null)
             .executeTakeFirstOrThrow();
           if (Number(total) >= MAX_MIRADORS_PERSONALS)
             return { ok: false, reason: 'limit' } as const;
@@ -99,6 +106,7 @@ export function createMiradorsRepository(db: Db): MiradorsRepository {
             .selectFrom('miradorsPersonals')
             .select('id')
             .where('perfilId', '=', perfilId)
+            .where('dataEsborrat', 'is', null)
             .where((eb) => dinsRadi(eb.ref('ubicacio'), ubicacio, MATEIX_LLOC_M))
             .limit(1)
             .executeTakeFirst();
@@ -132,6 +140,7 @@ export function createMiradorsRepository(db: Db): MiradorsRepository {
           .set({ nom })
           .where('id', '=', id)
           .where('perfilId', '=', perfilId)
+          .where('dataEsborrat', 'is', null)
           .returning((eb) => [
             'id',
             'nom',
@@ -149,14 +158,36 @@ export function createMiradorsRepository(db: Db): MiradorsRepository {
     },
 
     async remove(perfilId, id) {
-      // Amb `returning` sabem si s'ha esborrat alguna fila: un mirador d'un altre perfil no coincideix.
-      const fila = await db
-        .deleteFrom('miradorsPersonals')
-        .where('id', '=', id)
-        .where('perfilId', '=', perfilId)
-        .returning('id')
-        .executeTakeFirst();
-      return fila !== undefined;
+      return db.transaction().execute(async (trx) => {
+        // Bloqueja el mirador: una observació que s'hi desa alhora (`observacionsRepository.create`,
+        // que el bloqueja `for share`) acaba abans o espera, i el recompte de sota és el bo.
+        const mirador = await trx
+          .selectFrom('miradorsPersonals')
+          .select('id')
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .where('dataEsborrat', 'is', null)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!mirador) return false;
+
+        const observacio = await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('miradorId', '=', id)
+          .limit(1)
+          .executeTakeFirst();
+        if (observacio) {
+          await trx
+            .updateTable('miradorsPersonals')
+            .set({ dataEsborrat: new Date() })
+            .where('id', '=', id)
+            .execute();
+        } else {
+          await trx.deleteFrom('miradorsPersonals').where('id', '=', id).execute();
+        }
+        return true;
+      });
     },
   };
 }

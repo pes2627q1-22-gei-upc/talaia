@@ -92,6 +92,10 @@
       "at": "Índice de visibilidad de la hora actual ({{time}})",
       "daytime": "Es de día: el índice cuenta a partir del anochecer.",
       "estimated": "La oscuridad del cielo es estimada: no hay ningún punto medido cerca.",
+      "best": "Mejor: de {{from}} a {{to}} · {{value}}/100",
+      "best_night": "Mejor: noche del {{night}}, de {{from}} a {{to}} · {{value}}/100",
+      "hours": "Previsión hora a hora",
+      "noHours": "Todavía no hay previsión nocturna para este lugar.",
       "outside": {
         "title": "Este lugar está fuera de Cataluña",
         "description": "El índice solo se calcula dentro de Cataluña. Toca otro lugar."
@@ -173,6 +177,39 @@
       "upcomingDay": "No hay fenómenos pendientes este día",
       "upcomingMonth": "No hay fenómenos pendientes este mes"
     }
+  },
+  "constellation": {
+    "title": "Constelación",
+    "back": "Constelaciones",
+    "fromHere": "Desde donde estás",
+    "fromCatalonia": "Desde el centro de Cataluña (no tenemos tu ubicación)",
+    "fromCataloniaOutside": "Desde el centro de Cataluña (estás fuera de Cataluña)",
+    "visibleTonight": "Visible esta noche",
+    "notVisibleTonight": "No se ve esta noche",
+    "whenTitle": "Cuándo la verás",
+    "findTitle": "Cómo encontrarla",
+    "lookTowards": "A las {{time}}, cuando está más alta, mira hacia {{direction}}, a {{altitude}}° sobre el horizonte.",
+    "lookTowards_oneOClock": "A la {{time}}, cuando está más alta, mira hacia {{direction}}, a {{altitude}}° sobre el horizonte.",
+    "compassN": "Norte",
+    "compassNE": "Noreste",
+    "compassE": "Este",
+    "compassSE": "Sureste",
+    "compassS": "Sur",
+    "compassSW": "Suroeste",
+    "compassW": "Oeste",
+    "compassNW": "Noroeste",
+    "notVisible": "Esta noche no sube lo bastante sobre el horizonte para verla bien.",
+    "tonightError": "No hemos podido calcular cuándo se ve esta noche.",
+    "myth": "El mito",
+    "noMyth": "Todavía no tenemos el mito de esta constelación.",
+    "source": "Texto adaptado de «{{title}}», de {{author}}. {{changes}}.",
+    "openSource": "Abre la fuente",
+    "licence": "Licencia {{licence}}",
+    "notFoundTitle": "No hemos encontrado esta constelación",
+    "notFoundMessage": "Vuelve a la lista y elige otra.",
+    "errorTitle": "No hemos podido cargar la constelación",
+    "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
+    "retry": "Vuelve a intentarlo"
   },
   "event": {
     "radiant": "Radiante",
@@ -513,6 +550,17 @@
     "back": "Volver al inicio"
   },
   "explore": {
+    "plans": {
+      "title": "Tus planes",
+      "departure": "Sales a las {{time}}",
+      "estimatedTravel": "{{travel}} en coche (aprox.)",
+      "loadingDirections": "Cargando…",
+      "tonight": "Esta noche sales",
+      "countdown": "Sales dentro de {{duration}}",
+      "started": "El plan ya ha comenzado",
+      "at": "A las {{time}}",
+      "open": "Abre el plan"
+    },
     "title": "Explora",
     "subtitle": "Dónde y cuándo mirar el cielo",
     "ask": "¿Qué quieres ver?",
@@ -1073,7 +1121,8 @@
       "shareCode": "Compartir el código",
       "shareMessage": "Ven a «{{title}}». Únete en Talaia con el código {{code}}.",
       "directions": "Cómo llegar",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "chat": "Chat del plan"
     },
     "join": {
       "open": "Unirse a un plan con un código",
@@ -1086,6 +1135,21 @@
       "full": "Este plan ya tiene 20 personas.",
       "tooMany": "Demasiados intentos. Vuelve a intentarlo dentro de un rato.",
       "error": "No hemos podido unirte. Vuelve a intentarlo."
+    },
+    "chat": {
+      "title": "Chat del plan",
+      "empty": "Aún no hay ningún mensaje. Escribe el primero.",
+      "errorTitle": "No hemos podido cargar el chat",
+      "older": "Cargar los anteriores",
+      "inputLabel": "Mensaje",
+      "placeholder": "Escribe un mensaje",
+      "send": "Enviar",
+      "sendError": "No se ha podido enviar. Vuelve a intentarlo.",
+      "tooMany": "Has enviado demasiados mensajes en un minuto. Espera un poco.",
+      "blocked": "Tu cuenta está bloqueada y no puede escribir.",
+      "gone": "Este plan ya no existe.",
+      "mineA11y": "Tú, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {

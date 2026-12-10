@@ -197,6 +197,7 @@ export interface LecturesXema {
 export interface MiradorsPersonals {
   dataActualitzacio: Generated<Timestamp>;
   dataCreacio: Generated<Timestamp>;
+  dataEsborrat: Timestamp | null;
   id: Generated<string>;
   nom: string;
   perfilId: string;
@@ -288,10 +289,11 @@ export interface RegistresObservacio {
   dataHora: Timestamp;
   esdevenimentId: string | null;
   id: Generated<string>;
+  miradorId: string | null;
   nit: Timestamp;
   notes: string | null;
   perfilId: string;
-  puntId: string;
+  puntId: string | null;
   valoracio: number;
 }
 
