@@ -203,7 +203,7 @@ export function ConstellationsScreen() {
             ) : (
               <>
                 {vm.items.map((item) => (
-                  <Card key={item.codi} style={styles.row}>
+                  <Card key={item.codi} onPress={item.open} style={styles.row}>
                     <View style={styles.iconBox}>
                       <Image
                         source={constellationIcons[item.codi] ?? icon}

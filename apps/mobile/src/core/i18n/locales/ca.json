@@ -48,7 +48,17 @@
     "error": "No hem pogut carregar la comparació"
   },
   "map": {
-    "phenomenon": "Qualsevol cel ras",
+    "conditions": "Condicions",
+    "phenomenonSheet": {
+      "title": "Què vols veure al mapa?",
+      "conditions": "Com està el cel ara: els núvols de cada lloc, sense puntuació",
+      "hint": "Tria si vols veure les condicions o l'índex d'un fenomen"
+    },
+    "clouds": {
+      "ras": "Cel ras",
+      "jus": "Alguns núvols",
+      "tap": "Tapat"
+    },
     "list": "Llista",
     "listOrderName": "Ordenats alfabèticament",
     "listOrderIndex": "Ordenats per índex",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "daytime": "És de dia",
-    "daytimeHint": "L’índex compta des del vespre.",
+    "inactive": "No hi ha res a veure ara",
+    "inactiveHint": "Aquest fenomen no passa a aquesta hora. Prova'n un altre o torna-hi més tard.",
     "origin": "D'on surts",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
@@ -177,6 +187,39 @@
       "upcomingDay": "No hi ha fenòmens pendents aquest dia",
       "upcomingMonth": "No hi ha fenòmens pendents aquest mes"
     }
+  },
+  "constellation": {
+    "title": "Constel·lació",
+    "back": "Constel·lacions",
+    "fromHere": "Des d'on ets",
+    "fromCatalonia": "Des del centre de Catalunya (no tenim la teva ubicació)",
+    "fromCataloniaOutside": "Des del centre de Catalunya (ets fora de Catalunya)",
+    "visibleTonight": "Visible aquesta nit",
+    "notVisibleTonight": "No es veu aquesta nit",
+    "whenTitle": "Quan la veuràs",
+    "findTitle": "Com trobar-la",
+    "lookTowards": "A les {{time}}, quan és més alta, mira {{direction}}, a {{altitude}}° sobre l'horitzó.",
+    "lookTowards_oneOClock": "A la {{time}}, quan és més alta, mira {{direction}}, a {{altitude}}° sobre l'horitzó.",
+    "compassN": "Nord",
+    "compassNE": "Nord-est",
+    "compassE": "Est",
+    "compassSE": "Sud-est",
+    "compassS": "Sud",
+    "compassSW": "Sud-oest",
+    "compassW": "Oest",
+    "compassNW": "Nord-oest",
+    "notVisible": "Aquesta nit no s'aixeca prou sobre l'horitzó per veure-la bé.",
+    "tonightError": "No hem pogut calcular quan es veu aquesta nit.",
+    "myth": "El mite",
+    "noMyth": "Encara no tenim el mite d'aquesta constel·lació.",
+    "source": "Text adaptat de «{{title}}», de {{author}}. {{changes}}.",
+    "openSource": "Obre la font",
+    "licence": "Llicència {{licence}}",
+    "notFoundTitle": "No hem trobat aquesta constel·lació",
+    "notFoundMessage": "Torna a la llista i tria'n una altra.",
+    "errorTitle": "No hem pogut carregar la constel·lació",
+    "errorMessage": "Comprova la connexió i torna-ho a provar.",
+    "retry": "Torna-ho a provar"
   },
   "event": {
     "radiant": "Radiant",
@@ -1092,7 +1135,8 @@
       "shareCode": "Comparteix el codi",
       "shareMessage": "Vine a «{{title}}». Uneix-t'hi a Talaia amb el codi {{code}}.",
       "directions": "Com arribar",
-      "close": "Tanca"
+      "close": "Tanca",
+      "chat": "Xat del pla"
     },
     "join": {
       "open": "Uneix-te a un pla amb un codi",
@@ -1105,6 +1149,21 @@
       "full": "Aquest pla ja té 20 persones.",
       "tooMany": "Massa intents. Torna-ho a provar d'aquí a una estona.",
       "error": "No t'hi hem pogut unir. Torna-ho a provar."
+    },
+    "chat": {
+      "title": "Xat del pla",
+      "empty": "Encara no hi ha cap missatge. Escriu el primer.",
+      "errorTitle": "No hem pogut carregar el xat",
+      "older": "Carrega els anteriors",
+      "inputLabel": "Missatge",
+      "placeholder": "Escriu un missatge",
+      "send": "Envia",
+      "sendError": "No s'ha pogut enviar. Torna-ho a provar.",
+      "tooMany": "Has enviat massa missatges en un minut. Espera una mica.",
+      "blocked": "El teu compte està bloquejat i no pot escriure.",
+      "gone": "Aquest pla ja no existeix.",
+      "mineA11y": "Tu, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {
@@ -1336,5 +1395,58 @@
       "nw": "nord-oest"
     },
     "maximum": "Més alta a les {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} de 3",
+    "continue": "Continua",
+    "skip": "Salta",
+    "interests": {
+      "title": "Què t'agrada mirar?",
+      "message": "Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un.",
+      "options": {
+        "pluges": "Pluges d'estels",
+        "cel_estrellat": "Cel estrellat",
+        "lluna": "La Lluna",
+        "postes": "Postes de sol",
+        "constellacions": "Constel·lacions",
+        "via_lactia": "Via Làctia"
+      }
+    },
+    "origin": {
+      "title": "D'on surts normalment?",
+      "message": "Ho fem servir per calcular a quanta estona és cada lloc.",
+      "useLocation": "Fes servir la meva ubicació",
+      "notNow": "Ara no"
+    },
+    "alerts": {
+      "title": "Et podem avisar quan valgui la pena?",
+      "message": "Només del que triïs: una pluja d'estels o una nit molt clara al lloc que vulguis.",
+      "exampleApp": "Talaia",
+      "exampleNow": "ara",
+      "exampleAgo": "fa {{count}} h",
+      "example1Title": "Bona nit per observar a Siurana",
+      "example1Body": "Índex de visibilitat 87 a les 23:00. Toca per veure el punt.",
+      "example2Title": "Bona nit per observar a Collformic",
+      "example2Body": "Índex de visibilitat 74 a la 01:00. Toca per veure el punt.",
+      "footer": "Ho pots canviar quan vulguis al Perfil.",
+      "allow": "Sí, avisa'm",
+      "notNow": "Ara no"
+    },
+    "tabs": {
+      "title": "Talaia té quatre llocs",
+      "message": "Són a la barra de baix i hi són sempre. Toca'n un per anar-hi.",
+      "explore": "On i quan anar. Comença aquí.",
+      "map": "Tots els punts i qualsevol lloc.",
+      "calendar": "Què passa al cel aquest mes.",
+      "profile": "Els teus plans, alertes i trofeus.",
+      "index": "El número de cada lloc és l'índex de visibilitat: de 0 a 100, com més alt, millor es veurà el cel.",
+      "start": "Comença per Explora",
+      "footer": "Ho pots tornar a veure a Perfil → Tutorial."
+    },
+    "mapHint": {
+      "title": "Toca qualsevol lloc del mapa",
+      "message": "Et diem com es veurà el cel des d'allà, encara que no sigui un punt.",
+      "ok": "D'acord"
+    }
   }
 }

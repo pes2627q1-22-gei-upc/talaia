@@ -1,3 +1,4 @@
+import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import { useRecommendationsViewModel } from '../recommendations/useRecommendatio
 
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
-import { EMPTY_MAP_POINTS } from './pointMarkers';
+import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
@@ -38,6 +39,29 @@ export const camera: MapCamera = {
   maxZoom: 17,
   maxBounds: [-7, 35, 11, 49],
 };
+
+const isPhenomenon = (value?: string): value is ObjectiuIndex =>
+  (OBJECTIUS_INDEX as readonly string[]).includes(value ?? '');
+
+/**
+ * La llista del catàleg: amb un fenomen, per índex (els que no hi tenen res a veure, al final); sense,
+ * per nom, perquè les condicions no són una puntuació (TG-319). Sense fenomen, `clouds` és la franja
+ * de núvols del marcador, perquè la fila digui en text el que el mapa diu amb el color (WCAG 1.4.1).
+ */
+export function catalogEntries(points: MapPoints, phenomenon: ObjectiuIndex | null) {
+  return points.features
+    .map(({ properties }) => {
+      const index = properties.index;
+      const shown = phenomenon && index && (index.actiu ?? !index.deDia) ? index : null;
+      const clouds = phenomenon ? null : conditionsBand(properties.condicions);
+      return { properties, index: shown, clouds };
+    })
+    .sort(
+      (a, b) =>
+        (b.index?.valor ?? -1) - (a.index?.valor ?? -1) ||
+        a.properties.nom.localeCompare(b.properties.nom),
+    );
+}
 
 /** El temps que la confirmació d'una proposta (TG-215) ocupa el lloc de l'avís del mapa. */
 export const CONFIRMATION_MS = 5000;
@@ -87,6 +111,11 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [hintSeen, setHintSeen] = useState(false);
+  const catalogList = params.catalog === '1';
+  // Sense fenomen, el mapa ensenya les condicions (TG-319); la llista rep el del mapa per paràmetre.
+  const [chosen, setChosen] = useState<ObjectiuIndex | null>(null);
+  const phenomenon = catalogList ? (isPhenomenon(params.fenomen) ? params.fenomen : null) : chosen;
+  const [phenomenonOpen, setPhenomenonOpen] = useState(false);
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
@@ -131,7 +160,7 @@ export function useMapViewModel() {
   const { heading, active: locationActive } = useDeviceHeading(userLocation !== null);
   // Amb una cerca de «Què vols veure?», el mapa ensenya el rànquing i no tot el catàleg (TG-102).
   const recommendations = useRecommendationsViewModel();
-  const query = useMapPointsQuery(recommendations === null);
+  const query = useMapPointsQuery(recommendations === null, phenomenon);
   const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
   const spot = useMapSpot(place, points);
@@ -157,6 +186,11 @@ export function useMapViewModel() {
     const timer = setTimeout(() => setConfirmed(false), CONFIRMATION_MS);
     return () => clearTimeout(timer);
   }, [confirmed]);
+  // Amb un fenomen calculat però que ara no passa enlloc (la posta de nit, cap pluja activa…).
+  const inactive =
+    phenomenon !== null &&
+    points.features.some(({ properties }) => properties.index) &&
+    !points.features.some(({ properties }) => properties.index?.actiu);
   const isLoading =
     query.isPending || ((query.isError || points.features.length === 0) && query.isFetching);
   const notice = recommendations
@@ -177,11 +211,11 @@ export function useMapViewModel() {
                 title: t('map.pointsEmpty'),
                 description: t('map.pointsEmptyHint'),
               }
-            : points.features.some((f) => f.properties.index?.deDia)
+            : inactive
               ? {
-                  kind: 'daytime' as const,
-                  title: t('map.daytime'),
-                  description: t('map.daytimeHint'),
+                  kind: 'inactive' as const,
+                  title: t('map.inactive'),
+                  description: t('map.inactiveHint'),
                 }
               : null;
   const denied = location.data?.status === 'denied' ? location.data : null;
@@ -189,13 +223,39 @@ export function useMapViewModel() {
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
   const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
 
-  const listByIndex = points.features.some(
-    ({ properties }) => properties.index && !properties.index.deDia,
-  );
+  const entries = catalogList
+    ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
+        ...entry,
+        clouds: clouds ? t(`map.clouds.${clouds}`) : null,
+      }))
+    : [];
+  const listByIndex = entries.some(({ index }) => index);
+  const bands = ['ras', 'jus', 'tap'] as const;
 
   return {
-    catalogList: params.catalog === '1',
-    phenomenonLabel: t('map.phenomenon'),
+    catalogList,
+    catalogEntries: entries,
+    // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
+    markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
+    phenomenonLabel: t(phenomenon ? `explore.goals.${phenomenon}` : 'map.conditions'),
+    phenomenonHint: t('map.phenomenonSheet.hint'),
+    phenomenonSheet: {
+      open: phenomenonOpen,
+      title: t('map.phenomenonSheet.title'),
+      closeLabel: t('map.pick.close'),
+      onOpen: () => setPhenomenonOpen(true),
+      onClose: () => setPhenomenonOpen(false),
+      options: [null, ...OBJECTIUS_INDEX].map((id) => ({
+        id: id ?? 'condicions',
+        label: t(id ? `explore.goals.${id}` : 'map.conditions'),
+        description: id ? null : t('map.phenomenonSheet.conditions'),
+        selected: id === phenomenon,
+        onPress: () => {
+          setChosen(id);
+          setPhenomenonOpen(false);
+        },
+      })),
+    },
     listLabel: t('map.list'),
     legendLabel: t('map.legend'),
     attributionCloseLabel: t('map.pick.close'),
@@ -203,11 +263,18 @@ export function useMapViewModel() {
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
     // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
     listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
-    openList: () => router.push({ pathname: '/mapa/recomanacions', params: { catalog: '1' } }),
-    legend: (['ras', 'jus', 'tap'] as const).map((franja, i) => ({
-      franja,
-      label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,
-    })),
+    openList: () =>
+      router.push({
+        pathname: '/mapa/recomanacions',
+        params: { catalog: '1', ...(phenomenon ? { fenomen: phenomenon } : {}) },
+      }),
+    // Sense fenomen, els núvols (els mateixos llindars, sense xifres); amb, les franges de l'índex.
+    legend: phenomenon
+      ? bands.map((franja, i) => ({
+          franja,
+          label: `${['70–100', '40–69', '0–39'][i]} · ${t(`index.level.${franja}`)}`,
+        }))
+      : bands.map((franja) => ({ franja, label: t(`map.clouds.${franja}`) })),
     userLocation,
     userHeading: heading,
     locationActive,

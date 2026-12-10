@@ -48,7 +48,17 @@
     "error": "Could not load comparison"
   },
   "map": {
-    "phenomenon": "Any clear sky",
+    "conditions": "Conditions",
+    "phenomenonSheet": {
+      "title": "What do you want to see on the map?",
+      "conditions": "What the sky is like now: the clouds at each place, without a score",
+      "hint": "Choose whether to see the conditions or a phenomenon's index"
+    },
+    "clouds": {
+      "ras": "Clear sky",
+      "jus": "Some clouds",
+      "tap": "Overcast"
+    },
     "list": "List",
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk.",
+    "inactive": "Nothing to see right now",
+    "inactiveHint": "This phenomenon isn't happening at this time. Try another one or come back later.",
     "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
@@ -177,6 +187,39 @@
       "upcomingDay": "No upcoming events this day",
       "upcomingMonth": "No upcoming events this month"
     }
+  },
+  "constellation": {
+    "title": "Constellation",
+    "back": "Constellations",
+    "fromHere": "From where you are",
+    "fromCatalonia": "From the centre of Catalonia (we don't have your location)",
+    "fromCataloniaOutside": "From the centre of Catalonia (you're outside Catalonia)",
+    "visibleTonight": "Visible tonight",
+    "notVisibleTonight": "Not visible tonight",
+    "whenTitle": "When you'll see it",
+    "findTitle": "How to find it",
+    "lookTowards": "At {{time}}, when it's highest, look towards {{direction}}, {{altitude}}° above the horizon.",
+    "lookTowards_oneOClock": "At {{time}}, when it's highest, look towards {{direction}}, {{altitude}}° above the horizon.",
+    "compassN": "North",
+    "compassNE": "Northeast",
+    "compassE": "East",
+    "compassSE": "Southeast",
+    "compassS": "South",
+    "compassSW": "Southwest",
+    "compassW": "West",
+    "compassNW": "Northwest",
+    "notVisible": "Tonight it doesn't rise high enough above the horizon to see it well.",
+    "tonightError": "We couldn't work out when it's visible tonight.",
+    "myth": "The myth",
+    "noMyth": "We don't have the myth of this constellation yet.",
+    "source": "Text adapted from “{{title}}”, by {{author}}. {{changes}}.",
+    "openSource": "Open the source",
+    "licence": "{{licence}} licence",
+    "notFoundTitle": "We couldn't find this constellation",
+    "notFoundMessage": "Go back to the list and choose another one.",
+    "errorTitle": "We couldn't load the constellation",
+    "errorMessage": "Check your connection and try again.",
+    "retry": "Try again"
   },
   "event": {
     "radiant": "Radiant",
@@ -1092,7 +1135,8 @@
       "shareCode": "Share the code",
       "shareMessage": "Join me for “{{title}}”. Use the code {{code}} in Talaia.",
       "directions": "Get directions",
-      "close": "Close"
+      "close": "Close",
+      "chat": "Plan chat"
     },
     "join": {
       "open": "Join a plan with a code",
@@ -1105,6 +1149,21 @@
       "full": "This plan already has 20 people.",
       "tooMany": "Too many attempts. Try again in a while.",
       "error": "We couldn't add you. Try again."
+    },
+    "chat": {
+      "title": "Plan chat",
+      "empty": "No messages yet. Write the first one.",
+      "errorTitle": "We couldn't load the chat",
+      "older": "Load earlier messages",
+      "inputLabel": "Message",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "sendError": "Couldn't send it. Try again.",
+      "tooMany": "You've sent too many messages in a minute. Wait a moment.",
+      "blocked": "Your account is blocked and cannot write.",
+      "gone": "This plan no longer exists.",
+      "mineA11y": "You, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {
@@ -1336,5 +1395,58 @@
       "nw": "northwest"
     },
     "maximum": "Highest at {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} of 3",
+    "continue": "Continue",
+    "skip": "Skip",
+    "interests": {
+      "title": "What do you like to look at?",
+      "message": "We'll use it to choose what you see first and which alerts we suggest. You can pick more than one.",
+      "options": {
+        "pluges": "Meteor showers",
+        "cel_estrellat": "Starry sky",
+        "lluna": "The Moon",
+        "postes": "Sunsets",
+        "constellacions": "Constellations",
+        "via_lactia": "Milky Way"
+      }
+    },
+    "origin": {
+      "title": "Where do you usually set off from?",
+      "message": "We use it to work out how long it takes to get to each place.",
+      "useLocation": "Use my location",
+      "notNow": "Not now"
+    },
+    "alerts": {
+      "title": "Can we let you know when it’s worth it?",
+      "message": "Only about what you choose: a meteor shower or a very clear night wherever you like.",
+      "exampleApp": "Talaia",
+      "exampleNow": "now",
+      "exampleAgo": "{{count}} h ago",
+      "example1Title": "Good night for stargazing at Siurana",
+      "example1Body": "Visibility index 87 at 23:00. Tap to see the spot.",
+      "example2Title": "Good night for stargazing at Collformic",
+      "example2Body": "Visibility index 74 at 01:00. Tap to see the spot.",
+      "footer": "You can change this anytime in Profile.",
+      "allow": "Yes, notify me",
+      "notNow": "Not now"
+    },
+    "tabs": {
+      "title": "Talaia has four places",
+      "message": "They’re in the bar at the bottom, always. Tap one to go there.",
+      "explore": "Where and when to go. Start here.",
+      "map": "Every spot, and anywhere else.",
+      "calendar": "What’s happening in the sky this month.",
+      "profile": "Your plans, alerts and trophies.",
+      "index": "The number on each place is the visibility index: from 0 to 100, the higher it is, the better the sky will look.",
+      "start": "Start with Explore",
+      "footer": "You can see it again in Profile → Tutorial."
+    },
+    "mapHint": {
+      "title": "Tap anywhere on the map",
+      "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
+      "ok": "OK"
+    }
   }
 }
