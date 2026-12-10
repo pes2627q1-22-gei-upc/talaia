@@ -139,7 +139,15 @@ textarea {
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #87958f;
+  border-color: #536372;
+}
+
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4 4.5-4' fill='none' stroke='%2317213d' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
 }
 
 input[readonly] {
@@ -299,6 +307,10 @@ textarea {
   object-fit: contain;
 }
 
+.moderacio-foto > div + .punt-row-actions {
+  margin-top: 0.75rem;
+}
+
 .admin-auth-panel {
   display: grid;
   width: min(100%, 34rem);
@@ -409,6 +421,10 @@ textarea {
   margin: 1.5rem 0;
 }
 
+.punts-controls--three {
+  grid-template-columns: minmax(15rem, 2fr) repeat(2, minmax(10rem, 1fr));
+}
+
 .punts-controls label,
 .punt-form label {
   display: grid;
@@ -514,7 +530,8 @@ textarea {
   gap: 0.45rem;
 }
 
-.punt-row-actions button {
+.punt-row-actions button,
+.punts-table-scroll td > button {
   min-height: 2.4rem;
   padding: 0.45rem 0.7rem;
   font-size: 0.88rem;
@@ -678,12 +695,23 @@ textarea {
     padding: 1rem 0.8rem;
   }
 
-  .punts-controls {
+  .punts-controls,
+  .punts-controls--three {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .punt-form fieldset {
     padding: 0.9rem;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .punts-controls--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .punts-controls--three label:first-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -840,6 +868,10 @@ main.admin-app {
   outline-offset: -3px;
 }
 
+.admin-sections button[aria-current='page']:focus-visible {
+  outline-color: var(--admin-teal-ink);
+}
+
 .admin-sections button[aria-current='page'] {
   background: #eef0f7;
   color: #0e1433;
@@ -868,6 +900,7 @@ h2 {
 
 .punts-heading-row {
   gap: 1rem;
+  min-height: 2.75rem;
   margin-bottom: 1.5rem;
 }
 
@@ -885,7 +918,7 @@ button {
 input,
 select,
 textarea {
-  border-color: #b7c0ce;
+  border-color: #687789;
   border-radius: 0.35rem;
 }
 
