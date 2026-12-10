@@ -1,4 +1,7 @@
-import type { ObjectiuObservacio } from '@talaia/shared';
+import type { ConsultaRecomanacions, Esdeveniment, ObjectiuObservacio } from '@talaia/shared';
+import type { TFunction } from 'i18next';
+
+import { type CalendarFilter, eventDate, eventFilter } from '../calendar/calendarModel';
 
 /** Els sis de la graella (mockup 02), en ordre. Constel·lacions va a part, en una fila ampla. */
 export const GRID_GOALS = [
@@ -61,6 +64,21 @@ export function dayParts(date: string): { weekday: number; day: number } {
   return { weekday: utc.getUTCDay(), day: utc.getUTCDate() };
 }
 
+/** Una data `YYYY-MM-DD` ben formada: el `data` d'una ruta pot ser qualsevol text. */
+export const isNightDate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // `2026-02-30` té bon format però no existeix: o no es pot llegir o passa a un altre dia.
+  const day = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
+};
+
+/** «dg. 13»: el dia de la setmana i el del mes d'una nit (la fitxa i el nou pla, TG-315). */
+export function shortNight(t: TFunction, night: string): string {
+  const { weekday, day } = dayParts(night);
+  const weekdays = t('explore.weekdays', { returnObjects: true }) as string[];
+  return t('explore.when.short', { weekday: weekdays[weekday], day });
+}
+
 export const formatHour = (hour: number) => `${pad(hour)}:00`;
 
 /** Mou una hora endavant o enrere, donant la volta a mitjanit. */
@@ -78,3 +96,143 @@ export function travelParts(minutes: number): { hours: number; minutes: number }
  * exacta de l'usuari no acaba a la URL ni als logs de l'API.
  */
 export const roundCoord = (degrees: number) => Math.round(degrees * 1000) / 1000;
+
+/**
+ * Els objectius de «Què vols veure?» (pantalla 06) que ja tenen rànquing: l'eclipsi, la posta i la
+ * sortida de sol fan servir encara l'índex del cel estrellat (TG-273, ADR-0041), i les
+ * constel·lacions hi entren amb la TG-210.
+ */
+export const SEARCH_GOALS = [
+  'cel_estrellat',
+  'pluja_estels',
+  'via_lactia',
+] as const satisfies readonly ObjectiuObservacio[];
+
+/** Què li agrada mirar a l'usuari, tal com ho desa el primer cop (TG-300) a `talaia:interessos`. */
+export const INTERESTS = [
+  'pluges',
+  'cel_estrellat',
+  'lluna',
+  'postes',
+  'constellacions',
+  'via_lactia',
+] as const;
+export type Interest = (typeof INTERESTS)[number];
+
+export const isInterest = (value: unknown): value is Interest =>
+  INTERESTS.includes(value as Interest);
+
+const INTEREST_GOAL: Partial<Record<Interest, ObjectiuObservacio>> = {
+  pluges: 'pluja_estels',
+  cel_estrellat: 'cel_estrellat',
+  via_lactia: 'via_lactia',
+};
+
+const INTEREST_EVENTS: Partial<Record<Interest, CalendarFilter>> = {
+  pluges: 'meteor',
+  lluna: 'moon',
+};
+
+/** L'objectiu de «Aquesta nit, a prop teu»: el primer interès que ja té rànquing, o el cel estrellat. */
+export function defaultGoal(interests: readonly Interest[]): ObjectiuObservacio {
+  for (const interest of interests) {
+    const goal = INTEREST_GOAL[interest];
+    if (goal) return goal;
+  }
+  return 'cel_estrellat';
+}
+
+/** Dies de «Aquesta setmana al cel», avui inclòs. */
+export const WEEK_DAYS = 7;
+
+/**
+ * «Aquesta setmana al cel»: els fenòmens que no s'han acabat i són dels pròxims set dies, primer
+ * els dels interessos de l'usuari (en el seu ordre) i després per data. Si no n'hi ha cap, el pròxim.
+ */
+export function weekEvents(
+  events: readonly Esdeveniment[],
+  interests: readonly Interest[],
+  today: string,
+  now: number,
+): Esdeveniment[] {
+  const upcoming = events
+    .filter((event) => Date.parse(event.fi) >= now)
+    .sort((a, b) => eventDate(a).localeCompare(eventDate(b)));
+  const lastDay = addDays(today, WEEK_DAYS - 1);
+  const week = upcoming.filter((event) => eventDate(event) <= lastDay);
+  if (week.length === 0) return upcoming.slice(0, 1);
+  const filters = interests.flatMap((interest) => INTEREST_EVENTS[interest] ?? []);
+  const rank = (event: Esdeveniment) => {
+    const position = filters.indexOf(eventFilter(event.tipus));
+    return position === -1 ? filters.length : position;
+  };
+  // `sort` és estable: dins del mateix interès, es queda l'ordre per data.
+  return week.sort((a, b) => rank(a) - rank(b));
+}
+
+/** El que es pot canviar a «Ajusta la cerca» (07B), a més de l'origen. */
+export type SearchSettings = {
+  night: string;
+  range: { from: number; to: number };
+  travel: number;
+};
+
+/** Els valors de sempre: aquesta nit, de 22:00 a 06:00 i 2 h 30 min en cotxe. */
+export function defaultSettings(now: Date): SearchSettings {
+  return { night: nightOf(now), range: { ...DEFAULT_RANGE }, travel: TRAVEL.initial };
+}
+
+/** Si els valors són els de sempre (per a «Tota la nit» i «Restableix»). */
+export const isDefaultRange = ({ from, to }: SearchSettings['range']) =>
+  from === DEFAULT_RANGE.from && to === DEFAULT_RANGE.to;
+
+/** La consulta de `/recomanacions` per a un objectiu, des d'un origen i amb uns valors. */
+export function buildRecommendationsQuery(
+  objectiu: ObjectiuObservacio,
+  { origin, night, range, travel }: SearchSettings & { origin: { lat: number; lon: number } },
+): ConsultaRecomanacions {
+  return {
+    objectiu,
+    origen: { lat: roundCoord(origin.lat), lon: roundCoord(origin.lon) },
+    data: night,
+    desDe: range.from,
+    finsA: range.to,
+    tempsMaxim: travel,
+  };
+}
+
+/** La consulta com a paràmetres de la ruta de resultats (tot és text). */
+export function recommendationsParams(query: ConsultaRecomanacions, place?: string) {
+  return {
+    objectiu: query.objectiu,
+    lat: String(query.origen.lat),
+    lon: String(query.origen.lon),
+    data: query.data,
+    desDe: String(query.desDe),
+    finsA: String(query.finsA),
+    tempsMaxim: String(query.tempsMaxim),
+    // Només per a la capçalera del mapa («Des de Girona…»): no va a l'API.
+    ...(place ? { lloc: place } : {}),
+  };
+}
+
+/** Els valors d'una cerca a partir de la ruta de resultats; el que falti, el de sempre. */
+export function settingsFromParams(
+  params: Partial<Record<'data' | 'desDe' | 'finsA' | 'tempsMaxim', string>>,
+  now: Date,
+): SearchSettings {
+  const defaults = defaultSettings(now);
+  const hour = (value: string | undefined, fallback: number) => {
+    const parsed = Number(value);
+    return value && Number.isInteger(parsed) && parsed >= 0 && parsed < 24 ? parsed : fallback;
+  };
+  const travel = Number(params.tempsMaxim);
+  return {
+    night: params.data && /^\d{4}-\d{2}-\d{2}$/.test(params.data) ? params.data : defaults.night,
+    range: {
+      from: hour(params.desDe, defaults.range.from),
+      to: hour(params.finsA, defaults.range.to),
+    },
+    travel: params.tempsMaxim && Number.isFinite(travel) ? travel : defaults.travel,
+  };
+}

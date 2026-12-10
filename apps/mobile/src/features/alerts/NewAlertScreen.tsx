@@ -1,28 +1,29 @@
-import type { Alerta } from '@talaia/shared';
-import { Image } from 'expo-image';
+import type { Alerta, ObjectiuObservacio } from '@talaia/shared';
 import type { PropsWithChildren } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useNightTint } from '@/core/theme/theme';
-import { type ColorToken, motion, radii, sizes, spacing } from '@/core/theme/tokens';
+import { makeStyles } from '@/core/theme/theme';
+import { type ColorToken, motion, spacing } from '@/core/theme/tokens';
 import { FieldRow } from '@/features/explore/FieldRow';
 import { GoalCard } from '@/features/explore/GoalCard';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
-import { PressableScale } from '@/shared/ui/PressableScale';
+import { Card } from '@/shared/ui/Card';
+import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { Slider } from '@/shared/ui/Slider';
 
 import { GOAL_ICONS, NOTIFY_ICONS } from './goalIcons';
 import { NotifyHourSheet } from './NotifyHourSheet';
+import { ReachSheet } from './ReachSheet';
 import { useNewAlertViewModel } from './useNewAlertViewModel';
 import { ZoneSheet } from './ZoneSheet';
 
 const locationIcon = require('@/assets/images/explora/ubicacio.svg');
 // Un fitxer, com les icones d'Explora: una `data:` URI amb l'SVG no es pintava a Android.
-const backIcon = require('@/assets/images/alerts/enrere.svg');
 
 /** Entrada en cascada, com a Explora: fosa i 6 pt, com a molt 6 blocs. */
 function Enter({ index, children }: PropsWithChildren<{ index: number }>) {
@@ -47,14 +48,24 @@ type SliderFieldProps = {
   step: number;
   minLabel: string;
   maxLabel: string;
+  /** Què vol dir el valor, a sota de la barra (TG-318). */
+  help: string;
   /** Color del valor (la franja de l'índex). */
   color?: ColorToken;
   segments?: readonly { until: number; color: ColorToken }[];
   onChange: (value: number) => void;
 };
 
-/** Títol i valor a dalt, barra i límits a sota (com «Fins a quina distància» d'Explora). */
-function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: SliderFieldProps) {
+/** Títol i valor a dalt, barra, límits i què vol dir a sota (com la distància d'Explora). */
+function SliderField({
+  title,
+  label,
+  minLabel,
+  maxLabel,
+  help,
+  color,
+  ...slider
+}: SliderFieldProps) {
   const styles = useStyles();
   return (
     <>
@@ -75,18 +86,31 @@ function SliderField({ title, label, minLabel, maxLabel, color, ...slider }: Sli
           {maxLabel}
         </AppText>
       </View>
+      <Help text={help} />
     </>
   );
 }
 
-/**
- * «Nova alerta» (HU16, mockup 11): s'hi arriba des de la pestanya Alertes. Amb `alert`, edita
- * aquella alerta (HU18).
- */
-export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
+/** L'ajuda de sota cada camp (TG-318): què vol dir, sense haver de saber cap paràmetre. */
+function Help({ text }: { text: string }) {
   const styles = useStyles();
-  const nightTint = useNightTint();
-  const vm = useNewAlertViewModel(alert);
+  return (
+    <AppText variant="caption" color="boira" style={styles.help}>
+      {text}
+    </AppText>
+  );
+}
+
+/**
+ * «Nova alerta» (HU16, mockup 11): s'hi arriba des d'Alertes, Explora i la fitxa d'un fenomen. Amb
+ * `alert`, edita aquella alerta (HU18); `goal` ve del paràmetre `objectiu` de la ruta (TG-318).
+ */
+export function NewAlertScreen({
+  alert,
+  goal,
+}: { alert?: Alerta; goal?: ObjectiuObservacio } = {}) {
+  const styles = useStyles();
+  const vm = useNewAlertViewModel(alert, goal);
   const [firstRow, secondRow] = [vm.goals.slice(0, 3), vm.goals.slice(3)];
 
   return (
@@ -97,33 +121,25 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
         Android no fa res: la barra ja queda fora de la pantalla.
       */}
       <SafeAreaView edges={['top']} style={styles.safeArea} testID="new-alert-safe-area">
+        {/* Fora del ScrollView, com al pla: la ✕ no marxa en baixar pel formulari. */}
+        <Enter index={0}>
+          <View style={styles.header}>
+            <ScreenHeader title={vm.title} close={vm.close} />
+          </View>
+        </Enter>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           testID="new-alert-scroll"
         >
-          <Enter index={0}>
-            <View style={styles.header}>
-              <PressableScale
-                onPress={vm.back.onPress}
-                accessibilityLabel={vm.back.label}
-                style={styles.back}
-              >
-                <Image
-                  tintColor={nightTint}
-                  source={backIcon}
-                  style={styles.backIcon}
-                  accessible={false}
-                />
-              </PressableScale>
-              <AppText variant="display" accessibilityRole="header" style={styles.shrink}>
-                {vm.title}
-              </AppText>
-            </View>
-          </Enter>
-
           <Enter index={1}>
+            {/* L'alerta tal com quedarà, en una frase: canvia amb cada camp (TG-318). */}
+            <Card style={styles.summary}>
+              <AppText variant="body" accessibilityLiveRegion="polite" testID="alert-summary">
+                {vm.summary}
+              </AppText>
+            </Card>
             <AppText variant="link" color="boira" style={styles.sectionTitle}>
               {vm.goalTitle}
             </AppText>
@@ -144,6 +160,7 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
                 </View>
               ))}
             </View>
+            <Help text={vm.goalHelp} />
           </Enter>
 
           <Enter index={2}>
@@ -165,10 +182,11 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
                 onPress={vm.origin.onPress}
               />
             </View>
+            <Help text={vm.originHelp} />
           </Enter>
 
           <Enter index={3}>
-            <SliderField {...vm.travel} />
+            <SliderField {...vm.distance} />
             <SliderField {...vm.minIndex} />
           </Enter>
 
@@ -205,6 +223,24 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
           </Enter>
 
           <Enter index={5}>
+            <AppText variant="link" color="boira" style={styles.sectionTitle}>
+              {vm.sample.title}
+            </AppText>
+            {/* «Així et sortirà»: una mostra de l'avís amb els valors triats (TG-318). */}
+            <Card style={styles.sample}>
+              <View style={styles.sampleTop}>
+                <AppText variant="overline" color="boira">
+                  {vm.sample.app}
+                </AppText>
+                <AppText variant="caption" color="boira">
+                  {vm.sample.now}
+                </AppText>
+              </View>
+              <AppText variant="label">{vm.sample.heading}</AppText>
+              <AppText variant="small" color="boira">
+                {vm.sample.body}
+              </AppText>
+            </Card>
             {vm.error ? (
               <Animated.View entering={FadeIn.duration(motion.fast)} style={styles.error}>
                 <AppText variant="small" color="tap" accessibilityRole="alert">
@@ -219,12 +255,24 @@ export function NewAlertScreen({ alert }: { alert?: Alerta } = {}) {
               haptic
               style={styles.cta}
             />
+            {/* Només en editar (HU20): demana confirmació abans d'eliminar. */}
+            {vm.remove ? (
+              <Button
+                variant="danger"
+                label={vm.remove.label}
+                onPress={vm.remove.onPress}
+                disabled={vm.remove.disabled}
+                style={styles.remove}
+              />
+            ) : null}
           </Enter>
         </ScrollView>
       </SafeAreaView>
 
       <ZoneSheet {...vm.zoneSheet} />
       <NotifyHourSheet {...vm.hourSheet} />
+      <ConfirmationSheet {...vm.deleteSheet} />
+      <ReachSheet {...vm.reachSheet} />
     </View>
   );
 }
@@ -233,19 +281,8 @@ const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.nit },
   safeArea: { flex: 1 },
   content: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm, paddingBottom: spacing.xl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
-  back: {
-    width: sizes.touch,
-    height: sizes.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.vora,
-    backgroundColor: colors.sheet,
-  },
-  backIcon: { width: sizes.icon, height: sizes.icon },
-  // El títol i els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
+  header: { paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
+  // Els rètols llargs (es, en) baixen de línia en lloc de sortir de la pantalla.
   shrink: { flexShrink: 1 },
   sectionTitle: { marginTop: spacing.ml, marginBottom: spacing.sm },
   goals: { gap: spacing.sm },
@@ -258,6 +295,11 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.sm,
   },
   limits: { flexDirection: 'row', justifyContent: 'space-between' },
+  help: { marginTop: spacing.sm },
+  summary: { marginTop: spacing.sm },
+  sample: { gap: spacing.xs },
+  sampleTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   error: { marginTop: spacing.ml },
   cta: { marginTop: spacing.ml },
+  remove: { marginTop: spacing.ml, alignSelf: 'center' },
 }));

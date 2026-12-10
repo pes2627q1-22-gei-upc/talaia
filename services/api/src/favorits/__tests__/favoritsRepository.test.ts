@@ -27,7 +27,7 @@ const FAVORIT = {
   textos: FILA.textos,
   lon: 0.7364,
   lat: 42.0244,
-  index: { valor: 82, franja: 'ras', deDia: false },
+  index: { valor: 82, franja: 'ras', deDia: false, actiu: true },
   dataCreacio: '2026-11-11T18:00:00.000Z',
 };
 
@@ -35,8 +35,8 @@ const FAVORIT = {
 const SELECT_FAVORITS =
   'select "p"."id", "p"."nom", "p"."municipi", "p"."textos", st_x("p"."ubicacio"::geometry) as "lon", st_y("p"."ubicacio"::geometry) as "lat", "iv"."valor", "iv"."franja", "iv"."factors", "f"."data_creacio" ' +
   'from "favorits" as "f" inner join "punts_observacio" as "p" on "p"."id" = "f"."punt_id" ' +
-  'left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."hora" = $1 ' +
-  'where "f"."perfil_id" = $2 and "p"."estat" = $3';
+  'left join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = $1 and "iv"."hora" = $2 ' +
+  'where "f"."perfil_id" = $3 and "p"."estat" = $4';
 
 describe('favoritsRepository.list', () => {
   it("només llegeix els favorits publicats del perfil, els més nous primer, amb l'índex de l'hora", async () => {
@@ -46,7 +46,7 @@ describe('favoritsRepository.list', () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(`${SELECT_FAVORITS} order by "f"."data_creacio" desc, "p"."id"`);
-    expect(queries[0]?.parameters).toEqual([HORA, PERFIL, 'PUBLICAT']);
+    expect(queries[0]?.parameters).toEqual(['cel_estrellat', HORA, PERFIL, 'PUBLICAT']);
   });
 
   it('un punt sense índex surt amb index: null, i de dia (factor sol 0) amb deDia', async () => {
@@ -57,7 +57,7 @@ describe('favoritsRepository.list', () => {
 
     const [senseIndex, deDia] = await createFavoritsRepository(db).list(PERFIL, HORA);
     expect(senseIndex?.index).toBeNull();
-    expect(deDia?.index).toEqual({ valor: 0, franja: 'tap', deDia: true });
+    expect(deDia?.index).toEqual({ valor: 0, franja: 'tap', deDia: true, actiu: false });
   });
 
   it('torna una llista buida si no en té cap', async () => {
@@ -83,8 +83,8 @@ describe('favoritsRepository.add', () => {
     expect(queries).toHaveLength(2);
     expect(queries[0]?.sql).toBe(INSERT);
     expect(queries[0]?.parameters).toEqual([PERFIL, MONTSEC, 'PUBLICAT']);
-    expect(queries[1]?.sql).toBe(`${SELECT_FAVORITS} and "p"."id" = $4`);
-    expect(queries[1]?.parameters).toEqual([HORA, PERFIL, 'PUBLICAT', MONTSEC]);
+    expect(queries[1]?.sql).toBe(`${SELECT_FAVORITS} and "p"."id" = $5`);
+    expect(queries[1]?.parameters).toEqual(['cel_estrellat', HORA, PERFIL, 'PUBLICAT', MONTSEC]);
   });
 
   it('si ja hi era (on conflict no retorna cap fila), created: false', async () => {

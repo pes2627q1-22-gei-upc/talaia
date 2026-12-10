@@ -5,11 +5,55 @@
   },
   "tabs": {
     "explore": "Explorar",
+    "map": "Mapa",
     "calendar": "Calendario",
-    "alerts": "Alertas",
     "profile": "Perfil"
   },
+  "nav": {
+    "back": "Atrás",
+    "backTo": "Atrás, {{to}}",
+    "close": "Cerrar",
+    "origins": {
+      "results": "Resultados",
+      "plan": "El plan",
+      "event": "Fenómeno"
+    }
+  },
+  "comparison": {
+    "title": "Compara puntos",
+    "tonight": "Esta noche · Cielo estrellado",
+    "noNightHours": "No hay horas nocturnas disponibles para comparar.",
+    "availablePoints": "Puntos disponibles",
+    "search": "Busca por nombre o municipio",
+    "noMatches": "No hay puntos que coincidan con la búsqueda",
+    "selection": "{{selected}} de 4 puntos · elige al menos 2",
+    "submit": "Compara la selección",
+    "edit": "Edita la selección",
+    "best": "Mejor índice de la previsión",
+    "scale": "Índices sobre 100",
+    "bestTie": "Empate entre estos puntos",
+    "bestRepeated": "Este índice también se alcanza a otras horas.",
+    "byHour": "Compara por hora",
+    "previousHour": "Hora anterior",
+    "nextHour": "Hora siguiente",
+    "showHours": "Ver la tabla de horas",
+    "hideHours": "Ocultar la tabla de horas",
+    "hour": "Hora",
+    "hourWithUnit": "{{time}} h",
+    "pointColumn": "{{name}} ({{municipality}})",
+    "score": "{{score}}/100",
+    "value": "{{point}}, {{hour}}, {{value}}",
+    "missing": "— Sin previsión",
+    "loading": "Cargando la comparación…",
+    "error": "No hemos podido cargar la comparación"
+  },
   "map": {
+    "phenomenon": "Cualquier cielo despejado",
+    "list": "Lista",
+    "listOrderName": "Ordenados alfabéticamente",
+    "listOrderIndex": "Ordenados por índice",
+    "legend": "Leyenda",
+    "listTitle": "Puntos del mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
     "pointsLoading": "Cargando lugares de observación…",
@@ -17,35 +61,41 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "back": "Atrás",
     "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta a partir del anochecer. Hasta entonces, los puntos salen en gris.",
-    "origin": "Punto de salida",
+    "daytimeHint": "El índice cuenta desde el anochecer.",
+    "origin": "De dónde sales",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
       "title": "Toca el mapa para elegir desde dónde sales",
-      "denied": "No tenemos tu ubicación: buscaremos los mejores puntos cerca del lugar que toques.",
-      "error": "No hemos encontrado dónde estás: buscaremos los mejores puntos cerca del lugar que toques.",
+      "denied": "No tenemos tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "error": "No hemos encontrado tu ubicación. Toca un lugar y confirma que quieres salir de allí.",
+      "confirm": "Salir desde aquí",
       "allow": "Permitir la ubicación",
       "settings": "Abrir Ajustes",
       "close": "Cerrar"
     },
     "spot": {
       "hint": {
-        "title": "Elige un punto en el mapa",
+        "title": "Toca el mapa para consultar cualquier lugar",
         "subtitle": "Toca donde quieras para ver su índice"
       },
-      "title": "Punto elegido en el mapa",
-      "marker": "Punto elegido",
+      "title": "Lugar elegido",
+      "marker": "Lugar elegido",
+      "nearCatalog": "A {{km}} km de {{name}} · no es un punto del catálogo",
+      "notCatalog": "No es un punto del catálogo",
       "coords": "Lat {{lat}} · Lon {{lon}}",
       "from": "A {{travel}} de {{place}}",
       "from_vowel": "A {{travel}} de {{place}}",
       "fromHere": "A {{travel}} de donde estás",
       "calculate": "Calcular el índice aquí",
       "loading": "Calculando el índice…",
-      "at": "Índice de la hora actual ({{time}})",
+      "at": "Índice de visibilidad de la hora actual ({{time}})",
       "daytime": "Es de día: el índice cuenta a partir del anochecer.",
       "estimated": "La oscuridad del cielo es estimada: no hay ningún punto medido cerca.",
+      "best": "Mejor: de {{from}} a {{to}} · {{value}}/100",
+      "best_night": "Mejor: noche del {{night}}, de {{from}} a {{to}} · {{value}}/100",
+      "hours": "Previsión hora a hora",
+      "noHours": "Todavía no hay previsión nocturna para este lugar.",
       "outside": {
         "title": "Este lugar está fuera de Cataluña",
         "description": "El índice solo se calcula dentro de Cataluña. Toca otro lugar."
@@ -57,12 +107,24 @@
       "error": {
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
-      }
+      },
+      "propose": "Proponer este lugar"
     }
   },
   "calendar": {
     "title": "Calendario",
-    "subtitle": "Fenómenos astronómicos del mes: lluvias de estrellas, eclipses y fases de la Luna.",
+    "subtitle": "Qué pasa en el cielo",
+    "thisWeek": "En los próximos días",
+    "nextEvent": "Próximo fenómeno",
+    "monthToggle": "Mes",
+    "selectedDay": "Día {{day}}",
+    "viewMonth": "Ver este mes",
+    "viewDay": "Ver este día",
+    "closeMonth": "Cerrar el calendario",
+    "showDescription": "Mostrar la descripción",
+    "hideDescription": "Ocultar la descripción",
+    "currentMonth": "Volver al mes actual",
+    "done": "Listo",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "goToday": "Volver a hoy",
@@ -73,10 +135,14 @@
       "tomorrow": "Mañana",
       "past": "Pasado"
     },
+    "activePeriod": "{{from}} – {{to}}",
+    "multipleFilters": "{{count}} categorías",
     "filterLabel": "Filtrar fenómenos: {{filter}}",
     "filterTitle": "Filtrar fenómenos",
     "closeFilter": "Cerrar filtros",
     "showPast": "Mostrar los pasados",
+    "pastMonthExplanation": "En los meses pasados se muestran siempre.",
+    "hiddenPastDay": "Activa «Mostrar los pasados» en los filtros para ver los fenómenos de este día.",
     "filterShort": {
       "all": "Todos",
       "meteor": "Estrellas",
@@ -112,9 +178,44 @@
       "upcomingMonth": "No hay fenómenos pendientes este mes"
     }
   },
+  "constellation": {
+    "title": "Constelación",
+    "back": "Constelaciones",
+    "fromHere": "Desde donde estás",
+    "fromCatalonia": "Desde el centro de Cataluña (no tenemos tu ubicación)",
+    "fromCataloniaOutside": "Desde el centro de Cataluña (estás fuera de Cataluña)",
+    "visibleTonight": "Visible esta noche",
+    "notVisibleTonight": "No se ve esta noche",
+    "whenTitle": "Cuándo la verás",
+    "findTitle": "Cómo encontrarla",
+    "lookTowards": "A las {{time}}, cuando está más alta, mira hacia {{direction}}, a {{altitude}}° sobre el horizonte.",
+    "lookTowards_oneOClock": "A la {{time}}, cuando está más alta, mira hacia {{direction}}, a {{altitude}}° sobre el horizonte.",
+    "compassN": "Norte",
+    "compassNE": "Noreste",
+    "compassE": "Este",
+    "compassSE": "Sureste",
+    "compassS": "Sur",
+    "compassSW": "Suroeste",
+    "compassW": "Oeste",
+    "compassNW": "Noroeste",
+    "notVisible": "Esta noche no sube lo bastante sobre el horizonte para verla bien.",
+    "tonightError": "No hemos podido calcular cuándo se ve esta noche.",
+    "myth": "El mito",
+    "noMyth": "Todavía no tenemos el mito de esta constelación.",
+    "source": "Texto adaptado de «{{title}}», de {{author}}. {{changes}}.",
+    "openSource": "Abre la fuente",
+    "licence": "Licencia {{licence}}",
+    "notFoundTitle": "No hemos encontrado esta constelación",
+    "notFoundMessage": "Vuelve a la lista y elige otra.",
+    "errorTitle": "No hemos podido cargar la constelación",
+    "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
+    "retry": "Vuelve a intentarlo"
+  },
   "event": {
-    "title": "Evento",
-    "back": "Volver al calendario",
+    "radiant": "Radiante",
+    "past": "Ya ha pasado",
+    "bestMoment": "Mejor momento",
+    "title": "Fenómeno",
     "when": "Cuándo",
     "whatYouWillSee": "Qué verás",
     "particularity": "Esta vez",
@@ -143,24 +244,42 @@
     "whenAllDay": "Todo el día.",
     "whenWindow": "{{from}} {{to}}, con el máximo {{peak}}.",
     "whenWindowNoPeak": "{{from}} {{to}}.",
-    "notFoundTitle": "No hemos encontrado este evento",
+    "notFoundTitle": "No hemos encontrado este fenómeno",
     "notFoundMessage": "Puede que ya no esté disponible. Vuelve al calendario y elige otro.",
-    "errorTitle": "No hemos podido cargar el evento",
+    "errorTitle": "No hemos podido cargar el fenómeno",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
-    "whereToWatch": "Dónde verlo"
+    "whereToWatch": "Dónde verlo",
+    "alert": "Avísame si será buena noche"
   },
   "profile": {
+    "observations": "Observaciones y trofeos",
     "unsavedTitle": "Tienes cambios sin guardar",
     "unsavedMessage": "¿Seguro que quieres salir?",
     "keepEditing": "Seguir editando",
     "discardChanges": "Descartar los cambios",
     "logoutConfirmationTitle": "¿Quieres cerrar sesión?",
     "logoutConfirmationMessage": "Tendrás que volver a iniciar sesión para acceder a tu cuenta.",
+    "deleteAccount": "Eliminar la cuenta",
+    "deletingAccount": "Eliminando la cuenta…",
+    "deleteConfirmationTitle": "¿Seguro que quieres borrar tu cuenta?",
+    "deleteConfirmationMessage": "La cuenta y tus datos personales se borrarán definitivamente. No se podrán recuperar. Los puntos que hayas aportado seguirán publicados sin vincularse contigo.",
+    "deleteError": "No se ha podido eliminar la cuenta. Vuelve a intentarlo.",
+    "deletedTitle": "La cuenta se ha eliminado",
+    "deletedMessage": "Los datos de la cuenta ya se han borrado. Cierra sesión para continuar.",
     "title": "Perfil",
-    "myProfile": "Mi perfil",
-    "back": "Volver al perfil",
-    "myProfileHint": "Consulta los datos de la cuenta",
+    "subtitle": "Lo que has guardado y tu cuenta",
+    "groups": {
+      "saved": "Lo que has guardado",
+      "account": "Cuenta y preferencias"
+    },
+    "rows": {
+      "account": "Datos de la cuenta",
+      "plansDetail_one": "1 próximo",
+      "plansDetail_other": "{{count}} próximos",
+      "alertsDetail_one": "1 activa",
+      "alertsDetail_other": "{{count}} activas"
+    },
     "name": "Nombre",
     "addName": "Añade tu nombre",
     "editName": "Editar el nombre",
@@ -177,16 +296,23 @@
       "en": "Inglés"
     },
     "plans": "Mis planes",
-    "plansHint": "Consulta tus planes de observación",
-    "savedPoints": "Puntos favoritos",
+    "alerts": "Alertas",
+    "savedPoints": "Mis favoritos",
     "savedPointsCount_one": "{{count}} lugar guardado para volver",
     "savedPointsCount_other": "{{count}} lugares guardados para volver",
-    "savedPointsHint": "Consulta los puntos que has guardado",
     "savedPointsEmpty": "Todavía no tienes puntos favoritos.",
+    "savedPointsEmptyMessage": "Toca el corazón en la ficha de un punto para guardarlo aquí.",
+    "savedPointsEmptyAction": "Abre el mapa",
     "savedPointsError": "No se han podido cargar los puntos favoritos.",
+    "savedPointsHelp": "Toca el corazón para quitar un punto de favoritos.",
+    "savedPointRemoved": "Has quitado {{name}} de favoritos.",
+    "undoSavedPoint": "Deshacer",
+    "undoSavedPointError": "No hemos podido recuperar el favorito. Vuelve a intentarlo.",
     "openSavedPoint": "Abre la ficha del punto",
+    "removeSavedPoint": "Quitar {{name}} de favoritos",
     "retry": "Volver a intentar",
-    "comingSoon": "Próximamente"
+    "comingSoon": "Próximamente",
+    "nightModeLabel": "Modo noche"
   },
   "apiStatus": {
     "title": "Estado del servidor",
@@ -196,12 +322,19 @@
     "retry": "Reintentar"
   },
   "point": {
-    "back": "Atrás",
     "title": "Punto de observación",
     "currentIndex": "Índice actual de visibilidad",
+    "checkLater": "Consúltalo más adelante.",
     "noIndex": "Índice aún no disponible",
     "bestHour": "Mejor momento de esta noche: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, con un máximo de <strong>{{value}}</strong>.",
+    "bestHourNight": "Mejor momento de la noche: de <strong>{{from}}</strong> a <strong>{{to}}</strong>, con un máximo de <strong>{{value}}</strong>.",
     "altitudeTag": "Altitud: {{value}}",
+    "context": {
+      "event": "{{event}} · noche del {{date}}",
+      "night": "Para la noche del {{date}}",
+      "change": "Cambiar",
+      "a11y": "{{label}}. Cambiar la noche"
+    },
     "metres": "{{value}} m",
     "unavailable": "Sin datos",
     "darkness": "Oscuridad del cielo",
@@ -237,6 +370,7 @@
     "description": "Descripción",
     "accessibility": "Accesibilidad",
     "directions": "Cómo llegar",
+    "planNight": "Planifica esta noche",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -246,6 +380,20 @@
     "routeDayOffset_other": "+{{count}} días",
     "routeShowJourney": "Muestra el trayecto",
     "routeHideJourney": "Oculta el trayecto",
+    "routeHasAlerts": "Contiene avisos",
+    "routeAlertOperatorDetails": "Consulta los detalles del aviso con la operadora.",
+    "routeAlertEffect": {
+      "noService": "Sin servicio",
+      "reducedService": "Servicio reducido",
+      "significantDelays": "Retrasos importantes",
+      "detour": "Desvío",
+      "additionalService": "Servicio adicional",
+      "modifiedService": "Servicio modificado",
+      "stopMoved": "Parada trasladada",
+      "accessibilityIssue": "Incidencia de accesibilidad",
+      "noEffect": "Aviso informativo",
+      "generic": "Aviso de servicio"
+    },
     "routeTransitMode": {
       "rail": "Tren",
       "metro": "Metro",
@@ -254,9 +402,7 @@
       "ferry": "Ferri"
     },
     "routeOptionsTitle": "Opciones para llegar",
-    "routeOptionsBack": "Volver al punto",
     "routeDeparturePickerTitle": "Hora de salida",
-    "routeDeparturePickerBack": "Volver a las opciones de ruta",
     "routeOptionsIntro": "Ordenado por hora de llegada.",
     "routeDepartureChoice": "Hora de salida:",
     "routeDepartureNow": "Ahora",
@@ -286,9 +432,8 @@
       "car": "Coche",
       "publicTransport": "Transporte público"
     },
-    "createPlan": "Crea un plan",
-    "addFavorite": "Guardar el lugar como favorito",
-    "removeFavorite": "Quitar el lugar de favoritos",
+    "addFavorite": "Añadir a favoritos",
+    "removeFavorite": "Quitar de favoritos",
     "favoriteLogin": "Inicia sesión para guardar este punto.",
     "favoriteError": "No hemos podido guardar el favorito. Vuelve a intentarlo.",
     "favoriteRemoveError": "No hemos podido quitar el favorito. Vuelve a intentarlo.",
@@ -307,12 +452,13 @@
     "mapA11y": "Ubicación de {{name}}",
     "mapCredits": "Créditos del mapa",
     "mapUnavailable": "No se ha podido cargar el mapa.",
-    "indexNow": "Índice actual · {{time}}",
-    "indexAt": "Índice del {{time}}",
+    "indexNow": "Índice de visibilidad ahora · {{time}}",
+    "indexAt": "Índice de visibilidad del {{time}}",
     "indexExplanation": "El índice va de 0 a 100: cuanto más alto, mejor se verá el cielo. Tiene en cuenta las nubes, la oscuridad del lugar, la Luna, la humedad y el Sol.",
     "hoursTapHint": "Toca una hora para ver su desglose.",
     "hourA11yHint": "Muestra el desglose del índice de esta hora",
     "tonight": "Esta noche",
+    "nightOf": "Noche del {{date}}",
     "hoursError": "No hemos podido cargar la previsión de esta noche.",
     "factorHints": {
       "nuvols": {
@@ -339,17 +485,54 @@
     },
     "factorsAt": "Por qué a las {{time}} el índice es {{value}}",
     "factorsAt_oneOClock": "Por qué a la {{time}} el índice es {{value}}",
+    "hourNow": "Ahora · {{time}} h",
+    "bestOfNight": "Mejor de la noche · {{time}} h",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer.",
     "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
   },
+  "pointPhotos": {
+    "title": "Fotos",
+    "add": "Añade una foto",
+    "camera": "Cámara",
+    "gallery": "Galería",
+    "cancel": "Cancelar",
+    "moderationHint": "Nadie ve las fotos que añades hasta que se aprueban.",
+    "login": "Inicia sesión para añadir fotos.",
+    "sending": "Enviando la foto…",
+    "sent": "Foto enviada. Aparecerá en la ficha cuando se apruebe.",
+    "limitPoint": "Ya has añadido {{count}} fotos a este punto.",
+    "limitPending": "Tienes {{count}} fotos pendientes de aprobar. Espera a que se revisen antes de añadir más.",
+    "pointUnavailable": "Este punto ya no está disponible.",
+    "uploadError": "No se ha podido subir la foto. Vuelve a intentarlo.",
+    "sendError": "No se ha podido enviar la foto. Vuelve a intentarlo.",
+    "permission": "Hay que permitir el acceso a la cámara.",
+    "photoType": "Este formato de foto no es compatible. Elige una en JPEG, PNG o WebP.",
+    "photoTooLarge": "La foto supera los 5 MiB. Elige una más pequeña.",
+    "photoError": "No se ha podido abrir la foto.",
+    "retry": "Vuelve a intentarlo"
+  },
+  "pointGallery": {
+    "photo": "Foto {{number}} de {{total}}, del {{date}}",
+    "loading": "Cargando las fotos…",
+    "empty": "Todavía no hay ninguna foto de este punto.",
+    "error": "No se han podido cargar las fotos.",
+    "retry": "Vuelve a intentarlo",
+    "openHint": "Abre la foto en grande",
+    "close": "Cerrar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "position": "{{number}} de {{total}}"
+  },
   "index": {
+    "unavailable": "No disponible",
     "level": {
       "ras": "Despejado",
       "jus": "Justito",
       "tap": "Cubierto"
     },
-    "a11y": "Índice de visibilidad: {{value}} de 100, {{level}}"
+    "a11y": "Índice de visibilidad: {{value}} de 100, {{level}}",
+    "scale": "/100"
   },
   "welcome": {
     "appName": "Talaia",
@@ -366,7 +549,26 @@
     "back": "Volver al inicio"
   },
   "explore": {
-    "title": "¿Qué quieres ver?",
+    "plans": {
+      "title": "Tus planes",
+      "departure": "Sales a las {{time}}",
+      "estimatedTravel": "{{travel}} en coche (aprox.)",
+      "loadingDirections": "Cargando…",
+      "tonight": "Esta noche sales",
+      "countdown": "Sales dentro de {{duration}}",
+      "started": "El plan ya ha comenzado",
+      "at": "A las {{time}}",
+      "open": "Abre el plan"
+    },
+    "title": "Explora",
+    "subtitle": "Dónde y cuándo mirar el cielo",
+    "ask": "¿Qué quieres ver?",
+    "alerts": "Alertas",
+    "tonightNear": "Esta noche, cerca de ti",
+    "openPoint": "Abre la ficha",
+    "bestMoment": "Mejor momento: {{hour}}",
+    "thisWeek": "Esta semana en el cielo",
+    "noOrigin": "Dinos desde dónde sales",
     "goals": {
       "pluja_estels": "Lluvia de estrellas",
       "eclipsi": "Eclipse",
@@ -376,12 +578,10 @@
       "cel_estrellat": "Cielo estrellado",
       "constellacions": "Constelaciones"
     },
-    "constellationsHint": "Con el mito que hay detrás",
     "soon": "Pronto",
     "origin": {
-      "title": "Desde dónde sales",
       "current": "Ubicación actual",
-      "here": "Donde estás ahora",
+      "here": "Tu ubicación",
       "locating": "Buscando dónde estás…",
       "denied": "Activa la ubicación",
       "settings": "Ajustes",
@@ -390,13 +590,9 @@
       "allow": "Permitir"
     },
     "when": {
-      "title": "Cuándo",
-      "tonight": "Esta noche",
-      "tomorrow": "Mañana",
-      "pick": "Elige el día",
       "range": "De {{from}} a {{to}}",
-      "rangeHint": "Franja horaria",
-      "picked": "{{weekday}} {{day}} {{month}}"
+      "picked": "{{weekday}} {{day}} {{month}}",
+      "short": "{{weekday}} {{day}}"
     },
     "weekdays": ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
     "calendar": {
@@ -458,15 +654,32 @@
       "done": "Hecho"
     },
     "travel": {
-      "title": "Hasta qué distancia",
       "minutes": "{{minutes}} min en coche",
       "hours": "{{hours}} h en coche",
       "hoursMinutes": "{{hours}} h {{minutes}} min en coche",
       "min": "30 min",
       "max": "4 h"
     },
-    "cta": "Encuentra el mejor lugar",
-    "browse": "Ver todos los puntos en el mapa"
+    "sheet": {
+      "cancel": "Cancelar",
+      "hint": "Toca uno y vas directamente: te llevamos a los mejores lugares o a la ficha.",
+      "goals": "Fenómenos",
+      "places": "Tus favoritos"
+    },
+    "adjust": {
+      "title": "Ajusta la búsqueda",
+      "short": "Ajustar",
+      "reset": "Restablecer",
+      "night": "Qué noche",
+      "tonight": "Esta noche",
+      "tomorrow": "Mañana",
+      "otherDay": "Otro día",
+      "hours": "Horas",
+      "allNight": "Toda la noche",
+      "origin": "Desde dónde sales",
+      "distance": "Hasta qué distancia",
+      "cta": "Muestra los resultados"
+    }
   },
   "alerts": {
     "title": "Alertas",
@@ -474,8 +687,6 @@
     "new": {
       "title": "Nueva alerta",
       "back": "Atrás",
-      "goalTitle": "Qué quieres ver",
-      "originTitle": "Dónde",
       "minIndex": {
         "title": "Índice mínimo",
         "value": "{{index}}, {{level}}"
@@ -502,12 +713,6 @@
         "change": "Cambiar",
         "unnamed": "Zona elegida"
       },
-      "travel": {
-        "title": "Distancia máxima",
-        "minutes": "{{minutes}} min",
-        "hours": "{{hours}} h",
-        "hoursMinutes": "{{hours}} h {{minutes}} min"
-      },
       "notify": {
         "title": "Cuándo te avisamos",
         "hourValue": "Avísame a las {{hour}}",
@@ -527,8 +732,6 @@
       "missingTitle": "No hemos encontrado esta alerta",
       "missingMessage": "Quizá la has borrado. Vuelve a la lista de alertas."
     },
-    "subtitle": "Te avisamos solo cuando el cielo acompaña.",
-    "summary": "A menos de {{travel}}, índice de {{index}} o más",
     "toggle": "Alerta de {{name}}",
     "editHint": "Abre la alerta para editarla",
     "toggleError": "No hemos podido cambiar la alerta. Vuelve a intentarlo.",
@@ -536,9 +739,7 @@
     "emptyMessage": "Crea una y te avisaremos cuando haya buenas condiciones para lo que quieres ver.",
     "errorTitle": "No hemos podido cargar las alertas",
     "retry": "Volver a intentarlo",
-    "pushDenied": "Las notificaciones están desactivadas: no te avisaremos en el móvil cuando haya buenas condiciones. Puedes activarlas en los ajustes.",
     "pushUnavailable": "Este dispositivo no puede recibir notificaciones. El resto de la app funciona igual.",
-    "openSettings": "Abrir ajustes",
     "notify": {
       "hour": {
         "title": "A una hora concreta",
@@ -549,7 +750,81 @@
         "text": "Cuando el índice llegue a {{index}}"
       }
     },
-    "summaryTravel": "A menos de {{travel}}"
+    "delete": {
+      "action": "Eliminar la alerta",
+      "rowLabel": "Eliminar la alerta de {{name}}",
+      "confirmTitle": "¿Quieres eliminar la alerta?",
+      "confirmMessage": "La alerta de {{name}} se borrará y dejaremos de avisarte. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar",
+      "errorTitle": "No hemos podido eliminar la alerta",
+      "errorMessage": "Comprueba la conexión y vuelve a intentarlo."
+    },
+    "reach": {
+      "title": {
+        "created": "Alerta creada",
+        "saved": "Alerta guardada",
+        "activated": "Alerta activada"
+      },
+      "some_one": "Ahora mismo 1 punto ya llega: {{name}}, con índice {{index}}.",
+      "some_other": "Ahora mismo {{count}} puntos ya llegan. El mejor: {{name}}, con índice {{index}}.",
+      "none": "Ahora mismo ningún punto llega todavía. Te avisaremos cuando haya alguno.",
+      "noPoints": "No hay ningún punto de observación dentro de esta distancia. Prueba a ampliarla para que la alerta pueda avisar.",
+      "noForecast": "Todavía no hay previsión para esta noche. Te avisaremos cuando haya alguno.",
+      "error": "No hemos podido mirar si ya se cumple, pero la alerta está guardada.",
+      "note": "Lo comprobamos cada hora.",
+      "done": "De acuerdo"
+    },
+    "pushOn": "Los avisos del móvil están activados",
+    "pushOff": "Los avisos del móvil están desactivados",
+    "pushEnable": "Actívalos",
+    "status": {
+      "on": "Activa",
+      "off": "Desactivada"
+    },
+    "goals": {
+      "pluja_estels": "lluvia de estrellas",
+      "eclipsi": "eclipse",
+      "via_lactia": "Vía Láctea",
+      "posta_sol": "puesta de sol",
+      "sortida_sol": "salida del sol",
+      "cel_estrellat": "cielo estrellado",
+      "constellacions": "constelaciones"
+    },
+    "place": {
+      "current": "mi ubicación",
+      "unnamed": "la zona elegida",
+      "empty": "elige un lugar"
+    },
+    "of": "de {{name}}",
+    "of_vowel": "de {{name}}",
+    "sentence": {
+      "reach": "Avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}.",
+      "hour": "Cada noche a las {{hour}}, avísame si el índice de {{goal}} es de {{index}} o más a menos de {{travel}} en coche de {{place}}."
+    },
+    "form": {
+      "fields": {
+        "goal": "Qué quieres ver",
+        "index": "Índice mínimo",
+        "distance": "Distancia máxima",
+        "place": "Desde dónde"
+      },
+      "help": {
+        "goal": "Elige qué quieres mirar. Te avisamos cuando sea una buena noche para ello.",
+        "index": "70 o más es cielo despejado: las estrellas se ven bien. De 40 a 69 es justo, y por debajo de 40, tapado.",
+        "distance": "Contado desde donde sales.",
+        "place": "Desde dónde sales: donde estás ahora o una zona que elijas en el mapa."
+      }
+    },
+    "sample": {
+      "title": "Así te llegará",
+      "app": "Talaia",
+      "now": "ahora",
+      "heading": "Buena noche para observar en un punto a menos de {{travel}} en coche",
+      "body": "Índice de visibilidad {{index}} a las {{hour}}. Toca para ver el punto.",
+      "heading_vowel": "Buena noche para observar en un punto a menos de {{travel}} en coche"
+    },
+    "summary": "Índice de {{index}} o más a menos de {{travel}} en coche de {{place}}"
   },
   "auth": {
     "signOut": "Cerrar sesión",
@@ -632,14 +907,14 @@
     "byCar": "{{travel}} en coche",
     "collapseSheet": "Plegar la lista",
     "expandSheet": "Desplegar la lista",
-    "noEventForecast": "Todavía no hay previsión para este evento. Los puntos se muestran por distancia; consulta el índice cuando se acerque la fecha.",
+    "noEventForecast": "Todavía no hay previsión para este fenómeno. Los puntos se muestran por distancia; consulta el índice cuando se acerque la fecha.",
     "emptyEventHint": "Vuelve a intentarlo más adelante.",
     "eventRanking": "Ranking de mejores puntos",
     "qualityDistanceHint": "Priorizamos los niveles de visibilidad: cielo despejado, justo y cubierto. Dentro de cada nivel, combinamos el índice y la proximidad.",
     "distance": "{{km}} km en línea recta",
     "fromUnlimited": "Desde {{place}} · sin límite de distancia",
     "fromUnlimited_vowel": "Desde {{place}} · sin límite de distancia",
-    "pastWindow": "Esta franja de observación ya ha terminado. Elige otro evento u otra noche.",
+    "pastWindow": "Esta franja de observación ya ha terminado. Elige otro fenómeno u otra noche.",
     "fromHereUnlimited": "Desde donde estás · sin límite de distancia",
     "emptyCatalog": "Todavía no hay puntos disponibles",
     "hideRanking": "Oculta el ranking",
@@ -653,13 +928,24 @@
       "place": "Desde {{place}}",
       "place_vowel": "Desde {{place}}",
       "emptyHint": "Para ir más lejos, elige la distancia en «¿Qué quieres ver?»."
-    }
+    },
+    "legend": "Índice sobre 100: cuanto más alto, mejor se ve"
   },
   "plans": {
     "new": {
       "back": "Atrás",
-      "header": "Nuevo plan",
-      "title": "Plan de observación",
+      "title": "Tu plan",
+      "subtitle": "Lo hemos rellenado con lo que mirabas. Toca una fila para cambiarla.",
+      "rows": {
+        "event": "Qué verás",
+        "point": "Dónde",
+        "night": "Qué noche",
+        "hours": "Horas",
+        "departure": "Salida"
+      },
+      "nightValue": "{{date}} · {{value}}/100",
+      "departureFrom": "{{time}} desde {{place}}",
+      "departureFrom_vowel": "{{time}} desde {{place}}",
       "point": "Punto de observación",
       "pointA11y": "Punto de observación: {{name}}, {{municipality}}",
       "pointUnavailable": "No hemos podido cargar el punto",
@@ -683,9 +969,13 @@
       "hour": "Hora",
       "minute": "Minutos",
       "past": "La hora de salida ya ha pasado. Elige una más tarde.",
+      "departsAfterEnd": "Tienes que salir antes de que terminen las horas del plan.",
       "event": "Fenómeno",
       "eventValue": "{{type}}: {{name}}",
       "noEvent": "Ninguno en concreto",
+      "anySky": "Cualquier cielo despejado",
+      "retiredEvent": "{{name}} (fenómeno retirado)",
+      "unknownEvent": "Fenómeno no disponible",
       "eventSheet": "¿Qué vas a ver?",
       "noEvents": "No hay ningún fenómeno del calendario alrededor de este día.",
       "eventsError": "No hemos podido cargar los fenómenos",
@@ -693,6 +983,8 @@
       "notes": "Notas",
       "notesPlaceholder": "Ropa de abrigo, frontal rojo…",
       "save": "Guarda el plan",
+      "calendarLabel": "Añádelo al calendario del móvil",
+      "calendarHint": "Con la hora de salida y el punto",
       "saving": "Guardando…",
       "dateSheet": "Elige el día",
       "timeSheet": "Hora de salida",
@@ -705,8 +997,41 @@
         "generic": "No hemos podido guardar el plan. Vuelve a intentarlo en un momento."
       }
     },
+    "edit": {
+      "title": "Edita el plan",
+      "readOnlyTitle": "Plan hecho",
+      "readOnly": "Este plan ya ha terminado: puedes consultarlo, pero no modificarlo.",
+      "save": "Guarda los cambios",
+      "addToCalendar": "Añádelo al calendario",
+      "pointA11y": "Punto de observación: {{name}}, {{municipality}}. Tócalo para cambiarlo",
+      "pointRetired": "Este punto ya no está disponible; elige otro.",
+      "viewPoint": "Ver el punto",
+      "pointSheet": "Elige el punto",
+      "pointSearch": "Busca por nombre o municipio",
+      "pointsError": "No hemos podido cargar los puntos",
+      "noPoints": "Ningún punto coincide con la búsqueda.",
+      "errorTitle": "No hemos podido cargar el plan",
+      "missingTitle": "Este plan ya no existe",
+      "missingMessage": "Quizá lo has eliminado desde otro dispositivo.",
+      "calendarLinked": "Los cambios también se aplicarán al evento del calendario del móvil.",
+      "calendarUnavailable": "El calendario no está disponible en este entorno: los cambios solo se guardarán en el plan.",
+      "calendarNotice": {
+        "missing": "Plan guardado. No hemos encontrado el evento en el calendario de este móvil: quizá lo has borrado o lo creaste desde otro dispositivo.",
+        "denied": "Plan guardado, pero falta el permiso de calendario para actualizar su evento.",
+        "failed": "Plan guardado, pero no hemos podido actualizar el evento del calendario."
+      },
+      "errors": {
+        "alreadyExists": "Ya tienes un plan en este punto a esta hora.",
+        "finished": "Este plan ya ha terminado y no se puede modificar.",
+        "pointGone": "Este punto ya no está disponible; elige otro.",
+        "eventGone": "Este fenómeno ya no está en el calendario; elige otro.",
+        "notFound": "Este plan ya no existe.",
+        "past": "La hora de salida ya ha pasado. Elige una más tarde.",
+        "generic": "No hemos podido guardar los cambios. Vuelve a intentarlo en un momento."
+      }
+    },
     "calendar": {
-      "label": "Añádelo a mi calendario",
+      "label": "Añádelo al calendario del móvil",
       "hint": "Elige un calendario del móvil. Si es de tu cuenta de Google y tiene la sincronización activada, también aparecerá en Google Calendar.",
       "unavailable": "El calendario no está disponible en este entorno. Puedes guardar el plan igualmente.",
       "loading": "Cargando los calendarios…",
@@ -727,13 +1052,20 @@
         "denied": "El plan está guardado, pero falta el permiso de calendario. Puedes concederlo y reintentarlo, o continuar con el plan guardado."
       }
     },
+    "saved": {
+      "title": "Plan guardado",
+      "message": "{{name}}, noche del {{date}}.",
+      "view": "Ver el plan",
+      "back": "Volver a la ficha"
+    },
     "list": {
-      "back": "Volver al perfil",
       "header": "Mis planes",
       "title": "Mis planes",
       "upcoming": "Próximos",
       "past": "Pasados",
       "starrySky": "Cielo estrellado",
+      "eventUnknown": "Fenómeno no disponible",
+      "eventRetired": "{{name}} (retirado)",
       "rowTitle": "{{phenomenon}} en {{place}}",
       "rowTitle_el": "{{phenomenon}} en el {{place}}",
       "rowTitle_els": "{{phenomenon}} en els {{place}}",
@@ -741,17 +1073,361 @@
       "departure_single": "Salida a la {{time}}, {{point}}",
       "retired": "Este punto ya no está disponible.",
       "a11y": "{{title}}. {{day}} {{month}}. {{subtitle}}",
-      "openHint": "Abre la ficha del punto",
+      "openHint": "Abre el plan",
       "emptyUpcomingTitle": "Aún no tienes ningún plan",
-      "emptyUpcomingMessage": "Busca un buen sitio en Explora y crea un plan desde su ficha.",
+      "emptyUpcomingMessage": "Cuando guardes uno, aparecerá aquí y al inicio de Explora.",
       "emptyPastTitle": "Aún no tienes planes pasados",
       "emptyPastMessage": "Cuando haya pasado la hora de un plan, lo encontrarás aquí.",
-      "create": "Encuentra un sitio",
+      "create": "Busca adónde ir esta noche",
       "errorTitle": "No hemos podido cargar los planes",
-      "retry": "Vuelve a intentarlo"
+      "retry": "Vuelve a intentarlo",
+      "joined": "{{subtitle}} · Participas"
+    },
+    "delete": {
+      "button": "Eliminar «{{title}}»",
+      "title": "¿Quieres eliminar el plan?",
+      "message": "«{{title}}» desaparecerá de tus planes.",
+      "messageCalendar": "«{{title}}» desaparecerá de tus planes y, si todavía está, del calendario del móvil.",
+      "error": "No se ha podido eliminar el plan. Vuelve a intentarlo.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar",
+      "eventLeftTitle": "Se ha eliminado el plan",
+      "eventLeftMessage": "Sin embargo, el evento sigue en el calendario del móvil. Vuelve a intentarlo o bórralo desde la app Calendario.",
+      "retry": "Volver a intentarlo",
+      "close": "Cerrar"
+    },
+    "detail": {
+      "title": "El plan",
+      "edit": "Editar",
+      "errorTitle": "No hemos podido cargar el plan",
+      "missingTitle": "Este plan ya no existe",
+      "missingMessage": "Puede que lo haya borrado quien lo creó.",
+      "night": "Noche del {{date}}",
+      "finished": "Este plan ya ha pasado",
+      "tonight": "Es esta noche",
+      "nightsLeft_one": "Falta {{count}} día",
+      "nightsLeft_other": "Faltan {{count}} días",
+      "people": "Quién va",
+      "peopleCount_one": "{{count}} persona",
+      "peopleCount_other": "{{count}} personas",
+      "peopleError": "No hemos podido cargar quién va",
+      "organizer": "Ha creado el plan",
+      "noName": "Sin nombre",
+      "code": "Código para unirse",
+      "codeA11y": "Código {{code}}",
+      "codeMessage": "Quien lo tenga puede unirse desde Mis planes.",
+      "codeError": "No hemos podido obtener el código",
+      "shareCode": "Compartir el código",
+      "shareMessage": "Ven a «{{title}}». Únete en Talaia con el código {{code}}.",
+      "directions": "Cómo llegar",
+      "close": "Cerrar",
+      "chat": "Chat del plan"
+    },
+    "join": {
+      "open": "Unirse a un plan con un código",
+      "title": "Unirse a un plan",
+      "message": "Escribe el código que te ha pasado quien creó el plan.",
+      "label": "Código del plan",
+      "submit": "Unirme",
+      "empty": "Escribe el código.",
+      "notFound": "Este código no es de ningún plan. Revísalo.",
+      "full": "Este plan ya tiene 20 personas.",
+      "tooMany": "Demasiados intentos. Vuelve a intentarlo dentro de un rato.",
+      "error": "No hemos podido unirte. Vuelve a intentarlo."
+    },
+    "chat": {
+      "title": "Chat del plan",
+      "empty": "Aún no hay ningún mensaje. Escribe el primero.",
+      "errorTitle": "No hemos podido cargar el chat",
+      "older": "Cargar los anteriores",
+      "inputLabel": "Mensaje",
+      "placeholder": "Escribe un mensaje",
+      "send": "Enviar",
+      "sendError": "No se ha podido enviar. Vuelve a intentarlo.",
+      "tooMany": "Has enviado demasiados mensajes en un minuto. Espera un poco.",
+      "blocked": "Tu cuenta está bloqueada y no puede escribir.",
+      "gone": "Este plan ya no existe.",
+      "mineA11y": "Tú, {{time}}: {{text}}",
+      "otherA11y": "{{name}}, {{time}}: {{text}}"
     }
   },
   "notifications": {
     "channelName": "Alertas del cielo"
+  },
+  "nightMode": {
+    "notice": "Modo noche activado: estás cerca de {{point}}.",
+    "turnOff": "Desactivar"
+  },
+  "proposePoint": {
+    "header": "Proponer un punto",
+    "back": "Atrás",
+    "title": "Nuevo punto de observación",
+    "location": "Ubicación",
+    "coords": "Lat {{lat}} · Lon {{lon}}",
+    "change": "Cambiar el lugar",
+    "name": {
+      "label": "Nombre",
+      "placeholder": "Mirador del Puig"
+    },
+    "municipality": {
+      "label": "Municipio",
+      "placeholder": "Tavertet"
+    },
+    "description": {
+      "label": "Descripción",
+      "placeholder": "Cómo se llega, qué se ve, si hay donde aparcar…"
+    },
+    "counter": "{{count}}/{{max}}",
+    "moderation": "La revisará un moderador antes de que aparezca en el mapa.",
+    "submit": "Enviar la propuesta",
+    "sending": "Enviando…",
+    "retry": "Volver a intentarlo",
+    "backToMap": "Volver al mapa",
+    "invalid": {
+      "title": "No sabemos qué lugar quieres proponer",
+      "message": "Vuelve al mapa y toca el lugar que quieres proponer."
+    },
+    "outside": {
+      "title": "Este lugar está fuera de Cataluña",
+      "message": "Solo se pueden proponer puntos de Cataluña. Vuelve al mapa y toca un lugar de dentro."
+    },
+    "sent": {
+      "title": "Propuesta enviada",
+      "description": "Cuando un moderador la apruebe, aparecerá en el mapa."
+    },
+    "errors": {
+      "required": "Rellena este campo.",
+      "tooLong": "Como máximo, {{max}} caracteres.",
+      "outside": "Este lugar está fuera de Cataluña. Solo se pueden proponer puntos de Cataluña.",
+      "alreadyExists": "Ya tienes una propuesta pendiente en este lugar o con este nombre.",
+      "limitReached": "Ya tienes 10 propuestas pendientes. Espera a que se revise alguna.",
+      "invalid": "Algún campo no es correcto. Revísalos y vuelve a intentarlo.",
+      "generic": "No se ha podido enviar. Vuelve a intentarlo."
+    }
+  },
+  "achievements": {
+    "progressAccessible": "{{count}} de {{target}}",
+    "observationsBack": "Observaciones",
+    "trophyType": "Trofeo",
+    "badgeType": "Insignia",
+    "continue": "Continuar",
+    "section": "Tus logros",
+    "trophies": "Trofeos",
+    "badges": "Insignias",
+    "progressTitle": "Tu progreso",
+    "progressSubtitle": "Cada observación te hace avanzar.",
+    "collectionTitle": "Tu colección",
+    "collectionSubtitle": "Descúbrelas observando el cielo.",
+    "discovered": "{{count}} de {{total}} descubiertas",
+    "level": "Nivel {{level}}",
+    "levels": "Niveles",
+    "levelTarget": "Nivel {{level}} · {{target}}",
+    "earned": "Conseguida · {{date}}",
+    "empty": "Todavía no has descubierto ninguna insignia",
+    "error": "No se han podido cargar los logros",
+    "close": "Cerrar",
+    "viewAll": "Ver todo",
+    "inProgress": "En marcha",
+    "completed": "Completado",
+    "notStarted": "Todavía no",
+    "totalLevels": "{{count}} de {{total}} niveles conseguidos",
+    "undiscovered": "Por descubrir",
+    "achieved": "conseguido",
+    "pending": "pendiente",
+    "levelSummary": "de {{total}} niveles conseguidos,\nen {{started}} de los {{families}} trofeos",
+    "badgeSummary": "de {{total}} descubiertas.\nLas demás aparecen cuando observas el cielo.",
+    "outOf": "de {{target}}",
+    "levelEarned": "Conseguido",
+    "nextProgress": "Siguiente · {{count}} de {{target}}",
+    "alsoEarned": "También has conseguido",
+    "celebrationTrophy": "{{name}}, nivel {{level}}",
+    "units": {
+      "observations_one": "{{count}} observación",
+      "observations_other": "{{count}} observaciones",
+      "places_one": "{{count}} lugar",
+      "places_other": "{{count}} lugares",
+      "categories_one": "{{count}} categoría",
+      "categories_other": "{{count}} categorías",
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} meses",
+      "phenomena_one": "{{count}} fenómeno",
+      "phenomena_other": "{{count}} fenómenos",
+      "events_one": "{{count}} evento",
+      "events_other": "{{count}} eventos"
+    },
+    "remainingBadges": "{{count}} insignias más",
+    "milestoneReached": "Has llegado a {{target}}.",
+    "nextMilestone": "El próximo nivel, a {{target}}."
+  },
+  "observationHistory": {
+    "achievements": "logros",
+    "openDetail": "Abre la observación en {{place}}",
+    "detailTitle": "Observación",
+    "detailError": "No se ha podido cargar la observación",
+    "date": "Día y hora",
+    "place": "Lugar",
+    "phenomenon": "Fenómeno",
+    "ratingTitle": "Valoración",
+    "notes": "Nota",
+    "photos": "Fotos",
+    "photoLabel": "Foto {{number}}",
+    "photoUnavailable": "Foto no disponible",
+    "previousPhoto": "Anterior",
+    "nextPhoto": "Siguiente",
+    "eventAtPlace": "{{event}} · {{place}}",
+    "history": "Historial de observaciones",
+    "nights": "noches observadas",
+    "places": "lugares diferentes",
+    "latest": "Última observación",
+    "all": "Ver todo el historial",
+    "empty": "Todavía no tienes observaciones",
+    "add": "Añade una observación",
+    "error": "No se han podido cargar las observaciones",
+    "rating": "{{rating}} de 5 estrellas"
+  },
+  "observation": {
+    "add": "Registra la observación",
+    "addHint": "Elige el lugar y registra tu experiencia",
+    "point": "Punto",
+    "choosePoint": "Elige un punto",
+    "title": "Registra la observación",
+    "close": "Cerrar",
+    "how": "¿Cómo ha ido?",
+    "locale": "es-ES",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrellas",
+    "notes": "Una nota para ti (opcional)",
+    "photos_one": "Fotos ({{count}}/5)",
+    "photos_other": "Fotos ({{count}}/5)",
+    "viewPhoto": "Mostrar la foto {{number}}",
+    "deletePhoto": "Eliminar la foto",
+    "removePhoto": "Eliminar la foto {{number}}",
+    "day": "Día",
+    "event": "Fenómeno (opcional)",
+    "noEvent": "Ninguno en concreto",
+    "chooseDay": "Elige el día",
+    "chooseEvent": "Elige un fenómeno",
+    "planEventError": "No se puede vincular el fenómeno del plan. Inténtalo de nuevo.",
+    "eventsError": "No se han podido cargar los fenómenos.",
+    "retry": "Volver a intentar",
+    "noEvents": "No hay fenómenos para esta fecha.",
+    "cancel": "Cancelar",
+    "addPhotos": "Añadir fotos",
+    "camera": "Cámara",
+    "gallery": "Galería",
+    "private": "Solo lo ves tú.",
+    "needPointAndRating": "Para guardar, elige un lugar y pon al menos una estrella.",
+    "needPoint": "Para guardar, elige un lugar.",
+    "needRating": "Para guardar, pon al menos una estrella.",
+    "saving": "Guardando…",
+    "savingHint": "Guardando la observación…",
+    "uploading": "Subiendo foto {{current}} de {{total}}…",
+    "save": "Guardar la observación",
+    "permission": "Debes permitir el acceso a la cámara.",
+    "time": "Hora",
+    "chooseTime": "Elige la hora",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "done": "Listo",
+    "futureDate": "La fecha y la hora no pueden ser futuras.",
+    "photoTooLarge": "La foto supera los 5 MiB. Elige una más pequeña.",
+    "photoType": "Este formato de foto no es compatible.",
+    "photoError": "No se ha podido abrir la foto.",
+    "uploadError": "La observación se ha guardado, pero no se han podido subir todas las fotos. Inténtalo de nuevo.",
+    "duplicateError": "Ya tienes una observación en este punto a esta hora. Cambia la hora.",
+    "limitError": "Has alcanzado el límite de observaciones.",
+    "eventWindowError": "El fenómeno no corresponde a la fecha de la observación. Elige otro.",
+    "validationError": "Revisa la fecha y la hora de la observación.",
+    "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
+    "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
+    "open": "Registra la observación"
+  },
+  "constellations": {
+    "showLicense": "Ver la licencia",
+    "hideLicense": "Ocultar la licencia",
+    "illustrationSource": "Figuras adaptadas con IA de d3-celestial (Olaf Frohn, BSD-3).",
+    "title": "Constelaciones",
+    "tonight": "Esta noche",
+    "from": "<bold>Esta noche</bold> desde {{place}}",
+    "backDestination": "Explora",
+    "back": "Volver a Explora",
+    "error": "No se han podido cargar las constelaciones",
+    "retry": "Volver a intentarlo",
+    "empty": "No hay constelaciones visibles esta noche",
+    "skyIndex": "Índice del cielo ahora · {{time}}",
+    "skyLoading": "Cargando el índice del cielo",
+    "skyError": "Índice del cielo no disponible",
+    "skyDay": "De día, el índice del cielo no es representativo",
+    "search": "Busca constelaciones",
+    "closeSearch": "Cerrar búsqueda",
+    "noMatches": "Ninguna constelación coincide con la búsqueda",
+    "visibleNow": "Visibles ahora",
+    "emptyNowHint": "Desactiva el filtro para ver las de esta noche.",
+    "emptyNow": "No hay constelaciones visibles ahora",
+    "interval": "Visible de {{start}} a {{end}}",
+    "directions": {
+      "n": "norte",
+      "ne": "noreste",
+      "e": "este",
+      "se": "sureste",
+      "s": "sur",
+      "sw": "suroeste",
+      "w": "oeste",
+      "nw": "noroeste"
+    },
+    "maximum": "Más alta a las {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} de 3",
+    "continue": "Continuar",
+    "skip": "Saltar",
+    "interests": {
+      "title": "¿Qué te gusta mirar?",
+      "message": "Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno.",
+      "options": {
+        "pluges": "Lluvias de estrellas",
+        "cel_estrellat": "Cielo estrellado",
+        "lluna": "La Luna",
+        "postes": "Puestas de sol",
+        "constellacions": "Constelaciones",
+        "via_lactia": "Vía Láctea"
+      }
+    },
+    "origin": {
+      "title": "¿Desde dónde sales normalmente?",
+      "message": "Lo usamos para calcular a cuánto tiempo está cada lugar.",
+      "useLocation": "Usar mi ubicación",
+      "notNow": "Ahora no"
+    },
+    "alerts": {
+      "title": "¿Te avisamos cuando valga la pena?",
+      "message": "Solo de lo que elijas: una lluvia de estrellas o una noche muy clara en el lugar que quieras.",
+      "exampleApp": "Talaia",
+      "exampleNow": "ahora",
+      "exampleAgo": "hace {{count}} h",
+      "example1Title": "Buena noche para observar en Siurana",
+      "example1Body": "Índice de visibilidad 87 a las 23:00. Toca para ver el punto.",
+      "example2Title": "Buena noche para observar en Collformic",
+      "example2Body": "Índice de visibilidad 74 a la 01:00. Toca para ver el punto.",
+      "footer": "Puedes cambiarlo cuando quieras en el Perfil.",
+      "allow": "Sí, avísame",
+      "notNow": "Ahora no"
+    },
+    "tabs": {
+      "title": "Talaia tiene cuatro lugares",
+      "message": "Están en la barra de abajo y siempre ahí. Toca uno para ir.",
+      "explore": "Dónde y cuándo ir. Empieza aquí.",
+      "map": "Todos los puntos y cualquier lugar.",
+      "calendar": "Qué pasa en el cielo este mes.",
+      "profile": "Tus planes, alertas y trofeos.",
+      "index": "El número de cada lugar es el índice de visibilidad: de 0 a 100, cuanto más alto, mejor se verá el cielo.",
+      "start": "Empezar por Explorar",
+      "footer": "Puedes volver a verlo en Perfil → Tutorial."
+    },
+    "mapHint": {
+      "title": "Toca cualquier lugar del mapa",
+      "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
+      "ok": "De acuerdo"
+    }
   }
 }

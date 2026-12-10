@@ -1,14 +1,15 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AppState, type AppStateStatus, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, Linking, Platform } from 'react-native';
 
 import i18n from '@/core/i18n';
 
 import type { CurrentPlace } from '../../explore/locationRepository';
 import type { RecommendationParams } from '../../recommendations/recommendationsModel';
 
+import { proposalConfirmation } from '../../proposals/proposalConfirmation';
 import { nightStyle } from '../style/nightStyle';
-import { useMapViewModel } from '../useMapViewModel';
+import { CONFIRMATION_MS, useMapViewModel } from '../useMapViewModel';
 
 let mockLocation: {
   data?: CurrentPlace;
@@ -17,10 +18,26 @@ let mockLocation: {
   refetch?: jest.Mock;
 };
 let mockParams: RecommendationParams = {};
+/** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
+const mockRefocus = new Set<() => void>();
+const refocus = () => [...mockRefocus].forEach((focus) => focus());
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+  // Com un efecte, i `refocus()` el torna a córrer sense desmuntar la pantalla.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(() => {
+      let cleanup = effect();
+      const focus = () => {
+        cleanup?.();
+        cleanup = effect();
+      };
+      mockRefocus.add(focus);
+      return () => {
+        mockRefocus.delete(focus);
+        cleanup?.();
+      };
+    }, [effect]),
 }));
 jest.mock('../useDeviceHeading', () => ({
   useDeviceHeading: () => ({ heading: null, active: true }),
@@ -149,7 +166,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.picker).toBeNull();
     await act(async () => result.current.nearby?.onPress());
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.387', lon: '2.17', lloc: 'Barcelona' },
     });
     expect(mockLocation.refetch).not.toHaveBeenCalled();
@@ -170,7 +187,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
       arrive({ data: { ...ready, place: { ...ready.place, name: '' } }, isError: false }),
     );
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.387', lon: '2.17' },
     });
     expect(result.current.nearby?.loading).toBe(false);
@@ -183,8 +200,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.nearby).toBeNull();
     expect(result.current.picker).toMatchObject({
       title: "Toca el mapa per triar d'on surts",
-      description:
-        'No tenim la teva ubicació: buscarem els millors punts a prop del lloc que toquis.',
+      description: 'No tenim la teva ubicació. Toca un lloc i confirma que vols sortir-ne.',
       action: { label: 'Obre la configuració' },
       closeLabel: 'Tanca',
     });
@@ -192,8 +208,10 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     result.current.picker?.action.onPress();
     expect(openSettings).toHaveBeenCalled();
     await act(async () => result.current.onMapPress?.(41.98123, 2.82456));
+    expect(router.push).not.toHaveBeenCalled();
+    await act(async () => result.current.picker?.confirm?.onPress());
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'triat', lat: '41.981', lon: '2.825' },
     });
     expect(result.current.picker).toBeNull();
@@ -226,7 +244,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     const { result } = await renderHook(() => useMapViewModel());
     await act(async () => result.current.nearby?.onPress());
     expect(result.current.picker).toMatchObject({
-      description: 'No hem trobat on ets: buscarem els millors punts a prop del lloc que toquis.',
+      description: 'No hem trobat on ets. Toca un lloc i confirma que vols sortir-ne.',
       action: { label: 'Torna-ho a provar' },
     });
   });
@@ -242,7 +260,7 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(mockLocation.refetch).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/recomanacions',
+      pathname: '/mapa/recomanacions',
       params: { aprop: 'aqui', lat: '41.981', lon: '2.825', lloc: 'Girona' },
     });
   });
@@ -282,7 +300,8 @@ describe('«A prop meu» des del mapa (HU02)', () => {
     expect(result.current.origin).toEqual({
       lat: 41.981,
       lon: 2.825,
-      label: 'Punt de sortida',
+      label: "D'on surts",
+      kind: 'origin',
     });
     mockParams = { aprop: 'aqui', lat: '41.981', lon: '2.825' };
     const { result: here } = await renderHook(() => useMapViewModel());
@@ -307,17 +326,18 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     mockLocation = { data: ready, isError: false, refetch: jest.fn() };
     const { result } = await renderHook(() => useMapViewModel());
     expect(result.current.hint).toEqual({
-      title: 'Tria un punt al mapa',
+      title: 'Toca el mapa per consultar qualsevol lloc',
       subtitle: "Toca on vulguis per veure'n l'índex",
     });
     expect(result.current.spot).toBeNull();
     await act(async () => result.current.onMapPress?.(42.01, 1.31));
-    expect(result.current.spot).toMatchObject({ title: 'Punt triat al mapa' });
+    expect(result.current.spot).toMatchObject({ title: 'Lloc triat' });
     expect(result.current.nearby).toBeNull();
     expect(result.current.origin).toEqual({
       lat: 42.01,
       lon: 1.31,
-      label: 'Punt triat',
+      label: 'Lloc triat',
+      kind: 'spot',
     });
     expect(router.push).not.toHaveBeenCalled();
     await act(async () => result.current.spot?.onClose());
@@ -336,5 +356,81 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     await act(async () => arrive({ data: ready, isError: false }));
     expect(router.push).not.toHaveBeenCalled();
     expect(result.current.spot).not.toBeNull();
+  });
+});
+
+describe('confirmació d’una proposta enviada (TG-215)', () => {
+  const daytime: import('../pointMarkers').MapPoints['features'] = [
+    {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [0.75, 42.05] },
+      properties: {
+        id: 'montsec',
+        nom: 'Serra del Montsec',
+        municipi: 'Àger',
+        index: { valor: 0, franja: 'tap', deDia: true },
+      },
+    },
+  ];
+
+  beforeEach(async () => {
+    mockLocation = { data: undefined, isError: false };
+    mockParams = {};
+    mockPoints = daytime;
+    await i18n.changeLanguage('ca');
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    proposalConfirmation.reset();
+  });
+
+  it('no torna a sortir quan el mapa recupera el focus una altra vegada', async () => {
+    proposalConfirmation.notify();
+    const first = await renderHook(() => useMapViewModel());
+    expect(first.result.current.notice?.kind).toBe('confirmation');
+    await first.unmount();
+    // Amb el `useFocusEffect` dels tests (un efecte), un focus nou és tornar-lo a muntar.
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.notice?.kind).toBe('daytime');
+  });
+
+  it('en recuperar el focus: confirmació, sense targeta i, al cap de 5 s, l’avís d’abans', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const os = Platform.OS;
+    Platform.OS = 'ios';
+    const { result } = await renderHook(() => useMapViewModel());
+    // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa aquest lloc».
+    await act(async () => result.current.onMapPress?.(42.01, 1.31));
+    expect(result.current.spot).toMatchObject({ title: 'Lloc triat' });
+
+    // El formulari envia la proposta i el mapa, que no s'ha desmuntat, recupera el focus.
+    proposalConfirmation.notify();
+    await act(async () => refocus());
+
+    expect(result.current.notice).toEqual({
+      kind: 'confirmation',
+      title: 'Proposta enviada',
+      description: "Quan un moderador l'aprovi, sortirà al mapa.",
+    });
+    expect(result.current.spot).toBeNull();
+    expect(announce).toHaveBeenCalledWith(
+      "Proposta enviada. Quan un moderador l'aprovi, sortirà al mapa.",
+    );
+    // Només es llegeix una vegada.
+    expect(proposalConfirmation.consume()).toBe(false);
+
+    await act(async () => jest.advanceTimersByTime(CONFIRMATION_MS - 1));
+    expect(result.current.notice?.kind).toBe('confirmation');
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(result.current.notice).toMatchObject({ kind: 'daytime', title: 'És de dia' });
+    Platform.OS = os;
+    announce.mockRestore();
+  });
+
+  it('sense cap proposta enviada, el mapa no confirma res', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.notice?.kind).toBe('daytime');
   });
 });

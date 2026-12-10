@@ -12,13 +12,15 @@ import {
   roundCoord,
   SOON_GOALS,
   TRAVEL,
-  travelParts,
 } from '@/features/explore/exploreModel';
 import { placeName } from '@/features/explore/locationRepository';
 import { useOriginField } from '@/features/explore/useOriginField';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { camera } from '@/features/map/useMapViewModel';
+import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
+import { elision, formatTravel } from '@/features/recommendations/recommendationsModel';
 
+import { describeAlert } from './alertSentence';
 import { ALERT_LIMIT_REACHED, ALERTS_KEY, alertsRepository } from './alertsRepository';
 import {
   alertChanges,
@@ -32,6 +34,8 @@ import {
   notifyTypeOf,
   travelToKm,
 } from './newAlertModel';
+import { useDeleteAlert } from './useDeleteAlert';
+import { useReachSheet } from './useReachSheet';
 
 type Coordinates = { lat: number; lon: number };
 type Zone = Coordinates & { name: string };
@@ -39,22 +43,31 @@ type Zone = Coordinates & { name: string };
 const ORIGIN_MODES = ['current', 'zone'] as const;
 type OriginMode = (typeof ORIGIN_MODES)[number];
 
+/** L'hora d'exemple de la mostra de l'avís: la que hi posaria el worker és la millor de la nit. */
+const SAMPLE_HOUR = 23;
+
 /** Prou a prop per triar un municipi quan el mapa ja surt centrat en un lloc. */
 const ZONE_ZOOM = 10;
 
 /**
- * «Nova alerta» (HU16, mockup 11): fenomen, des d'on, fins on, índex mínim i quan avisar.
+ * «Nova alerta» (HU16, mockup 11 i TG-318): fenomen, des d'on, fins on, índex mínim i quan avisar,
+ * cada camp amb una ajuda a sota. A dalt, l'alerta en una frase (`describeAlert`), i al final, una
+ * mostra de l'avís.
  *
  * Amb `saved`, la mateixa pantalla edita aquella alerta (HU18): arrenca amb els seus valors, l'origen
- * desat surt com a zona i desa només el que canvia amb `PATCH /alertes/{id}`.
+ * desat surt com a zona i desa només el que canvia amb `PATCH /alertes/{id}`. `initialGoal` és el
+ * paràmetre `objectiu` de la ruta (des de la fitxa d'un fenomen).
  */
-export function useNewAlertViewModel(saved?: Alerta) {
+export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObservacio) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const push = usePushPermission();
 
   const mode = saved ? 'edit' : 'new';
-  const [goal, setGoal] = useState<ObjectiuObservacio>(saved?.objectiu ?? 'cel_estrellat');
+  const [goal, setGoal] = useState<ObjectiuObservacio>(
+    saved?.objectiu ?? (initialGoal && isPickable(initialGoal) ? initialGoal : 'cel_estrellat'),
+  );
   const [originMode, setOriginMode] = useState<OriginMode>(saved ? 'zone' : 'current');
   // El nom de l'origen desat no es guarda: es busca a sota, com quan es tria una zona.
   const [zone, setZone] = useState<Zone | null>(saved ? { ...saved.origen, name: '' } : null);
@@ -111,18 +124,31 @@ export function useNewAlertViewModel(saved?: Alerta) {
   const changes = saved && form ? alertChanges(saved, form, travel) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
 
+  // Abans de tornar a la llista, diu si l'alerta ja es compleix (HU48).
+  const reach = useReachSheet(() => router.back());
+
   const save = useMutation({
     mutationFn: (request: { id: string; changes: AlertaCanvis } | { alert: AlertaNova }) =>
       'id' in request
         ? alertsRepository.update(request.id, request.changes)
         : alertsRepository.create(request.alert),
-    onSuccess: async () => {
+    onSuccess: async (_alert, request) => {
       await queryClient.invalidateQueries({ queryKey: ALERTS_KEY });
-      router.back();
+      // Sense permís no hi ha token i l'alerta no avisaria mai (TG-152): es demana un sol cop, en
+      // crear-ne la primera. Si ja s'ha concedit o denegat, el sistema no el torna a mostrar.
+      if (!saved && push.permission === 'undetermined') void push.requestPermission();
+      // Una alerta desactivada no avisa: en editar-la, torna directament.
+      if (!('id' in request)) reach.show(request.alert, 'created');
+      else if (saved?.activa) reach.show({ ...saved, ...request.changes }, 'saved');
+      else router.back();
     },
   });
 
-  const canSave = form !== null && !unchanged && !save.isPending;
+  // En editar, també s'hi pot eliminar l'alerta (HU20): en acabar, torna a la llista.
+  const deletion = useDeleteAlert(() => router.back());
+
+  const canSave =
+    form !== null && !unchanged && !save.isPending && !deletion.isDeleting && !reach.isOpen;
   const submit = () => {
     if (!canSave) return;
     save.mutate(saved && changes ? { id: saved.id, changes } : { alert: form });
@@ -173,13 +199,20 @@ export function useNewAlertViewModel(saved?: Alerta) {
         onPress: openZone,
       };
 
-  const { hours, minutes } = travelParts(travel);
-  const travelLabel = !hours
-    ? t('alerts.new.travel.minutes', { minutes })
-    : minutes
-      ? t('alerts.new.travel.hoursMinutes', { hours, minutes })
-      : t('alerts.new.travel.hours', { hours });
   const band = bandOf(minIndex);
+  const travelText = formatTravel(t, travel);
+  // L'alerta tal com quedarà, en una frase de text (TG-318): es llegeix sense saber cap paràmetre.
+  const summary = describeAlert(
+    {
+      objectiu: goal,
+      indexMinim: minIndex,
+      distanciaMaxKm: travelToKm(travel),
+      avisaEnArribar: notifyType === 'reach',
+      horaAvis: notifyType === 'hour' ? notifyHour : null,
+    },
+    originMode === 'current' ? { kind: 'current' } : { kind: 'zone', name: zone?.name ?? '' },
+    t,
+  );
 
   const error = !save.error
     ? null
@@ -189,8 +222,11 @@ export function useNewAlertViewModel(saved?: Alerta) {
 
   return {
     title: t(`alerts.${mode}.title`),
-    back: { label: t('alerts.new.back'), onPress: () => router.back() },
-    goalTitle: t('alerts.new.goalTitle'),
+    /** Una tasca: la ✕ tanca sense desar (ADR-0043). */
+    close: { onPress: () => router.back() },
+    summary,
+    goalTitle: t('alerts.form.fields.goal'),
+    goalHelp: t('alerts.form.help.goal'),
     goals: GRID_GOALS.map((id) => {
       const soon = SOON_GOALS.includes(id);
       return {
@@ -204,7 +240,8 @@ export function useNewAlertViewModel(saved?: Alerta) {
         },
       };
     }),
-    originTitle: t('alerts.new.originTitle'),
+    originTitle: t('alerts.form.fields.place'),
+    originHelp: t('alerts.form.help.place'),
     originModes: {
       options: ORIGIN_MODES.map((mode) => t(`alerts.new.originModes.${mode}`)),
       selectedIndex: ORIGIN_MODES.indexOf(originMode),
@@ -234,9 +271,10 @@ export function useNewAlertViewModel(saved?: Alerta) {
       closeLabel: t('alerts.new.zone.close'),
       onClose: closeZone,
     },
-    travel: {
-      title: t('alerts.new.travel.title'),
-      label: travelLabel,
+    distance: {
+      title: t('alerts.form.fields.distance'),
+      help: t('alerts.form.help.distance'),
+      label: travelText,
       value: travel,
       min: TRAVEL.min,
       max: TRAVEL.max,
@@ -246,7 +284,8 @@ export function useNewAlertViewModel(saved?: Alerta) {
       onChange: setTravel,
     },
     minIndex: {
-      title: t('alerts.new.minIndex.title'),
+      title: t('alerts.form.fields.index'),
+      help: t('alerts.form.help.index'),
       label: t('alerts.new.minIndex.value', {
         index: minIndex,
         level: t(`index.level.${band}`).toLowerCase(),
@@ -289,11 +328,36 @@ export function useNewAlertViewModel(saved?: Alerta) {
       doneLabel: t('alerts.new.notify.done'),
       onClose: () => setHourOpen(false),
     },
+    // «Així et sortirà»: el format dels avisos de veritat (`pushMessage` del worker, TG-154).
+    sample: {
+      title: t('alerts.sample.title'),
+      app: t('alerts.sample.app'),
+      now: t('alerts.sample.now'),
+      heading: t('alerts.sample.heading', {
+        travel: travelText,
+        context: elision(travelText),
+      }),
+      body: t('alerts.sample.body', { index: minIndex, hour: formatHour(SAMPLE_HOUR) }),
+    },
     error,
     cta: {
       label: save.isPending ? t(`alerts.${mode}.saving`) : t(`alerts.${mode}.cta`),
       disabled: !canSave,
       onPress: submit,
     },
+    remove: saved
+      ? {
+          label: deletion.label,
+          disabled: deletion.isDeleting || save.isPending,
+          onPress: () => deletion.confirmDelete(saved.id, t(`explore.goals.${saved.objectiu}`)),
+        }
+      : null,
+    deleteSheet: deletion.sheet,
+    reachSheet: reach.sheet,
   };
+}
+
+/** Un fenomen que es pot triar: de la graella i ja amb índex. */
+function isPickable(goal: ObjectiuObservacio): boolean {
+  return (GRID_GOALS as readonly ObjectiuObservacio[]).includes(goal) && !SOON_GOALS.includes(goal);
 }

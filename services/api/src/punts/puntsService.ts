@@ -1,4 +1,4 @@
-import type { IndexHora, PuntFitxa } from '@talaia/shared';
+import type { ComparacioPunts, IndexHora, ObjectiuIndex, PuntFitxa } from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
 import { idiomesPreferits } from '../idioma';
@@ -14,10 +14,27 @@ import { puntLocalitzat } from './localitzacio';
 const HORA_MS = 3_600_000;
 
 export type PuntsService = {
-  /** El document del mapa, sencer o retallat per `bbox`. L'`ETag` és el de la col·lecció. */
-  getMapDocument(bbox?: Bbox, acceptLanguage?: string): Promise<VersionedMapDocument>;
+  /**
+   * El document del mapa, sencer o retallat per `bbox`, amb l'índex de l'`objectiu` o, sense, les
+   * condicions (TG-273). L'`ETag` és el de la col·lecció.
+   */
+  getMapDocument(
+    bbox?: Bbox,
+    acceptLanguage?: string,
+    objectiu?: ObjectiuIndex,
+  ): Promise<VersionedMapDocument>;
   /** La fitxa d'un punt publicat amb l'índex de l'hora en curs i de les `hores` següents. */
   getFitxa(id: string, hores: number, now?: Date, acceptLanguage?: string): Promise<PuntFitxa>;
+  /**
+   * L'índex de l'hora en curs i de les `hores` següents de diversos punts publicats, sobre un eix
+   * d'hores comú i en l'ordre d'`ids` (HU03, TG-196). Qualsevol id no publicat és un 404.
+   */
+  getComparacio(
+    ids: readonly string[],
+    hores: number,
+    now?: Date,
+    acceptLanguage?: string,
+  ): Promise<ComparacioPunts>;
   /**
    * El catàleg ha canviat (administració, TG-174): la petició següent a `/punts` regenera el
    * document. La fitxa i les recomanacions no en tenen cap còpia: ja llegeixen la base de dades.
@@ -39,6 +56,13 @@ export function splitIndexHores(files: IndexHora[], horaActual: Date): PuntFitxa
   };
 }
 
+/** L'eix d'hores de la comparació: l'hora en curs i les `hores` següents, en ISO 8601 (UTC). */
+export function eixHores(horaActual: Date, hores: number): string[] {
+  return Array.from({ length: hores + 1 }, (_, k) =>
+    new Date(horaActual.getTime() + k * HORA_MS).toISOString(),
+  );
+}
+
 /** Un error de la base de dades arriba al client com a 503, i el detall queda al log. */
 async function fromDatabase<T>(context: string, query: () => Promise<T>): Promise<T> {
   try {
@@ -58,9 +82,9 @@ export function createPuntsService(
   repository: PuntsRepository,
 ): PuntsService {
   return {
-    async getMapDocument(bbox, acceptLanguage) {
+    async getMapDocument(bbox, acceptLanguage, objectiu) {
       const doc = await fromDatabase("no s'ha pogut llegir el catàleg", () =>
-        cache.get(acceptLanguage),
+        cache.get(acceptLanguage, objectiu),
       );
       return bbox ? { ...doc, geojson: filterByBbox(doc.geojson, bbox) } : doc;
     },
@@ -77,6 +101,44 @@ export function createPuntsService(
       return { ...puntLocalitzat(punt, acceptLanguage), index: splitIndexHores(files, horaActual) };
     },
 
+    async getComparacio(ids, hores, now = new Date(), acceptLanguage) {
+      const horaActual = iniciHora(now);
+      const finsA = new Date(horaActual.getTime() + (hores + 1) * HORA_MS);
+      const [punts, files] = await fromDatabase("no s'han pogut llegir els punts a comparar", () =>
+        Promise.all([
+          repository.findPublishedMany(ids),
+          repository.indexHoresMany(ids, horaActual, finsA),
+        ]),
+      );
+      const perId = new Map(punts.map((punt) => [punt.id, punt]));
+      const absents = ids.filter((id) => !perId.has(id));
+      if (absents.length > 0) {
+        throw new ApiError(
+          404,
+          'punt_not_found',
+          `No hi ha cap punt publicat amb id ${absents.join(', ')}`,
+        );
+      }
+      const eix = eixHores(horaActual, hores);
+      const perPuntIHora = new Map(
+        files.map(({ puntId, index }) => [`${puntId}/${index.hora}`, index]),
+      );
+      return {
+        hores: eix,
+        // Després del 404, tots els ids hi són: `flatMap` només evita l'asserció de no nul.
+        punts: ids.flatMap((id) => {
+          const punt = perId.get(id);
+          if (!punt) return [];
+          return [
+            {
+              ...puntLocalitzat(punt, acceptLanguage),
+              index: eix.map((hora) => perPuntIHora.get(`${id}/${hora}`) ?? null),
+            },
+          ];
+        }),
+      };
+    },
+
     invalidateMapDocument() {
       cache.invalidate();
     },
@@ -84,8 +146,9 @@ export function createPuntsService(
 }
 
 /**
- * El servei amb la memòria cau per defecte: es regenera en canviar l'hora (l'índex del mapa és
- * el de l'hora en curs), quan el worker acaba una execució i, si no, com a molt cada 5 minuts.
+ * El servei amb la memòria cau per defecte: un document per idioma i objectiu (més el de sense
+ * objectiu, TG-273), creat quan es demana. Es regenera en canviar l'hora (l'índex del mapa és el
+ * de l'hora en curs), quan el worker acaba una execució i, si no, com a molt cada 5 minuts.
  */
 export function createDefaultPuntsService(
   repository: PuntsRepository,
@@ -94,15 +157,17 @@ export function createDefaultPuntsService(
   const caches = new Map<string, MapDocumentCache>();
   return createPuntsService(
     {
-      get: (acceptLanguage) => {
-        // La llista normalitzada és finita (ca/es/en) i conserva les reserves per camp.
+      get: (acceptLanguage, objectiu) => {
+        // La llista normalitzada és finita (ca/es/en) i conserva les reserves per camp; els
+        // objectius, els set de la ruta: com a molt unes desenes de documents.
         const preferencies = idiomesPreferits(acceptLanguage).join(',');
-        let cache = caches.get(preferencies);
+        const clau = `${objectiu ?? 'condicions'}|${preferencies}`;
+        let cache = caches.get(clau);
         if (!cache) {
           cache = createContentHashCache(
             async (hora = iniciHora(new Date(now())).getTime()) =>
               buildMapDocument(
-                (await repository.listPublished(new Date(hora))).map((punt) =>
+                (await repository.listPublished(new Date(hora), objectiu)).map((punt) =>
                   puntLocalitzat(punt, preferencies),
                 ),
               ),
@@ -110,14 +175,15 @@ export function createDefaultPuntsService(
               period: (t) => iniciHora(new Date(t)).getTime(),
               version: async () => (await repository.indexVersion()) ?? 'cap',
               now,
+              etagKey: objectiu ?? 'condicions',
             },
           );
-          caches.set(preferencies, cache);
+          caches.set(clau, cache);
         }
         return cache.get();
       },
-      // Un canvi del catàleg (TG-174) val per a tots els idiomes: cap document no es pot quedar amb
-      // el punt d'abans.
+      // Un canvi del catàleg (TG-174) val per a tots els idiomes i objectius: cap document no es
+      // pot quedar amb el punt d'abans.
       invalidate: () => {
         for (const cache of caches.values()) cache.invalidate();
       },

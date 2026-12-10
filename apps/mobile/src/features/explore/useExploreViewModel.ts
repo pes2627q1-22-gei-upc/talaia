@@ -1,51 +1,63 @@
-import type { ConsultaRecomanacions, ObjectiuObservacio } from '@talaia/shared';
+import type { Esdeveniment } from '@talaia/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
-import type { CalendarMonth } from '@/shared/ui/calendarGrid';
+import { useAuthViewModel } from '../auth/useAuthViewModel';
+import { cataloniaDate } from '../calendar/calendarModel';
+import { useUpcomingEventsQuery } from '../calendar/calendarRepository';
+import { eventAppearance, eventTypeLabelKey } from '../calendar/phenomenonAppearance';
+import { useFavoritesQuery } from '../point/favoritesRepository';
+import { formatTravel, localTime } from '../recommendations/recommendationsModel';
+import { useRecommendationsQuery } from '../recommendations/recommendationsRepository';
 
 import {
-  addDays,
-  CALENDAR_DAYS,
-  DAY_CHOICES,
-  type DayChoice,
-  dayParts,
-  DEFAULT_RANGE,
-  formatHour,
-  GRID_GOALS,
-  HOURS,
+  buildRecommendationsQuery,
+  defaultGoal,
+  defaultSettings,
   nightOf,
-  rangeHours,
+  recommendationsParams,
   roundCoord,
-  SOON_GOALS,
-  stepHour,
-  TRAVEL,
-  travelParts,
+  SEARCH_GOALS,
+  type SearchSettings,
+  weekEvents,
 } from './exploreModel';
+import { useInterestsQuery } from './interestsRepository';
+import { useAdjustSearch } from './useAdjustSearch';
 import { useOriginField } from './useOriginField';
 
-/** «Què vols veure?» (HU01, mockup 02): què, des d'on, quan i fins on. */
+/** «Llocs» de «Què vols veure?»: com a molt tres favorits. */
+const MAX_PLACES = 3;
+/** Fenòmens de la setmana a «Què vols veure?». */
+const ASK_WEEK_ROWS = 3;
+const HOUR_MS = 60 * 60 * 1000;
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * Explora (redisseny, pantalla 05A): una sola pregunta, «Què vols veure?» (06), el millor lloc
+ * d'aquesta nit i el que passa aquesta setmana. Els valors de la cerca es canvien a «Ajusta la
+ * cerca» (07B).
+ */
 export function useExploreViewModel() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
-  const tonight = nightOf(now);
-
-  const [goal, setGoal] = useState<ObjectiuObservacio>('cel_estrellat');
-  const [day, setDay] = useState<DayChoice>('tonight');
-  const [pickedNight, setPickedNight] = useState(() => addDays(tonight, 2));
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [range, setRange] = useState<{ from: number; to: number }>(DEFAULT_RANGE);
-  const [rangeOpen, setRangeOpen] = useState(false);
-  const [travel, setTravel] = useState<number>(TRAVEL.initial);
+  const today = cataloniaDate(now.toISOString());
+  const [askOpen, setAskOpen] = useState(false);
+  // Els valors de les cerques que es fan des d'aquí: els de sempre fins que es canvien a 07B.
+  const [settings, setSettings] = useState<SearchSettings>(() => defaultSettings(now));
 
   const { origin, place, refetch } = useOriginField();
   const placeReady = place !== null;
+  const interests = useInterestsQuery().data ?? [];
+  const goal = defaultGoal(interests);
+  const { user } = useAuthViewModel();
+  const favorites = useFavoritesQuery(user !== null);
 
-  // La pestanya es queda muntada hores: en tornar a l'app, «aquesta nit» i la salutació es
-  // recalculen, i si faltava la ubicació (permís, GPS) es torna a provar.
+  // La pestanya es queda muntada hores: en tornar a l'app, «aquesta nit» es recalcula, i si faltava
+  // la ubicació (permís, GPS) es torna a provar.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
@@ -55,170 +67,204 @@ export function useExploreViewModel() {
     return () => subscription.remove();
   }, [placeReady, refetch]);
 
-  // Una nit triada que ja ha passat (l'app ha estat oberta dies) torna a ser aquesta nit.
-  const picked = pickedNight < tonight ? tonight : pickedNight;
-  const night = day === 'tonight' ? tonight : day === 'tomorrow' ? addDays(tonight, 1) : picked;
-
-  const { hours, minutes } = travelParts(travel);
-  const travelLabel = !hours
-    ? t('explore.travel.minutes', { minutes })
-    : minutes
-      ? t('explore.travel.hoursMinutes', { hours, minutes })
-      : t('explore.travel.hours', { hours });
-
-  const weekdays = t('explore.weekdays', { returnObjects: true }) as string[];
-  const months = t('explore.calendar.months', { returnObjects: true }) as string[];
-  const monthsShort = t('explore.calendar.monthsShort', { returnObjects: true }) as string[];
-  const monthsOf = t('explore.calendar.monthsOf', { returnObjects: true }) as string[];
-  const monthOfDate = (date: string) => Number(date.slice(5, 7)) - 1;
-
-  const chooseNight = (date: string) => {
-    if (date === tonight) setDay('tonight');
-    else if (date === addDays(tonight, 1)) setDay('tomorrow');
-    else {
-      setPickedNight(date);
-      setDay('pick');
-    }
-    setCalendarOpen(false);
+  const showResults = (
+    objectiu: Parameters<typeof buildRecommendationsQuery>[0],
+    values: SearchSettings,
+    from = place,
+  ) => {
+    if (!from) return;
+    // La pestanya pot passar hores en segon pla: una nit que ja ha passat torna a ser aquesta nit,
+    // com fa «Ajusta la cerca» (si no, l'API respondria `franja_passada`).
+    const tonight = nightOf(new Date());
+    const night = values.night < tonight ? tonight : values.night;
+    const query = buildRecommendationsQuery(objectiu, { ...values, night, origin: from });
+    router.push({
+      pathname: '/recomanacions',
+      params: recommendationsParams(query, from.name || undefined),
+    });
   };
 
-  // La franja dura almenys una hora: si una roda arriba a l'hora de l'altra, és l'altra la que es mou.
-  const setRangeEnd = (end: 'from' | 'to', hour: number) =>
-    setRange((current) => {
-      const other = end === 'from' ? 'to' : 'from';
-      const next = { ...current, [end]: hour };
-      if (next[other] === hour) next[other] = stepHour(hour, end === 'from' ? 1 : -1);
-      return next;
-    });
+  const adjust = useAdjustSearch(settings, (values, from) => {
+    setSettings(values);
+    // Sense ubicació no es pot buscar: el full es queda obert amb la fila «D'on surts».
+    if (!(from ?? place)) return false;
+    showResults(goal, values, from ?? place);
+    return true;
+  });
 
-  const search = () => {
-    if (!place) return;
-    const query: ConsultaRecomanacions = {
-      objectiu: goal,
-      origen: { lat: roundCoord(place.lat), lon: roundCoord(place.lon) },
-      data: night,
-      desDe: range.from,
-      finsA: range.to,
-      tempsMaxim: travel,
+  // «Aquesta nit, a prop teu»: la consulta per defecte, sense res del que s'hagi canviat a 07B.
+  const tonightQuery = place
+    ? buildRecommendationsQuery(goal, { ...defaultSettings(now), origin: place })
+    : null;
+  const tonight = useRecommendationsQuery(tonightQuery);
+  const best = tonight.data?.punts[0];
+  const tonightCard = (() => {
+    if (!place) {
+      if (origin.state === 'loading') return { state: 'loading' as const };
+      return {
+        state: 'noOrigin' as const,
+        label: t('explore.noOrigin'),
+        onPress: adjust.open,
+      };
+    }
+    if (tonight.isPending || (tonight.isError && tonight.isFetching))
+      return { state: 'loading' as const };
+    if (tonight.isError)
+      return {
+        state: 'error' as const,
+        title: t('recommendations.error'),
+        retryLabel: t('map.retry'),
+        onRetry: () => void tonight.refetch(),
+      };
+    if (!best)
+      return {
+        state: 'empty' as const,
+        title: t('recommendations.empty', { travel: formatTravel(t, defaultSettings(now).travel) }),
+      };
+    const hour = best.millorHora ? localTime(best.millorHora.hora) : null;
+    const travel = t('recommendations.byCar', { travel: formatTravel(t, best.tempsEstimat) });
+    return {
+      state: 'ready' as const,
+      name: best.nom,
+      detail: [best.municipi, travel].filter(Boolean).join(' · '),
+      index: best.millorHora,
+      bestMoment: hour ? t('explore.bestMoment', { hour }) : t('recommendations.noIndex'),
+      openLabel: t('explore.openPoint'),
+      onOpen: () => {
+        const start = best.millorHora?.hora;
+        router.push({
+          pathname: '/punt/[id]',
+          params: {
+            id: best.id,
+            des: 'explora',
+            data: tonight.data?.data ?? '',
+            // La millor hora de l'índex: el context que la fitxa farà servir (TG-315).
+            ...(start
+              ? { inici: start, fi: new Date(Date.parse(start) + HOUR_MS).toISOString() }
+              : {}),
+          },
+        });
+      },
     };
+  })();
+
+  // Els mateixos pròxims fenòmens que el Calendari: si aquesta setmana no n'hi ha cap, surt el pròxim.
+  const events = useUpcomingEventsQuery(today);
+  const week = weekEvents(events.data?.data ?? [], interests, today, now.getTime());
+  const openEvent = (event: Esdeveniment, when: string) => {
+    if (!place) {
+      origin.onPress?.();
+      return;
+    }
     router.push({
       pathname: '/recomanacions',
       params: {
-        objectiu: query.objectiu,
-        lat: String(query.origen.lat),
-        lon: String(query.origen.lon),
-        data: query.data,
-        desDe: String(query.desDe),
-        finsA: String(query.finsA),
-        tempsMaxim: String(query.tempsMaxim),
-        // Només per a la capçalera del mapa («Des de Girona…»): no va a l'API.
+        esdevenimentId: event.id,
+        eventName: event.nom,
+        eventWhen: when,
+        lat: String(roundCoord(place.lat)),
+        lon: String(roundCoord(place.lon)),
         ...(place.name ? { lloc: place.name } : {}),
       },
     });
   };
+  const weekItems = week.map((event) => {
+    const when = adjust.dateLabel(cataloniaDate(event.maxim ?? event.inici));
+    const type = capitalize(t(`calendar.types.${eventTypeLabelKey(event.tipus)}`));
+    return {
+      id: event.id,
+      name: event.nom,
+      when,
+      detail: `${type} · ${when}`,
+      icon: eventAppearance(event).icon,
+      onPress: () => {
+        // Sense origen, el full es queda obert: a dalt diu d'on surts i com donar-ho.
+        if (place) setAskOpen(false);
+        openEvent(event, when);
+      },
+    };
+  });
 
   return {
     title: t('explore.title'),
-    goals: GRID_GOALS.map((id) => {
-      const soon = SOON_GOALS.includes(id);
-      return {
+    subtitle: t('explore.subtitle'),
+    // Les alertes, a un toc des de la capçalera (afegit de l'equip a la TG-316, 07/12).
+    alerts: { label: t('explore.alerts'), onPress: () => router.push('/alertes') },
+    ask: {
+      label: t('explore.ask'),
+      onPress: () => setAskOpen(true),
+      // Exemples del que s'hi pot triar, perquè es llegeixi com un cercador (redisseny, proposta A).
+      hint: SEARCH_GOALS.map((id) => t(`explore.goals.${id}`)).join(', '),
+      // La nit i la distància van a part, sota el cercador: dins, semblaven el botó (prova del 08/12).
+      settings: {
+        summary: adjust.summary,
+        actionLabel: t('explore.adjust.short'),
+        accessibilityLabel: `${t('explore.adjust.title')}: ${adjust.summary}`,
+        onPress: adjust.open,
+      },
+    },
+    tonight: { title: t('explore.tonightNear'), card: tonightCard },
+    week: {
+      title: t('explore.thisWeek'),
+      state:
+        events.isPending || (events.isError && events.isFetching)
+          ? ('loading' as const)
+          : events.isError
+            ? ('error' as const)
+            : ('ready' as const),
+      items: weekItems,
+      // Els mateixos textos que el Calendari, d'on surten els fenòmens.
+      errorLabel: t('calendar.error'),
+      retryLabel: t('calendar.retry'),
+      onRetry: () => void events.refetch(),
+    },
+    askSheet: {
+      visible: askOpen,
+      title: t('explore.ask'),
+      closeLabel: t('explore.sheet.cancel'),
+      cancelLabel: t('explore.sheet.cancel'),
+      // Cada opció porta directament als resultats o a la fitxa: no es tria per buscar després.
+      hint: t('explore.sheet.hint'),
+      onClose: () => setAskOpen(false),
+      // Sense ubicació no es pot buscar: la fila d'origen ho diu i hi dona permís o ho torna a provar.
+      origin: place
+        ? null
+        : {
+            title: t('explore.noOrigin'),
+            label: origin.label,
+            hint: origin.hint,
+            loading: origin.state === 'loading',
+            onPress: origin.onPress,
+          },
+      weekTitle: t('explore.thisWeek'),
+      // Com al mockup 06, poques files: la graella d'objectius es veu sense desplaçar-se.
+      week: weekItems.slice(0, ASK_WEEK_ROWS),
+      goalsTitle: t('explore.sheet.goals'),
+      goals: SEARCH_GOALS.map((id) => ({
         id,
         label: t(`explore.goals.${id}`),
-        badge: soon ? t('explore.soon') : undefined,
-        disabled: soon,
-        selected: goal === id,
         onPress: () => {
-          if (!soon) setGoal(id);
+          if (!place) {
+            origin.onPress?.();
+            return;
+          }
+          setAskOpen(false);
+          showResults(id, settings);
         },
-      };
-    }),
-    constellations: {
-      label: t('explore.goals.constellacions'),
-      hint: t('explore.constellationsHint'),
-      badge: t('explore.soon'),
-      disabled: true,
-      selected: false,
-      onPress: () => {},
-    },
-    originTitle: t('explore.origin.title'),
-    origin,
-    whenTitle: t('explore.when.title'),
-    days: {
-      options: DAY_CHOICES.map((choice) => {
-        if (choice !== 'pick' || day !== 'pick') return t(`explore.when.${choice}`);
-        const { weekday, day: dayOfMonth } = dayParts(picked);
-        return t('explore.when.picked', {
-          weekday: weekdays[weekday],
-          day: dayOfMonth,
-          month: monthsShort[monthOfDate(picked)],
-        });
-      }),
-      selectedIndex: DAY_CHOICES.indexOf(day),
-      // «Tria el dia» obre el calendari; fins que no se'n tria un, es queda la nit d'abans.
-      onChange: (index: number) => {
-        const choice = DAY_CHOICES[index] ?? 'tonight';
-        if (choice === 'pick') setCalendarOpen(true);
-        else setDay(choice);
-      },
-      onReselect: (index: number) => {
-        if (DAY_CHOICES[index] === 'pick') setCalendarOpen(true);
-      },
-    },
-    calendar: {
-      visible: calendarOpen,
-      title: t('explore.calendar.title'),
-      closeLabel: t('explore.calendar.close'),
-      value: night,
-      today: tonight,
-      min: tonight,
-      max: addDays(tonight, CALENDAR_DAYS),
-      firstDay: (i18n.language === 'en' ? 0 : 1) as 0 | 1,
-      weekdayNames: weekdays,
-      formatTitle: ({ year, month }: CalendarMonth) =>
-        t('explore.calendar.month', { month: months[month], year }),
-      dayLabel: (date: string) =>
-        t('explore.calendar.day', {
-          day: Number(date.slice(8, 10)),
-          month: monthsOf[monthOfDate(date)],
-        }),
-      previousLabel: t('explore.calendar.previous'),
-      nextLabel: t('explore.calendar.next'),
-      onChange: chooseNight,
-      onClose: () => setCalendarOpen(false),
-    },
-    range: {
-      label: t('explore.when.range', { from: formatHour(range.from), to: formatHour(range.to) }),
-      hint: t('explore.when.rangeHint'),
-      onPress: () => setRangeOpen(true),
-    },
-    rangeSheet: {
-      visible: rangeOpen,
-      title: t('explore.rangeSheet.title'),
-      hours: HOURS,
-      format: formatHour,
-      wheels: (['from', 'to'] as const).map((end) => ({
-        end,
-        label: t(`explore.rangeSheet.${end}`),
-        value: range[end],
-        onChange: (hour: number) => setRangeEnd(end, hour),
       })),
-      duration: t('explore.rangeSheet.duration', { count: rangeHours(range.from, range.to) }),
-      doneLabel: t('explore.rangeSheet.done'),
-      onClose: () => setRangeOpen(false),
+      placesTitle: t('explore.sheet.places'),
+      places: (favorites.data ?? []).slice(0, MAX_PLACES).map((point) => ({
+        id: point.id,
+        name: point.nom,
+        detail: point.municipi,
+        onPress: () => {
+          setAskOpen(false);
+          router.push({ pathname: '/punt/[id]', params: { id: point.id, des: 'explora' } });
+        },
+      })),
     },
-    travel: {
-      title: t('explore.travel.title'),
-      label: travelLabel,
-      value: travel,
-      min: TRAVEL.min,
-      max: TRAVEL.max,
-      step: TRAVEL.step,
-      minLabel: t('explore.travel.min'),
-      maxLabel: t('explore.travel.max'),
-      onChange: setTravel,
-    },
-    cta: { label: t('explore.cta'), disabled: !place, onPress: search },
-    // HU06: el mapa s'ha de poder explorar sense cercar, també sense ubicació.
-    browse: { label: t('explore.browse'), onPress: () => router.push('/recomanacions') },
+    adjust,
   };
 }
+
+export type ExploreViewModel = ReturnType<typeof useExploreViewModel>;

@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
 import { apiGet } from '@/core/api/httpClient';
 import i18n, { LANGUAGE_KEY, restoreLanguage } from '@/core/i18n';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
-import { useProfileViewModel } from '../useProfileViewModel';
+import { useProfileViewModel, useSavedRows } from '../useProfileViewModel';
 
 jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
@@ -63,10 +63,11 @@ describe('useProfileViewModel', () => {
     });
     expect(result.current.auth).toMatchObject({ isAuthenticated: true });
     expect(result.current.email).toBe('maria@example.com');
-    // Amb sessió, l'entrada a «Els meus plans» (TG-160).
-    expect(result.current.plans?.label).toBe('Els meus plans');
-    result.current.plans?.onPress();
-    expect(push).toHaveBeenCalledWith('/plans');
+    // Amb sessió, «Dades del compte», amb el nom quan arriba el perfil (TG-314).
+    await waitFor(() => expect(result.current.account?.detail).toBe('Maria Puig'));
+    expect(result.current.account?.title).toBe('Dades del compte');
+    result.current.account?.onPress();
+    expect(push).toHaveBeenCalledWith('/el-meu-perfil');
     // L'estat del servidor és per a l'equip: als tests (__DEV__) surt; a la build publicada, no.
     expect(result.current.showApiStatus).toBe(true);
   });
@@ -90,5 +91,44 @@ describe('useProfileViewModel', () => {
     await i18n.changeLanguage('ca');
     await restoreLanguage();
     expect(i18n.language).toBe('ca');
+  });
+});
+
+describe('useSavedRows', () => {
+  beforeEach(async () => {
+    jest.mocked(apiGet).mockReset();
+    await i18n.changeLanguage('ca');
+  });
+
+  it('dona les tres llistes amb el comptador de les consultes que ja hi ha (TG-314)', async () => {
+    jest
+      .mocked(apiGet)
+      .mockImplementation((async (path: string) =>
+        path === '/alertes'
+          ? [{ activa: true }, { activa: false }]
+          : path === '/plans'
+            ? [{ id: 'p' }, { id: 'q' }, { id: 'r' }]
+            : [{ id: 'f' }]) as typeof apiGet);
+    const { result } = await renderHook(() => useSavedRows(true), {
+      wrapper: createQueryWrapper(),
+    });
+    await waitFor(() =>
+      expect(result.current?.map(({ title, detail }) => [title, detail])).toEqual([
+        ['Els meus plans', '3 propers'],
+        ['Alertes', '1 activa'],
+        ['Observacions i trofeus', undefined],
+        ['Els meus favorits', '1'],
+      ]),
+    );
+    result.current?.[1]?.onPress();
+    expect(push).toHaveBeenLastCalledWith('/alertes');
+  });
+
+  it('sense sessió no hi ha files ni es demana res', async () => {
+    const { result } = await renderHook(() => useSavedRows(false), {
+      wrapper: createQueryWrapper(),
+    });
+    expect(result.current).toBeNull();
+    expect(apiGet).not.toHaveBeenCalled();
   });
 });

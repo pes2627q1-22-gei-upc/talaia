@@ -9,12 +9,20 @@ import { ApiError } from '@/core/api/httpClient';
 import { colors } from '@/core/theme/tokens';
 import i18n from '@/core/i18n';
 import { getCurrentPlace, placeName } from '@/features/explore/locationRepository';
+import { fetchRecommendations } from '@/features/recommendations/recommendationsRepository';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { alertsRepository } from '../alertsRepository';
 import { NewAlertScreen } from '../NewAlertScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
+  usePushPermission: jest.fn(() => ({
+    permission: 'granted',
+    registered: true,
+    requestPermission: jest.fn(),
+  })),
+}));
 jest.mock('@/features/explore/locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('@/features/explore/locationKeys');
@@ -30,6 +38,19 @@ jest.mock('../alertsRepository', () => ({
   ...jest.requireActual('../alertsRepository'),
   alertsRepository: { create: jest.fn(), list: jest.fn() },
 }));
+jest.mock('@/features/recommendations/recommendationsRepository', () => {
+  const { skipToken, useQuery } = jest.requireActual('@tanstack/react-query');
+  const fetchRecommendations = jest.fn();
+  return {
+    fetchRecommendations,
+    useRecommendationsQuery: (query: unknown) =>
+      useQuery({
+        queryKey: ['recommendations', query],
+        queryFn: query ? () => fetchRecommendations(query) : skipToken,
+        retry: false,
+      }),
+  };
+});
 // El mapa és un WebView (DOM component): aquí n'hi ha prou amb les props que rep.
 const mockZoneMap = jest.fn();
 jest.mock('../ZonePickerMap', () => (props: unknown) => {
@@ -80,7 +101,7 @@ describe('NewAlertScreen', () => {
   it('mostra totes les seccions del mockup 11 amb els valors per defecte', async () => {
     await renderScreen();
     expect(screen.getByRole('header', { name: 'Nova alerta' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
     expect(screen.getByText('Què vols veure')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Posta de sol. Aviat' })).toBeDisabled();
@@ -99,12 +120,47 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('button', { name: "Crea l'alerta" })).toBeEnabled();
   });
 
-  it('el títol i el botó enrere queden dins de l’àrea segura de dalt', async () => {
+  it('a dalt, l’alerta en una frase; sota cada camp, què vol dir; al final, la mostra de l’avís (TG-318)', async () => {
+    await renderScreen();
+    expect(screen.getByTestId('alert-summary')).toHaveTextContent(
+      "Cada nit a les 18:00, avisa'm si l'índex de cel estrellat és de 75 o més a menys de 2 h 30 min en cotxe de la meva ubicació.",
+    );
+    expect(screen.getByText(/^Tria què vols mirar/)).toBeOnTheScreen();
+    expect(screen.getByText(/^D'on surts/)).toBeOnTheScreen();
+    expect(screen.getByText("Comptat des d'on surts.")).toBeOnTheScreen();
+    expect(screen.getByText(/^70 o més és cel ras/)).toBeOnTheScreen();
+    expect(screen.getByText('Així et sortirà')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Bona nit per observar a un punt a menys de 2 h 30 min en cotxe'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Via Làctia' }));
+    expect(screen.getByTestId('alert-summary')).toHaveTextContent(/l'índex de Via Làctia/);
+  });
+
+  it('el paràmetre objectiu de la ruta tria el fenomen', async () => {
+    const QueryWrapper = createQueryWrapper();
+    await render(<NewAlertScreen goal="pluja_estels" />, {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <GestureHandlerRootView>
+          <SafeAreaProvider initialMetrics={METRICS}>
+            <QueryWrapper>{children}</QueryWrapper>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ),
+    });
+    expect(screen.getByRole('button', { name: "Pluja d'estels" })).toBeSelected();
+  });
+
+  it('el títol i la ✕ queden dins de l’àrea segura de dalt i fora del formulari desplaçable', async () => {
     await renderScreen();
     const safeArea = screen.getByTestId('new-alert-safe-area');
     expect(safeArea.props.edges).toMatchObject({ top: 'additive', bottom: 'off' });
     expect(within(safeArea).getByRole('header', { name: 'Nova alerta' })).toBeOnTheScreen();
-    expect(within(safeArea).getByRole('button', { name: 'Enrere' })).toBeOnTheScreen();
+    expect(within(safeArea).getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('new-alert-scroll')).queryByRole('button', { name: 'Tanca' }),
+    ).toBeNull();
   });
 
   it('a iOS, el final del formulari s’aparta de la barra de pestanyes (TG-267)', async () => {
@@ -112,6 +168,8 @@ describe('NewAlertScreen', () => {
     const scroll = screen.getByTestId('new-alert-scroll');
     expect(scroll.props.contentInsetAdjustmentBehavior).toBe('automatic');
     expect(within(scroll).getByRole('button', { name: "Crea l'alerta" })).toBeOnTheScreen();
+    // Una alerta nova encara no es pot eliminar (HU20 és d'«Edita l'alerta»).
+    expect(screen.queryByRole('button', { name: "Elimina l'alerta" })).toBeNull();
   });
 
   it('els rètols llargs es poden partir en lloc de tapar el valor o sortir de la pantalla', async () => {
@@ -196,12 +254,15 @@ describe('NewAlertScreen', () => {
     expect(await screen.findByLabelText('Berga, Canvia')).toBeOnTheScreen();
   });
 
-  it('«Crea l’alerta» desa i torna a la llista; «Enrere» hi torna sense desar', async () => {
+  it('«Crea l’alerta» desa, diu quants punts ja hi arriben i torna a la llista; la ✕ hi torna sense desar', async () => {
     mockedCreate.mockResolvedValue({} as never);
+    jest.mocked(fetchRecommendations).mockResolvedValue({
+      punts: [{ nom: 'Rocacorba', distanciaKm: 10, millorHora: { valor: 81 } }],
+    } as never);
     await renderScreen();
     await ready();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
     expect(back).toHaveBeenCalledTimes(1);
     expect(mockedCreate).not.toHaveBeenCalled();
 
@@ -213,7 +274,14 @@ describe('NewAlertScreen', () => {
       avisaEnArribar: false,
       horaAvis: 18,
     });
-    await screen.findByRole('button', { name: "Crea l'alerta" });
+    expect(
+      await screen.findByText('Ara mateix 1 punt ja hi arriba: Rocacorba, amb índex 81.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Alerta creada')).toBeOnTheScreen();
+    expect(screen.getByText('Ho comprovem cada hora.')).toBeOnTheScreen();
+    expect(back).toHaveBeenCalledTimes(1);
+    const [done] = screen.getAllByRole('button', { name: "D'acord" }).slice(-1);
+    await fireEvent.press(done!);
     expect(back).toHaveBeenCalledTimes(2);
   });
 
@@ -273,8 +341,11 @@ describe('NewAlertScreen', () => {
       await renderScreen();
       await ready();
       await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
+      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
       await fireEvent.press(
-        await screen.findByRole('button', { name: 'Tanca', includeHiddenElements: true }),
+        (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
+          -1,
+        )!,
       );
       const row = await screen.findByLabelText('Cap zona triada, Tria-la');
       expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeSelected();
@@ -288,8 +359,11 @@ describe('NewAlertScreen', () => {
       await renderScreen();
       await ready();
       await fireEvent.press(screen.getByRole('tab', { name: 'Una zona concreta' }));
+      // El full del mapa és l'últim «Tanca»: el primer és la ✕ de la tasca.
       await fireEvent.press(
-        await screen.findByRole('button', { name: 'Tanca', includeHiddenElements: true }),
+        (await screen.findAllByRole('button', { name: 'Tanca', includeHiddenElements: true })).at(
+          -1,
+        )!,
       );
       await fireEvent.press(screen.getByRole('tab', { name: 'La meva ubicació' }));
       expect(await ready()).toBeOnTheScreen();

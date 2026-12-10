@@ -1,4 +1,4 @@
-import type { Pla, PlaNou } from '@talaia/shared';
+import type { Pla, PlaCanvis, PlaNou } from '@talaia/shared';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 
@@ -13,9 +13,10 @@ import { createPlansService } from '../plans/plansService';
 import type { ProfileStore } from '../services/profileService';
 
 /**
- * `POST` i `GET /api/v1/plans` i `GET /api/v1/plans/{id}` (HU12, TG-156) amb JWT locals, perfils en
- * memòria i un repositori en memòria que, com la base de dades, filtra pel perfil. L'SQL del
- * repositori (el `where perfil_id`) es prova a `plansRepository.test.ts`.
+ * `POST` i `GET /api/v1/plans`, i `GET` i `DELETE /api/v1/plans/{id}` (HU12, TG-156; HU15, TG-162) amb JWT locals, perfils en
+ * memòria i un repositori en memòria que, com la base de dades, filtra pel perfil (o, al `GET` d'un
+ * pla, pels participants, TG-302). L'SQL del repositori (el `where perfil_id`) es prova a
+ * `plansRepository.test.ts`.
  */
 const supabaseUrl = 'https://example.supabase.co';
 const issuer = `${supabaseUrl}/auth/v1`;
@@ -41,6 +42,8 @@ const PUNTS: Record<string, { nom: string; municipi: string; textos?: unknown }>
   [PRADES]: { nom: 'Prades', municipi: 'Prades' },
 };
 let retirats: Set<string>;
+/** `plans_participants`: qui s'ha unit a cada pla amb el codi (HU50, TG-302). */
+let participants: Map<string, Set<string>>;
 
 let bloquejats: Set<string>;
 const profileStore = {
@@ -97,23 +100,74 @@ function memoryRepository() {
     }),
     list: jest.fn(async (perfilId: string, quan, ara: Date) => {
       return files
-        .filter((f) => f.perfilId === perfilId)
-        .map((f) => f.pla)
-        .filter((p) => !quan || (quan === 'futurs' ? fi(p) >= +ara : fi(p) < +ara))
+        .filter((f) => f.perfilId === perfilId || participants.get(f.pla.id)?.has(perfilId))
+        .filter(({ pla: p }) => !quan || (quan === 'futurs' ? fi(p) >= +ara : fi(p) < +ara))
         .sort(
-          (a, b) => (quan === 'passats' ? -1 : 1) * a.dataHoraInici.localeCompare(b.dataHoraInici),
+          (a, b) =>
+            (quan === 'passats' ? -1 : 1) * a.pla.dataHoraInici.localeCompare(b.pla.dataHoraInici),
         )
-        .map(ambPunt);
+        .map((f) => ({
+          ...ambPunt(f.pla),
+          rol: f.perfilId === perfilId ? ('creador' as const) : ('participant' as const),
+        }));
     }),
     findById: jest.fn(async (perfilId: string, id: string) => {
       const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
       return fila && ambPunt(fila.pla);
+    }),
+    findVisible: jest.fn(async (perfilId: string, id: string) => {
+      const fila = files.find((f) => f.pla.id === id);
+      if (!fila) return undefined;
+      if (fila.perfilId === perfilId) return { ...ambPunt(fila.pla), rol: 'creador' as const };
+      return participants.get(id)?.has(perfilId)
+        ? { ...ambPunt(fila.pla), rol: 'participant' as const }
+        : undefined;
     }),
     setCalendarEvent: jest.fn(async (perfilId: string, id: string, eventId: string) => {
       const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
       if (!fila) return false;
       fila.pla.calendariEventId = eventId;
       return true;
+    }),
+    delete: jest.fn(async (perfilId: string, id: string) => {
+      const index = files.findIndex((f) => f.perfilId === perfilId && f.pla.id === id);
+      if (index === -1) return false;
+      files.splice(index, 1);
+      return true;
+    }),
+    update: jest.fn(async (perfilId: string, id: string, canvis: PlaCanvis) => {
+      const fila = files.find((f) => f.perfilId === perfilId && f.pla.id === id);
+      if (!fila) return { ok: false, reason: 'not_found' } as const;
+      const puntId = canvis.puntId ?? fila.pla.puntId;
+      const esdevenimentId =
+        canvis.esdevenimentId === undefined ? fila.pla.esdevenimentId : canvis.esdevenimentId;
+      const inici = new Date(canvis.dataHoraInici ?? fila.pla.dataHoraInici).toISOString();
+      if (!PUNTS[puntId] || retirats.has(puntId)) {
+        return { ok: false, reason: 'punt_not_found' } as const;
+      }
+      if (esdevenimentId && esdevenimentId !== LEONIDES) {
+        return { ok: false, reason: 'event_not_found' } as const;
+      }
+      const duplicat = files.some(
+        (f) =>
+          f.perfilId === perfilId &&
+          f.pla.id !== id &&
+          f.pla.puntId === puntId &&
+          f.pla.dataHoraInici === inici,
+      );
+      if (duplicat) return { ok: false, reason: 'duplicate' } as const;
+      Object.assign(fila.pla, {
+        puntId,
+        esdevenimentId,
+        dataHoraInici: inici,
+        ...(canvis.dataHoraFi !== undefined && {
+          dataHoraFi: canvis.dataHoraFi && new Date(canvis.dataHoraFi).toISOString(),
+        }),
+        ...(canvis.notes !== undefined && { notes: canvis.notes }),
+        // El trigger `plans_set_data_actualitzacio`.
+        dataActualitzacio: ARA.toISOString(),
+      });
+      return { ok: true, pla: ambPunt(fila.pla) } as const;
     }),
   };
   return repo;
@@ -135,6 +189,7 @@ beforeAll(async () => {
 beforeEach(() => {
   bloquejats = new Set();
   retirats = new Set();
+  participants = new Map();
   repo = memoryRepository();
   app = createApp({
     supabaseUrl,
@@ -172,6 +227,9 @@ const llegeix = async (com: string, id: string) =>
 
 const inicis = (res: request.Response) => (res.body as Pla[]).map((p) => p.dataHoraInici);
 
+/** El `GET /plans/{id}` del creador: el mateix `Pla` que el `POST` i el `PATCH`, amb el rol (TG-302). */
+const delCreador = (pla: Pla) => ({ ...pla, rol: 'creador' });
+
 const NOU: PlaNou = {
   puntId: MONTSEC,
   esdevenimentId: LEONIDES,
@@ -179,6 +237,186 @@ const NOU: PlaNou = {
   dataHoraFi: '2026-11-18T02:00:00+01:00',
   notes: 'Portar el trípode',
 };
+
+const modifica = async (com: string, id: string, body: unknown, acceptLanguage?: string) => {
+  const req = request(app)
+    .patch(`/api/v1/plans/${id}`)
+    .set('Authorization', `Bearer ${await tokenFor(com)}`);
+  return (acceptLanguage ? req.set('Accept-Language', acceptLanguage) : req).send(body as object);
+};
+
+describe('PATCH /api/v1/plans/{id}', () => {
+  /** Un pla que ha començat a les 11:00 UTC i acaba a les 14:00: ARA (12:00) és al mig. */
+  const COMENCAT: PlaNou = {
+    puntId: PRADES,
+    dataHoraInici: '2026-11-16T11:00:00Z',
+    dataHoraFi: '2026-11-16T14:00:00Z',
+  };
+  /** Un pla de la nit del 14/11, ja acabat. */
+  const ACABAT: PlaNou = { puntId: PRADES, dataHoraInici: '2026-11-14T21:00:00Z' };
+
+  it('modifica l’hora i el punt (200) i retorna el mateix Pla que el GET', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const canvis = { puntId: PRADES, dataHoraInici: '2026-11-17T23:00:00+01:00' };
+
+    const res = await modifica(MARIA.auth, pla.id, canvis);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toEqual({
+      ...pla,
+      punt: { id: PRADES, nom: 'Prades', municipi: 'Prades', publicat: true },
+      dataHoraInici: '2026-11-17T22:00:00.000Z',
+      dataActualitzacio: ARA.toISOString(),
+    });
+    // El perfil surt del JWT; al repositori només hi arriben els camps enviats.
+    expect(repo.update).toHaveBeenCalledWith(MARIA.perfil, pla.id, canvis);
+    expect((await llegeix(MARIA.auth, pla.id)).body).toEqual(delCreador(res.body));
+  });
+
+  it('esdevenimentId: null treu el fenomen i notes: null, les notes', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, { esdevenimentId: null, notes: null });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      esdevenimentId: null,
+      notes: null,
+      dataHoraFi: pla.dataHoraFi,
+    });
+  });
+
+  it('el nom del punt segueix Accept-Language', async () => {
+    const { body: pla } = await crea(MARIA.auth, { ...NOU, puntId: PRADES });
+    const res = await modifica(MARIA.auth, pla.id, { puntId: MONTSEC }, 'es-ES,es;q=0.9');
+    expect(res.body.punt.nom).toBe('Observatorio del Montsec');
+    expect(res.headers.vary).toContain('Accept-Language');
+  });
+
+  it.each([
+    ['un cos buit', {}],
+    ['un camp desconegut', { notes: 'x', perfilId: PERE.perfil }],
+    ['el vincle al calendari (va pel PUT)', { calendariEventId: 'event-1' }],
+    ['una data sense zona', { dataHoraInici: '2026-11-17T22:00:00' }],
+    ['un puntId que no és un UUID', { puntId: 'montsec' }],
+    ['unes notes buides', { notes: '' }],
+  ])('rebutja %s amb 400 validation_error', async (_cas, body) => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, body);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('400 si el final no és posterior a l’inici del pla resultant (inici nou amb el final antic)', async () => {
+    // NOU acaba el 18/11 a les 01:00 UTC.
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, { dataHoraInici: '2026-11-18T01:00:00Z' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(res.body.error.message).toContain('dataHoraFi');
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('dataHoraFi: null treu el final, i llavors l’inici es pot moure més tard', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, {
+      dataHoraInici: '2026-11-18T02:00:00Z',
+      dataHoraFi: null,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ dataHoraInici: '2026-11-18T02:00:00.000Z', dataHoraFi: null });
+  });
+
+  it('422 punt_not_found si es canvia a un punt retirat o inexistent', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    retirats.add(PRADES);
+    for (const puntId of [PRADES, NO_EXISTEIX]) {
+      const res = await modifica(MARIA.auth, pla.id, { puntId });
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('punt_not_found');
+    }
+  });
+
+  it('422 punt_not_found si el punt del pla s’ha retirat, encara que no es canviï', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    retirats.add(MONTSEC);
+    const res = await modifica(MARIA.auth, pla.id, { notes: 'Una altra nota' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('punt_not_found');
+    // Triant-ne un de publicat, es desa.
+    expect((await modifica(MARIA.auth, pla.id, { puntId: PRADES })).status).toBe(200);
+  });
+
+  it('422 event_not_found amb un esdeveniment que no existeix', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, { esdevenimentId: 'no-existeix-2026' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('event_not_found');
+  });
+
+  it('409 plan_already_exists si coincideix en punt i hora amb un altre pla seu', async () => {
+    const { body: primer } = await crea(MARIA.auth, NOU);
+    const { body: segon } = await crea(MARIA.auth, { ...NOU, puntId: PRADES });
+    const res = await modifica(MARIA.auth, segon.id, { puntId: MONTSEC });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('plan_already_exists');
+    expect((await llegeix(MARIA.auth, primer.id)).body).toEqual(delCreador(primer));
+  });
+
+  it('el mateix pla amb la mateixa hora i punt no és un duplicat (200)', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, pla.id, {
+      puntId: MONTSEC,
+      dataHoraInici: NOU.dataHoraInici,
+      notes: 'Ara amb termo',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.notes).toBe('Ara amb termo');
+  });
+
+  it('el pla d’un altre usuari respon 404 plan_not_found, igual que un que no existeix', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const alie = await modifica(PERE.auth, pla.id, { notes: 'meu' });
+    const inexistent = await modifica(PERE.auth, NO_EXISTEIX, { notes: 'meu' });
+    expect(alie.status).toBe(404);
+    expect(alie.body).toEqual(inexistent.body);
+    expect(alie.body.error.code).toBe('plan_not_found');
+    expect((await llegeix(MARIA.auth, pla.id)).body.notes).toBe(NOU.notes);
+  });
+
+  it('409 plan_finished amb un pla acabat', async () => {
+    const { body: pla } = await crea(MARIA.auth, ACABAT);
+    const res = await modifica(MARIA.auth, pla.id, { notes: 'Massa tard' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('plan_finished');
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('un pla començat es pot desar si no es mou l’inici', async () => {
+    const { body: pla } = await crea(MARIA.auth, COMENCAT);
+    const res = await modifica(MARIA.auth, pla.id, {
+      notes: 'Hi som',
+      dataHoraInici: COMENCAT.dataHoraInici,
+      dataHoraFi: '2026-11-16T15:00:00Z',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ notes: 'Hi som', dataHoraFi: '2026-11-16T15:00:00.000Z' });
+  });
+
+  it('400 si l’inici es mou a una hora que ja ha passat', async () => {
+    const { body: pla } = await crea(MARIA.auth, COMENCAT);
+    const res = await modifica(MARIA.auth, pla.id, { dataHoraInici: '2026-11-16T11:30:00Z' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(res.body.error.message).toContain('passada');
+  });
+
+  it('400 si l’id no és un UUID', async () => {
+    const res = await modifica(MARIA.auth, 'el-meu-pla', { notes: 'x' });
+    expect(res.status).toBe(400);
+    expect(repo.findById).not.toHaveBeenCalled();
+  });
+});
 
 describe('PUT /api/v1/plans/{id}/calendari', () => {
   const link = async (com: string, id: string, body: unknown = { calendariEventId: 'event-1' }) =>
@@ -192,7 +430,7 @@ describe('PUT /api/v1/plans/{id}/calendari', () => {
     expect((await link(MARIA.auth, plan.id)).status).toBe(204);
     expect((await link(MARIA.auth, plan.id)).status).toBe(204);
     const res = await llegeix(MARIA.auth, plan.id);
-    expect(res.body).toEqual({ ...plan, calendariEventId: 'event-1' });
+    expect(res.body).toEqual(delCreador({ ...plan, calendariEventId: 'event-1' }));
     expect(repo.setCalendarEvent).toHaveBeenCalledWith(MARIA.perfil, plan.id, 'event-1');
   });
 
@@ -249,7 +487,7 @@ describe('POST /api/v1/plans', () => {
     });
     // El perfil surt del JWT (via requireUser), no de la petició.
     expect(repo.create).toHaveBeenCalledWith(MARIA.perfil, NOU, ARA);
-    expect((await llegeix(MARIA.auth, res.body.id)).body).toEqual(res.body);
+    expect((await llegeix(MARIA.auth, res.body.id)).body).toEqual(delCreador(res.body));
   });
 
   it('només amb punt i data (sense fenomen): la resta, null', async () => {
@@ -393,6 +631,25 @@ describe('GET /api/v1/plans', () => {
     ]);
     expect(inicis(await llista(PERE.auth))).toEqual(['2026-11-19T21:00:00.000Z']);
     expect(repo.list).toHaveBeenCalledWith(MARIA.perfil, undefined, ARA);
+    expect(maria.body.map((p: { rol: string }) => p.rol)).toEqual([
+      'creador',
+      'creador',
+      'creador',
+    ]);
+  });
+
+  it('també els plans on s’ha unit, amb rol: participant i sense el calendari del creador', async () => {
+    const pla = (await crea(MARIA.auth, { puntId: MONTSEC, dataHoraInici: '2026-11-17T21:00:00Z' }))
+      .body;
+    await crea(PERE.auth, { puntId: PRADES, dataHoraInici: '2026-11-19T21:00:00Z' });
+    participants.set(pla.id, new Set([PERE.perfil]));
+
+    const pere = (await llista(PERE.auth)).body;
+
+    expect(pere).toEqual([
+      { ...pla, calendariEventId: null, rol: 'participant' },
+      expect.objectContaining({ dataHoraInici: '2026-11-19T21:00:00.000Z', rol: 'creador' }),
+    ]);
   });
 
   it('?quan=futurs: els que no s’han acabat (també el que s’està fent), del més proper', async () => {
@@ -480,13 +737,13 @@ describe('GET /api/v1/plans', () => {
 });
 
 describe('GET /api/v1/plans/{id}', () => {
-  it('torna el pla de l’usuari', async () => {
+  it('torna el pla de l’usuari amb rol: creador', async () => {
     const { body: pla } = await crea(MARIA.auth, NOU);
     const res = await llegeix(MARIA.auth, pla.id);
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.body).toEqual(pla);
-    expect(repo.findById).toHaveBeenCalledWith(MARIA.perfil, pla.id);
+    expect(res.body).toEqual({ ...pla, rol: 'creador' });
+    expect(repo.findVisible).toHaveBeenCalledWith(MARIA.perfil, pla.id);
   });
 
   it('el pla d’un altre usuari respon 404 plan_not_found, igual que un que no existeix', async () => {
@@ -497,7 +754,41 @@ describe('GET /api/v1/plans/{id}', () => {
     expect(dePere.status).toBe(404);
     expect(dePere.body).toEqual(noExisteix.body);
     expect(dePere.body.error.code).toBe('plan_not_found');
-    expect(repo.findById).toHaveBeenCalledWith(PERE.perfil, pla.id);
+    expect(repo.findVisible).toHaveBeenCalledWith(PERE.perfil, pla.id);
+  });
+
+  it('un participant el llegeix amb rol: participant i sense el vincle al calendari del creador', async () => {
+    const { body: pla } = await crea(MARIA.auth, { ...NOU, calendariEventId: 'event-de-maria' });
+    participants.set(pla.id, new Set([PERE.perfil]));
+
+    const res = await llegeix(PERE.auth, pla.id);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ...pla, calendariEventId: null, rol: 'participant' });
+    // El creador continua veient el seu vincle.
+    expect((await llegeix(MARIA.auth, pla.id)).body.calendariEventId).toBe('event-de-maria');
+  });
+
+  it('un participant no el pot modificar, vincular ni esborrar: 404 com un pla aliè', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    participants.set(pla.id, new Set([PERE.perfil]));
+    const token = `Bearer ${await tokenFor(PERE.auth)}`;
+
+    const peticions = [
+      request(app)
+        .patch(`/api/v1/plans/${pla.id}`)
+        .set('Authorization', token)
+        .send({ notes: 'x' }),
+      request(app)
+        .put(`/api/v1/plans/${pla.id}/calendari`)
+        .set('Authorization', token)
+        .send({ calendariEventId: 'event-de-pere' }),
+      request(app).delete(`/api/v1/plans/${pla.id}`).set('Authorization', token),
+    ];
+    for (const res of await Promise.all(peticions)) {
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('plan_not_found');
+    }
+    expect((await llegeix(MARIA.auth, pla.id)).body).toEqual({ ...pla, rol: 'creador' });
   });
 
   it('el pla d’un punt retirat després de crear-lo respon 200 amb publicat: false', async () => {
@@ -505,14 +796,66 @@ describe('GET /api/v1/plans/{id}', () => {
     retirats.add(MONTSEC);
     const res = await llegeix(MARIA.auth, pla.id);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ...pla, punt: { ...pla.punt, publicat: false } });
+    expect(res.body).toEqual({ ...pla, punt: { ...pla.punt, publicat: false }, rol: 'creador' });
   });
 
   it('respon 400 validation_error si l’id no és un UUID', async () => {
     const res = await llegeix(MARIA.auth, 'el-meu-pla');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('validation_error');
-    expect(repo.findById).not.toHaveBeenCalled();
+    expect(repo.findVisible).not.toHaveBeenCalled();
+  });
+});
+
+const esborra = async (com: string, id: string) =>
+  request(app)
+    .delete(`/api/v1/plans/${id}`)
+    .set('Authorization', `Bearer ${await tokenFor(com)}`);
+
+describe('DELETE /api/v1/plans/{id}', () => {
+  it('esborra el pla (204) i ja no surt ni a la llista ni al GET', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const res = await esborra(MARIA.auth, pla.id);
+    expect(res.status).toBe(204);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(repo.delete).toHaveBeenCalledWith(MARIA.perfil, pla.id);
+    expect((await llista(MARIA.auth)).body).toEqual([]);
+    expect((await llegeix(MARIA.auth, pla.id)).status).toBe(404);
+  });
+
+  it('el pla d’un altre usuari respon 404 plan_not_found, igual que un que no existeix, i no s’esborra', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    const dePere = await esborra(PERE.auth, pla.id);
+    const noExisteix = await esborra(PERE.auth, NO_EXISTEIX);
+    expect(dePere.status).toBe(404);
+    expect(dePere.body).toEqual(noExisteix.body);
+    expect(dePere.body.error.code).toBe('plan_not_found');
+    expect((await llegeix(MARIA.auth, pla.id)).status).toBe(200);
+  });
+
+  it('esborrar-lo dues vegades: la segona respon 404', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    expect((await esborra(MARIA.auth, pla.id)).status).toBe(204);
+    expect((await esborra(MARIA.auth, pla.id)).status).toBe(404);
+  });
+
+  it('el pla d’un punt retirat també es pot esborrar', async () => {
+    const { body: pla } = await crea(MARIA.auth, NOU);
+    retirats.add(MONTSEC);
+    expect((await esborra(MARIA.auth, pla.id)).status).toBe(204);
+  });
+
+  it('respon 400 validation_error si l’id no és un UUID', async () => {
+    const res = await esborra(MARIA.auth, 'el-meu-pla');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(repo.delete).not.toHaveBeenCalled();
+  });
+
+  it("respon 404 profile_not_found si l'usuari no té perfil", async () => {
+    const res = await esborra(SENSE_PERFIL, NO_EXISTEIX);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('profile_not_found');
   });
 });
 
@@ -532,6 +875,15 @@ describe('/api/v1/plans sense un usuari vàlid', () => {
     [
       'GET {id}',
       (token?: string) => ambToken(request(app).get(`/api/v1/plans/${NO_EXISTEIX}`), token),
+    ],
+    [
+      'DELETE {id}',
+      (token?: string) => ambToken(request(app).delete(`/api/v1/plans/${NO_EXISTEIX}`), token),
+    ],
+    [
+      'PATCH {id}',
+      (token?: string) =>
+        ambToken(request(app).patch(`/api/v1/plans/${NO_EXISTEIX}`), token).send({ notes: 'x' }),
     ],
   ] as const;
 
@@ -556,7 +908,10 @@ describe('/api/v1/plans sense un usuari vàlid', () => {
       expect(repo.create).not.toHaveBeenCalled();
       expect(repo.list).not.toHaveBeenCalled();
       expect(repo.findById).not.toHaveBeenCalled();
+      expect(repo.findVisible).not.toHaveBeenCalled();
       expect(repo.setCalendarEvent).not.toHaveBeenCalled();
+      expect(repo.delete).not.toHaveBeenCalled();
+      expect(repo.update).not.toHaveBeenCalled();
     },
   );
 });
@@ -566,6 +921,8 @@ describe('/api/v1/plans sense DATABASE_URL', () => {
     ['post', '/api/v1/plans'],
     ['get', '/api/v1/plans'],
     ['get', `/api/v1/plans/${NO_EXISTEIX}`],
+    ['delete', `/api/v1/plans/${NO_EXISTEIX}`],
+    ['patch', `/api/v1/plans/${NO_EXISTEIX}`],
   ] as const)('amb un JWT vàlid, %s %s respon 503 database_unavailable', async (method, path) => {
     const res = await request(createApp({ supabaseUrl, jwks, profileStore }))
       [method](path)
@@ -577,13 +934,13 @@ describe('/api/v1/plans sense DATABASE_URL', () => {
 });
 
 describe('/plans a l’OpenAPI', () => {
-  it('documenta POST, GET i GET {id} amb els esquemes Pla i PlaNou', async () => {
+  it('documenta POST, GET, GET {id} i DELETE {id} amb els esquemes Pla i PlaNou', async () => {
     const res = await request(createApp()).get('/api/v1/openapi.json');
     const { post, get } = res.body.paths['/plans'];
-    const { get: getId } = res.body.paths['/plans/{id}'];
+    const { get: getId, patch, delete: deleteId } = res.body.paths['/plans/{id}'];
     const { put: putCalendar } = res.body.paths['/plans/{id}/calendari'];
 
-    for (const operacio of [post, get, getId, putCalendar]) {
+    for (const operacio of [post, get, getId, patch, deleteId, putCalendar]) {
       expect(operacio.tags).toEqual(['Plans']);
       expect(operacio.security).toEqual([{ BearerSupabase: [] }]);
       expect(operacio.responses['403'].description).toContain('account_blocked');
@@ -602,9 +959,50 @@ describe('/plans a l’OpenAPI', () => {
     expect(post.responses['409'].description).toContain('plan_already_exists');
     expect(get.parameters.map((p: { name: string }) => p.name)).toContain('quan');
     expect(getId.responses['404'].description).toContain('plan_not_found');
+    expect(getId.responses['200'].content['application/json'].schema.$ref).toBe(
+      '#/components/schemas/PlaAmbRol',
+    );
+    expect(res.body.components.schemas.PlaAmbRol.properties.rol.enum).toEqual([
+      'creador',
+      'participant',
+    ]);
+    expect(res.body.components.schemas.PlaAmbRol.required).toContain('rol');
+    expect(res.body.components.schemas.Pla.properties).not.toHaveProperty('rol');
     expect(res.body.components.schemas).toHaveProperty('Pla');
     expect(res.body.components.schemas).toHaveProperty('PlaNou');
     expect(res.body.components.schemas).toHaveProperty('CalendariPla');
     expect(putCalendar.responses['204']).toBeDefined();
+    expect(Object.keys(deleteId.responses).sort()).toEqual([
+      '204',
+      '400',
+      '401',
+      '403',
+      '404',
+      '503',
+    ]);
+    expect(deleteId.responses['404'].description).toContain('plan_not_found');
+  });
+
+  it('documenta PATCH {id} amb PlaCanvis i tots els errors', async () => {
+    const res = await request(createApp()).get('/api/v1/openapi.json');
+    const { patch } = res.body.paths['/plans/{id}'];
+    expect(Object.keys(patch.responses).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '403',
+      '404',
+      '409',
+      '422',
+      '503',
+    ]);
+    expect(patch.responses['409'].description).toContain('plan_finished');
+    expect(patch.responses['409'].description).toContain('plan_already_exists');
+    expect(patch.responses['422'].description).toContain('punt_not_found');
+    expect(patch.responses['404'].description).toContain('plan_not_found');
+    expect(patch.requestBody.content['application/json'].schema.$ref).toBe(
+      '#/components/schemas/PlaCanvis',
+    );
+    expect(res.body.components.schemas.PlaCanvis.properties).not.toHaveProperty('calendariEventId');
   });
 });

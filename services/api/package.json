@@ -1,6 +1,6 @@
 {
   "name": "@talaia/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "main": "dist/server.js",
   "scripts": {
@@ -52,6 +52,7 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@supabase/storage-js": "^2.119.2",
     "@talaia/db": "*",
     "@talaia/index": "*",
     "@talaia/shared": "*",

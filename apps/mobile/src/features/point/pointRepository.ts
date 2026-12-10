@@ -8,7 +8,7 @@ import type { PointDetailModel } from './pointModel';
 
 export const pointKeys = {
   detail: (pointId: string, language: string) => ['punts', 'detail', pointId, language] as const,
-  breakdown: (pointId: string) => ['punts', 'breakdown', pointId] as const,
+  breakdown: (pointId: string, night: string) => ['punts', 'breakdown', pointId, night] as const,
   routes: (pointId: string, lat: number, lon: number, departure?: string) =>
     ['punts', 'routes', pointId, lat.toFixed(3), lon.toFixed(3), departure ?? 'now'] as const,
 };
@@ -83,18 +83,23 @@ export function usePointDetailQuery(pointId: string) {
   });
 }
 
-/** `GET /punts/{id}/index` (TG-104): l'índex d'aquesta nit hora a hora, amb els factors. */
-export function fetchPointBreakdown(pointId: string, signal?: AbortSignal) {
-  return apiGet<DesglossamentIndex>(`/punts/${encodeURIComponent(pointId)}/index`, undefined, {
-    signal,
-  });
+/**
+ * `GET /punts/{id}/index` (TG-104): l'índex d'una nit (`YYYY-MM-DD`, el dia del vespre) hora a
+ * hora, amb els factors.
+ */
+export function fetchPointBreakdown(pointId: string, night: string, signal?: AbortSignal) {
+  return apiGet<DesglossamentIndex>(
+    `/punts/${encodeURIComponent(pointId)}/index`,
+    { nit: night },
+    { signal },
+  );
 }
 
-export function usePointBreakdownQuery(pointId: string) {
+export function usePointBreakdownQuery(pointId: string, night: string, enabled = true) {
   return useQuery({
-    queryKey: pointKeys.breakdown(pointId),
-    queryFn: ({ signal }) => fetchPointBreakdown(pointId, signal),
-    enabled: pointId.trim().length > 0,
+    queryKey: pointKeys.breakdown(pointId, night),
+    queryFn: ({ signal }) => fetchPointBreakdown(pointId, night, signal),
+    enabled: enabled && pointId.trim().length > 0,
     staleTime: 60_000,
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextPointRefresh() : false),
   });

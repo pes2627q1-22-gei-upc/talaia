@@ -2,6 +2,8 @@
   "ios": {
     "NSLocationWhenInUseUsageDescription": "Talaia usa tu ubicación para recomendarte los mejores lugares para mirar el cielo cerca de donde estás.",
     "NSCalendarsUsageDescription": "Talaia accede a tus calendarios para que elijas dónde añadir tus planes de observación.",
-    "NSCalendarsFullAccessUsageDescription": "Talaia accede a tus calendarios para que elijas dónde añadir tus planes de observación."
+    "NSCalendarsFullAccessUsageDescription": "Talaia accede a tus calendarios para que elijas dónde añadir tus planes de observación.",
+    "NSCameraUsageDescription": "Talaia usa la cámara para añadir fotos a tus observaciones, que solo ves tú, o a un punto, donde se verán cuando se aprueben.",
+    "NSPhotoLibraryUsageDescription": "Talaia accede a las fotos que eliges para añadirlas a tus observaciones, que solo ves tú, o a un punto, donde se verán cuando se aprueben."
   }
 }

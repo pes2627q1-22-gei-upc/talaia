@@ -32,6 +32,120 @@ function response(body: unknown, status = 200) {
 }
 
 describe('Espai d’administració de punts', () => {
+  it('canvia entre les cues de punts i fotografies sense carregar fotos abans d’obrir-les', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/moderacio/') ? response([]) : response([PUNT]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Moderació' }));
+    expect(await screen.findByText('No hi ha punts pendents de moderació.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Punts proposats' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/moderacio/fotos'))).toBe(
+      false,
+    );
+    await user.click(screen.getByRole('button', { name: 'Fotografies' }));
+    expect(screen.getByRole('button', { name: 'Fotografies' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(
+      await screen.findByText('No hi ha fotografies pendents de moderació.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Punts proposats' }));
+    expect(await screen.findByText('No hi ha punts pendents de moderació.')).toBeInTheDocument();
+  });
+  it('obre la secció de moderació i torna a punts', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response([PUNT])),
+    );
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await screen.findByRole('row', { name: /Mirador del Montsec/ });
+    await user.click(screen.getByRole('button', { name: 'Moderació' }));
+    expect(screen.getByRole('heading', { name: 'Moderació' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Moderació' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Punts' }));
+    expect(screen.getByRole('row', { name: /Mirador del Montsec/ })).toBeInTheDocument();
+  });
+  it('actualitza el calendari en tornar a la secció i conserva la cerca', async () => {
+    const user = userEvent.setup();
+    let published = true;
+    const occurrence = {
+      codi: 'perseids-2027',
+      fenomenCodi: 'perseids',
+      fontCodi: 'imo',
+      inici: '2027-08-01T00:00:00Z',
+      maxim: null,
+      precisio: { inici: 'dia', fi: 'dia', maxim: null },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/esdeveniments/opcions'))
+        return response({
+          fenomens: [{ codi: 'perseids', nom: 'Perseids', tipus: 'pluja_estels' }],
+          fonts: [],
+          metodesCalcul: [],
+        });
+      if (url.endsWith('/esdeveniments')) return response([{ ...occurrence, publicat: published }]);
+      return response([PUNT]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    expect(await screen.findByRole('row', { name: /Perseids/ })).toHaveTextContent('Publicat');
+    await user.type(screen.getByLabelText('Cerca per fenomen o codi'), 'perseids');
+    await user.click(screen.getByRole('button', { name: 'Punts' }));
+    published = false;
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    await waitFor(() =>
+      expect(screen.getByRole('row', { name: /Perseids/ })).toHaveTextContent('Retirat'),
+    );
+    expect(screen.getByLabelText('Cerca per fenomen o codi')).toHaveValue('perseids');
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/esdeveniments')),
+    ).toHaveLength(2);
+  });
+  it('obre la secció de calendari només quan se selecciona', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/esdeveniments/opcions'))
+        return response({ fenomens: [], fonts: [], metodesCalcul: [] });
+      if (url.endsWith('/esdeveniments')) return response([]);
+      return response([PUNT]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <AdminWorkspace accessToken={TOKEN} currentUserId="admin-auth-id" onAccessDenied={vi.fn()} />,
+    );
+    await screen.findByRole('row', { name: /Mirador del Montsec/ });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/esdeveniments'))).toBe(
+      false,
+    );
+    await user.click(screen.getByRole('button', { name: 'Calendari' }));
+    expect(
+      await screen.findByText('Encara no hi ha esdeveniments al calendari.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Calendari' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
   it('carrega usuaris en obrir la secció i conserva la cerca en canviar de secció', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {

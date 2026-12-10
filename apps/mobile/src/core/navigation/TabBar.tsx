@@ -1,7 +1,7 @@
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useContext } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { type LayoutChangeEvent, useWindowDimensions, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing, typography } from '@/core/theme/tokens';
@@ -17,22 +17,35 @@ const LABEL_MAX_SCALE = 1.2;
 /** SF Symbols a iOS i Material Symbols a Android (expo-symbols, que Expo Go porta). */
 const ICONS: Record<string, SymbolViewProps['name']> = {
   '(explora)': { ios: 'safari', android: 'explore' },
+  mapa: { ios: 'map', android: 'map' },
   calendari: { ios: 'calendar', android: 'calendar_month' },
-  '(alertes)': { ios: 'bell', android: 'notifications' },
   perfil: { ios: 'person.crop.circle', android: 'account_circle' },
 };
 
+export type TabItem = { key: string; name: string; label: string };
+
 /**
- * Barra de pestanyes pròpia (ADR-0037). Des d'iOS 26 la nativa té un vidre que pinta el sistema i
- * deixa les pestanyes no triades en blanc: en mode nit no pot ser tota vermella. Aquesta va amb el
- * tema. Queda sota les pantalles, i no per sobre: cap contingut no hi queda tapat.
+ * La barra, només el dibuix: no sap res del navegador. La fan servir les pestanyes (`TabBar`) i les
+ * pantalles de la pila arrel (`StackTabBar`), perquè sigui la mateixa a tot arreu (ADR-0043).
  */
-export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+export function TabBarView({
+  items,
+  active,
+  onSelect,
+  bottomInset,
+  onLayout,
+}: {
+  items: TabItem[];
+  /** El `key` de la pestanya marcada. */
+  active: string | undefined;
+  onSelect: (item: TabItem) => void;
+  bottomInset: number;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}) {
   const styles = useStyles();
   const { name, colors } = useTheme();
   // En mode nit, `far` i `boira` són gairebé el mateix vermell: la triada s'inverteix, com un xip.
   const selectedColor = name === 'vermell' ? ('nit' as const) : ('far' as const);
-  const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const scale = Math.min(useWindowDimensions().fontScale, LABEL_MAX_SCALE);
   const labelSize = {
     fontSize: typography.caption.fontSize * scale,
@@ -40,30 +53,21 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   };
   return (
     <View
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
-      onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}
+      style={[styles.bar, { paddingBottom: Math.max(bottomInset, spacing.sm) }]}
+      onLayout={onLayout}
     >
       <View style={styles.capsule} accessibilityRole="tablist">
-        {state.routes.map((route, index) => {
-          const selected = state.index === index;
-          const label = descriptors[route.key]?.options.title ?? route.name;
+        {items.map((item) => {
+          const selected = item.key === active;
           const color = selected ? selectedColor : ('boira' as const);
-          const icon = ICONS[route.name];
-          const onPress = () => {
-            const event = emitter.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!selected && !event.defaultPrevented) navigateToTab(route.key);
-          };
+          const icon = ICONS[item.name];
           return (
             <PressableScale
-              key={route.key}
+              key={item.key}
               accessibilityRole="tab"
-              accessibilityLabel={label}
+              accessibilityLabel={item.label}
               accessibilityState={{ selected }}
-              onPress={onPress}
+              onPress={() => onSelect(item)}
               style={[styles.item, selected && styles.itemSelected]}
             >
               {icon && (
@@ -81,13 +85,41 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                 allowFontScaling={false}
                 style={labelSize}
               >
-                {label}
+                {item.label}
               </AppText>
             </PressableScale>
           );
         })}
       </View>
     </View>
+  );
+}
+
+/**
+ * Barra de pestanyes pròpia (ADR-0037). Des d'iOS 26 la nativa té un vidre que pinta el sistema i
+ * deixa les pestanyes no triades en blanc: en mode nit no pot ser tota vermella. Aquesta va amb el
+ * tema. Queda sota les pantalles, i no per sobre: cap contingut no hi queda tapat.
+ */
+export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
+  const items = state.routes.map((route) => ({
+    key: route.key,
+    name: route.name,
+    label: descriptors[route.key]?.options.title ?? route.name,
+  }));
+  const active = state.routes[state.index]?.key;
+  const onSelect = (item: TabItem) => {
+    const event = emitter.emit({ type: 'tabPress', target: item.key, canPreventDefault: true });
+    if (item.key !== active && !event.defaultPrevented) navigateToTab(item.key);
+  };
+  return (
+    <TabBarView
+      items={items}
+      active={active}
+      onSelect={onSelect}
+      bottomInset={insets.bottom}
+      onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}
+    />
   );
 }
 

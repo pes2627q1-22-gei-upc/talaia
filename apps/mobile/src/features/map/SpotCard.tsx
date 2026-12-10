@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
@@ -9,45 +9,52 @@ import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 
+import { svgIcon } from '@/shared/ui/svgIcon';
+
+import { IndexBreakdown } from '../point/IndexBreakdown';
+
 import type { SpotState } from './useMapSpot';
+
+/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
+export type SpotCardAction = { label: string; onPress: () => void };
 
 export type SpotCardModel = {
   title: string;
+  notCatalog: string;
   coords: string;
   travel: string | null;
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
+  actions: SpotCardAction[];
 };
 
 // El color el posa `tintColor`, perquè canvia amb el tema (mode nit).
-const pinIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const pinIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8"
       stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/>
       <path d="M12 6.6l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9Z"/>
     </svg>
-  `)}`,
-};
+  `);
 
-const closeIcon = {
-  uri: `data:image/svg+xml;utf8,${encodeURIComponent(`
+const closeIcon = svgIcon(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
       fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round">
       <path d="M7 7L17 17M17 7L7 17"/>
     </svg>
-  `)}`,
-};
+  `);
 
 /**
- * «Punt triat al mapa» (mockup 04): on s'ha tocat, a quant és d'on ets i, en prémer el botó,
- * l'índex d'aquell lloc a l'hora en curs.
+ * «Lloc triat» (full 10): on s'ha tocat, a quant és d'on ets i, en prémer el botó, l'índex d'aquell
+ * lloc a l'hora en curs, la millor franja i la previsió hora a hora amb els factors (HU52).
  */
 export function SpotCard({ card }: { card: SpotCardModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { height } = useWindowDimensions();
   const { state } = card;
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
@@ -55,6 +62,9 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
         <View style={styles.text}>
           <AppText variant="heading" accessibilityRole="header">
             {card.title}
+          </AppText>
+          <AppText variant="small" color="boira">
+            {card.notCatalog}
           </AppText>
           <AppText variant="small" color="boira">
             {card.coords}
@@ -98,17 +108,26 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
       )}
 
       {state.kind === 'result' && (
-        <View style={styles.result}>
-          {state.index && <IndexIndicator index={state.index} />}
-          <View style={styles.text}>
-            <AppText variant="label">{state.at}</AppText>
-            {state.notes.map((note) => (
-              <AppText key={note} variant="small" color="boira">
-                {note}
-              </AppText>
-            ))}
+        // La previsió i els factors no hi caben sempre: el full es desplaça i el mapa es veu a sobre.
+        <ScrollView style={{ maxHeight: height * 0.45 }} contentContainerStyle={styles.forecast}>
+          <View style={styles.result}>
+            {state.index && <IndexIndicator index={state.index} withScale />}
+            <View style={styles.text}>
+              <AppText variant="label">{state.at}</AppText>
+              {state.best && (
+                <AppText variant="label" color={state.best.level}>
+                  {state.best.label}
+                </AppText>
+              )}
+              {state.notes.map((note) => (
+                <AppText key={note} variant="small" color="boira">
+                  {note}
+                </AppText>
+              ))}
+            </View>
           </View>
-        </View>
+          <IndexBreakdown {...state.breakdown} />
+        </ScrollView>
       )}
 
       {state.kind === 'problem' && (
@@ -128,6 +147,24 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
               </AppText>
             </PressableScale>
           )}
+        </View>
+      )}
+
+      {card.actions.length > 0 && (
+        <View style={styles.actions}>
+          {card.actions.map((action) => (
+            <PressableScale
+              key={action.label}
+              onPress={action.onPress}
+              accessibilityRole="link"
+              hitSlop={spacing.ms}
+              style={styles.action}
+            >
+              <AppText variant="link" color="far">
+                {action.label}
+              </AppText>
+            </PressableScale>
+          ))}
         </View>
       )}
     </View>
@@ -160,5 +197,8 @@ const useStyles = makeStyles(({ colors }) => ({
   closeIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  forecast: { gap: spacing.lg },
   retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  action: { minHeight: sizes.touch, justifyContent: 'center' },
 }));

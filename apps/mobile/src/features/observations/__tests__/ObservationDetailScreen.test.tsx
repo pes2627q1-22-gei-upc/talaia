@@ -1,0 +1,86 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import i18n from '@/core/i18n';
+import { ThemeProvider } from '@/core/theme/theme';
+import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
+import { useEventQuery } from '@/features/event/eventRepository';
+import { createQueryWrapper } from '@/test-utils/queryWrapper';
+
+import { ObservationDetailScreen } from '../ObservationDetailScreen';
+import { observationsRepository } from '../observationsRepository';
+
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
+}));
+jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
+jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
+jest.mock('../observationsRepository', () => ({ observationsRepository: { detail: jest.fn() } }));
+
+async function show() {
+  const QueryWrapper = createQueryWrapper();
+  return render(
+    <QueryWrapper>
+      <ThemeProvider name="normal">
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 320, height: 568 },
+            insets: { top: 20, left: 0, right: 0, bottom: 0 },
+          }}
+        >
+          <ObservationDetailScreen id="one" />
+        </SafeAreaProvider>
+      </ThemeProvider>
+    </QueryWrapper>,
+  );
+}
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest
+    .mocked(useAuthViewModel)
+    .mockReturnValue({ user: { id: 'user' } } as ReturnType<typeof useAuthViewModel>);
+  await i18n.changeLanguage('ca');
+});
+
+it('mostra les dades, el fenomen, la nota i les fotos privades', async () => {
+  jest.mocked(observationsRepository.detail).mockResolvedValue({
+    id: 'one',
+    punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    esdevenimentId: 'geminides',
+    dataHora: '2026-12-13T21:00:00Z',
+    valoracio: 4,
+    notes: 'Cel ben clar',
+    fotos: [
+      { id: 'f', url: 'https://example.com/photo', ordre: 0 },
+      { id: 'g', url: null, ordre: 1 },
+      { id: 'h', url: 'https://example.com/photo2', ordre: 2 },
+    ],
+  } as never);
+  jest
+    .mocked(useEventQuery)
+    .mockReturnValue({ data: { nom: 'Gemínides', tipus: 'pluja_estels' } } as never);
+  await show();
+  expect(await screen.findByRole('header', { name: 'Montsec' })).toBeOnTheScreen();
+  expect(screen.getByText('Àger')).toBeOnTheScreen();
+  expect(screen.getByText('Gemínides')).toBeOnTheScreen();
+  expect(screen.getByText("pluja d'estels")).toBeOnTheScreen();
+  expect(screen.getByText('Cel ben clar')).toBeOnTheScreen();
+  expect(screen.getByLabelText('4 de 5 estrelles')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Mostra la foto 1')).toBeOnTheScreen();
+  expect(screen.getByText('Foto no disponible')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Mostra la foto 1'));
+  expect(screen.getByText('1 / 2')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Següent'));
+  expect(screen.getByText('2 / 2')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Anterior'));
+  expect(screen.getByText('1 / 2')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Tanca'));
+});
+
+it('permet tornar-ho a provar si la consulta falla', async () => {
+  jest.mocked(observationsRepository.detail).mockRejectedValue(new Error('offline'));
+  await show();
+  expect(await screen.findByText('No s’ha pogut carregar l’observació')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Torna-ho a provar' })).toBeOnTheScreen();
+});

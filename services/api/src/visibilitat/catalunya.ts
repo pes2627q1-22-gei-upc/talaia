@@ -7,6 +7,9 @@
  * és dins del contorn o a `MARGE_M` o menys de la ratlla. Com que el marge és més gran que la
  * tolerància, cap lloc de Catalunya no queda fora; a l'altra banda de la ratlla (o mar endins),
  * compten com a dins els llocs a menys d'1,3–1,7 km.
+ *
+ * Abans del contorn, les rutes validen la caixa amb marge (`CATALUNYA` de `@talaia/shared`, que
+ * també fa servir l'app, TG-215).
  */
 import { CONTORN_CATALUNYA, TOLERANCIA_CONTORN_M } from './contornCatalunya';
 

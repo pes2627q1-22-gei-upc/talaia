@@ -42,6 +42,8 @@ function fakeRepository({ punt = PUNT, horesCalculades = 60, error }: FakeOption
     rangs: [],
     listPublished: async () => [],
     indexVersion: async () => null,
+    findPublishedMany: async () => [],
+    indexHoresMany: async () => [],
     async findPublished(id) {
       if (error) throw error;
       return id === punt.id ? punt : undefined;

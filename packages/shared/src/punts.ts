@@ -2,8 +2,45 @@ import type { IndexHora, IndexVisibilitat } from './indexVisibilitat';
 
 /** L'índex de l'hora en curs al mapa. */
 export type IndexMapa = IndexVisibilitat & {
-  /** El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per definició, no pel temps. */
+  /**
+   * És de dia: el factor `sol` de la fila del **cel estrellat** d'aquella hora és 0 (Sol sobre
+   * l'horitzó o en el crepuscle civil), sigui quin sigui l'objectiu (ADR-0041). És un fet, no diu
+   * si s'ha de pintar en gris: amb `posta_sol`, a l'hora de la posta, `deDia` és `true` i `actiu`
+   * també.
+   */
   deDia: boolean;
+  /**
+   * El fenomen passa a aquella hora: la condició (C) de l'objectiu és més gran que 0 (ADR-0041).
+   * `false`: no hi ha res a veure, faci el temps que faci (la posta de nit, la pluja d'estels quan
+   * no n'hi ha cap, el cel estrellat de dia). El mapa ho pinta com a «res a veure», no com a cel
+   * tapat.
+   */
+  actiu: boolean;
+};
+
+/**
+ * Les condicions d'un punt a l'hora en curs (`GET /punts` sense `objectiu`, TG-273, ADR-0041): els
+ * factors de 0 a 1 de la fila `cel_estrellat`, sense la puntuació, que de dia confon. 1 és el
+ * millor en tots: `nuvols` 1 = cel ras, `lluna` 1 = sense Lluna, `foscor` 1 = cel fosc.
+ */
+export type CondicionsPunt = {
+  nuvols: number;
+  lluna: number;
+  foscor: number;
+  /** 1 fins al 85 % d'humitat relativa i 0,7 al 100 % (v2, ADR-0038). `null` a les files de la v1. */
+  humitat: number | null;
+  /** És de dia: factor `sol` 0 (Sol sobre l'horitzó o en el crepuscle civil). */
+  deDia: boolean;
+  /**
+   * El punt no té SQM del mapa de contaminació lumínica i `foscor` és l'estimada (ADR-0020,
+   * ADR-0031): no s'ha de presentar com si fos mesurada.
+   */
+  foscorEstimada: boolean;
+  /**
+   * La humitat s'ha corregit amb el biaix de l'estació de la XEMA més propera (ADR-0025,
+   * ADR-0038): cal citar el Servei Meteorològic de Catalunya.
+   */
+  humitatCorregida: boolean;
 };
 
 /**
@@ -23,10 +60,16 @@ export type PuntObservacio = {
 /** Propietats de cada punt al GeoJSON del mapa: només el que cal per dibuixar-lo i cercar-lo. */
 export type PuntMapaPropietats = Pick<PuntObservacio, 'id' | 'nom' | 'municipi'> & {
   /**
-   * Índex de l'hora en curs, de l'última execució del worker (TG-99). `null` = encara no s'ha
-   * calculat. L'app pinta el marcador en gris.
+   * Índex de l'hora en curs, de l'última execució del worker (TG-99): el de l'`objectiu` de la
+   * petició o, sense, el del cel estrellat (transició fins a la TG-274: aleshores, sense objectiu,
+   * desapareix). `null` = encara no s'ha calculat. L'app pinta el marcador en gris.
    */
   index: IndexMapa | null;
+  /**
+   * Només sense `objectiu` (TG-273): les condicions de l'hora en curs, o `null` si encara no s'han
+   * calculat.
+   */
+  condicions?: CondicionsPunt | null;
 };
 
 export type PuntMapaFeature = {
@@ -108,6 +151,23 @@ export type PuntAdmin = Omit<PuntFitxa, 'index'> & {
 };
 
 /**
+ * Un punt proposat per la comunitat a la cua de moderació (`GET /api/v1/admin/moderacio/punts`,
+ * HU40): un `PuntAdmin` `COMUNITAT` i `PENDENT` amb qui l'ha proposat. `creador` és `null` si
+ * aquella persona ha eliminat el compte (TG-167); `nom`, `null` si el perfil no en té.
+ */
+export type PuntPendent = PuntAdmin & {
+  creador: { id: string; nom: string | null } | null;
+};
+
+/**
+ * Cos de `PATCH /api/v1/admin/moderacio/punts/{id}` (HU40): `PUBLICAT` aprova el punt proposat,
+ * que surt a l'app a la petició següent; `REBUTJAT` el descarta sense esborrar-lo.
+ */
+export type DecisioModeracioPunt = {
+  estat: Extract<EstatPunt, 'PUBLICAT' | 'REBUTJAT'>;
+};
+
+/**
  * Cos de `POST /api/v1/admin/punts`: un punt `OFICIAL` nou. Els camps opcionals que falten queden a
  * `null`; sense `sqm`, el punt té la foscor estimada (ADR-0020).
  */
@@ -137,3 +197,23 @@ export type PuntAdminNou = {
  * conserva, encara que es torni a enviar igual.
  */
 export type PuntAdminCanvis = Partial<Omit<PuntAdminNou, 'slug'>>;
+
+/**
+ * Cos de `POST /api/v1/punts` (HU28, TG-214): un punt proposat per un usuari. Queda `PENDENT`
+ * fins que un moderador el revisa i no surt a l'app fins aleshores. El creador surt del JWT.
+ */
+export type PuntProposatNou = {
+  nom: string;
+  municipi: string;
+  descripcio: string;
+  /** Graus WGS84, dins de Catalunya (límit de l'ICGC amb 1,5 km de marge). */
+  lat: number;
+  lon: number;
+};
+
+/** Resposta de `POST /api/v1/punts`: la proposta creada. Dates en ISO 8601. */
+export type PuntProposat = PuntProposatNou & {
+  id: string;
+  estat: Extract<EstatPunt, 'PENDENT'>;
+  dataCreacio: string;
+};

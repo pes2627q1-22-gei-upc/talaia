@@ -14,10 +14,22 @@ jest.mock('expo-brightness', () => ({
   restoreSystemBrightnessAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
+// La icona de debò, però apuntant quina rep cada pestanya.
+const mockSymbol = jest.fn();
+jest.mock('expo-symbols', () => {
+  const { SymbolView } = jest.requireActual('expo-symbols');
+  return {
+    SymbolView: (props: { name: unknown }) => {
+      mockSymbol(props.name);
+      return <SymbolView {...props} />;
+    },
+  };
+});
+
 const routes = [
   { key: 'explora-1', name: '(explora)', title: 'Explora' },
+  { key: 'mapa-1', name: 'mapa', title: 'Mapa' },
   { key: 'calendari-1', name: 'calendari', title: 'Calendari' },
-  { key: 'alertes-1', name: '(alertes)', title: 'Alertes' },
   { key: 'perfil-1', name: 'perfil', title: 'Perfil' },
 ];
 
@@ -25,7 +37,7 @@ async function renderBar(theme: ThemeName = 'normal', defaultPrevented = false) 
   const emit = jest.fn().mockReturnValue({ defaultPrevented });
   const navigateToTab = jest.fn();
   const props = {
-    state: { index: 1, routes: routes.map(({ key, name }) => ({ key, name })) },
+    state: { index: 2, routes: routes.map(({ key, name }) => ({ key, name })) },
     descriptors: Object.fromEntries(routes.map((r) => [r.key, { options: { title: r.title } }])),
     emitter: { emit },
     navigateToTab,
@@ -47,6 +59,17 @@ describe('TabBar', () => {
     expect(screen.getByRole('tab', { name: 'Explora' })).not.toBeSelected();
   });
 
+  it('cada pestanya té la seva icona, també la del mapa (TG-278)', async () => {
+    mockSymbol.mockClear();
+    await renderBar();
+    expect(mockSymbol.mock.calls.map(([name]) => name)).toEqual([
+      { ios: 'safari', android: 'explore' },
+      { ios: 'map', android: 'map' },
+      { ios: 'calendar', android: 'calendar_month' },
+      { ios: 'person.crop.circle', android: 'account_circle' },
+    ]);
+  });
+
   it('amb la lletra del sistema molt gran, les etiquetes creixen com a molt 1,2 vegades', async () => {
     jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
       width: 402,
@@ -61,8 +84,8 @@ describe('TabBar', () => {
 
   it('tocar una altra pestanya hi va, i tornar a tocar la triada només avisa la pila', async () => {
     const { emit, navigateToTab } = await renderBar();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Alertes' }));
-    expect(navigateToTab).toHaveBeenCalledWith('alertes-1');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mapa' }));
+    expect(navigateToTab).toHaveBeenCalledWith('mapa-1');
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Calendari' }));
     expect(emit).toHaveBeenLastCalledWith(expect.objectContaining({ target: 'calendari-1' }));

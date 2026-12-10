@@ -1,7 +1,6 @@
 import type { Esdeveniment, EsdevenimentDetall } from '@talaia/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 
 import { ApiError, apiGet } from '@/core/api/httpClient';
@@ -15,7 +14,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
+  router: { canDismiss: jest.fn(() => true), back: jest.fn(), replace: jest.fn(), push: jest.fn() },
 }));
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
@@ -80,7 +79,7 @@ it('s’obre a l’instant amb el calendari i el detall de l’API la completa',
   const { result } = await renderVm('orionids-2026', [orionids]);
   expect(result.current).toMatchObject({
     status: 'ok',
-    headerTitle: 'Esdeveniment',
+    headerTitle: 'Fenomen',
     name: 'Oriònids',
     typeLabel: "Pluja d'estels",
     dateLabel: "Dimecres, 21 d'octubre",
@@ -120,7 +119,7 @@ it('una pluja amb el màxim publicat al minut en dona el dia i l’hora de Catal
   const { result } = await renderVm('leonids-2026');
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current).toMatchObject({
-    dateLabel: 'Dimecres, 18 de novembre',
+    dateLabel: 'Nit del 17 al 18 de novembre',
     when: 'Activa del 6 de novembre al 30 de novembre. El màxim és el 18 de novembre a les 00:45.',
   });
 });
@@ -166,7 +165,7 @@ it('apostrofa l’1 i l’11 i diu «a la» per a la una', async () => {
   };
   const { result } = await renderVm('taurids', [taurids, eclipsi]);
   expect(result.current).toMatchObject({
-    dateLabel: 'Diumenge, 1 de novembre',
+    dateLabel: "Nit del 31 d'octubre a l'1 de novembre",
     when: "Activa de l'1 de novembre a l'11 de desembre. El màxim és l'1 de novembre a les 03:00.",
   });
   const { result: window } = await renderVm('eclipsi', [eclipsi]);
@@ -182,7 +181,7 @@ it('també en castellà i en anglès, i demana el detall en aquest idioma', asyn
   await act(() => i18n.changeLanguage('es'));
   await waitFor(() => expect(result.current.status).toBe('ok'));
   expect(result.current).toMatchObject({
-    headerTitle: 'Evento',
+    headerTitle: 'Fenómeno',
     typeLabel: 'Lluvia de estrellas',
     dateLabel: 'Miércoles, 21 de octubre',
     when: 'Activa del 2 de octubre al 7 de noviembre. El máximo es el 21 de octubre.',
@@ -212,7 +211,7 @@ it('diu que l’esdeveniment no existeix, sense «torna-ho a provar»', async ()
   get.mockRejectedValue(new ApiError(404, 'not_found', 'No existeix'));
   const { result } = await renderVm('no-hi-es');
   await waitFor(() => expect(result.current.status).toBe('notFound'));
-  expect(result.current).toMatchObject({ errorTitle: 'No hem trobat aquest esdeveniment' });
+  expect(result.current).toMatchObject({ errorTitle: 'No hem trobat aquest fenomen' });
 });
 
 it('si falla la xarxa, es pot tornar a provar', async () => {
@@ -228,11 +227,7 @@ it('si falla la xarxa, es pot tornar a provar', async () => {
 
 it('torna al calendari, també si s’hi ha arribat per un enllaç', async () => {
   const { result } = await renderVm('orionids-2026', [orionids]);
-  result.current.back();
-  expect(router.back).toHaveBeenCalled();
-  jest.mocked(router.canGoBack).mockReturnValueOnce(false);
-  result.current.back();
-  expect(router.replace).toHaveBeenCalledWith('/calendari');
+  expect(result.current.back).toEqual({ label: 'Enrere, Calendari', fallback: '/calendari' });
 });
 
 it('no mostra el calendari català mentre espera el detall en una altra llengua', async () => {
@@ -240,4 +235,24 @@ it('no mostra el calendari català mentre espera el detall en una altra llengua'
   expect(result.current.status).toBe('ok');
   await act(() => i18n.changeLanguage('es'));
   expect(result.current.status).toBe('loading');
+});
+
+it('una pluja d’estels porta la campana, que obre la nova alerta amb el fenomen (TG-318)', async () => {
+  const { router } = jest.requireMock('expo-router');
+  const { result } = await renderVm('orionids-2026', [orionids]);
+  if (result.current.status !== 'ok') throw new Error('no s’ha carregat');
+  expect(result.current.alert?.label).toBe("Avisa'm si serà bona nit");
+  result.current.alert?.onPress();
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: '/nova-alerta',
+    params: { objectiu: 'pluja_estels' },
+  });
+});
+
+it('un fenomen sense objectiu a «Què vols veure?» no porta la campana', async () => {
+  const { result } = await renderVm('lluna-plena', [
+    { ...orionids, id: 'lluna-plena', tipus: 'fase_llunar' },
+  ]);
+  if (result.current.status !== 'ok') throw new Error('no s’ha carregat');
+  expect(result.current.alert).toBeNull();
 });

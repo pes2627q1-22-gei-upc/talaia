@@ -14,6 +14,20 @@ const EnvSchema = z.object({
     (v) => (v === '' ? undefined : v),
     z.string().url().default('http://127.0.0.1:54321'),
   ),
+  // Clau `service_role` per signar les pujades i les lectures del bucket privat `observacions`
+  // (TG-200, ADR-0039). Opcional: sense ella, les fotos responen 503 `storage_unavailable`. Secreta:
+  // només l'API, mai l'app ni la web d'administració.
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .min(20, 'SUPABASE_SERVICE_ROLE_KEY no sembla una clau de Supabase')
+      .refine(
+        (v) => !v.trimStart().startsWith('#'),
+        'SUPABASE_SERVICE_ROLE_KEY no pot ser un comentari',
+      )
+      .optional(),
+  ),
   // Previsió per a `GET /visibilitat` (TG-130), la mateixa font que el worker. Buida compta com a absent.
   OPEN_METEO_BASE_URL: z.preprocess(
     (v) => (v === '' ? undefined : v),

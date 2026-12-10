@@ -69,8 +69,28 @@ jobs:
         if: ${{ !cancelled() && matrix.check == 'tests' }}
         run: npm run test --workspace apps/admin -- --coverage
 
+      # Base efímera i aïllada; mai no es connecta al Supabase compartit.
+      - name: Prepara PostgreSQL per a les proves d'integració
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: |
+          docker run -d --name talaia-ci-db -e POSTGRES_PASSWORD=prova -p 127.0.0.1:54329:5432 postgres:17
+          for i in $(seq 1 30); do
+            if docker exec talaia-ci-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 -c 'create function public.set_data_actualitzacio() returns trigger language plpgsql as $$ begin new.data_actualitzacio = now(); return new; end $$;'
+          for file in supabase/migrations/20261013120000_crea_calendari_astronomic.sql supabase/migrations/20261015120000_procedencia_fenomens_calculats.sql supabase/migrations/20261129123825_estat_publicacio_esdeveniments.sql services/api/src/testing/tg198-fixture.sql supabase/seeds/02_calendari_astronomic.sql supabase/seeds/03_fenomens_calculats.sql; do
+            docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          for file in services/api/src/testing/tg206-fixture.sql supabase/migrations/20261129160000_crea_registres_observacio.sql supabase/migrations/20261205094605_crea_trofeus.sql supabase/migrations/20261206153819_crea_insignies.sql supabase/migrations/20261208130000_registres_observacio_miradors.sql; do
+            docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+
       - name: Tests de l'API amb cobertura
         if: ${{ !cancelled() && matrix.check == 'tests' }}
+        env:
+          TG198_TEST_DATABASE_URL: postgresql://postgres:prova@127.0.0.1:54329/postgres
+          TG206_TEST_DATABASE_URL: postgresql://postgres:prova@127.0.0.1:54329/postgres
         run: npm run test --workspace services/api -- --ci --coverage --runInBand
 
       - name: Tests del worker amb cobertura

@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { type Edges, SafeAreaView } from 'react-native-safe-area-context';
@@ -7,18 +7,30 @@ import { makeStyles } from '@/core/theme/theme';
 import { motion, spacing } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
-import { BackButton } from './BackButton';
+import type { BackButtonProps } from './BackButton';
+import { type CloseButtonProps, ScreenHeader } from './ScreenHeader';
 
 type ScreenProps = PropsWithChildren<{
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  headerAction?: ReactNode;
   /** Vores on s'aplica l'àrea segura. */
   edges?: Edges;
   /**
-   * Una pantalla de la pila (`/plans`): el botó enrere, fix sobre el títol. El de la capçalera nativa
-   * és de vidre des d'iOS 26 i en mode nit no es pot posar en vermell (ADR-0032).
+   * Una pantalla de consulta de la pila (`/plans`): `ScreenHeader` amb l'enrere i el títol al costat.
+   * El de la capçalera nativa és de vidre des d'iOS 26 i en mode nit no es pot posar en vermell
+   * (ADR-0032).
    */
-  back?: { label: string; onPress: () => void };
+  back?: BackButtonProps;
+  /** Passa el títol sota l’enrere si no hi cap al costat. */
+  stackedHeader?: boolean;
+  /** Una tasca (`/pla/[id]` mentre carrega): `ScreenHeader` amb el títol i la ✕. */
+  close?: CloseButtonProps;
+  /**
+   * Va a sota del cos, fora de l'àrea segura de baix: la barra de pestanyes de les pantalles de la
+   * pila arrel (`StackTabBar`, ADR-0043), que ja aparta la seva.
+   */
+  footer?: ReactNode;
 }>;
 
 /** Entrada del primer cop que es munta una pantalla: fosa i 6 pt, sense fer esperar. */
@@ -28,16 +40,41 @@ const enter = (delay: number) =>
     .easing(motion.enter)
     .withInitialValues({ opacity: 0, transform: [{ translateY: 6 }] });
 
-/** Esquelet comú d'una pantalla: fons de nit, títol de la marca i subtítol. */
-export function Screen({ title, subtitle, edges, back, children }: ScreenProps) {
+/**
+ * Esquelet comú d'una pantalla: fons de nit, títol i subtítol. Les pestanyes porten el títol de la
+ * marca; les pantalles de la pila, la capçalera única (`ScreenHeader`).
+ */
+export function Screen({
+  title,
+  subtitle,
+  edges,
+  back,
+  close,
+  footer,
+  headerAction,
+  stackedHeader,
+  children,
+}: ScreenProps) {
   const styles = useStyles();
   return (
-    <SafeAreaView edges={edges} style={styles.safeArea}>
+    <SafeAreaView
+      edges={edges ?? (footer ? ['top', 'left', 'right'] : undefined)}
+      style={styles.safeArea}
+    >
       <Animated.View entering={enter(0)} style={styles.header}>
-        {back ? <BackButton label={back.label} onPress={back.onPress} /> : null}
-        <AppText variant="display" accessibilityRole="header">
-          {title}
-        </AppText>
+        {back || close ? (
+          <ScreenHeader
+            title={title}
+            back={back}
+            close={close}
+            right={headerAction}
+            stacked={stackedHeader}
+          />
+        ) : (
+          <AppText variant="display" accessibilityRole="header">
+            {title}
+          </AppText>
+        )}
         {subtitle ? (
           <AppText variant="body" color="boira">
             {subtitle}
@@ -47,6 +84,7 @@ export function Screen({ title, subtitle, edges, back, children }: ScreenProps) 
       <Animated.View entering={enter(motion.stagger)} style={styles.body}>
         {children}
       </Animated.View>
+      {footer}
     </SafeAreaView>
   );
 }

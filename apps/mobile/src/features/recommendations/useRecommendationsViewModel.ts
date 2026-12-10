@@ -37,6 +37,7 @@ export function useRecommendationsViewModel() {
   const [expanded, setExpanded] = useState(false);
   // Plegat, el full només ensenya el títol: el mapa queda gairebé sencer.
   const [collapsed, setCollapsed] = useState(false);
+  const [fullList, setFullList] = useState(false);
   const data = result.data;
   const points = useMemo(() => (data ? toMapPoints(data.punts) : EMPTY_MAP_POINTS), [data]);
   const originLat = query?.origen.lat;
@@ -100,6 +101,17 @@ export function useRecommendationsViewModel() {
   const pastWindow = result.error instanceof ApiError && result.error.code === 'franja_passada';
 
   const punts = data?.punts ?? [];
+  // El context viatja (TG-315): la fitxa calcula amb la nit de la cerca i en recorda el fenomen.
+  const openPoint = (id: string) =>
+    router.push({
+      pathname: '/punt/[id]',
+      params: {
+        id,
+        des: 'resultats',
+        ...(night ? { data: night } : {}),
+        ...(query.esdevenimentId ? { esdevenimentId: query.esdevenimentId } : {}),
+      },
+    });
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {
     const { millorHora } = punt;
     const rank = ordinal(position + 1, i18n.language);
@@ -136,7 +148,7 @@ export function useRecommendationsViewModel() {
       ]
         .filter(Boolean)
         .join('. '),
-      onPress: () => router.push({ pathname: '/punt/[id]', params: { id: punt.id } }),
+      onPress: () => openPoint(punt.id),
     };
   });
 
@@ -150,6 +162,7 @@ export function useRecommendationsViewModel() {
           : ('ready' as const);
 
   return {
+    openPoint,
     points,
     bounds,
     header: {
@@ -157,6 +170,7 @@ export function useRecommendationsViewModel() {
       eventDate: eventSearch ? when : null,
       subtitle,
       legend: LEGEND.map((franja) => ({ franja, label: t(`index.level.${franja}`) })),
+      indexScale: t('recommendations.legend'),
     },
     sheet: {
       title: eventSearch
@@ -190,6 +204,13 @@ export function useRecommendationsViewModel() {
             : 'recommendations.emptyHint',
       ),
       collapsed,
+      listLabel: t('map.list'),
+      fullList,
+      onShowList: () => {
+        setCollapsed(false);
+        setExpanded(true);
+        setFullList(true);
+      },
       collapseLabel: t(
         eventSearch
           ? collapsed
@@ -200,7 +221,10 @@ export function useRecommendationsViewModel() {
             : 'recommendations.collapseSheet',
       ),
       onSetCollapsed: setCollapsed,
-      onToggleCollapsed: () => setCollapsed((value) => !value),
+      onToggleCollapsed: () => {
+        setFullList(false);
+        setCollapsed((value) => !value);
+      },
       toggle:
         punts.length > VISIBLE_ROWS
           ? {

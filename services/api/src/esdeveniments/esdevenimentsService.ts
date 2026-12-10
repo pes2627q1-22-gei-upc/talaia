@@ -7,9 +7,12 @@ import type {
 } from '@talaia/shared';
 
 import { ApiError } from '../middleware/errors';
+import { observationEventFromRow, observationMatchesEvent } from '../observacions/eventWindow';
 import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { puntLocalitzat } from '../punts/localitzacio';
 import { intervalCatala } from './dates';
+import { finestraUbicacio, millorUbicacio } from './ubicacioRecomanada';
+import type { UbicacioRepository } from './ubicacioRepository';
 import type {
   EsdevenimentsRepository,
   FilaEsdeveniment,
@@ -133,8 +136,62 @@ export type EsdevenimentsService = {
   getById(id: string, acceptLanguage?: string): Promise<EsdevenimentDetall>;
 };
 
+/** Consulta per al selector de TG-201, sense modificar el contracte del calendari. */
+export type ObservationEventsService = {
+  list(observedAt: Date, acceptLanguage?: string): Promise<EsdevenimentsResponse>;
+};
+
+export function createObservationEventsService(
+  repository: EsdevenimentsRepository,
+): ObservationEventsService {
+  return {
+    async list(observedAt, acceptLanguage) {
+      // Sobren dies al voltant de l'instant per cobrir la finestra i el desfasament UTC/Barcelona.
+      // La consulta d'interval detecta també esdeveniments llargs que ja havien començat.
+      const margin = 3 * 24 * 60 * 60 * 1000;
+      let files: FilaEsdeveniment[];
+      let ubicacio: PuntReferencia | undefined;
+      try {
+        [files, ubicacio] = await Promise.all([
+          repository.list(new Date(+observedAt - margin), new Date(+observedAt + margin)),
+          repository.puntReferencia(),
+        ]);
+      } catch (error) {
+        console.error('[observacions] no es pot consultar el calendari', error);
+        throw new ApiError(
+          503,
+          'database_unavailable',
+          'Ara mateix no es pot llegir el calendari astronòmic',
+        );
+      }
+      if (!ubicacio) {
+        throw new ApiError(
+          503,
+          'reference_point_unavailable',
+          'Falta el punt oficial de referència del calendari',
+        );
+      }
+      return {
+        data: files
+          .filter((fila) =>
+            observationMatchesEvent(
+              observationEventFromRow({
+                ...fila,
+                diesImoUtc: fila.tipus === 'pluja_estels' && fila.organitzacio === 'IMO',
+              }),
+              observedAt,
+            ),
+          )
+          .map((fila) => mapEsdeveniment(fila, ubicacio, acceptLanguage)),
+      };
+    },
+  };
+}
+
 export function createEsdevenimentsService(
   repository: EsdevenimentsRepository,
+  ubicacions?: UbicacioRepository,
+  ara: () => Date = () => new Date(),
 ): EsdevenimentsService {
   return {
     async getById(id, acceptLanguage) {
@@ -193,7 +250,30 @@ export function createEsdevenimentsService(
           'Falta el punt oficial de referència del calendari',
         );
       }
-      return { data: files.map((fila) => mapEsdeveniment(fila, ubicacio, acceptLanguage)) };
+      const instant = ara();
+      const finestres = files.map((fila) => finestraUbicacio(fila, instant));
+      const actives = finestres.filter((finestra) => finestra !== null);
+      let indexs: Awaited<ReturnType<UbicacioRepository['indexs']>> = [];
+      if (ubicacions && actives.length > 0) {
+        const desDe = new Date(Math.min(...actives.map((f) => f.desDe.getTime())));
+        const finsA = new Date(Math.max(...actives.map((f) => f.finsA.getTime())));
+        const objectius = [...new Set(actives.map((f) => f.objectiu))];
+        try {
+          indexs = await ubicacions.indexs(desDe, finsA, objectius);
+        } catch (error) {
+          console.error(
+            '[esdeveniments] no es poden consultar els índexs per recomanar ubicacions',
+            error,
+          );
+        }
+      }
+      return {
+        data: files.map((fila, i) => {
+          const finestra = finestres[i];
+          const recomanada = finestra ? millorUbicacio(finestra, indexs) : undefined;
+          return mapEsdeveniment(fila, recomanada ?? ubicacio, acceptLanguage);
+        }),
+      };
     },
   };
 }

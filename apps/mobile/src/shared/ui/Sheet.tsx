@@ -1,5 +1,12 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import {
+  type PropsWithChildren,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -21,10 +28,20 @@ type SheetProps = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   title: string;
+  headerAction?: ReactNode;
+  /** Capçalera composta, mantenint el títol accessible dins del contingut. */
+  header?: ReactNode;
+  /** Un full gairebé de pantalla completa (Explora, pantalla 06) fa servir el títol gran. */
+  titleVariant?: 'heading' | 'title';
   /** Etiqueta del fons, que tanca el full en tocar-lo (lectors de pantalla). */
   closeLabel: string;
   /** Permet arrossegar el full cap avall per tancar-lo. */
   swipeToClose?: boolean;
+  /**
+   * Quan el full ja ha desaparegut. A iOS no es pot obrir una altra pantalla nativa (la càmera,
+   * la galeria) mentre el `Modal` encara és a la vista.
+   */
+  onClosed?: () => void;
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -40,8 +57,12 @@ export function Sheet({
   visible,
   onClose,
   title,
+  headerAction,
+  header,
+  titleVariant = 'heading',
   closeLabel,
   swipeToClose = false,
+  onClosed,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -51,9 +72,19 @@ export function Sheet({
   const [height, setHeight] = useState(0);
   const progress = useSharedValue(0);
   const dragY = useSharedValue(0);
+  const closed = useRef(onClosed);
+  useEffect(() => {
+    closed.current = onClosed;
+  });
 
   // Es manté muntat mentre fa l'animació de sortida.
   if (visible && !mounted) setMounted(true);
+
+  // A iOS, `onClosed` arriba amb l'`onDismiss` del `Modal`, quan ja no hi és.
+  const unmount = useCallback(() => {
+    setMounted(false);
+    if (Platform.OS !== 'ios') closed.current?.();
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -62,11 +93,11 @@ export function Sheet({
     } else {
       progress.set(
         withTiming(0, { duration: motion.base, easing: motion.exit }, (finished) => {
-          if (finished) scheduleOnRN(setMounted, false);
+          if (finished) scheduleOnRN(unmount);
         }),
       );
     }
-  }, [visible, progress, dragY]);
+  }, [visible, progress, dragY, unmount]);
 
   const backdrop = useAnimatedStyle(() => ({ opacity: progress.get() * BACKDROP }));
   const panel = useAnimatedStyle(() =>
@@ -102,12 +133,32 @@ export function Sheet({
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-      style={[styles.panel, { paddingBottom: insets.bottom + spacing.md }, panel]}
+      style={[
+        styles.panel,
+        header != null && styles.composedPanel,
+        { paddingBottom: insets.bottom + spacing.md },
+        panel,
+      ]}
     >
       <View style={styles.handle} />
-      <AppText variant="heading" accessibilityRole="header">
-        {title}
-      </AppText>
+      {headerAction ? (
+        <View style={styles.headerRow}>
+          <View style={styles.headerTitle}>
+            {header ?? (
+              <AppText variant={titleVariant} accessibilityRole="header">
+                {title}
+              </AppText>
+            )}
+          </View>
+          {headerAction}
+        </View>
+      ) : (
+        (header ?? (
+          <AppText variant={titleVariant} accessibilityRole="header">
+            {title}
+          </AppText>
+        ))
+      )}
       {children}
     </Animated.View>
   );
@@ -134,6 +185,7 @@ export function Sheet({
       animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
+      onDismiss={() => closed.current?.()}
     >
       {swipeToClose ? (
         <GestureHandlerRootView style={styles.fill}>{content}</GestureHandlerRootView>
@@ -169,6 +221,9 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.linia,
     backgroundColor: colors.sheet,
   },
+  composedPanel: { maxHeight: '90%' as const },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerTitle: { flex: 1 },
   handle: {
     alignSelf: 'center',
     width: 36,

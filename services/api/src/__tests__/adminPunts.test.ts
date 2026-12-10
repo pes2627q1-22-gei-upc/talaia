@@ -110,6 +110,8 @@ const puntsRepository: PuntsRepository = {
     return { id, nom, municipi, descripcio, altitud, horitzoObert, accessibilitat, sqm, lat, lon };
   },
   indexHores: async () => [],
+  findPublishedMany: async () => [],
+  indexHoresMany: async () => [],
 };
 
 let app: ReturnType<typeof createApp>;
