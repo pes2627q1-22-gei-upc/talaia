@@ -1376,5 +1376,58 @@
       "nw": "nord-oest"
     },
     "maximum": "Més alta a les {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} de 3",
+    "continue": "Continua",
+    "skip": "Salta",
+    "interests": {
+      "title": "Què t'agrada mirar?",
+      "message": "Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un.",
+      "options": {
+        "pluges": "Pluges d'estels",
+        "cel_estrellat": "Cel estrellat",
+        "lluna": "La Lluna",
+        "postes": "Postes de sol",
+        "constellacions": "Constel·lacions",
+        "via_lactia": "Via Làctia"
+      }
+    },
+    "origin": {
+      "title": "D'on surts normalment?",
+      "message": "Ho fem servir per calcular a quanta estona és cada lloc.",
+      "useLocation": "Fes servir la meva ubicació",
+      "notNow": "Ara no"
+    },
+    "alerts": {
+      "title": "Et podem avisar quan valgui la pena?",
+      "message": "Només del que triïs: una pluja d'estels o una nit molt clara al lloc que vulguis.",
+      "exampleApp": "Talaia",
+      "exampleNow": "ara",
+      "exampleAgo": "fa {{count}} h",
+      "example1Title": "Bona nit per observar a Siurana",
+      "example1Body": "Índex de visibilitat 87 a les 23:00. Toca per veure el punt.",
+      "example2Title": "Bona nit per observar a Collformic",
+      "example2Body": "Índex de visibilitat 74 a la 01:00. Toca per veure el punt.",
+      "footer": "Ho pots canviar quan vulguis al Perfil.",
+      "allow": "Sí, avisa'm",
+      "notNow": "Ara no"
+    },
+    "tabs": {
+      "title": "Talaia té quatre llocs",
+      "message": "Són a la barra de baix i hi són sempre. Toca'n un per anar-hi.",
+      "explore": "On i quan anar. Comença aquí.",
+      "map": "Tots els punts i qualsevol lloc.",
+      "calendar": "Què passa al cel aquest mes.",
+      "profile": "Els teus plans, alertes i trofeus.",
+      "index": "El número de cada lloc és l'índex de visibilitat: de 0 a 100, com més alt, millor es veurà el cel.",
+      "start": "Comença per Explora",
+      "footer": "Ho pots tornar a veure a Perfil → Tutorial."
+    },
+    "mapHint": {
+      "title": "Toca qualsevol lloc del mapa",
+      "message": "Et diem com es veurà el cel des d'allà, encara que no sigui un punt.",
+      "ok": "D'acord"
+    }
   }
 }

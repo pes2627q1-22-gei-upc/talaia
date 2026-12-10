@@ -1376,5 +1376,58 @@
       "nw": "northwest"
     },
     "maximum": "Highest at {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} of 3",
+    "continue": "Continue",
+    "skip": "Skip",
+    "interests": {
+      "title": "What do you like to look at?",
+      "message": "We'll use it to choose what you see first and which alerts we suggest. You can pick more than one.",
+      "options": {
+        "pluges": "Meteor showers",
+        "cel_estrellat": "Starry sky",
+        "lluna": "The Moon",
+        "postes": "Sunsets",
+        "constellacions": "Constellations",
+        "via_lactia": "Milky Way"
+      }
+    },
+    "origin": {
+      "title": "Where do you usually set off from?",
+      "message": "We use it to work out how long it takes to get to each place.",
+      "useLocation": "Use my location",
+      "notNow": "Not now"
+    },
+    "alerts": {
+      "title": "Can we let you know when it’s worth it?",
+      "message": "Only about what you choose: a meteor shower or a very clear night wherever you like.",
+      "exampleApp": "Talaia",
+      "exampleNow": "now",
+      "exampleAgo": "{{count}} h ago",
+      "example1Title": "Good night for stargazing at Siurana",
+      "example1Body": "Visibility index 87 at 23:00. Tap to see the spot.",
+      "example2Title": "Good night for stargazing at Collformic",
+      "example2Body": "Visibility index 74 at 01:00. Tap to see the spot.",
+      "footer": "You can change this anytime in Profile.",
+      "allow": "Yes, notify me",
+      "notNow": "Not now"
+    },
+    "tabs": {
+      "title": "Talaia has four places",
+      "message": "They’re in the bar at the bottom, always. Tap one to go there.",
+      "explore": "Where and when to go. Start here.",
+      "map": "Every spot, and anywhere else.",
+      "calendar": "What’s happening in the sky this month.",
+      "profile": "Your plans, alerts and trophies.",
+      "index": "The number on each place is the visibility index: from 0 to 100, the higher it is, the better the sky will look.",
+      "start": "Start with Explore",
+      "footer": "You can see it again in Profile → Tutorial."
+    },
+    "mapHint": {
+      "title": "Tap anywhere on the map",
+      "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
+      "ok": "OK"
+    }
   }
 }
