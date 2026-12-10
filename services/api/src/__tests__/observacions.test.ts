@@ -134,7 +134,11 @@ function memoryRepository(objectes: Set<string>) {
       if (!fila) return { ok: false, reason: 'not_found' } as const;
       const r = fila.registre;
       if (canvis.esdevenimentId && canvis.esdevenimentId !== GEMINIDES) {
-        return { ok: false, reason: 'event_not_found' } as const;
+        return {
+          ok: false,
+          reason: 'event_not_found',
+          esdevenimentId: canvis.esdevenimentId,
+        } as const;
       }
       const dataHora = canvis.dataHora?.toISOString();
       const lloc = r.punt?.id ?? r.mirador?.id;
@@ -786,10 +790,14 @@ describe('PATCH /api/v1/observacions/{id} (HU23, TG-204)', () => {
     const creat = await crea(MARIA.auth, NOU);
     const fals = await modifica(MARIA.auth, creat.body.id, { esdevenimentId: 'no-existeix' });
     expect(fals.status).toBe(422);
-    expect(fals.body.error.code).toBe('event_not_found');
+    expect(fals.body.error).toMatchObject({
+      code: 'event_not_found',
+      message: 'No hi ha cap esdeveniment amb id no-existeix',
+    });
     memory.repo.update.mockResolvedValueOnce({
       ok: false,
       reason: 'event_outside_observation_window',
+      esdevenimentId: GEMINIDES,
     });
     const fora = await modifica(MARIA.auth, creat.body.id, { esdevenimentId: GEMINIDES });
     expect(fora.status).toBe(422);
