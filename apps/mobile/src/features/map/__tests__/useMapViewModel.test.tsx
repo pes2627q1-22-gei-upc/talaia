@@ -9,6 +9,7 @@ import type { RecommendationParams } from '../../recommendations/recommendations
 
 import { proposalConfirmation } from '../../proposals/proposalConfirmation';
 import { nightStyle } from '../style/nightStyle';
+import { markerData } from '../pointMarkers';
 import { CONFIRMATION_MS, useMapViewModel } from '../useMapViewModel';
 
 let mockLocation: {
@@ -52,9 +53,14 @@ jest.mock('../visibilityRepository', () => ({
   useVisibilityQuery: () => ({ data: undefined, isError: false, error: null, refetch: jest.fn() }),
 }));
 
-// Sense cerca a la ruta («Mostra el mapa»): el rànquing es prova a MapScreen i al seu ViewModel.
+// Per defecte, sense cerca a la ruta («Mostra el mapa»): el rànquing es prova a MapScreen i al seu
+// ViewModel. Una cerca de «Què vols veure?» només hi posa els punts.
+let mockRecommendations: {
+  points: import('../pointMarkers').MapPoints;
+  openPoint: jest.Mock;
+} | null = null;
 jest.mock('../../recommendations/useRecommendationsViewModel', () => ({
-  useRecommendationsViewModel: () => null,
+  useRecommendationsViewModel: () => mockRecommendations,
 }));
 
 let mockPoints: import('../pointMarkers').MapPoints['features'];
@@ -88,8 +94,24 @@ describe('useMapViewModel', () => {
     mockLocation = { data: undefined, isError: false };
     mockParams = {};
     mockPoints = [];
+    mockRecommendations = null;
     jest.mocked(router.push).mockClear();
     await i18n.changeLanguage('ca');
+  });
+
+  it('una cerca de «Què vols veure?» manté la xifra i la franja del rànquing (TG-319)', async () => {
+    // Com `toMapPoints`: l'índex de la millor hora, sense `condicions` ni `actiu`.
+    mockRecommendations = {
+      points: {
+        type: 'FeatureCollection',
+        features: [point({ valor: 82, franja: 'ras' })],
+      },
+      openPoint: jest.fn(),
+    };
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.markers).toBe('index');
+    const [marker] = markerData(result.current.points, result.current.markers).features;
+    expect(marker!.properties).toMatchObject({ label: '82', band: 'ras' });
   });
 
   it('passa la ubicació disponible al mapa sense una etiqueta visible', async () => {
@@ -235,6 +257,41 @@ describe('useMapViewModel', () => {
       'b',
       'c',
     ]);
+    // Amb les condicions no hi ha índex ni núvols si el worker no n'ha calculat.
+    expect(plain.result.current.catalogEntries.map((e) => [e.index, e.clouds])).toEqual([
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+
+    // Sense fenomen, cada fila diu com està el cel, amb els mateixos llindars que el marcador.
+    const conditions = (id: string, nuvols: number) => {
+      const p = point({ valor: 0, franja: 'tap', deDia: true }, id);
+      return {
+        ...p,
+        properties: {
+          ...p.properties,
+          condicions: {
+            nuvols,
+            lluna: 1,
+            foscor: 1,
+            humitat: 1,
+            deDia: true,
+            foscorEstimada: false,
+          },
+        },
+      };
+    };
+    mockPoints = [conditions('a', 0.9), conditions('b', 0.5), conditions('c', 0.1)];
+    const clouds = await renderHook(() => useMapViewModel());
+    expect(clouds.result.current.catalogEntries.map((e) => [e.properties.id, e.clouds])).toEqual([
+      ['a', 'Cel ras'],
+      ['b', 'Alguns núvols'],
+      ['c', 'Tapat'],
+    ]);
+    mockParams = { catalog: '1', fenomen: 'posta_sol' };
+    const withPhenomenon = await renderHook(() => useMapViewModel());
+    expect(withPhenomenon.result.current.catalogEntries.every((e) => e.clouds === null)).toBe(true);
 
     // Un fenomen desconegut a la ruta és com no triar-ne cap.
     mockParams = { catalog: '1', fenomen: 'lluna' };

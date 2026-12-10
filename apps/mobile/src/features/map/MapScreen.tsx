@@ -182,7 +182,7 @@ export function MapScreen() {
           <Button variant="secondary" label={vm.compare.label} onPress={vm.compare.onPress} />
         )}
         <ScrollView contentContainerStyle={styles.catalogList} showsVerticalScrollIndicator={false}>
-          {vm.catalogEntries.map(({ properties, index }, position) => {
+          {vm.catalogEntries.map(({ properties, index, clouds }, position) => {
             return (
               <PressableScale
                 key={properties.id}
@@ -198,6 +198,11 @@ export function MapScreen() {
                   </AppText>
                 </View>
                 {index && <IndexIndicator index={index} />}
+                {clouds && (
+                  <AppText variant="small" color="boira">
+                    {clouds}
+                  </AppText>
+                )}
               </PressableScale>
             );
           })}

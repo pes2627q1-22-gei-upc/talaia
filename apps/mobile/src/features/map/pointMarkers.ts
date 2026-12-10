@@ -106,14 +106,21 @@ export function markerData(
 
 type Marker = { label: string; band: (typeof PIN_BANDS)[number]; rank: number };
 
-/** Sense fenomen, el color diu com està el cel; de dia també, perquè els núvols no depenen del Sol. */
-function cloudMarker({ condicions }: MapPoints['features'][number]['properties']): Marker {
+/** La franja de núvols d'unes condicions, o `null` si no n'hi ha o el factor no és vàlid. */
+export function conditionsBand(condicions?: CondicionsPunt | null): FranjaIndex | null {
   const nuvols = condicions?.nuvols;
   if (typeof nuvols !== 'number' || !Number.isFinite(nuvols) || nuvols < 0 || nuvols > 1) {
-    return { label: '', band: 'unknown', rank: -1 };
+    return null;
   }
+  return cloudBand(nuvols);
+}
+
+/** Sense fenomen, el color diu com està el cel; de dia també, perquè els núvols no depenen del Sol. */
+function cloudMarker({ condicions }: MapPoints['features'][number]['properties']): Marker {
+  const band = conditionsBand(condicions);
+  if (!band || !condicions) return { label: '', band: 'unknown', rank: -1 };
   // Quan dos marcadors es trepitgen, el més ras queda al damunt.
-  return { label: '', band: cloudBand(nuvols), rank: Math.round(nuvols * 100) };
+  return { label: '', band, rank: Math.round(condicions.nuvols * 100) };
 }
 
 function indexMarker({ index }: MapPoints['features'][number]['properties']): Marker {

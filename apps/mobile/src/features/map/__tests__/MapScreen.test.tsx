@@ -273,6 +273,46 @@ describe('MapScreen', () => {
     });
   });
 
+  it('amb «Condicions», cada fila de la llista diu com està el cel (TG-319)', async () => {
+    const conditions = (id: string, nuvols: number) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [1, 41] as [number, number] },
+      properties: {
+        id,
+        nom: id,
+        municipi: 'Àger',
+        index: { valor: 0, franja: 'tap' as const },
+        condicions: {
+          nuvols,
+          lluna: 1,
+          foscor: 1,
+          humitat: 1,
+          deDia: true,
+          foscorEstimada: false,
+        },
+      },
+    });
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          conditions('Montsec', 0.95),
+          conditions('Pedraforca', 0.5),
+          conditions('Tagamanent', 0.2),
+        ],
+      },
+    };
+    mockParams = { catalog: '1' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByText('Ordenats alfabèticament')).toBeOnTheScreen();
+    expect(screen.getByText('Cel ras')).toBeOnTheScreen();
+    expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();
+    expect(screen.getByText('Tapat')).toBeOnTheScreen();
+  });
+
   it('mostra que està carregant els punts', async () => {
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
     expect(screen.getByText("S'estan carregant els llocs d'observació…")).toBeOnTheScreen();

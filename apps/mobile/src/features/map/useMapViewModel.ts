@@ -18,7 +18,7 @@ import { useRecommendationsViewModel } from '../recommendations/useRecommendatio
 
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
-import { EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
+import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
@@ -45,14 +45,16 @@ const isPhenomenon = (value?: string): value is ObjectiuIndex =>
 
 /**
  * La llista del catàleg: amb un fenomen, per índex (els que no hi tenen res a veure, al final); sense,
- * per nom, perquè les condicions no són una puntuació (TG-319).
+ * per nom, perquè les condicions no són una puntuació (TG-319). Sense fenomen, `clouds` és la franja
+ * de núvols del marcador, perquè la fila digui en text el que el mapa diu amb el color (WCAG 1.4.1).
  */
 export function catalogEntries(points: MapPoints, phenomenon: ObjectiuIndex | null) {
   return points.features
     .map(({ properties }) => {
       const index = properties.index;
       const shown = phenomenon && index && (index.actiu ?? !index.deDia) ? index : null;
-      return { properties, index: shown };
+      const clouds = phenomenon ? null : conditionsBand(properties.condicions);
+      return { properties, index: shown, clouds };
     })
     .sort(
       (a, b) =>
@@ -221,14 +223,20 @@ export function useMapViewModel() {
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
   const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
 
-  const entries = catalogList ? catalogEntries(points, phenomenon) : [];
+  const entries = catalogList
+    ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
+        ...entry,
+        clouds: clouds ? t(`map.clouds.${clouds}`) : null,
+      }))
+    : [];
   const listByIndex = entries.some(({ index }) => index);
   const bands = ['ras', 'jus', 'tap'] as const;
 
   return {
     catalogList,
     catalogEntries: entries,
-    markers: phenomenon ? ('index' as const) : ('conditions' as const),
+    // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
+    markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
     phenomenonLabel: t(phenomenon ? `explore.goals.${phenomenon}` : 'map.conditions'),
     phenomenonHint: t('map.phenomenonSheet.hint'),
     phenomenonSheet: {
