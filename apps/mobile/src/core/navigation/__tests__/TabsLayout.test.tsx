@@ -37,13 +37,21 @@ jest.mock('expo-router/js-tabs', () => {
   const Tabs = Object.assign(
     ({
       children,
+      screenLayout,
       screenListeners,
     }: {
       children: ReactNode;
+      screenLayout: (props: { children: ReactNode }) => ReactNode;
       screenListeners: { tabPress: () => void };
     }) => {
       mockTabPress = screenListeners.tabPress;
-      return <View>{children}</View>;
+      // `children` fa de barra de pestanyes; la pantalla de la pestanya passa per `screenLayout`.
+      return (
+        <View>
+          {screenLayout({ children: <Text>Pantalla</Text> })}
+          {children}
+        </View>
+      );
     },
     { Screen: ({ options }: { options: { title: string } }) => <Text>{options.title}</Text> },
   );
@@ -155,19 +163,19 @@ describe('el tutorial (HU49, TG-300)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
 
-  it('amb la capa, el que hi ha a sota tampoc no és accessible amb TalkBack', async () => {
+  it('amb la capa, el lector no arriba a la pantalla de sota però sí a les pestanyes', async () => {
     mockOnboarding = { data: { firstRun: true, tour: false, mapHint: false } };
     await render(<TabsLayout />);
-    // A iOS ho fa `accessibilityViewIsModal`, que Android no té.
-    expect(screen.getByTestId('tabs-content', { includeHiddenElements: true })).toHaveProp(
-      'importantForAccessibility',
-      'no-hide-descendants',
-    );
+    const hidden = screen.getByTestId('tab-scene', { includeHiddenElements: true });
+    expect(hidden).toHaveProp('importantForAccessibility', 'no-hide-descendants');
+    expect(hidden).toHaveProp('accessibilityElementsHidden', true);
+    expect(screen.queryByText('Pantalla')).not.toBeOnTheScreen();
+    expect(screen.getAllByText(i18n.t('tabs.profile')).length).toBeGreaterThan(0);
 
     mockOnboarding = { data: { firstRun: true, tour: true, mapHint: false } };
     await render(<TabsLayout />);
-    expect(screen.getByTestId('tabs-content')).toHaveProp('importantForAccessibility', 'auto');
-    expect(screen.getByText(i18n.t('tabs.explore'))).toBeOnTheScreen();
+    expect(screen.getByTestId('tab-scene')).toHaveProp('importantForAccessibility', 'auto');
+    expect(screen.getByText('Pantalla')).toBeOnTheScreen();
   });
 
   it('tocar una pestanya tanca la capa; sense capa, no desa res', async () => {

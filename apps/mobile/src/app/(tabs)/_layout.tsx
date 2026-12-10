@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -37,6 +37,22 @@ export default function TabsLayout() {
     [tour],
   );
 
+  // Amb la capa (04B), el lector de pantalla no arriba al contingut de sota, però sí a les
+  // pestanyes ressaltades: per això s'amaga cada pantalla i no tot `Tabs`.
+  const screenLayout = useCallback(
+    ({ children }: { children: ReactNode }) => (
+      <View
+        testID="tab-scene"
+        style={styles.root}
+        importantForAccessibility={tour ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={tour}
+      >
+        {children}
+      </View>
+    ),
+    [tour],
+  );
+
   // Sense sessió no s'entra a l'app: la benvinguda és la porta (HU35). Mentre es restaura, res.
   if (gate === 'restoring') return null;
   if (gate === 'restoreFailed') return <RestoreErrorScreen />;
@@ -48,25 +64,19 @@ export default function TabsLayout() {
 
   return (
     <View style={styles.root}>
-      {/* Amb la capa (04B), TalkBack tampoc no hi arriba: `accessibilityViewIsModal` només val a iOS. */}
-      <View
-        testID="tabs-content"
-        style={styles.root}
-        importantForAccessibility={tour ? 'no-hide-descendants' : 'auto'}
+      <Tabs
+        tabBar={renderTabBar}
+        screenLayout={screenLayout}
+        screenOptions={{ headerShown: false }}
+        // Tocar una pestanya tanca la capa de les pestanyes (04B) i hi va.
+        screenListeners={{ tabPress: () => void (tour && dismissTour()) }}
       >
-        <Tabs
-          tabBar={renderTabBar}
-          screenOptions={{ headerShown: false }}
-          // Tocar una pestanya tanca la capa de les pestanyes (04B) i hi va.
-          screenListeners={{ tabPress: () => void (tour && dismissTour()) }}
-        >
-          <Tabs.Screen name="(explora)" options={{ title: t('tabs.explore') }} />
-          {/* Tot el catàleg al mapa (TG-278); les alertes són una fila del Perfil. */}
-          <Tabs.Screen name="mapa" options={{ title: t('tabs.map') }} />
-          <Tabs.Screen name="calendari" options={{ title: t('tabs.calendar') }} />
-          <Tabs.Screen name="perfil" options={{ title: t('tabs.profile') }} />
-        </Tabs>
-      </View>
+        <Tabs.Screen name="(explora)" options={{ title: t('tabs.explore') }} />
+        {/* Tot el catàleg al mapa (TG-278); les alertes són una fila del Perfil. */}
+        <Tabs.Screen name="mapa" options={{ title: t('tabs.map') }} />
+        <Tabs.Screen name="calendari" options={{ title: t('tabs.calendar') }} />
+        <Tabs.Screen name="perfil" options={{ title: t('tabs.profile') }} />
+      </Tabs>
       {tour && (
         <TabsTour
           bottom={barHeight}

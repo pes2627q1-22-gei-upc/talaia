@@ -35,11 +35,7 @@ export function TabsTour({ bottom, onStart }: { bottom: number; onStart: () => v
   }, []);
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(motion.base)}
-      style={[styles.scrim, { bottom }]}
-      accessibilityViewIsModal
-    >
+    <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.scrim, { bottom }]}>
       <Animated.View
         entering={
           reduceMotion
