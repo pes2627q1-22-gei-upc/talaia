@@ -48,7 +48,17 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
-    "phenomenon": "Cualquier cielo despejado",
+    "conditions": "Condiciones",
+    "phenomenonSheet": {
+      "title": "¿Qué quieres ver en el mapa?",
+      "conditions": "Cómo está el cielo ahora: las nubes de cada lugar, sin puntuación",
+      "hint": "Elige si quieres ver las condiciones o el índice de un fenómeno"
+    },
+    "clouds": {
+      "ras": "Cielo despejado",
+      "jus": "Algunas nubes",
+      "tap": "Cubierto"
+    },
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta desde el anochecer.",
+    "inactive": "No hay nada que ver ahora",
+    "inactiveHint": "Este fenómeno no ocurre a esta hora. Prueba otro o vuelve más tarde.",
     "origin": "De dónde sales",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {

@@ -48,7 +48,17 @@
     "error": "Could not load comparison"
   },
   "map": {
-    "phenomenon": "Any clear sky",
+    "conditions": "Conditions",
+    "phenomenonSheet": {
+      "title": "What do you want to see on the map?",
+      "conditions": "What the sky is like now: the clouds at each place, without a score",
+      "hint": "Choose whether to see the conditions or a phenomenon's index"
+    },
+    "clouds": {
+      "ras": "Clear sky",
+      "jus": "Some clouds",
+      "tap": "Overcast"
+    },
     "list": "List",
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk.",
+    "inactive": "Nothing to see right now",
+    "inactiveHint": "This phenomenon isn't happening at this time. Try another one or come back later.",
     "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
