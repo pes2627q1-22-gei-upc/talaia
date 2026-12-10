@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import i18n from '@/core/i18n';
 import { ThemeProvider, type ThemeName } from '@/core/theme/theme';
@@ -27,6 +27,7 @@ const back = jest.fn();
 const replace = jest.fn();
 const canGoBack = jest.fn(() => true);
 const requestCamera = jest.fn();
+const readCamera = jest.fn();
 const PRADES = { name: 'Prades', lat: 41.3, lon: 0.98 };
 
 const MOON: TargetPosition = {
@@ -59,7 +60,7 @@ function setup({
   jest
     .mocked(useRouter)
     .mockReturnValue({ back, replace, canGoBack } as unknown as ReturnType<typeof useRouter>);
-  jest.mocked(useCameraPermissions).mockReturnValue([camera, requestCamera, jest.fn()] as never);
+  jest.mocked(useCameraPermissions).mockReturnValue([camera, requestCamera, readCamera] as never);
   jest.mocked(useDeviceOrientation).mockReturnValue({
     orientation: { azimuth: 90, altitude: 45, roll: 0 },
     northReference: 'true',
@@ -133,6 +134,18 @@ describe('permís de càmera', () => {
     expect(openSettings).toHaveBeenCalledTimes(1);
     expect(requestCamera).not.toHaveBeenCalled();
     openSettings.mockRestore();
+  });
+
+  it('en tornar a l’app, el torna a llegir: potser s’ha activat a la Configuració', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    setup({ camera: { granted: false, status: 'denied', canAskAgain: false } });
+    await render();
+    const onChange = listen.mock.calls.at(-1)?.[1] as (state: string) => void;
+
+    await act(async () => onChange('background'));
+    expect(readCamera).not.toHaveBeenCalled();
+    await act(async () => onChange('active'));
+    expect(readCamera).toHaveBeenCalledTimes(1);
   });
 
   it('denegat però encara es pot demanar (Android): l’acció el torna a demanar', async () => {

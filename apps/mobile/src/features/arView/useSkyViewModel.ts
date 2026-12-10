@@ -2,7 +2,7 @@ import { useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import { useTheme } from '@/core/theme/theme';
 import { useConstellationsQuery } from '@/features/constellations/constellationsRepository';
@@ -49,7 +49,7 @@ export function useSkyViewModel(goal?: SkyGoal) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { name: themeName } = useTheme();
-  const [camera, requestCamera] = useCameraPermissions();
+  const [camera, requestCamera, readCamera] = useCameraPermissions();
   const [size, setSize] = useState<ScreenSize | null>(null);
   const [calibratedWith, setCalibratedWith] = useState<string | null>(null);
 
@@ -63,6 +63,14 @@ export function useSkyViewModel(goal?: SkyGoal) {
   useEffect(() => {
     if (camera?.status === 'undetermined' && camera.canAskAgain) void requestCamera();
   }, [camera?.status, camera?.canAskAgain, requestCamera]);
+
+  // El permís només es llegeix en muntar: si s'activa a la Configuració, es torna a llegir en tornar.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void readCamera();
+    });
+    return () => subscription.remove();
+  }, [readCamera]);
 
   const constellationNames = useMemo(
     () => new Map((constellations.data?.items ?? []).map((item) => [item.codi, item.name])),
