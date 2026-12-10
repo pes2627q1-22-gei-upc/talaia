@@ -4,6 +4,7 @@ import type {
   FotoNova,
   PujadaFoto,
   RegistreObservacio,
+  RegistreObservacioCanvis,
   RegistreObservacioCreat,
   RegistreObservacioNou,
   ResumRegistreObservacio,
@@ -54,6 +55,22 @@ export type ObservacionsService = {
     registre: RegistreObservacioNou,
     acceptLanguage?: string,
   ): Promise<RegistreObservacioCreat>;
+  /**
+   * HU23: modifica un registre propi i el retorna com `get`. 400 `validation_error` si la
+   * `dataHora` nova és a més d'1 h en el futur; 404 `observation_not_found`; 422 `event_not_found`
+   * o `event_outside_observation_window`; 409 `observation_already_exists`. No toca els trofeus.
+   */
+  update(
+    perfilId: string,
+    id: string,
+    canvis: RegistreObservacioCanvis,
+    acceptLanguage?: string,
+  ): Promise<RegistreObservacio>;
+  /**
+   * Treu una foto i n'allibera la posició: primer el fitxer i després el commit. 404
+   * `observation_not_found` o `photo_not_found`; 503 `storage_unavailable` sense esborrar res.
+   */
+  removeFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
   /** 404 `observation_not_found`; 409 `photo_limit_reached`. */
   addFoto(perfilId: string, registreId: string, foto: FotoNova): Promise<PujadaFoto>;
   list(perfilId: string, acceptLanguage?: string): Promise<ResumRegistreObservacio[]>;
@@ -78,7 +95,7 @@ function createError(
     | 'event_outside_observation_window'
     | 'limit'
     | 'duplicate',
-  registre: RegistreObservacioNou,
+  registre: Pick<RegistreObservacioNou, 'puntId' | 'miradorId' | 'esdevenimentId'>,
 ): ApiError {
   switch (reason) {
     case 'punt_not_found':
@@ -200,6 +217,44 @@ export function createObservacionsService(
           token: tokens[i]!.token,
         })),
       };
+    },
+
+    async update(perfilId, id, canvis, acceptLanguage) {
+      const dataHora = canvis.dataHora === undefined ? undefined : new Date(canvis.dataHora);
+      if (dataHora && +dataHora > +now() + MARGE_FUTUR_MS) {
+        throw new ApiError(400, 'validation_error', 'dataHora no pot ser més d’1 h en el futur');
+      }
+      const result = await repository.update(
+        perfilId,
+        id,
+        {
+          ...(dataHora ? { dataHora, nit: defaultNight(dataHora) } : {}),
+          ...(canvis.valoracio !== undefined ? { valoracio: canvis.valoracio } : {}),
+          ...(canvis.notes !== undefined ? { notes: canvis.notes } : {}),
+          ...(canvis.esdevenimentId !== undefined ? { esdevenimentId: canvis.esdevenimentId } : {}),
+        },
+        pendentsAbansDe(),
+      );
+      if (!result.ok) {
+        if (result.reason === 'not_found') throw notFound();
+        throw createError(result.reason, { esdevenimentId: canvis.esdevenimentId });
+      }
+      const { registre } = result;
+      return { ...localitzat(registre, acceptLanguage), fotos: await fotosAmbUrl(registre.fotos) };
+    },
+
+    async removeFoto(perfilId, registreId, fotoId) {
+      const result = await repository.removeFoto(perfilId, registreId, fotoId, (path) =>
+        storage.remove([path]),
+      );
+      if (!result.ok) {
+        if (result.reason === 'not_found') throw notFound();
+        throw new ApiError(
+          404,
+          'photo_not_found',
+          'Aquesta observació no té cap foto amb aquest id',
+        );
+      }
     },
 
     async addFoto(perfilId, registreId, foto) {

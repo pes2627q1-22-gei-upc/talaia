@@ -448,3 +448,169 @@ describe('createObservacionsRepository: lectures', () => {
     expect(queries).toHaveLength(2);
   });
 });
+
+describe('createObservacionsRepository.update (TG-204)', () => {
+  const ACTUAL_PUNT = {
+    id: REGISTRE,
+    punt_id: PUNT,
+    mirador_id: null,
+    esdeveniment_id: 'geminides-2026',
+    data_hora: new Date('2026-11-28T21:00:00.000Z'),
+  };
+  const NOVA = new Date('2026-11-28T22:00:00.000Z');
+
+  it('bloqueja primer el perfil i després el registre, tots dos for update', async () => {
+    const { db, queries } = fakeDb([
+      [{ id: PERFIL }],
+      [ACTUAL_PUNT],
+      [], // update
+      [], // purga
+      [FILA],
+      [FOTO],
+    ]);
+    const result = await createObservacionsRepository(db).update(
+      PERFIL,
+      REGISTRE,
+      { valoracio: 2 },
+      ABANS_DE,
+    );
+    expect(result).toEqual({ ok: true, registre: REGISTRE_DESAT });
+    expect(queries[0]?.sql).toBe('select "id" from "perfils" where "id" = $1 for update');
+    expect(queries[1]?.sql).toContain('from "registres_observacio"');
+    expect(queries[1]?.sql).toContain('"perfil_id" = $2 for update');
+    expect(queries[1]?.parameters).toEqual([REGISTRE, PERFIL]);
+    // Només la valoració: ni l'esdeveniment ni la clau única es tornen a mirar.
+    expect(queries[2]?.sql).toBe(
+      'update "registres_observacio" set "valoracio" = $1 where "id" = $2',
+    );
+    expect(queries[2]?.parameters).toEqual([2, REGISTRE]);
+  });
+
+  it('not_found si el registre no és del perfil, sense modificar res', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], []]);
+    await expect(
+      createObservacionsRepository(db).update(PERFIL, REGISTRE, { valoracio: 2 }, ABANS_DE),
+    ).resolves.toEqual({ ok: false, reason: 'not_found' });
+    expect(queries).toHaveLength(2);
+  });
+
+  it.each([
+    [{ ...ACTUAL_PUNT }, 'punt_id', PUNT],
+    [{ ...ACTUAL_PUNT, punt_id: null, mirador_id: 'mirador-1' }, 'mirador_id', 'mirador-1'],
+  ])(
+    'una dataHora nova mira la clau única del lloc (%#: %s) i el fenomen; duplicate si hi ha una altra',
+    async (actual, columna, valor) => {
+      const { db, queries } = fakeDb([
+        [{ id: PERFIL }],
+        [actual],
+        [
+          {
+            codi: 'geminides-2026',
+            inici: NOVA,
+            fi: NOVA,
+            precisio: { inici: 'dia', fi: 'dia' },
+            dies_imo_utc: false,
+          },
+        ],
+        [{ id: 'altre' }],
+      ]);
+      await expect(
+        createObservacionsRepository(db).update(
+          PERFIL,
+          REGISTRE,
+          { dataHora: NOVA, nit: '2026-11-28' },
+          ABANS_DE,
+        ),
+      ).resolves.toEqual({ ok: false, reason: 'duplicate' });
+      // El fenomen que ja tenia es torna a validar amb la data nova.
+      expect(queries[2]?.sql).toContain('"e"."codi" = ');
+      const clau = queries[3]!;
+      expect(clau.sql).toContain(`"${columna}" = $2`);
+      expect(clau.sql).toContain('"data_hora" = $3');
+      expect(clau.sql).toContain('"id" != $4');
+      expect(clau.parameters).toEqual([PERFIL, valor, NOVA, REGISTRE]);
+      expect(queries.some((q) => q.sql.startsWith('update'))).toBe(false);
+    },
+  );
+
+  it('esdevenimentId: null el treu sense consultar el calendari', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], [ACTUAL_PUNT], [], [], [FILA], []]);
+    await createObservacionsRepository(db).update(
+      PERFIL,
+      REGISTRE,
+      { esdevenimentId: null, notes: null },
+      ABANS_DE,
+    );
+    expect(queries[2]?.sql).toBe(
+      'update "registres_observacio" set "notes" = $1, "esdeveniment_id" = $2 where "id" = $3',
+    );
+    expect(queries[2]?.parameters).toEqual([null, null, REGISTRE]);
+  });
+
+  it('event_outside_observation_window si el fenomen nou no encaixa amb la dataHora', async () => {
+    const lluny = new Date('2026-12-20T00:00:00.000Z');
+    const { db } = fakeDb([
+      [{ id: PERFIL }],
+      [{ ...ACTUAL_PUNT, esdeveniment_id: null }],
+      [
+        {
+          codi: 'geminides-2026',
+          inici: lluny,
+          fi: lluny,
+          precisio: { inici: 'dia', fi: 'dia' },
+          dies_imo_utc: false,
+        },
+      ],
+    ]);
+    await expect(
+      createObservacionsRepository(db).update(
+        PERFIL,
+        REGISTRE,
+        { esdevenimentId: 'geminides-2026' },
+        ABANS_DE,
+      ),
+    ).resolves.toEqual({ ok: false, reason: 'event_outside_observation_window' });
+  });
+});
+
+describe('createObservacionsRepository.removeFoto (TG-204)', () => {
+  it('esborra la fila del registre propi i el fitxer abans del commit', async () => {
+    const removeFile = jest.fn(async (_path: string) => undefined);
+    const { db, queries } = fakeDb([[{ id: REGISTRE }], [{ path: FOTO.path }]]);
+    await expect(
+      createObservacionsRepository(db).removeFoto(PERFIL, REGISTRE, 'foto-1', removeFile),
+    ).resolves.toEqual({ ok: true });
+    expect(queries[0]?.sql).toContain('"perfil_id" = $2 for update');
+    expect(queries[1]?.sql).toBe(
+      'delete from "fotos_registre" where "id" = $1 and "registre_id" = $2 returning "path"',
+    );
+    // El fitxer, després de l'esborrat de la fila i dins de la mateixa transacció.
+    expect(queries).toHaveLength(2);
+    expect(removeFile).toHaveBeenCalledWith(FOTO.path);
+  });
+
+  it('si Storage falla, la transacció es desfà i l’error es propaga', async () => {
+    const removeFile = jest.fn(async () => {
+      throw new Error('storage');
+    });
+    const { db, queries } = fakeDb([[{ id: REGISTRE }], [{ path: FOTO.path }]]);
+    await expect(
+      createObservacionsRepository(db).removeFoto(PERFIL, REGISTRE, 'foto-1', removeFile),
+    ).rejects.toThrow('storage');
+    // La transacció de Kysely es desfà en llançar: la fila de la foto no s'esborra (el test de la
+    // ruta comprova que continua al registre).
+    expect(queries.map((q) => q.sql)[1]).toMatch(/^delete from "fotos_registre"/);
+  });
+
+  it.each([
+    [[[]], 'not_found'],
+    [[[{ id: REGISTRE }], []], 'photo_not_found'],
+  ])('%#: %s sense tocar Storage', async (files, reason) => {
+    const removeFile = jest.fn();
+    const { db } = fakeDb(files);
+    await expect(
+      createObservacionsRepository(db).removeFoto(PERFIL, REGISTRE, 'foto-1', removeFile),
+    ).resolves.toEqual({ ok: false, reason });
+    expect(removeFile).not.toHaveBeenCalled();
+  });
+});

@@ -32,6 +32,8 @@ function setup() {
     exists: jest.fn(async (_perfilId: string, _id: string) => true),
     list: jest.fn(),
     findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
+    update: jest.fn(),
+    removeFoto: jest.fn(),
   };
   const storage: jest.Mocked<StorageGateway> = {
     signedUploadUrls: jest.fn(async (paths) => paths.map((path) => ({ path, token: 't' }))),
@@ -230,5 +232,92 @@ describe('fotoPath', () => {
     ['image/heic', 'heic'],
   ] as const)('%s → .%s', (tipus, ext) => {
     expect(fotoPath('p', 'r', 'f', tipus)).toBe(`p/r/f.${ext}`);
+  });
+});
+
+describe('createObservacionsService.update (TG-204)', () => {
+  const REGISTRE = {
+    id: 'r-1',
+    punt: { id: PUNT, nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: null,
+    dataHora: '2026-11-28T21:00:00.000Z',
+    nit: '2026-11-28',
+    valoracio: 2,
+    notes: null,
+    fotos: [
+      { id: 'f', ordre: 0, path: 'p/f.jpg', pujada: true, dataCreacio: ARA.toISOString() },
+      { id: 'g', ordre: 1, path: 'p/g.jpg', pujada: false, dataCreacio: ARA.toISOString() },
+    ],
+    dataCreacio: ARA.toISOString(),
+    dataActualitzacio: ARA.toISOString(),
+  };
+
+  it('passa només els camps que canvien, amb la nit de la dataHora nova', async () => {
+    const { repository, service } = setup();
+    repository.update.mockResolvedValue({ ok: true, registre: REGISTRE });
+    await service.update(PERFIL, 'r-1', { dataHora: '2026-11-29T02:00:00Z', notes: null });
+    expect(repository.update).toHaveBeenCalledWith(
+      PERFIL,
+      'r-1',
+      { dataHora: new Date('2026-11-29T02:00:00Z'), nit: '2026-11-28', notes: null },
+      new Date(+ARA - 2 * 60 * 60 * 1000),
+    );
+  });
+
+  it('retorna les fotos amb URL com el get (null si no s’ha pujat)', async () => {
+    const { repository, storage, service } = setup();
+    repository.update.mockResolvedValue({ ok: true, registre: REGISTRE });
+    storage.signedUrls.mockResolvedValue(new Map([['p/f.jpg', 'https://signed/f']]));
+    const res = await service.update(PERFIL, 'r-1', { valoracio: 5 });
+    expect(storage.signedUrls).toHaveBeenCalledWith(['p/f.jpg']);
+    expect(res.fotos.map((f) => f.url)).toEqual(['https://signed/f', null]);
+  });
+
+  it('una dataHora a més d’1 h en el futur és un 400 sense tocar el repositori', async () => {
+    const { repository, service } = setup();
+    await expect(
+      service.update(PERFIL, 'r-1', { dataHora: '2026-11-29T13:00:01Z' }),
+    ).rejects.toMatchObject({ status: 400, code: 'validation_error' });
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['not_found', 404, 'observation_not_found'],
+    ['duplicate', 409, 'observation_already_exists'],
+    ['event_not_found', 422, 'event_not_found'],
+    ['event_outside_observation_window', 422, 'event_outside_observation_window'],
+  ] as const)('%s → %d %s', async (reason, status, code) => {
+    const { repository, service } = setup();
+    repository.update.mockResolvedValue({ ok: false, reason });
+    await expect(service.update(PERFIL, 'r-1', { valoracio: 1 })).rejects.toMatchObject({
+      status,
+      code,
+    });
+  });
+});
+
+describe('createObservacionsService.removeFoto (TG-204)', () => {
+  it('passa al repositori l’esborrat del fitxer a Storage', async () => {
+    const { repository, storage, service } = setup();
+    repository.removeFoto.mockImplementation(async (_p, _r, _f, removeFile) => {
+      await removeFile('p/f.jpg');
+      return { ok: true };
+    });
+    await service.removeFoto(PERFIL, 'r-1', 'f');
+    expect(repository.removeFoto).toHaveBeenCalledWith(PERFIL, 'r-1', 'f', expect.any(Function));
+    expect(storage.remove).toHaveBeenCalledWith(['p/f.jpg']);
+  });
+
+  it.each([
+    ['not_found', 'observation_not_found'],
+    ['photo_not_found', 'photo_not_found'],
+  ] as const)('%s → 404 %s', async (reason, code) => {
+    const { repository, service } = setup();
+    repository.removeFoto.mockResolvedValue({ ok: false, reason });
+    await expect(service.removeFoto(PERFIL, 'r-1', 'f')).rejects.toMatchObject({
+      status: 404,
+      code,
+    });
   });
 });
