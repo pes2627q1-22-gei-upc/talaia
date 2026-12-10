@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { motion, typography } from '@/core/theme/tokens';
@@ -108,4 +108,38 @@ describe('Sheet', () => {
     await fireEvent(screen.getByText('Contingut'), 'accessibilityEscape');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['ios', 'padding'],
+    ['android', undefined],
+  ] as const)(
+    'a %s, el contingut va dins d’un KeyboardAvoidingView (%s): el teclat no tapa el full',
+    async (os, behavior) => {
+      const platform = Platform.OS;
+      Platform.OS = os;
+      try {
+        // El component de debò no passa `behavior` a la vista: un doble diu amb què s'ha creat.
+        const avoiding = jest.fn(({ children }: { children: React.ReactNode }) => (
+          <View testID="keyboard-avoiding">{children}</View>
+        ));
+        // El mateix objecte que llegeix `Sheet` (un `import * as` en faria una còpia).
+        const reactNative = jest.requireActual<typeof import('react-native')>('react-native');
+        const spy = jest
+          .spyOn(reactNative, 'KeyboardAvoidingView', 'get')
+          .mockReturnValue(avoiding as unknown as typeof reactNative.KeyboardAvoidingView);
+        await renderSheet(true);
+        expect(avoiding).toHaveBeenCalledWith(
+          expect.objectContaining({ behavior, style: { flex: 1 } }),
+          undefined,
+        );
+        // El títol i el contingut del full hi són a dins.
+        const wrapper = screen.getByTestId('keyboard-avoiding', { includeHiddenElements: true });
+        expect(within(wrapper).getByText('Contingut')).toBeOnTheScreen();
+        expect(within(wrapper).getByRole('header', { name: 'Franja horària' })).toBeOnTheScreen();
+        spy.mockRestore();
+      } finally {
+        Platform.OS = platform;
+      }
+    },
+  );
 });

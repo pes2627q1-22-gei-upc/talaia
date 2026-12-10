@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -163,8 +163,12 @@ export function Sheet({
     </Animated.View>
   );
 
+  // Amb un camp de text, el teclat no ha de tapar el full: a iOS, el `Modal` no es redimensiona.
   const content = (
-    <>
+    <KeyboardAvoidingView
+      style={styles.fill}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <Animated.View style={[styles.backdrop, backdrop]}>
         <Pressable
           accessibilityRole="button"
@@ -175,7 +179,7 @@ export function Sheet({
       </Animated.View>
       {/* Amb VoiceOver, el fons queda amagat: es tanca amb el gest d'escapament (dos dits en Z). */}
       {swipeToClose ? <GestureDetector gesture={pan}>{panelView}</GestureDetector> : panelView}
-    </>
+    </KeyboardAvoidingView>
   );
 
   return (
