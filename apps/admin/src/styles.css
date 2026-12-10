@@ -669,6 +669,7 @@ textarea {
 .punts-confirm-dialog .punt-form-actions button:last-child {
   border-color: var(--admin-danger-ink);
   background: var(--admin-danger-ink);
+  color: #fff;
 }
 
 .punts-confirm-dialog .punt-form-actions button:last-child:hover:not(:disabled) {
@@ -870,6 +871,10 @@ main.admin-app {
 
 .admin-sections button[aria-current='page']:focus-visible {
   outline-color: var(--admin-teal-ink);
+}
+
+.admin-sections button[aria-current='page']:hover:focus-visible {
+  outline-color: #ffb547;
 }
 
 .admin-sections button[aria-current='page'] {
