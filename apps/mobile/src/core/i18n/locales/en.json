@@ -456,7 +456,12 @@
     "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
-    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
+    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)",
+    "rating_one": "★ {{value}} · {{count}} rating",
+    "rating_other": "★ {{value}} · {{count}} ratings",
+    "ratingA11y_one": "{{value}} out of 5 stars, {{count}} rating",
+    "ratingA11y_other": "{{value}} out of 5 stars, {{count}} ratings",
+    "noRatings": "No ratings yet"
   },
   "pointPhotos": {
     "title": "Photos",
@@ -1291,7 +1296,11 @@
     "validationError": "Check the observation date and time.",
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
-    "open": "Record observation"
+    "open": "Record observation",
+    "placeRating": "How would you rate the place?",
+    "placeRatingHint": "Optional. Think about access, parking and darkness.",
+    "placeStars_one": "Place, {{count}} star",
+    "placeStars_other": "Place, {{count}} stars"
   },
   "constellations": {
     "showLicense": "View license",

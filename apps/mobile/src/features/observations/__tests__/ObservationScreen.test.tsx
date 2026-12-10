@@ -206,3 +206,35 @@ test('mentre es desa mostra que està treballant i impedeix tornar a desar', asy
   finish({ pujades: [] } as never);
   await waitFor(() => expect(screen.queryByText('Desant l’observació…')).toBeNull());
 });
+
+test('la valoració del lloc surt en triar el punt, és opcional i va a part de la de la nit (HU53)', async () => {
+  await i18n.changeLanguage('ca');
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  await render(<ObservationScreen puntId="" nom="" />);
+  expect(screen.queryByText('Com valoraries el lloc?')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
+  await fireEvent.changeText(screen.getByTestId('point-search'), 'prades');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
+  expect(screen.getByText('Com valoraries el lloc?')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
+  // Opcional: amb la de la nit ja es pot desar.
+  expect(
+    screen.getByRole('button', { name: 'Desa l’observació' }).props.accessibilityState.disabled,
+  ).toBe(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc, 3 estrelles' }));
+  expect(
+    screen.getByRole('button', { name: 'Lloc, 3 estrelles' }).props.accessibilityState.selected,
+  ).toBe(true);
+  expect(
+    screen.getByRole('button', { name: '4 estrelles' }).props.accessibilityState.selected,
+  ).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
+  await waitFor(() =>
+    expect(observationsRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ puntId: 'prades', valoracio: 4, valoracioLloc: 3 }),
+    ),
+  );
+});

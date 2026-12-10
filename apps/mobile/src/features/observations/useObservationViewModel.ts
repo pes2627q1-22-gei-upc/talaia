@@ -22,6 +22,7 @@ export function useObservationViewModel(
 ) {
   const { t } = useTranslation();
   const [rating, setRating] = useState(0);
+  const [placeRating, setPlaceRating] = useState(0);
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [saving, setSaving] = useState(false);
@@ -145,6 +146,7 @@ export function useObservationViewModel(
           dataHora: date.toISOString(),
           ...(event ? { esdevenimentId: event.id } : {}),
           valoracio: rating,
+          ...(placeRating ? { valoracioLloc: placeRating } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           fotos: photos.map(({ tipus }) => ({ tipus })),
         });
@@ -225,6 +227,8 @@ export function useObservationViewModel(
     },
     rating,
     setRating,
+    placeRating,
+    setPlaceRating,
     notes,
     setNotes,
     photos,

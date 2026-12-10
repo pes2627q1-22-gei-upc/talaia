@@ -69,6 +69,14 @@ export async function fetchPointDetail(
     accessibilitat: fitxa.accessibilitat,
     indexActual: fitxa.index.actual,
     properesHores: fitxa.index.properesHores,
+    // TODO(TG-329): mock temporal fins que l'API (TG-328) porti `valoracio` (noms de l'A a la M, amb
+    // puntuació; la resta, sense). Treure-ho abans de la PR.
+    valoracio:
+      fitxa.valoracio === undefined
+        ? /^[a-m]/i.test(fitxa.nom)
+          ? { mitjana: 4.3, total: 12 }
+          : null
+        : fitxa.valoracio,
   };
 }
 

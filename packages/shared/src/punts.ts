@@ -107,6 +107,11 @@ export type PuntFitxa = PuntObservacio & {
     /** Les hores següents, en ordre. Buida si no n'hi ha cap de calculada. */
     properesHores: IndexHora[];
   };
+  /**
+   * Puntuació del lloc (HU53): mitjana (1–5) i nombre de les `valoracioLloc` de les observacions.
+   * `null` si encara no n'hi ha cap.
+   */
+  valoracio: { mitjana: number; total: number } | null;
 };
 
 /**

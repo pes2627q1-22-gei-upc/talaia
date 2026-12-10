@@ -301,3 +301,31 @@ test('diferencia un error de xarxa d’un fenomen no disponible', async () => {
   await act(() => result.current.setEvent(null));
   expect(result.current.initialEventError).toBeNull();
 });
+
+test('envia la valoració del lloc només si se n’ha posat una (HU53)', async () => {
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(2);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(jest.mocked(observationsRepository.create).mock.calls[0]![0]).not.toHaveProperty(
+    'valoracioLloc',
+  );
+  const second = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    second.result.current.setRating(2);
+    second.result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await second.result.current.save();
+  });
+  expect(observationsRepository.create).toHaveBeenLastCalledWith(
+    expect.objectContaining({ valoracio: 2, valoracioLloc: 5 }),
+  );
+});

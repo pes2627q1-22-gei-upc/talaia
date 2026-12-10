@@ -456,7 +456,12 @@
     "bestOfNight": "Millor de la nit · {{time}} h",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre.",
-    "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
+    "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)",
+    "rating_one": "★ {{value}} · {{count}} valoració",
+    "rating_other": "★ {{value}} · {{count}} valoracions",
+    "ratingA11y_one": "{{value}} de 5 estrelles, {{count}} valoració",
+    "ratingA11y_other": "{{value}} de 5 estrelles, {{count}} valoracions",
+    "noRatings": "Encara sense valoracions"
   },
   "pointPhotos": {
     "title": "Fotos",
@@ -1291,7 +1296,11 @@
     "validationError": "Revisa la data i l’hora de l’observació.",
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
-    "open": "Registra l’observació"
+    "open": "Registra l’observació",
+    "placeRating": "Com valoraries el lloc?",
+    "placeRatingHint": "Opcional. Pensa en l’accés, l’aparcament i la foscor.",
+    "placeStars_one": "Lloc, {{count}} estrella",
+    "placeStars_other": "Lloc, {{count}} estrelles"
   },
   "constellations": {
     "showLicense": "Veure la llicència",
