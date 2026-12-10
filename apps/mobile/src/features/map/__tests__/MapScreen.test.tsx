@@ -289,6 +289,7 @@ describe('MapScreen', () => {
           humitat: 1,
           deDia: true,
           foscorEstimada: false,
+          humitatCorregida: false,
         },
       },
     });

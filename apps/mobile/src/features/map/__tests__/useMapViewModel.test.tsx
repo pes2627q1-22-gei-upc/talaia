@@ -278,6 +278,7 @@ describe('useMapViewModel', () => {
             humitat: 1,
             deDia: true,
             foscorEstimada: false,
+            humitatCorregida: false,
           },
         },
       };
