@@ -16,7 +16,8 @@ function setup() {
       insigniesNoves: [],
       registre: {
         id: r.id,
-        punt: { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true },
+        punt: r.puntId ? { id: r.puntId, nom: 'Montsec', municipi: 'Àger', publicat: true } : null,
+        mirador: r.miradorId ? { id: r.miradorId, nom: 'Casa', esborrat: false } : null,
         esdevenimentId: r.esdevenimentId,
         dataHora: r.dataHora.toISOString(),
         nit: r.nit,
@@ -189,6 +190,7 @@ describe('lectures si Storage falla', () => {
   const desat = {
     id: 'r1',
     punt: { id: PUNT, nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
     esdevenimentId: null,
     dataHora: '2026-11-28T21:00:00.000Z',
     nit: '2026-11-28',

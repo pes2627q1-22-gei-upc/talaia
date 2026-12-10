@@ -15,13 +15,20 @@ type IndexIndicatorProps = {
    * escala (troballes 20 i 21 de les proves del Sprint 2, TG-298).
    */
   withScale?: boolean;
+  /** Mostra l'escala i la franja en columna a la dreta de la xifra. */
+  layout?: 'stacked' | 'side';
 };
 
 /**
  * Xifra de l'índex amb el color de la seva franja. La franja arriba de l'API i és el nom del token
  * de color: l'app no calcula cap llindar (P12, TG-98).
  */
-export function IndexIndicator({ index, size = 'md', withScale = false }: IndexIndicatorProps) {
+export function IndexIndicator({
+  index,
+  size = 'md',
+  withScale = false,
+  layout = 'stacked',
+}: IndexIndicatorProps) {
   const { t } = useTranslation();
   if (!index)
     return (
@@ -31,6 +38,25 @@ export function IndexIndicator({ index, size = 'md', withScale = false }: IndexI
     );
   const value = Math.round(Math.min(100, Math.max(0, index.valor)));
   const level = t(`index.level.${index.franja}`);
+
+  if (layout === 'side')
+    return (
+      <View accessible accessibilityLabel={t('index.a11y', { value, level })} style={styles.side}>
+        <AppText variant="indexMd" color={index.franja}>
+          {value}
+        </AppText>
+        <View>
+          {withScale && (
+            <AppText variant="small" color="boira">
+              {t('index.scale')}
+            </AppText>
+          )}
+          <AppText variant="overline" color={index.franja}>
+            {level}
+          </AppText>
+        </View>
+      </View>
+    );
 
   return (
     <View
@@ -61,6 +87,7 @@ export function IndexIndicator({ index, size = 'md', withScale = false }: IndexI
 }
 
 const styles = StyleSheet.create({
+  side: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   md: { alignItems: 'center', gap: spacing.xs / 2 },
   value: { flexDirection: 'row', alignItems: 'baseline' },
 });

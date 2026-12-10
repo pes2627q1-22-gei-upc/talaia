@@ -15,7 +15,9 @@ export function createTrofeusRepository(conn: Db) {
       // els codis de la col·lecció fixa, encara que el catàleg astronòmic creixi.
       const resultat = await sql<{ familiaCodi: string; progres: string }>`
         with observacions as (
-          select id, punt_id, esdeveniment_id, nit
+          -- El lloc és el punt o el mirador personal (TG-321): els dos compten per a «explorador»
+          -- i «habitual», i un uuid no es repeteix entre les dues taules.
+          select id, coalesce(punt_id, mirador_id) as lloc_id, esdeveniment_id, nit
           from public.registres_observacio where perfil_id = ${perfilId}
         ), events as (
           select o.esdeveniment_id, e.fenomen_codi, f.tipus_codi
@@ -26,9 +28,9 @@ export function createTrofeusRepository(conn: Db) {
         select f.codi as familia_codi,
           case f.codi
             when 'observador' then (select count(*) from observacions)
-            when 'explorador' then (select count(distinct punt_id) from observacions)
+            when 'explorador' then (select count(distinct lloc_id) from observacions)
             when 'habitual' then (select coalesce(max(total), 0) from
-              (select count(*) as total from observacions group by punt_id) per_punt)
+              (select count(*) as total from observacions group by lloc_id) per_lloc)
             when 'mesos_any' then (select count(distinct extract(month from nit)) from observacions)
             when 'diversitat_fenomens' then (select count(distinct e.fenomen_codi)
               from events e join public.colleccio_trofeus_fenomens c on c.fenomen_codi = e.fenomen_codi)

@@ -16,9 +16,10 @@ jest.mock('../constellationsRepository');
 test('utilitza la ubicació i mostra l’hora de màxima alçada', async () => {
   await i18n.changeLanguage('ca');
   const place = { name: 'Girona', lat: 41.98, lon: 2.82 };
+  const push = jest.fn();
   jest
     .mocked(useRouter)
-    .mockReturnValue({ back: jest.fn() } as unknown as ReturnType<typeof useRouter>);
+    .mockReturnValue({ back: jest.fn(), push } as unknown as ReturnType<typeof useRouter>);
   jest.mocked(useOriginField).mockReturnValue({
     origin: { state: 'ready', label: 'Girona', hint: '' },
     place,
@@ -69,6 +70,11 @@ test('utilitza la ubicació i mostra l’hora de màxima alçada', async () => {
   expect(result.current.sky).toBeNull();
   expect(result.current.items[0]?.maximum).toBe('Més alta a les 23:30 · sud-est');
   expect(result.current.items[0]?.interval).toBe('Visible de 21:00 a 02:00');
+  result.current.items[0]?.open();
+  expect(push).toHaveBeenCalledWith({
+    pathname: '/constellacions/[codi]',
+    params: { codi: 'Ori' },
+  });
   await act(() => result.current.setSearch('orio'));
   expect(result.current.items).toHaveLength(1);
   await act(() => result.current.setSearch('cassiopea'));
