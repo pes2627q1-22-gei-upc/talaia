@@ -15,7 +15,10 @@ import { addDays, nightOf } from '../exploreModel';
 import { ExploreScreen } from '../ExploreScreen';
 import { getCurrentPlace } from '../locationRepository';
 
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
 jest.mock('../locationRepository', () => {
   const { useQuery } = jest.requireActual('@tanstack/react-query');
   const { CURRENT_PLACE_KEY } = jest.requireActual('../locationKeys');

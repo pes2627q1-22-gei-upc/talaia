@@ -47,6 +47,7 @@ type Props = {
   loading: boolean;
   error: boolean;
   onClose: () => void;
+  backTo?: string;
   onOpenMaps: () => void;
 };
 
@@ -59,6 +60,7 @@ export function RouteOptionsModal({
   loading,
   error,
   onClose,
+  backTo,
   onOpenMaps,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -121,7 +123,10 @@ export function RouteOptionsModal({
             { paddingTop: Math.max(insets.top, spacing.xl + spacing.lg) + spacing.md },
           ]}
         >
-          <BackButton onPress={back} />
+          <BackButton
+            to={backTo ? (editingDeparture ? t('point.routeOptionsTitle') : backTo) : undefined}
+            onPress={back}
+          />
         </View>
         <ScrollView
           key={editingDeparture ? 'departure' : 'routes'}
