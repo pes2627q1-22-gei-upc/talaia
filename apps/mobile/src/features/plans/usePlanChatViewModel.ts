@@ -13,7 +13,7 @@ import { elision } from '@/features/recommendations/recommendationsModel';
 import {
   CHAT_PAGE,
   CHAT_POLL_MS,
-  freshFromOthers,
+  fromOthers,
   MESSAGE_MAX,
   mergeMessages,
   readCursor,
@@ -70,17 +70,22 @@ export function usePlanChatViewModel(planId: string) {
   const latest = useRef<string | undefined>(undefined);
   // Els `id` que ja hi són, per saber què porta de nou cada sondeig sense esperar a pintar.
   const known = useRef(new Set<string>());
+  // El que ha portat el sondeig i encara no s'ha anunciat: espera el perfil i el primer pla.
+  const pending = useRef<MissatgePla[]>([]);
   // El sondeig no es torna a engegar quan arriba el perfil o canvia l'idioma: ho llegeix d'aquí.
-  const announce = useRef<(batch: readonly MissatgePla[]) => void>(() => undefined);
+  const announce = useRef<() => void>(() => undefined);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    announce.current = (batch) => {
-      const fresh = freshFromOthers(known.current, batch, me);
+    announce.current = () => {
+      if (me === undefined || AppState.currentState !== 'active') return;
+      const fresh = fromOthers(pending.current, me);
+      pending.current = [];
       if (fresh.length > 0) {
         AccessibilityInfo.announceForAccessibility(newMessagesAnnouncement(t, fresh));
       }
     };
+    announce.current();
   }, [me, t]);
 
   const add = useCallback((incoming: MissatgePla[]) => {
@@ -106,8 +111,11 @@ export function usePlanChatViewModel(planId: string) {
           );
           if (stopped) return;
           // La primera càrrega és l'historial: no s'anuncia.
-          if (!first) announce.current(batch);
+          if (!first) {
+            pending.current.push(...batch.filter((message) => !known.current.has(message.id)));
+          }
           add(batch);
+          announce.current();
           latest.current = readCursor(latest.current, batch);
           if (first) {
             setHasOlder(batch.length >= CHAT_PAGE);
@@ -136,6 +144,7 @@ export function usePlanChatViewModel(planId: string) {
       const subscription = AppState.addEventListener('change', (status) => {
         if (stopped) return;
         if (status === 'active') {
+          announce.current();
           if (!timer && !controller) void tick();
         } else {
           clearTimeout(timer);

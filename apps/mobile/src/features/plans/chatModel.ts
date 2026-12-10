@@ -52,16 +52,12 @@ export function readCursor(
 export const ANNOUNCE_MAX = 80;
 
 /**
- * Els missatges d'un sondeig que encara no hi eren i no són teus: els que s'anuncien al lector de
- * pantalla. Sense el teu `Perfil.id` no se sap quins són teus, i no se n'anuncia cap.
+ * Dels missatges pendents d'anunciar al lector de pantalla, els que no són teus. Sense el teu
+ * `Perfil.id` no se sap quins són teus, i encara no se n'anuncia cap.
  */
-export function freshFromOthers(
-  known: ReadonlySet<string>,
-  incoming: readonly MissatgePla[],
-  me: string | undefined,
-): MissatgePla[] {
+export function fromOthers(pending: readonly MissatgePla[], me: string | undefined): MissatgePla[] {
   if (me === undefined) return [];
-  return incoming.filter((message) => !known.has(message.id) && message.autor.perfilId !== me);
+  return pending.filter((message) => message.autor.perfilId !== me);
 }
 
 /** El text d'un missatge en una sola línia i, si és llarg, retallat amb «…». */

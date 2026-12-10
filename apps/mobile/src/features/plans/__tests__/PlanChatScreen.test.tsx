@@ -12,7 +12,7 @@ import {
   ANNOUNCE_MAX,
   CHAT_PAGE,
   CHAT_POLL_MS,
-  freshFromOthers,
+  fromOthers,
   mergeMessages,
   readCursor,
   sendErrorKey,
@@ -136,11 +136,10 @@ it('readCursor: la data més recent del que arriba; sense res nou, la d’abans'
   expect(readCursor(FIRST[0]!.dataCreacio, [])).toBe(FIRST[0]!.dataCreacio);
 });
 
-it('freshFromOthers: només els que no hi eren i no són teus; sense saber qui ets, cap', () => {
-  const known = new Set(['m1', 'm2']);
-  const incoming = [FIRST[1]!, message('m3', 'anna', 'Anna', 2), message('m4', 'me', 'Joan', 3)];
-  expect(freshFromOthers(known, incoming, 'me').map((m) => m.id)).toEqual(['m3']);
-  expect(freshFromOthers(known, incoming, undefined)).toEqual([]);
+it('fromOthers: només els que no són teus; sense saber qui ets, cap', () => {
+  const pending = [message('m3', 'anna', 'Anna', 2), message('m4', 'me', 'Joan', 3)];
+  expect(fromOthers(pending, 'me').map((m) => m.id)).toEqual(['m3']);
+  expect(fromOthers(pending, undefined)).toEqual([]);
 });
 
 it('newMessagesAnnouncement: qui l’ha escrit i el text retallat, o quants n’han arribat', () => {
@@ -485,6 +484,67 @@ it('anuncia els missatges nous dels altres, però no l’historial ni els teus',
   });
   expect(announce).toHaveBeenCalledTimes(2);
   expect(announce).toHaveBeenLastCalledWith('3 missatges nous');
+});
+
+it('si el perfil triga, anuncia els missatges nous quan ja se sap quins són teus', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  let next: MissatgePla[] = [];
+  let resolveProfile: (profile: { id: string }) => void = () => undefined;
+  serve(
+    (cursor) => (cursor.des ? next : FIRST),
+    () =>
+      new Promise((done) => {
+        resolveProfile = done;
+      }),
+  );
+  await show();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(0);
+  });
+  next = [
+    message('m3', 'martina', 'Martina', 3, 'Porto termos de cafè'),
+    message('m4', 'me', 'Joan', 4, 'Surto ara de casa'),
+  ];
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+  });
+  expect(announce).not.toHaveBeenCalled();
+
+  await act(async () => {
+    resolveProfile({ id: 'me' });
+    await jest.advanceTimersByTimeAsync(0);
+  });
+  expect(announce).toHaveBeenCalledTimes(1);
+  expect(announce).toHaveBeenLastCalledWith('Missatge nou de Martina: Porto termos de cafè');
+});
+
+it('el que arriba en segon pla s’anuncia en tornar, un sol cop', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  const appState = captureAppState();
+  let release: () => void = () => undefined;
+  let next: MissatgePla[] = [];
+  serve((cursor) => (cursor.des ? next : FIRST));
+  const served = get.getMockImplementation()!;
+  await show();
+  await screen.findByText('Hi anem a les 22?');
+
+  next = [message('m3', 'martina', 'Martina', 3, 'Porto termos de cafè')];
+  get.mockImplementationOnce((async (path: string, query?: Cursor) => {
+    await new Promise<void>((done) => {
+      release = done;
+    });
+    return served(path, query);
+  }) as typeof apiGet);
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+  });
+  await appState('background');
+  await act(async () => release());
+  expect(announce).not.toHaveBeenCalled();
+
+  await appState('active');
+  expect(announce).toHaveBeenCalledTimes(1);
+  expect(announce).toHaveBeenLastCalledWith('Missatge nou de Martina: Porto termos de cafè');
 });
 
 it('a iOS, el teclat es compta des de dalt: la capçalera i el camp són dins del KeyboardAvoidingView', async () => {
