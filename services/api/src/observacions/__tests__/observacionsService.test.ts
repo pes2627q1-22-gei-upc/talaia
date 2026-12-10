@@ -285,14 +285,39 @@ describe('createObservacionsService.update (TG-204)', () => {
   it.each([
     ['not_found', 404, 'observation_not_found'],
     ['duplicate', 409, 'observation_already_exists'],
-    ['event_not_found', 422, 'event_not_found'],
-    ['event_outside_observation_window', 422, 'event_outside_observation_window'],
   ] as const)('%s → %d %s', async (reason, status, code) => {
     const { repository, service } = setup();
     repository.update.mockResolvedValue({ ok: false, reason });
     await expect(service.update(PERFIL, 'r-1', { valoracio: 1 })).rejects.toMatchObject({
       status,
       code,
+    });
+  });
+
+  it.each([
+    ['event_not_found', 'event_not_found'],
+    ['event_outside_observation_window', 'event_outside_observation_window'],
+  ] as const)('%s → 422 %s', async (reason, code) => {
+    const { repository, service } = setup();
+    repository.update.mockResolvedValue({ ok: false, reason, esdevenimentId: 'geminides-2026' });
+    await expect(
+      service.update(PERFIL, 'r-1', { esdevenimentId: 'geminides-2026' }),
+    ).rejects.toMatchObject({ status: 422, code });
+  });
+
+  it('un PATCH que només canvia la data diu quin és el fenomen desat que no es troba', async () => {
+    const { repository, service } = setup();
+    repository.update.mockResolvedValue({
+      ok: false,
+      reason: 'event_not_found',
+      esdevenimentId: 'geminides-2026',
+    });
+    await expect(
+      service.update(PERFIL, 'r-1', { dataHora: '2026-11-28T22:00:00Z' }),
+    ).rejects.toMatchObject({
+      status: 422,
+      code: 'event_not_found',
+      message: 'No hi ha cap esdeveniment amb id geminides-2026',
     });
   });
 });

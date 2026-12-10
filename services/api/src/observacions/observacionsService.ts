@@ -237,7 +237,8 @@ export function createObservacionsService(
       );
       if (!result.ok) {
         if (result.reason === 'not_found') throw notFound();
-        throw createError(result.reason, { esdevenimentId: canvis.esdevenimentId });
+        // El fenomen comprovat, que pot ser el desat si el PATCH només mou la data.
+        throw createError(result.reason, 'esdevenimentId' in result ? result : {});
       }
       const { registre } = result;
       return { ...localitzat(registre, acceptLanguage), fotos: await fotosAmbUrl(registre.fotos) };

@@ -569,7 +569,25 @@ describe('createObservacionsRepository.update (TG-204)', () => {
         { esdevenimentId: 'geminides-2026' },
         ABANS_DE,
       ),
-    ).resolves.toEqual({ ok: false, reason: 'event_outside_observation_window' });
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'event_outside_observation_window',
+      esdevenimentId: 'geminides-2026',
+    });
+  });
+
+  it('event_not_found amb el fenomen desat si només es mou la data i ja no és públic', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], [ACTUAL_PUNT], []]);
+    await expect(
+      createObservacionsRepository(db).update(
+        PERFIL,
+        REGISTRE,
+        { dataHora: NOVA, nit: '2026-11-28' },
+        ABANS_DE,
+      ),
+    ).resolves.toEqual({ ok: false, reason: 'event_not_found', esdevenimentId: 'geminides-2026' });
+    expect(queries[2]?.sql).toContain('"e"."codi" = ');
+    expect(queries.some((q) => q.sql.startsWith('update'))).toBe(false);
   });
 });
 

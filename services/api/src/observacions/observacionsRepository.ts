@@ -68,9 +68,12 @@ export type RegistreAModificar = {
 
 export type UpdateRegistreResult =
   | { ok: true; registre: RegistreDesat }
+  | { ok: false; reason: 'not_found' | 'duplicate' }
   | {
       ok: false;
-      reason: 'not_found' | 'event_not_found' | 'event_outside_observation_window' | 'duplicate';
+      reason: 'event_not_found' | 'event_outside_observation_window';
+      /** El fenomen comprovat: el nou o, si el PATCH només mou la data, el desat. */
+      esdevenimentId: string;
     };
 
 export type RemoveFotoResult =
@@ -404,7 +407,7 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         // després s'ha despublicat no impedeix corregir la valoració.
         if (esdevenimentId && (canvis.esdevenimentId !== undefined || canviaHora)) {
           const event = await comprovaEsdeveniment(trx, esdevenimentId, dataHora);
-          if (event !== 'ok') return { ok: false, reason: event } as const;
+          if (event !== 'ok') return { ok: false, reason: event, esdevenimentId } as const;
         }
 
         if (canviaHora) {
