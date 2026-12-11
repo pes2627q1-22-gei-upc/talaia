@@ -5,7 +5,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
-import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
@@ -495,7 +495,11 @@ export function MapScreen() {
                 {vm.picker.description}
               </AppText>
               {vm.picker.confirm && (
-                <PressableScale onPress={vm.picker.confirm.onPress} style={styles.pickerAction}>
+                <PressableScale
+                  onPress={vm.picker.confirm.onPress}
+                  hitSlop={linkHitSlop}
+                  style={styles.pickerAction}
+                >
                   <AppText variant="link" color="far">
                     {vm.picker.confirm.label}
                   </AppText>
@@ -503,7 +507,7 @@ export function MapScreen() {
               )}
               <PressableScale
                 onPress={vm.picker.action.onPress}
-                hitSlop={spacing.ms}
+                hitSlop={linkHitSlop}
                 style={styles.pickerAction}
               >
                 <AppText variant="link" color="far">

@@ -5,7 +5,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -88,7 +88,7 @@ export function RecommendationsSheet({ sheet }: { sheet: Sheet }) {
             {sheet.title}
           </AppText>
           {sheet.toggle && (
-            <PressableScale onPress={sheet.toggle.onPress} hitSlop={spacing.ms}>
+            <PressableScale onPress={sheet.toggle.onPress} hitSlop={linkHitSlop}>
               <AppText variant="link" color="far">
                 {sheet.toggle.label}
               </AppText>
@@ -113,7 +113,7 @@ export function RecommendationsSheet({ sheet }: { sheet: Sheet }) {
             <View style={styles.message} accessibilityLiveRegion="polite">
               <AppText variant="label">{sheet.errorLabel}</AppText>
               {sheet.canRetry && (
-                <PressableScale onPress={sheet.onRetry} hitSlop={spacing.ms}>
+                <PressableScale onPress={sheet.onRetry} hitSlop={linkHitSlop}>
                   <AppText variant="link" color="far">
                     {sheet.retryLabel}
                   </AppText>

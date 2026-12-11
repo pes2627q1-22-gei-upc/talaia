@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
@@ -139,7 +139,7 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
           {state.action && (
             <PressableScale
               onPress={state.action.onPress}
-              hitSlop={spacing.ms}
+              hitSlop={linkHitSlop}
               style={styles.retry}
             >
               <AppText variant="link" color="far">

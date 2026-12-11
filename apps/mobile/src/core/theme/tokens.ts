@@ -210,6 +210,9 @@ export const typography = {
   },
 } as const;
 
+/** El que cal afegir a dalt i a baix d'un enllaç de text (`link`) perquè faci 44 pt de tacte (RNF05). */
+export const linkHitSlop = (sizes.touch - typography.link.lineHeight) / 2;
+
 /** Moviment (docs/design-system.md). Valors inicials: s'ajusten al dispositiu. */
 export const motion = {
   fast: 150,
