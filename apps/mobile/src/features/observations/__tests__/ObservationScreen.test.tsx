@@ -7,6 +7,17 @@ import i18n from '@/core/i18n';
 import { ObservationScreen } from '../ObservationScreen';
 import { observationsRepository } from '../observationsRepository';
 
+const mockMiradorsQuery = jest.fn(() => ({
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+  data: [{ id: 'm1', nom: 'Casa', lat: 41, lon: 2 }],
+}));
+jest.mock('@tanstack/react-query', () => ({ useQuery: () => mockMiradorsQuery() }));
+jest.mock('@/features/auth/useAuthViewModel', () => ({
+  useAuthViewModel: () => ({ user: { id: 'user' } }),
+}));
+
 jest.mock('@/shared/ui/Sheet', () => ({
   // Sense animació: `onClosed` arriba quan el full deixa de ser visible.
   Sheet: ({
@@ -57,7 +68,7 @@ jest.mock('../observationsRepository', () => ({
 test('la valoració és accessible i habilita el desament', async () => {
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="punt" nom="Montsec" />);
-  expect(screen.getByRole('button', { name: 'Punt: Montsec' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lloc: Montsec' })).toBeTruthy();
   const save = screen.getByRole('button', { name: 'Desa l’observació' });
   expect(save.props.accessibilityState.disabled).toBe(true);
   await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
@@ -145,13 +156,13 @@ test('des del perfil cal triar un punt abans de desar', async () => {
   expect(
     screen.getByRole('button', { name: 'Desa l’observació' }).props.accessibilityState.disabled,
   ).toBe(true);
-  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
   expect(screen.getByPlaceholderText('Cerca per nom o municipi')).toBeTruthy();
   expect(screen.getByLabelText('Cerca per nom o municipi')).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId('point-search'), 'prades');
   expect(screen.queryByRole('radio', { name: 'Serra del Montsec, Àger' })).toBeNull();
   await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
-  expect(screen.getByRole('button', { name: 'Punt: Coll de Prades' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lloc: Coll de Prades' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
   await waitFor(() =>
     expect(observationsRepository.create).toHaveBeenCalledWith(
@@ -166,7 +177,7 @@ test('des del perfil cal triar un punt abans de desar', async () => {
 test('la llista conserva l’alçada quan la cerca no troba punts', async () => {
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="" nom="" />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
   const height = StyleSheet.flatten(screen.getByTestId('point-results').props.style).height;
   await fireEvent.changeText(screen.getByTestId('point-search'), 'sense-resultats');
   expect(screen.queryByRole('radio', { name: 'Coll de Prades, Prades' })).toBeNull();
@@ -177,7 +188,7 @@ test('la indicació de desament explica què falta i desapareix quan el formular
   await i18n.changeLanguage('ca');
   await render(<ObservationScreen puntId="" nom="" />);
   expect(screen.getByText('Per desar, tria un lloc i posa com a mínim una estrella.')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Punt: Tria un punt' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
   expect(screen.getByText('Per desar, posa com a mínim una estrella.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: '1 estrella' }));
@@ -205,4 +216,40 @@ test('mentre es desa mostra que està treballant i impedeix tornar a desar', asy
   expect(observationsRepository.create).toHaveBeenCalledTimes(1);
   finish({ pujades: [] } as never);
   await waitFor(() => expect(screen.queryByText('Desant l’observació…')).toBeNull());
+});
+
+test('tria un mirador personal i envia miradorId', async () => {
+  await i18n.changeLanguage('ca');
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  await render(<ObservationScreen puntId="" nom="" />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
+  await fireEvent.changeText(screen.getByTestId('point-search'), 'casa');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Casa, Mirador personal' }));
+  await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
+  await waitFor(() =>
+    expect(observationsRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ miradorId: 'm1' }),
+    ),
+  );
+  expect(jest.mocked(observationsRepository.create).mock.calls[0]![0]).not.toHaveProperty('puntId');
+});
+
+test('si fallen els miradors, el selector ofereix reintentar', async () => {
+  await i18n.changeLanguage('ca');
+  const retry = jest.fn();
+  mockMiradorsQuery.mockReturnValueOnce({
+    isPending: false,
+    isError: true,
+    refetch: retry,
+    data: [],
+  });
+  await render(<ObservationScreen puntId="" nom="" />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
+  expect(screen.getByText('No hem pogut carregar els llocs')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
+  expect(retry).toHaveBeenCalled();
 });

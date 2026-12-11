@@ -1302,10 +1302,12 @@
     "rating": "{{rating}} out of 5 stars"
   },
   "observation": {
+    "personalViewpoint": "Personal viewpoint",
+    "placesError": "We couldn't load the locations",
     "add": "Record observation",
     "addHint": "Choose a place and record your experience",
-    "point": "Point",
-    "choosePoint": "Choose a point",
+    "point": "Place",
+    "choosePoint": "Choose a place",
     "title": "Record observation",
     "close": "Close",
     "how": "How did it go?",

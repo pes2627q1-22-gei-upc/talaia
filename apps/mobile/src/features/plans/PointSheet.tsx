@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { FlatList, View } from 'react-native';
 
-import { makeStyles } from '@/core/theme/theme';
+import { makeStyles, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -14,6 +15,7 @@ import type { PointSheetProps } from './usePlanFormFields';
 /** Alçada màxima de la llista: el full no tapa mai tota la pantalla, ni amb el teclat obert. */
 const LIST_MAX_HEIGHT = 320;
 const SKELETON_ROWS = 4;
+const savedIcon = require('@/assets/images/profile/saved.svg');
 
 /** «Tria el punt» (TG-161): els punts publicats del mapa, amb una cerca per nom o municipi. */
 export function PointSheet({
@@ -31,6 +33,7 @@ export function PointSheet({
   searchPlaceholder = false,
 }: PointSheetProps & { searchPlaceholder?: boolean }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeLabel={closeLabel} swipeToClose>
       <TextField
@@ -74,12 +77,34 @@ export function PointSheet({
               accessibilityLabel={`${option.label}, ${option.hint}`}
               style={[styles.row, option.selected && styles.selected]}
             >
-              <AppText variant="body" numberOfLines={1}>
-                {option.label}
-              </AppText>
-              <AppText variant="small" color="boira" numberOfLines={1}>
-                {option.hint}
-              </AppText>
+              <View style={styles.rowHeader}>
+                <View style={styles.label}>
+                  <AppText variant="body" numberOfLines={1}>
+                    {option.label}
+                  </AppText>
+                  {option.hint ? (
+                    option.personal ? (
+                      <View style={styles.tag}>
+                        <AppText variant="small" color="boira" numberOfLines={1}>
+                          {option.hint}
+                        </AppText>
+                      </View>
+                    ) : (
+                      <AppText variant="small" color="boira" numberOfLines={1}>
+                        {option.hint}
+                      </AppText>
+                    )
+                  ) : null}
+                </View>
+                {option.personal ? (
+                  <Image
+                    source={savedIcon}
+                    tintColor={colors.boira}
+                    style={styles.icon}
+                    accessible={false}
+                  />
+                ) : null}
+              </View>
             </PressableScale>
           )}
         />
@@ -103,5 +128,16 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.card,
   },
   selected: { borderColor: colors.far },
+  rowHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  label: { flex: 1, gap: spacing.xxs },
+  tag: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.vel,
+  },
+  icon: { width: sizes.icon, height: sizes.icon },
   empty: { textAlign: 'center' },
 }));

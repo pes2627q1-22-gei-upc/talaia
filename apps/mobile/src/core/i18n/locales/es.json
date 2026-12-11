@@ -1302,10 +1302,12 @@
     "rating": "{{rating}} de 5 estrellas"
   },
   "observation": {
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hemos podido cargar los lugares",
     "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
-    "point": "Punto",
-    "choosePoint": "Elige un punto",
+    "point": "Lugar",
+    "choosePoint": "Elige un lugar",
     "title": "Registra la observación",
     "close": "Cerrar",
     "how": "¿Cómo ha ido?",
