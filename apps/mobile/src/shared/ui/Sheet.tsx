@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -42,6 +42,11 @@ type SheetProps = PropsWithChildren<{
    * la galeria) mentre el `Modal` encara és a la vista.
    */
   onClosed?: () => void;
+  /**
+   * El contingut es desplaça si no hi cap (un full amb un camp de text i el teclat obert). No el
+   * facis servir si el contingut ja porta una llista (`FlatList`, `ScrollView`): no s'imbriquen.
+   */
+  scrollable?: boolean;
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -63,6 +68,7 @@ export function Sheet({
   closeLabel,
   swipeToClose = false,
   onClosed,
+  scrollable = false,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -159,7 +165,17 @@ export function Sheet({
           </AppText>
         ))
       )}
-      {children}
+      {scrollable ? (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      )}
     </Animated.View>
   );
 
@@ -212,7 +228,9 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.nit,
   },
   // Al flux (no absolut), al final del `KeyboardAvoidingView`: així el `padding` del teclat el puja.
+  // `flexShrink`: amb el teclat obert, un full alt s'encongeix en lloc de sortir per dalt.
   panel: {
+    flexShrink: 1,
     gap: spacing.md,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.ml,
@@ -224,6 +242,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.sheet,
   },
   composedPanel: { maxHeight: '90%' as const },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  scrollContent: { gap: spacing.md },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headerTitle: { flex: 1 },
   handle: {

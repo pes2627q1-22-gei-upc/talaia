@@ -141,10 +141,35 @@ describe('Sheet', () => {
         const panel = header.parent;
         expect(panel?.props.accessibilityViewIsModal).toBe(true);
         expect(panel).not.toHaveStyle({ position: 'absolute' });
+        // I s'encongeix si no hi cap (teclat obert en un iPhone petit) en lloc de sortir per dalt.
+        expect(panel).toHaveStyle({ flexShrink: 1 });
         spy.mockRestore();
       } finally {
         Platform.OS = platform;
       }
     },
   );
+
+  it('amb `scrollable`, el contingut es pot desplaçar si no hi cap; sense, no hi ha ScrollView', async () => {
+    const content = (scrollable: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet
+          visible
+          onClose={jest.fn()}
+          title="Desa com a mirador"
+          closeLabel="Tanca"
+          scrollable={scrollable}
+        >
+          <Text>Contingut</Text>
+        </Sheet>
+      </SafeAreaProvider>
+    );
+    const { rerender } = await render(content(true));
+    const scroll = screen.getByText('Contingut').parent?.parent;
+    expect(scroll?.type).toBe('RCTScrollView');
+    expect(scroll).toHaveProp('keyboardShouldPersistTaps', 'handled');
+    expect(scroll).toHaveStyle({ flexShrink: 1 });
+    await rerender(content(false));
+    expect(screen.getByText('Contingut').parent?.parent?.type).not.toBe('RCTScrollView');
+  });
 });
