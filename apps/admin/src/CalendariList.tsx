@@ -204,7 +204,7 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
       )}
       {events && options && (
         <>
-          <div className="punts-controls">
+          <div className="punts-controls punts-controls--three">
             <label>
               Cerca per fenomen o codi
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -263,7 +263,13 @@ export function CalendariList({ accessToken, active, onAccessDenied, onCreate, o
                           'Tipus desconegut'}
                       </td>
                       <td>{formatDate(event)}</td>
-                      <td>{event.publicat ? 'Publicat' : 'Retirat'}</td>
+                      <td>
+                        <span
+                          className={`punt-status ${event.publicat ? 'punt-status--publicat' : 'punt-status--desactivat'}`}
+                        >
+                          {event.publicat ? 'Publicat' : 'Retirat'}
+                        </span>
+                      </td>
                       <td>
                         <div className="punt-row-actions">
                           <button
