@@ -17,12 +17,14 @@ import {
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { Screen } from '@/shared/ui/Screen';
 import { SheetLink } from '@/features/explore/SheetLink';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { observationPlace } from './observationPlace';
+import { useDeleteObservationViewModel } from './useDeleteObservationViewModel';
 import { useObservationQuery } from './useObservationQuery';
 
 function EventName({ id }: { id: string }) {
@@ -68,13 +70,15 @@ export function ObservationDetailScreen({
   const query = useObservationQuery(id);
   const observation = query.data;
   const photos = observation?.fotos.filter((photo) => photo.url) ?? [];
+  const fallback = fromSummary ? '/observacions' : '/historial-observacions';
+  const deletion = useDeleteObservationViewModel(id, fallback);
   return (
     <Screen
       stackedHeader
       title={t('observationHistory.detailTitle')}
       back={{
         to: t(fromSummary ? 'profile.observations' : 'observationHistory.history'),
-        fallback: fromSummary ? '/observacions' : '/historial-observacions',
+        fallback,
       }}
       headerAction={
         observation ? (
@@ -175,8 +179,16 @@ export function ObservationDetailScreen({
               </View>
             </View>
           ) : null}
+          {/* HU24: acció destructiva secundària, al final i sempre amb confirmació. */}
+          <Button
+            variant="danger"
+            label={deletion.action.label}
+            onPress={deletion.action.onPress}
+            style={styles.delete}
+          />
         </ScrollView>
       )}
+      <ConfirmationSheet {...deletion.sheet} />
       <Modal
         visible={previewIndex !== null}
         onRequestClose={() => setPreviewIndex(null)}
@@ -227,6 +239,7 @@ export function ObservationDetailScreen({
 
 const useStyles = makeStyles(({ colors }) => ({
   content: { paddingBottom: spacing.xl },
+  delete: { marginTop: spacing.md },
   heading: { gap: spacing.xxs, paddingBottom: spacing.ml },
   ratingSection: {
     gap: spacing.xs,

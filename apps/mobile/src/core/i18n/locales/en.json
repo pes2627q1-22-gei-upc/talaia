@@ -1300,7 +1300,15 @@
     "add": "Add an observation",
     "error": "Could not load observations",
     "rating": "{{rating}} out of 5 stars",
-    "edit": "Edit"
+    "edit": "Edit",
+    "delete": {
+      "action": "Delete observation",
+      "title": "Delete this observation?",
+      "message": "The observation and its photos will be deleted. This can’t be undone. You keep the trophies and badges you’ve already earned.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "error": "We couldn’t delete the observation. Check your connection and try again."
+    }
   },
   "observation": {
     "add": "Record observation",

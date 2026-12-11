@@ -31,6 +31,10 @@ export const observationsRepository = {
   update(id: string, changes: RegistreObservacioCanvis): Promise<RegistreObservacio> {
     return apiPatch(`/observacions/${encodeURIComponent(id)}`, changes);
   },
+  /** Esborra l'observació i les seves fotos (HU24, TG-205). */
+  remove(id: string): Promise<void> {
+    return apiDelete(`/observacions/${encodeURIComponent(id)}`);
+  },
   addPhoto(id: string, tipus: TipusFoto): Promise<PujadaFoto> {
     return apiPost(`/observacions/${encodeURIComponent(id)}/fotos`, { tipus });
   },

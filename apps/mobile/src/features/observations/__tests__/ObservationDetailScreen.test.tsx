@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -23,7 +23,9 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/features/auth/useAuthViewModel', () => ({ useAuthViewModel: jest.fn() }));
 jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
-jest.mock('../observationsRepository', () => ({ observationsRepository: { detail: jest.fn() } }));
+jest.mock('../observationsRepository', () => ({
+  observationsRepository: { detail: jest.fn(), remove: jest.fn() },
+}));
 
 async function show(screenElement = <ObservationDetailScreen id="one" />) {
   const QueryWrapper = createQueryWrapper();
@@ -188,4 +190,58 @@ it('un cop ensenyat, el formulari no torna a l’esquelet si el fenomen nou enca
   jest.mocked(useEventQuery).mockReturnValue({ isPending: true, data: undefined } as never);
   await view.rerenderIn(<EditObservationScreen id="one" />);
   expect(screen.getByLabelText('Punt: Montsec')).toBeOnTheScreen();
+});
+
+describe('«Esborra l’observació» (HU24, TG-205)', () => {
+  const OBSERVACIO = {
+    id: 'one',
+    punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: null,
+    dataHora: '2026-12-13T21:00:00Z',
+    valoracio: 4,
+    notes: null,
+    fotos: [],
+  };
+
+  it('demana confirmació en un full i, en confirmar, esborra i torna enrere', async () => {
+    jest.mocked(observationsRepository.detail).mockResolvedValue(OBSERVACIO as never);
+    jest.mocked(observationsRepository.remove).mockResolvedValue(undefined);
+    await show();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esborra l’observació' }));
+    expect(screen.getByText('Vols esborrar l’observació?')).toBeOnTheScreen();
+    expect(screen.getByText(/No es pot desfer/)).toBeOnTheScreen();
+    expect(observationsRepository.remove).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Esborra' }));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(observationsRepository.remove).toHaveBeenCalledWith('one');
+  });
+
+  it('«Cancel·la» tanca el full sense esborrar', async () => {
+    jest.mocked(observationsRepository.detail).mockResolvedValue(OBSERVACIO as never);
+    await show();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esborra l’observació' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel·la' }).at(-1)!);
+    await waitFor(() => expect(screen.queryByText('Vols esborrar l’observació?')).toBeNull());
+    expect(observationsRepository.remove).not.toHaveBeenCalled();
+  });
+
+  it('si falla, l’error surt al full com una alerta', async () => {
+    jest.mocked(observationsRepository.detail).mockResolvedValue(OBSERVACIO as never);
+    jest.mocked(observationsRepository.remove).mockRejectedValue(new Error('offline'));
+    await show();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esborra l’observació' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Esborra' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No s’ha pogut esborrar l’observació. Comprova la connexió i torna-ho a provar.',
+    );
+    expect(screen.getByText('Vols esborrar l’observació?')).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('mentre carrega no ensenya «Esborra l’observació»', async () => {
+    jest.mocked(observationsRepository.detail).mockReturnValue(new Promise(() => {}));
+    await show();
+    expect(screen.queryByRole('button', { name: 'Esborra l’observació' })).toBeNull();
+  });
 });

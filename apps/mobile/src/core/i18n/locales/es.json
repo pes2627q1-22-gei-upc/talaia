@@ -1300,7 +1300,15 @@
     "add": "Añade una observación",
     "error": "No se han podido cargar las observaciones",
     "rating": "{{rating}} de 5 estrellas",
-    "edit": "Edita"
+    "edit": "Edita",
+    "delete": {
+      "action": "Borrar la observación",
+      "title": "¿Quieres borrar la observación?",
+      "message": "La observación y sus fotos se borrarán. No se puede deshacer. Los trofeos y las insignias que ya tienes no se pierden.",
+      "cancel": "Cancelar",
+      "confirm": "Borrar",
+      "error": "No se ha podido borrar la observación. Comprueba la conexión y vuelve a intentarlo."
+    }
   },
   "observation": {
     "add": "Registra la observación",
