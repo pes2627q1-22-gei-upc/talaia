@@ -118,7 +118,7 @@ it('el creador veu quan és el pla, qui hi va i «Edita», que obre l’edició'
   expect(screen.getByText('Nit de dc. 21')).toBeOnTheScreen();
   expect(screen.getByText('Falten 2 dies')).toBeOnTheScreen();
   expect(screen.getByText('Sortida a les 23:15, Serra del Montsec')).toBeOnTheScreen();
-  expect(await screen.findByText('2 persones')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Qui hi va, 2 persones')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Edita' }));
   expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]/edita', params: { id: 'plan-1' } });
@@ -130,9 +130,9 @@ it('el creador veu quan és el pla, qui hi va i «Edita», que obre l’edició'
   });
 });
 
-it('«Xat del pla» obre el xat (TG-304), també per a un participant', async () => {
+it('«Xat del pla» diu quantes persones hi ha i obre el xat (TG-304), també per a un participant', async () => {
   await renderScreen({ ...plan, rol: 'participant' });
-  await fireEvent.press(await screen.findByText('Xat del pla'));
+  await fireEvent.press(await screen.findByLabelText('Xat del pla, 2 persones'));
   expect(push).toHaveBeenCalledWith({ pathname: '/pla/[id]/xat', params: { id: 'plan-1' } });
 });
 

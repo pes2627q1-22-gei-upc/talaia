@@ -48,7 +48,17 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
-    "phenomenon": "Cualquier cielo despejado",
+    "conditions": "Condiciones",
+    "phenomenonSheet": {
+      "title": "¿Qué quieres ver en el mapa?",
+      "conditions": "Cómo está el cielo ahora: las nubes de cada lugar, sin puntuación",
+      "hint": "Elige si quieres ver las condiciones o el índice de un fenómeno"
+    },
+    "clouds": {
+      "ras": "Cielo despejado",
+      "jus": "Algunas nubes",
+      "tap": "Cubierto"
+    },
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
@@ -61,8 +71,8 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta desde el anochecer.",
+    "inactive": "No hay nada que ver ahora",
+    "inactiveHint": "Este fenómeno no ocurre a esta hora. Prueba otro o vuelve más tarde.",
     "origin": "De dónde sales",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
@@ -1140,6 +1150,7 @@
       "empty": "Aún no hay ningún mensaje. Escribe el primero.",
       "errorTitle": "No hemos podido cargar el chat",
       "older": "Cargar los anteriores",
+      "olderError": "No hemos podido cargar los anteriores.",
       "inputLabel": "Mensaje",
       "placeholder": "Escribe un mensaje",
       "send": "Enviar",
@@ -1148,7 +1159,12 @@
       "blocked": "Tu cuenta está bloqueada y no puede escribir.",
       "gone": "Este plan ya no existe.",
       "mineA11y": "Tú, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessage_vowel": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessageNoName": "Mensaje nuevo: {{text}}",
+      "newMessages_one": "{{count}} mensaje nuevo",
+      "newMessages_other": "{{count}} mensajes nuevos"
     }
   },
   "notifications": {
@@ -1376,5 +1392,58 @@
       "nw": "noroeste"
     },
     "maximum": "Más alta a las {{time}} · {{direction}}"
+  },
+  "onboarding": {
+    "progress": "{{step}} de 3",
+    "continue": "Continuar",
+    "skip": "Saltar",
+    "interests": {
+      "title": "¿Qué te gusta mirar?",
+      "message": "Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno.",
+      "options": {
+        "pluges": "Lluvias de estrellas",
+        "cel_estrellat": "Cielo estrellado",
+        "lluna": "La Luna",
+        "postes": "Puestas de sol",
+        "constellacions": "Constelaciones",
+        "via_lactia": "Vía Láctea"
+      }
+    },
+    "origin": {
+      "title": "¿Desde dónde sales normalmente?",
+      "message": "Lo usamos para calcular a cuánto tiempo está cada lugar.",
+      "useLocation": "Usar mi ubicación",
+      "notNow": "Ahora no"
+    },
+    "alerts": {
+      "title": "¿Te avisamos cuando valga la pena?",
+      "message": "Solo de lo que elijas: una lluvia de estrellas o una noche muy clara en el lugar que quieras.",
+      "exampleApp": "Talaia",
+      "exampleNow": "ahora",
+      "exampleAgo": "hace {{count}} h",
+      "example1Title": "Buena noche para observar en Siurana",
+      "example1Body": "Índice de visibilidad 87 a las 23:00. Toca para ver el punto.",
+      "example2Title": "Buena noche para observar en Collformic",
+      "example2Body": "Índice de visibilidad 74 a la 01:00. Toca para ver el punto.",
+      "footer": "Puedes cambiarlo cuando quieras en el Perfil.",
+      "allow": "Sí, avísame",
+      "notNow": "Ahora no"
+    },
+    "tabs": {
+      "title": "Talaia tiene cuatro lugares",
+      "message": "Están en la barra de abajo y siempre ahí. Toca uno para ir.",
+      "explore": "Dónde y cuándo ir. Empieza aquí.",
+      "map": "Todos los puntos y cualquier lugar.",
+      "calendar": "Qué pasa en el cielo este mes.",
+      "profile": "Tus planes, alertas y trofeos.",
+      "index": "El número de cada lugar es el índice de visibilidad: de 0 a 100, cuanto más alto, mejor se verá el cielo.",
+      "start": "Empezar por Explorar",
+      "footer": "Puedes volver a verlo en Perfil → Tutorial."
+    },
+    "mapHint": {
+      "title": "Toca cualquier lugar del mapa",
+      "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
+      "ok": "De acuerdo"
+    }
   }
 }

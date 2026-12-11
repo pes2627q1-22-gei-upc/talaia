@@ -14,6 +14,8 @@ L'API es consulta per ruta relativa `/api/v1`: en local la reenvia Vite, i a la 
 
 La secció **Calendari d’esdeveniments astronòmics** permet cercar i filtrar ocurrències, crear-les i editar-les amb fenòmens i procedències existents, i retirar-les o tornar-les a publicar. Una retirada conserva els plans vinculats. Les hores s'introdueixen en hora de Catalunya (`Europe/Madrid`); la precisió indica si es coneix el dia, l'hora, el minut o el segon. Els canvis poden trigar a aparèixer en clients amb memòria cau. No es creen fenòmens ni fonts des de la web. Contracte i limitacions: `services/api/README.md` → «Administració del calendari».
 
+La secció **Moderació** mostra les cues de punts proposats i fotografies pendents. El moderador pot consultar els detalls i confirmar-ne l'aprovació o el rebuig. No es pot aprovar una fotografia fins que es mostra; si no es carrega, es pot actualitzar la cua. Rebutjar una fotografia n'elimina el fitxer i la fila; rebutjar un punt conserva la proposta. Els clients amb la galeria en memòria cau poden trigar fins a cinc minuts a mostrar una foto aprovada. Contracte i errors: `services/api/README.md` → «Moderació».
+
 En editar, si un canvi de procedència o de fenomen canvia la convenció dels camps amb precisió de dia, es conserven els dies mostrats ajustant-ne els límits horaris. Abans de desar-los, el formulari demana confirmació perquè això pot afectar el calendari públic. Les hores precises que no s'han editat es conserven.
 
 ## Desplegament
