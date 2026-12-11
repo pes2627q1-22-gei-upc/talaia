@@ -11,6 +11,11 @@ import { proposalConfirmation } from '../../proposals/proposalConfirmation';
 import { nightStyle } from '../style/nightStyle';
 import { markerData } from '../pointMarkers';
 import { CONFIRMATION_MS, useMapViewModel } from '../useMapViewModel';
+import { openViewpoint } from '../openViewpoint';
+
+jest.mock('../viewpointsRepository', () => ({
+  useViewpointsQuery: () => ({ data: [], isLoading: false, isError: false, refetch: jest.fn() }),
+}));
 
 let mockLocation: {
   data?: CurrentPlace;
@@ -97,6 +102,16 @@ describe('useMapViewModel', () => {
     mockRecommendations = null;
     jest.mocked(router.push).mockClear();
     await i18n.changeLanguage('ca');
+  });
+
+  it('obre al mapa el mirador triat a la llista sense calcular la previsió', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    openViewpoint.set({ lat: 41.5, lon: 2, name: 'Turó' });
+    await act(async () => refocus());
+    expect(result.current.viewpointLocation).toEqual({ lat: 41.5, lon: 2 });
+    expect(result.current.back).toEqual({ to: 'Llista', fallback: '/mapa' });
+    expect(result.current.spot).toMatchObject({ title: 'Turó', state: { kind: 'idle' } });
+    expect(openViewpoint.consume()).toBeNull();
   });
 
   it('una cerca de «Què vols veure?» manté la xifra i la franja del rànquing (TG-319)', async () => {

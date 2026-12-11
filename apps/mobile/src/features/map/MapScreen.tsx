@@ -8,8 +8,9 @@ import { makeStyles, themes, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
-import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
+import { TextField } from '@/shared/ui/TextField';
+import { StateMessage } from '@/shared/ui/StateMessage';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { svgIcon } from '@/shared/ui/svgIcon';
@@ -31,6 +32,8 @@ import { useMapViewModel } from './useMapViewModel';
  * Marges de l'enquadrament (mockup 03): la capçalera i la llegenda a dalt, i el full a baix (obert
  * o plegat). A dalt i als costats, també l'espai del marcador, que es dibuixa per sobre del punt.
  */
+const searchIcon = require('@/assets/images/explora/cerca.svg');
+
 const FIT_TOP = 210;
 const FIT_BOTTOM = 390;
 const FIT_BOTTOM_COLLAPSED = 170;
@@ -97,6 +100,11 @@ const menuIcon = (paths: string) =>
       paths +
       '</svg>',
   );
+const chevronIcon = menuIcon('<path d="m9 5 7 7-7 7"/>');
+const viewpointIcon = menuIcon(
+  '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m12 6 .8 2.2 2.2.8-2.2.8L12 12l-.8-2.2L9 9l2.2-.8Z"/>',
+);
+const compareIcon = menuIcon('<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>');
 const listIcon = menuIcon('<path d="M8 6h12M8 12h12M8 18h12M3 6h.1M3 12h.1M3 18h.1"/>');
 /** Un ull ratllat: el fenomen triat ara no passa enlloc. */
 const nothingIcon = menuIcon(
@@ -143,7 +151,16 @@ export function MapScreen() {
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
   const showMapActions = !recommendations && !vm.spot && !vm.picker;
-  const bounds = recommendations?.bounds ?? null;
+  const viewpointLat = vm.viewpointLocation?.lat;
+  const viewpointLon = vm.viewpointLocation?.lon;
+  const bounds = useMemo(() => {
+    if (recommendations?.bounds) return recommendations.bounds;
+    if (viewpointLat === undefined || viewpointLon === undefined) return null;
+    return [
+      [viewpointLon, viewpointLat],
+      [viewpointLon, viewpointLat],
+    ] as [[number, number], [number, number]];
+  }, [recommendations?.bounds, viewpointLat, viewpointLon]);
   const collapsed = recommendations?.sheet.collapsed ?? false;
   // Amb un rànquing, la càmera s'enquadra als punts i a l'origen, sense que els tapin la capçalera
   // ni el full dels millors punts.
@@ -165,7 +182,7 @@ export function MapScreen() {
 
   if (vm.catalogList) {
     return (
-      <Screen title={vm.listTitle} subtitle={vm.listOrder} back={vm.listBack} edges={['top']}>
+      <Screen title={vm.listTitle} back={vm.listBack} edges={['top']}>
         {vm.notice && (
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
@@ -178,11 +195,107 @@ export function MapScreen() {
             )}
           </View>
         )}
-        {vm.compare && (
-          <Button variant="secondary" label={vm.compare.label} onPress={vm.compare.onPress} />
-        )}
-        <ScrollView contentContainerStyle={styles.catalogList} showsVerticalScrollIndicator={false}>
-          {vm.catalogEntries.map(({ properties, index, clouds }, position) => {
+        <TextField
+          label={vm.listSearchLabel}
+          hideLabel
+          placeholder={vm.listSearchLabel}
+          leadingIcon={
+            <Image
+              source={searchIcon}
+              tintColor={theme.boira}
+              style={styles.searchIcon}
+              accessible={false}
+            />
+          }
+          value={vm.listSearch}
+          onChangeText={vm.setListSearch}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <ScrollView
+          contentContainerStyle={styles.catalogList}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {vm.notice?.kind !== 'loading' &&
+            vm.notice?.kind !== 'error' &&
+            vm.listSearch.trim() &&
+            vm.catalogEntries.length === 0 &&
+            vm.viewpoints.length === 0 &&
+            !vm.viewpointsLoading &&
+            !vm.viewpointsError && <StateMessage title={vm.listNoMatches} />}
+          {vm.viewpointsError && (
+            <StateMessage
+              title={vm.viewpointsErrorLabel}
+              action={{ label: vm.retryLabel, onPress: vm.retryViewpoints }}
+            />
+          )}
+          {vm.viewpointsLoading && <ActivityIndicator />}
+          {vm.viewpoints.length > 0 && (
+            <View style={styles.sectionHeading}>
+              <AppText variant="heading" accessibilityRole="header">
+                {vm.viewpointsLabel}
+              </AppText>
+              <AppText variant="small" color="boira">
+                {vm.viewpointHint}
+              </AppText>
+            </View>
+          )}
+          {vm.viewpoints.map((viewpoint) => (
+            <PressableScale
+              key={viewpoint.id}
+              onPress={() => vm.openViewpoint(viewpoint.lat, viewpoint.lon, viewpoint.nom)}
+              style={styles.catalogRow}
+            >
+              <Image
+                source={viewpointIcon}
+                tintColor={theme.far}
+                style={styles.catalogIcon}
+                accessible={false}
+              />
+              <AppText variant="label" style={styles.noticeText}>
+                {viewpoint.nom}
+              </AppText>
+              <Image
+                source={chevronIcon}
+                tintColor={theme.boira}
+                style={styles.catalogIcon}
+                accessible={false}
+              />
+            </PressableScale>
+          ))}
+          <View style={styles.pointsSection}>
+            <View style={styles.sectionTitleRow}>
+              <AppText variant="heading" accessibilityRole="header" style={styles.sectionTitle}>
+                {vm.pointsTitle}
+              </AppText>
+              {vm.compare && (
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={vm.compare.label}
+                  onPress={vm.compare.onPress}
+                  style={styles.compareAction}
+                >
+                  <Image
+                    source={compareIcon}
+                    tintColor={theme.far}
+                    style={styles.catalogIcon}
+                    accessible={false}
+                  />
+                  <AppText variant="link" color="far">
+                    {vm.compare.label}
+                  </AppText>
+                </PressableScale>
+              )}
+            </View>
+            <AppText variant="small" color="boira">
+              {vm.listOrder}
+            </AppText>
+            <AppText variant="small" color="boira">
+              {vm.pointHint}
+            </AppText>
+          </View>
+          {vm.catalogEntries.map(({ properties, index, clouds, cloudBand }, position) => {
             return (
               <PressableScale
                 key={properties.id}
@@ -199,10 +312,21 @@ export function MapScreen() {
                 </View>
                 {index && <IndexIndicator index={index} />}
                 {clouds && (
-                  <AppText variant="small" color="boira">
-                    {clouds}
-                  </AppText>
+                  <View style={styles.cloudStatus}>
+                    {cloudBand && (
+                      <View style={[styles.cloudDot, { backgroundColor: theme[cloudBand] }]} />
+                    )}
+                    <AppText variant="small" color="boira">
+                      {clouds}
+                    </AppText>
+                  </View>
                 )}
+                <Image
+                  source={chevronIcon}
+                  tintColor={theme.boira}
+                  style={styles.catalogIcon}
+                  accessible={false}
+                />
               </PressableScale>
             );
           })}
@@ -533,6 +657,26 @@ export function MapScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   container: { flex: 1, backgroundColor: colors.nit, overflow: 'hidden' },
+  searchIcon: { width: sizes.icon, height: sizes.icon },
+  catalogIcon: { width: sizes.icon, height: sizes.icon },
+  sectionHeading: { gap: spacing.xs, marginTop: spacing.sm },
+  pointsSection: { gap: spacing.xs, marginTop: spacing.md },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  sectionTitle: { flexShrink: 1 },
+  compareAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: sizes.touch,
+  },
+  cloudStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+  cloudDot: { width: spacing.xs, height: spacing.xs, borderRadius: radii.pill },
   catalogList: { gap: spacing.ms, paddingBottom: spacing.xl },
   catalogRow: {
     flexDirection: 'row',

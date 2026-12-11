@@ -1,6 +1,6 @@
 import { nightWindow, upcomingNight } from '@talaia/shared';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ const searchIcon = require('@/assets/images/explora/cerca.svg');
 export function ComparisonScreen() {
   const { t } = useTranslation();
   const vm = useComparisonViewModel();
+  const { des } = useLocalSearchParams<{ des?: string }>();
   const styles = useStyles();
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -86,7 +87,11 @@ export function ComparisonScreen() {
     <Screen
       title={t('comparison.title')}
       edges={['top', 'left', 'right']}
-      back={{ onPress: vm.showingResults ? vm.edit : () => router.back() }}
+      back={
+        vm.showingResults
+          ? { onPress: vm.edit }
+          : { to: t(des === 'llista' ? 'map.list' : 'tabs.map'), fallback: '/mapa' }
+      }
     >
       {vm.showingResults ? (
         <>

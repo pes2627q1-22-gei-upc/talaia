@@ -76,10 +76,10 @@ export function useMapSpot(place: Place | null, points?: MapPoints) {
   );
   const forecast = useIndexHours(entries, query.data?.index.hora, currentHour, { dayLabels: true });
 
-  const pick = (lat: number, lon: number) => {
+  const pick = useCallback((lat: number, lon: number) => {
     setSpot({ lat, lon });
     setRequested(false);
-  };
+  }, []);
   // Estable: el mapa la crida en tornar d'una proposta enviada (TG-215).
   const clear = useCallback(() => {
     setSpot(null);

@@ -6,6 +6,8 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 
+import { foldSearch } from '@/shared/utils/foldSearch';
+
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
@@ -22,6 +24,8 @@ import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
+import { useViewpointsQuery } from './viewpointsRepository';
+import { openViewpoint } from './openViewpoint';
 
 /**
  * Vista inicial i límits. Tota Catalunya amb la càmera inclinada perquè es vegi el relleu.
@@ -111,7 +115,11 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [hintSeen, setHintSeen] = useState(false);
+  const [listSearch, setListSearch] = useState('');
+  const [viewpointName, setViewpointName] = useState('');
+  const [fromList, setFromList] = useState(false);
   const catalogList = params.catalog === '1';
+  const viewpoints = useViewpointsQuery(catalogList);
   // Sense fenomen, el mapa ensenya les condicions (TG-319); la llista rep el del mapa per paràmetre.
   const [chosen, setChosen] = useState<ObjectiuIndex | null>(null);
   const phenomenon = catalogList ? (isPhenomenon(params.fenomen) ? params.fenomen : null) : chosen;
@@ -164,6 +172,17 @@ export function useMapViewModel() {
   const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
   const spot = useMapSpot(place, points);
+  const pickSpot = spot.pick;
+  useFocusEffect(
+    useCallback(() => {
+      if (catalogList) return;
+      const viewpoint = openViewpoint.consume();
+      if (!viewpoint) return;
+      setFromList(true);
+      setViewpointName(viewpoint.name);
+      pickSpot(viewpoint.lat, viewpoint.lon);
+    }, [catalogList, pickSpot]),
+  );
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -221,20 +240,44 @@ export function useMapViewModel() {
   const denied = location.data?.status === 'denied' ? location.data : null;
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
-  const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
+  const spotCard =
+    !recommendations && mode !== 'picking' && spot.card
+      ? { ...spot.card, title: viewpointName || spot.card.title }
+      : null;
 
   const entries = catalogList
     ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
         ...entry,
+        cloudBand: clouds,
         clouds: clouds ? t(`map.clouds.${clouds}`) : null,
       }))
     : [];
+  const filteredViewpoints = (viewpoints.data ?? [])
+    .filter(({ nom }) => foldSearch(nom).includes(foldSearch(listSearch)))
+    .sort((a, b) => a.nom.localeCompare(b.nom));
   const listByIndex = entries.some(({ index }) => index);
+  const filteredEntries = entries.filter(({ properties }) =>
+    foldSearch(properties.nom + ' ' + properties.municipi).includes(foldSearch(listSearch)),
+  );
   const bands = ['ras', 'jus', 'tap'] as const;
 
   return {
     catalogList,
-    catalogEntries: entries,
+    catalogEntries: filteredEntries,
+    viewpoints: filteredViewpoints,
+    viewpointsLoading: viewpoints.isLoading,
+    viewpointsError: viewpoints.isError,
+    retryViewpoints: () => void viewpoints.refetch(),
+    viewpointsLabel: t('map.viewpoints'),
+    viewpointsErrorLabel: t('map.viewpointsError'),
+    openViewpoint: (lat: number, lon: number, name: string) => {
+      openViewpoint.set({ lat, lon, name });
+      router.push('/mapa');
+    },
+    listSearch,
+    setListSearch,
+    listSearchLabel: t('comparison.search'),
+    listNoMatches: t('map.listNoMatches'),
     // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
     markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
     phenomenonLabel: t(phenomenon ? `explore.goals.${phenomenon}` : 'map.conditions'),
@@ -259,7 +302,10 @@ export function useMapViewModel() {
     listLabel: t('map.list'),
     legendLabel: t('map.legend'),
     attributionCloseLabel: t('map.pick.close'),
-    listTitle: t('map.listTitle'),
+    listTitle: t('map.placesTitle'),
+    pointsTitle: t('map.listTitle'),
+    viewpointHint: t('map.viewpointHint'),
+    pointHint: t('map.pointHint'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
     // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
     listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
@@ -299,7 +345,11 @@ export function useMapViewModel() {
         ? null
         : {
             label: t('comparison.title'),
-            onPress: () => router.push('/mapa/comparacio'),
+            onPress: () =>
+              router.push({
+                pathname: '/mapa/comparacio',
+                params: { des: catalogList ? 'llista' : 'mapa' },
+              }),
           },
     nearby:
       recommendations || mode === 'picking' || spotCard
@@ -356,11 +406,16 @@ export function useMapViewModel() {
               search.current++;
               setNearby('idle');
               setHintSeen(true);
+              setViewpointName('');
               spot.pick(lat, lon);
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
     // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
-    back: recommendations ? resultsBack(params, t) : null,
+    back: fromList
+      ? { to: t('map.list'), fallback: '/mapa' as const }
+      : recommendations
+        ? resultsBack(params, t)
+        : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();
@@ -368,8 +423,13 @@ export function useMapViewModel() {
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (recommendations) recommendations.openPoint(id);
-      else router.push({ pathname: '/punt/[id]', params: { id, des: 'mapa' } });
+      else
+        router.push({
+          pathname: '/punt/[id]',
+          params: { id, des: catalogList ? 'llista' : 'mapa' },
+        });
     },
+    viewpointLocation: viewpointName ? spot.spot : null,
     mapStyle: nightStyle,
     camera,
     accessibilityLabel: t('map.a11y'),
