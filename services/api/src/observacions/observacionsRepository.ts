@@ -79,6 +79,8 @@ export type UpdateRegistreResult =
 export type RemoveFotoResult =
   { ok: true } | { ok: false; reason: 'not_found' | 'photo_not_found' };
 
+export type RemoveRegistreResult = { ok: true } | { ok: false; reason: 'not_found' };
+
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
   | { ok: false; reason: 'not_found' | 'limit' };
@@ -131,6 +133,17 @@ export type ObservacionsRepository = {
     fotoId: string,
     removeFile: (path: string) => Promise<void>,
   ): Promise<RemoveFotoResult>;
+  /**
+   * Esborra un registre propi i les seves fotos (HU24, TG-205). Bloqueja primer el perfil i després
+   * el registre, com `create` i `update`. Els fitxers s'esborren amb `removeFiles` abans de la fila
+   * (les files de les fotos se'n van en cascada): si Storage falla, la transacció es desfà i no
+   * s'esborra res. No toca els trofeus ni les insígnies.
+   */
+  remove(
+    perfilId: string,
+    id: string,
+    removeFiles: (paths: string[]) => Promise<void>,
+  ): Promise<RemoveRegistreResult>;
   /** Els registres del perfil, del més recent al més antic, amb les fotos. */
   list(perfilId: string): Promise<RegistreDesat[]>;
   /**
@@ -461,6 +474,43 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         if (!foto) return { ok: false, reason: 'photo_not_found' } as const;
         // Abans del commit: si Storage falla, es desfà l'esborrat i la foto continua sencera.
         await removeFile(foto.path);
+        return { ok: true } as const;
+      });
+    },
+
+    async remove(perfilId, id, removeFiles) {
+      return db.transaction().execute(async (trx) => {
+        // Primer el perfil i després el registre, el mateix ordre que `create` i `update`.
+        await trx
+          .selectFrom('perfils')
+          .select('id')
+          .where('id', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        const registre = await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!registre) return { ok: false, reason: 'not_found' } as const;
+
+        // Totes, també les que no s'han pujat: un camí sense fitxer no és cap error a Storage.
+        const fotos = await trx
+          .selectFrom('fotosRegistre')
+          .select('path')
+          .where('registreId', '=', id)
+          .orderBy('ordre')
+          .execute();
+        // Primer els fitxers: si Storage falla, l'error desfà la transacció i el registre queda sencer.
+        if (fotos.length > 0) await removeFiles(fotos.map((f) => f.path));
+        // Les files de `fotos_registre` se'n van en cascada.
+        await trx
+          .deleteFrom('registresObservacio')
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .execute();
         return { ok: true } as const;
       });
     },

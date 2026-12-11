@@ -407,6 +407,26 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'delete',
+  path: '/observacions/{id}',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Esborra una observació de l’usuari autenticat i les seves fotos (HU24)',
+  description:
+    'Primer s’esborren els fitxers de les fotos del bucket i després l’observació, amb les fotos. Si Storage falla, respon 503 i no s’esborra res. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
+  request: { params: RegistreParamsSchema },
+  responses: {
+    204: { description: 'L’observació i les seves fotos s’han esborrat' },
+    400: errorResponse('`validation_error`: l’`id` no és un UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(UNAVAILABLE),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
   path: '/observacions/{id}/fotos/{fotoId}',
   tags: ['Observacions'],
   security: [{ BearerSupabase: [] }],
@@ -478,6 +498,14 @@ export function createObservacionsRouter({
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
     res.set(NO_CACHE).json(await service.update(perfilId, id, canvis, req.get('Accept-Language')));
+  });
+
+  router.delete('/:id', async (req, res) => {
+    const { id } = RegistreParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.remove(perfilId, id);
+    res.set(NO_CACHE).status(204).end();
   });
 
   router.delete('/:id/fotos/:fotoId', async (req, res) => {

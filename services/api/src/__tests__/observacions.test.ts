@@ -171,6 +171,15 @@ function memoryRepository(objectes: Set<string>) {
       fila.registre.fotos = fila.registre.fotos.filter((f) => f.id !== fotoId);
       return { ok: true } as const;
     }),
+    // Igual: primer els fitxers i, només si va bé, fora el registre (i les fotos, en cascada).
+    remove: jest.fn(async (perfilId, id, removeFiles) => {
+      const fila = delPerfil(perfilId, id);
+      if (!fila) return { ok: false, reason: 'not_found' } as const;
+      const paths = fila.registre.fotos.map((f) => f.path);
+      if (paths.length > 0) await removeFiles(paths);
+      files.splice(files.indexOf(fila), 1);
+      return { ok: true } as const;
+    }),
   };
   return { repo, files };
 }
@@ -895,7 +904,75 @@ describe('DELETE /api/v1/observacions/{id}/fotos/{fotoId} (HU23, TG-204)', () =>
   });
 });
 
-describe('les sis rutes', () => {
+const esborra = async (com: string, id: string) =>
+  request(app)
+    .delete(`/api/v1/observacions/${id}`)
+    .set('Authorization', `Bearer ${await tokenFor(com)}`);
+
+describe('DELETE /api/v1/observacions/{id} (HU24, TG-205)', () => {
+  const ambFotos = async (n: number) => {
+    const creat = await crea(MARIA.auth, {
+      ...NOU,
+      fotos: Array.from({ length: n }, () => ({ tipus: 'image/jpeg' })),
+    });
+    const body = creat.body as RegistreObservacioCreat;
+    for (const p of body.pujades) objectes.add(p.path);
+    return body;
+  };
+
+  it('204: esborra els fitxers de totes les fotos i l’observació', async () => {
+    const { id, pujades } = await ambFotos(2);
+    const res = await esborra(MARIA.auth, id);
+    expect(res.status).toBe(204);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(storage.remove).toHaveBeenCalledWith(pujades.map((p) => p.path));
+    expect((await llegeix(MARIA.auth, `/${id}`)).status).toBe(404);
+    expect((await llegeix(MARIA.auth, '')).body).toEqual([]);
+  });
+
+  it('204 sense fotos, sense tocar Storage', async () => {
+    const { id } = await ambFotos(0);
+    expect((await esborra(MARIA.auth, id)).status).toBe(204);
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('503 storage_unavailable si Storage falla: l’observació i les fotos continuen', async () => {
+    const { id, pujades } = await ambFotos(1);
+    storage.remove.mockRejectedValueOnce(
+      new ApiError(503, 'storage_unavailable', 'Storage no respon'),
+    );
+    const res = await esborra(MARIA.auth, id);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('storage_unavailable');
+    const llegit = await llegeix(MARIA.auth, `/${id}`);
+    expect(llegit.status).toBe(200);
+    expect(llegit.body.fotos.map((f: { id: string }) => f.id)).toEqual([pujades[0]!.fotoId]);
+  });
+
+  it('404 observation_not_found si és d’un altre usuari o no existeix, sense tocar Storage', async () => {
+    const { id } = await ambFotos(1);
+    const aliena = await esborra(PERE.auth, id);
+    expect(aliena.status).toBe(404);
+    expect(aliena.body.error.code).toBe('observation_not_found');
+    const cap = await esborra(MARIA.auth, NO_EXISTEIX);
+    expect(cap.status).toBe(404);
+    expect(cap.body.error.code).toBe('observation_not_found');
+    expect(storage.remove).not.toHaveBeenCalled();
+    expect((await llegeix(MARIA.auth, `/${id}`)).status).toBe(200);
+  });
+
+  it('una segona vegada és un 404', async () => {
+    const { id } = await ambFotos(0);
+    expect((await esborra(MARIA.auth, id)).status).toBe(204);
+    expect((await esborra(MARIA.auth, id)).body.error.code).toBe('observation_not_found');
+  });
+
+  it('400 si l’id no és un UUID', async () => {
+    expect((await esborra(MARIA.auth, 'registre-1')).status).toBe(400);
+  });
+});
+
+describe('les set rutes', () => {
   const ID = '00000000-0000-4000-8000-000000000001';
   const rutes = [
     ['POST /observacions', 'post', '', NOU],
@@ -903,6 +980,7 @@ describe('les sis rutes', () => {
     ['GET /observacions', 'get', '', undefined],
     ['GET /observacions/{id}', 'get', `/${ID}`, undefined],
     ['PATCH /observacions/{id}', 'patch', `/${ID}`, { valoracio: 3 }],
+    ['DELETE /observacions/{id}', 'delete', `/${ID}`, undefined],
     ['DELETE /observacions/{id}/fotos/{fotoId}', 'delete', `/${ID}/fotos/${ID}`, undefined],
   ] as const;
 
@@ -968,11 +1046,22 @@ describe('/observacions a l’OpenAPI', () => {
     expect(del.responses['404'].description).toContain('photo_not_found');
   });
 
+  it('el DELETE de l’observació diu que els trofeus no canvien (HU24, TG-205)', async () => {
+    const res = await request(createApp()).get('/api/v1/openapi.json');
+    const del = res.body.paths['/observacions/{id}'].delete;
+    expect(Object.keys(del.responses)).toEqual(
+      expect.arrayContaining(['204', '400', '401', '403', '404', '503']),
+    );
+    expect(del.description).toContain('no treu cap trofeu ni insígnia');
+    expect(del.responses['404'].description).toContain('observation_not_found');
+    expect(del.responses['503'].description).toContain('storage_unavailable');
+  });
+
   it('documenta les quatre rutes amb els seus errors', async () => {
     const res = await request(createApp()).get('/api/v1/openapi.json');
     const paths = res.body.paths;
     expect(Object.keys(paths['/observacions'])).toEqual(['post', 'get']);
-    expect(Object.keys(paths['/observacions/{id}'])).toEqual(['get', 'patch']);
+    expect(Object.keys(paths['/observacions/{id}'])).toEqual(['get', 'patch', 'delete']);
     expect(Object.keys(paths['/observacions/{id}/fotos'])).toEqual(['post']);
     expect(Object.keys(paths['/observacions'].post.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409', '422', '503']),

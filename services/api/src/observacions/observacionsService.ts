@@ -71,6 +71,12 @@ export type ObservacionsService = {
    * `observation_not_found` o `photo_not_found`; 503 `storage_unavailable` sense esborrar res.
    */
   removeFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
+  /**
+   * HU24: esborra un registre propi i les seves fotos: primer els fitxers i després la fila. 404
+   * `observation_not_found`; 503 `storage_unavailable` sense esborrar res. Els trofeus i les
+   * insígnies ja guanyats no canvien.
+   */
+  remove(perfilId: string, id: string): Promise<void>;
   /** 404 `observation_not_found`; 409 `photo_limit_reached`. */
   addFoto(perfilId: string, registreId: string, foto: FotoNova): Promise<PujadaFoto>;
   list(perfilId: string, acceptLanguage?: string): Promise<ResumRegistreObservacio[]>;
@@ -256,6 +262,11 @@ export function createObservacionsService(
           'Aquesta observació no té cap foto amb aquest id',
         );
       }
+    },
+
+    async remove(perfilId, id) {
+      const result = await repository.remove(perfilId, id, (paths) => storage.remove(paths));
+      if (!result.ok) throw notFound();
     },
 
     async addFoto(perfilId, registreId, foto) {

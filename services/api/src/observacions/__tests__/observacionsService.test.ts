@@ -2,7 +2,7 @@ import { defaultNight } from '@talaia/shared';
 
 import type { ObservacionsRepository } from '../observacionsRepository';
 import { createObservacionsService, fotoPath } from '../observacionsService';
-import type { StorageGateway } from '../storageGateway';
+import { storageUnavailable, type StorageGateway } from '../storageGateway';
 
 const PERFIL = '5e2d7c41-8b3a-4f6e-9d1c-0a2b3c4d5e6f';
 const PUNT = '6f1c2b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
@@ -34,6 +34,7 @@ function setup() {
     findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
     update: jest.fn(),
     removeFoto: jest.fn(),
+    remove: jest.fn(),
   };
   const storage: jest.Mocked<StorageGateway> = {
     signedUploadUrls: jest.fn(async (paths) => paths.map((path) => ({ path, token: 't' }))),
@@ -343,6 +344,41 @@ describe('createObservacionsService.removeFoto (TG-204)', () => {
     await expect(service.removeFoto(PERFIL, 'r-1', 'f')).rejects.toMatchObject({
       status: 404,
       code,
+    });
+  });
+});
+
+describe('createObservacionsService.remove (HU24, TG-205)', () => {
+  it('passa al repositori l’esborrat dels fitxers a Storage', async () => {
+    const { repository, storage, service } = setup();
+    repository.remove.mockImplementation(async (_p, _id, removeFiles) => {
+      await removeFiles(['p/r/a.jpg', 'p/r/b.png']);
+      return { ok: true };
+    });
+    await expect(service.remove(PERFIL, 'r-1')).resolves.toBeUndefined();
+    expect(repository.remove).toHaveBeenCalledWith(PERFIL, 'r-1', expect.any(Function));
+    expect(storage.remove).toHaveBeenCalledWith(['p/r/a.jpg', 'p/r/b.png']);
+  });
+
+  it('not_found → 404 observation_not_found', async () => {
+    const { repository, service } = setup();
+    repository.remove.mockResolvedValue({ ok: false, reason: 'not_found' });
+    await expect(service.remove(PERFIL, 'r-1')).rejects.toMatchObject({
+      status: 404,
+      code: 'observation_not_found',
+    });
+  });
+
+  it('si Storage falla, propaga el 503 storage_unavailable', async () => {
+    const { repository, storage, service } = setup();
+    storage.remove.mockRejectedValue(storageUnavailable());
+    repository.remove.mockImplementation(async (_p, _id, removeFiles) => {
+      await removeFiles(['p/r/a.jpg']);
+      return { ok: true };
+    });
+    await expect(service.remove(PERFIL, 'r-1')).rejects.toMatchObject({
+      status: 503,
+      code: 'storage_unavailable',
     });
   });
 });

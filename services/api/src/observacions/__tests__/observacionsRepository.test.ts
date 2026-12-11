@@ -632,3 +632,72 @@ describe('createObservacionsRepository.removeFoto (TG-204)', () => {
     expect(removeFile).not.toHaveBeenCalled();
   });
 });
+
+describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
+  const FOTO_2 = `${PERFIL}/${REGISTRE}/foto-2.png`;
+
+  it('bloqueja el perfil i el registre, esborra els fitxers i després la fila', async () => {
+    const ordre: string[] = [];
+    const removeFiles = jest.fn(async (_paths: string[]) => {
+      ordre.push('storage');
+    });
+    const { db, queries } = fakeDb([
+      [{ id: PERFIL }],
+      [{ id: REGISTRE }],
+      [{ path: FOTO.path }, { path: FOTO_2 }],
+      [],
+    ]);
+    await expect(
+      createObservacionsRepository(db).remove(PERFIL, REGISTRE, async (paths) => {
+        ordre.push(`queries:${queries.length}`);
+        await removeFiles(paths);
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(queries[0]?.sql).toBe('select "id" from "perfils" where "id" = $1 for update');
+    expect(queries[1]?.sql).toContain('from "registres_observacio"');
+    expect(queries[1]?.sql).toContain('"perfil_id" = $2 for update');
+    expect(queries[2]?.sql).toContain('from "fotos_registre"');
+    expect(queries[3]?.sql).toBe(
+      'delete from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
+    );
+    expect(queries).toHaveLength(4);
+    expect(removeFiles).toHaveBeenCalledWith([FOTO.path, FOTO_2]);
+    // Storage, quan només s'han fet les tres lectures: abans de l'esborrat de la fila.
+    expect(ordre).toEqual(['queries:3', 'storage']);
+  });
+
+  it('si Storage falla, no esborra la fila i l’error es propaga (la transacció es desfà)', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [{ path: FOTO.path }]]);
+    await expect(
+      createObservacionsRepository(db).remove(PERFIL, REGISTRE, async () => {
+        throw new Error('storage');
+      }),
+    ).rejects.toThrow('storage');
+    expect(queries.some((q) => q.sql.startsWith('delete'))).toBe(false);
+  });
+
+  it('sense fotos, no crida Storage', async () => {
+    const removeFiles = jest.fn();
+    const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [], []]);
+    await expect(
+      createObservacionsRepository(db).remove(PERFIL, REGISTRE, removeFiles),
+    ).resolves.toEqual({
+      ok: true,
+    });
+    expect(removeFiles).not.toHaveBeenCalled();
+    expect(queries[3]?.sql).toMatch(/^delete from "registres_observacio"/);
+  });
+
+  it('not_found (no existeix o és d’un altre perfil) sense tocar Storage ni esborrar', async () => {
+    const removeFiles = jest.fn();
+    const { db, queries } = fakeDb([[{ id: PERFIL }], []]);
+    await expect(
+      createObservacionsRepository(db).remove(PERFIL, REGISTRE, removeFiles),
+    ).resolves.toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
+    expect(removeFiles).not.toHaveBeenCalled();
+    expect(queries).toHaveLength(2);
+  });
+});
