@@ -21,6 +21,7 @@ export const point: PointDetailModel = {
   horitzoObert: ['S', 'SW'],
   altitud: 1570,
   sqm: 21.4,
+  valoracio: { mitjana: 4.25, total: 12 },
   indexActual: { ...hour, hora: '2026-10-18T20:00:00Z' },
   properesHores: [
     { ...hour, hora: '2026-10-18T23:00:00Z', valor: 94 },
@@ -42,6 +43,7 @@ export function asPointResponse(detail: PointDetailModel = point): PuntFitxa {
     accessibilitat: detail.accessibilitat,
     horitzoObert: detail.horitzoObert,
     sqm: detail.sqm,
+    valoracio: detail.valoracio,
     index: { actual: detail.indexActual, properesHores: detail.properesHores },
   };
 }
