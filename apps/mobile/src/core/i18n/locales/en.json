@@ -1445,5 +1445,32 @@
       "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
       "ok": "OK"
     }
+  },
+  "viewpoints": {
+    "title": "My viewpoints",
+    "count_one": "{{count}} viewpoint",
+    "count_other": "{{count}} viewpoints",
+    "help": "Alphabetical order · Tap a viewpoint to open it on the map. Swipe left to manage it.",
+    "loadError": "Could not load viewpoints",
+    "empty": "No viewpoints yet",
+    "emptyMessage": "Save a place on the map to find it here.",
+    "openMap": "Open the map",
+    "mapNamed": "Open {{name}} on the map",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "editTitle": "Edit viewpoint",
+    "name": "Viewpoint name",
+    "delete": "Delete viewpoint",
+    "deleteTitle": "Delete viewpoint?",
+    "deleteMessage": "Delete “{{name}}”?",
+    "deleteError": "Could not delete the viewpoint. Try again.",
+    "saveError": "Could not save the name. Check it is not already in use and try again.",
+    "notFound": "This viewpoint no longer exists",
+    "swipeHint": "Swipe left to edit or delete.",
+    "coordinates": "Coordinates (latitude, longitude)",
+    "createdAt": "Saved on",
+    "updatedAt": "Last updated",
+    "detailsTitle": "Viewpoint information",
+    "detailsHint": "These details cannot be edited."
   }
 }
