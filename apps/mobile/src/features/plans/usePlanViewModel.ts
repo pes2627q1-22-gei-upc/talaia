@@ -72,6 +72,10 @@ export function usePlanViewModel(planId: string, origin?: OriginKey) {
     name: person.nom?.trim() || t('plans.detail.noName'),
     role: person.rol === 'creador' ? t('plans.detail.organizer') : null,
   }));
+  // Qui hi va, creador inclòs: és qui pot llegir i escriure al xat (ADR-0044).
+  const peopleCount = participants.data
+    ? t('plans.detail.peopleCount', { count: people.length })
+    : undefined;
 
   return {
     state,
@@ -114,13 +118,12 @@ export function usePlanViewModel(planId: string, origin?: OriginKey) {
       : undefined,
     peopleRow: {
       title: t('plans.detail.people'),
-      detail: participants.data
-        ? t('plans.detail.peopleCount', { count: people.length })
-        : undefined,
+      detail: peopleCount,
       onPress: () => setPeopleVisible(true),
     },
     chatRow: {
       title: t('plans.detail.chat'),
+      detail: peopleCount,
       onPress: () => router.push({ pathname: '/pla/[id]/xat', params: { id: planId } }),
     },
     codeRow: creator

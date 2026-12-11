@@ -15,9 +15,10 @@ log_format sense_query '$remote_addr [$time_local] "$request_method $uri $server
                        '$status $body_bytes_sent $request_time "$http_user_agent"';
 
 # CSP de la web d'administració (TG-176): només scripts propis, i connexions a l'API (mateix origen)
-# i a Supabase Auth. El login amb Google és una navegació de pàgina sencera, que la CSP no limita.
+# i a Supabase Auth; les imatges signades de moderació es carreguen del mateix Supabase.
+# El login amb Google és una navegació de pàgina sencera, que la CSP no limita.
 map $host $csp_admin {
-    default "default-src 'self'; connect-src 'self' ${SUPABASE_URL}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+    default "default-src 'self'; connect-src 'self' ${SUPABASE_URL}; img-src 'self' data: ${SUPABASE_URL}; style-src 'self' 'unsafe-inline'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
 }
 
 server {
