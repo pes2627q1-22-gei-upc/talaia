@@ -18,6 +18,7 @@ export function SaveViewpointSheet({ sheet }: { sheet: SaveViewpointSheetModel }
       onClose={sheet.onClose}
       title={sheet.title}
       closeLabel={sheet.closeLabel}
+      scrollable
     >
       <View style={styles.content}>
         <AppText variant="small" color="boira">

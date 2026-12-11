@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
 
@@ -40,6 +40,8 @@ export function useSaveViewpointViewModel(onSaved: (mirador: MiradorPersonal) =>
   const [place, setPlace] = useState<Place | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState<SaveError | null>(null);
+  const errorText = (code: SaveError) =>
+    t(`viewpoints.save.errors.${code}`, { max: MAX_MIRADORS_PERSONALS });
   const save = useMutation({
     mutationFn: (mirador: Place & { nom: string }) => viewpointsRepository.create(mirador),
     onSuccess: (mirador) => {
@@ -54,7 +56,15 @@ export function useSaveViewpointViewModel(onSaved: (mirador: MiradorPersonal) =>
       setName('');
       onSaved(mirador);
     },
-    onError: (failure) => setError(saveError(failure)),
+    onError: (failure) => {
+      const next = saveError(failure);
+      setError(next);
+      // Un temps esgotat pot haver desat el mirador: la llista es torna a demanar, i el reintent que
+      // diu «ja tens un mirador amb aquest nom» deixa el mirador al mapa.
+      void client.invalidateQueries({ queryKey: viewpointsKey });
+      // A Android l'anuncia `accessibilityLiveRegion`; a iOS no hi ha regions vives.
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(errorText(next));
+    },
   });
 
   const trimmed = name.trim();
@@ -89,12 +99,9 @@ export function useSaveViewpointViewModel(onSaved: (mirador: MiradorPersonal) =>
           setName(value);
           if (error === 'nameTaken') setError(null);
         },
-        error: error === 'nameTaken' ? t('viewpoints.save.errors.nameTaken') : null,
+        error: error === 'nameTaken' ? errorText(error) : null,
       },
-      error:
-        error && error !== 'nameTaken'
-          ? t(`viewpoints.save.errors.${error}`, { max: MAX_MIRADORS_PERSONALS })
-          : null,
+      error: error && error !== 'nameTaken' ? errorText(error) : null,
       submit: {
         label: t(save.isPending ? 'viewpoints.save.saving' : 'viewpoints.save.submit'),
         disabled: !trimmed || tooLong || save.isPending,

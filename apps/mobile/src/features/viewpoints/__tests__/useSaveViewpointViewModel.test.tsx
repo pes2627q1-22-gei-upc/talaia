@@ -1,5 +1,7 @@
 import type { MiradorPersonal } from '@talaia/shared';
+import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
@@ -115,5 +117,41 @@ describe('useSaveViewpointViewModel (TG-311)', () => {
     await act(async () => result.current.sheet.submit.onPress());
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(mirador));
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('si falla, torna a demanar els miradors: un temps esgotat pot haver-lo desat', async () => {
+    const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
+    create.mockRejectedValue(new TypeError('Network request failed'));
+    const { result } = await setup();
+    await act(async () => result.current.open(place));
+    await act(async () => result.current.sheet.name.onChange('La Collada'));
+    await act(async () => result.current.sheet.submit.onPress());
+    await waitFor(() => expect(result.current.sheet.error).not.toBeNull());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['viewpoints'] });
+    invalidate.mockRestore();
+  });
+
+  it.each([
+    ['ios', true],
+    ['android', false],
+  ] as const)('a %s, l’error s’anuncia amb announceForAccessibility: %s', async (os, announced) => {
+    const platform = Platform.OS;
+    Platform.OS = os;
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    try {
+      create.mockRejectedValue(new ApiError(409, 'viewpoint_name_taken', 'Repetit'));
+      const { result } = await setup();
+      await act(async () => result.current.open(place));
+      await act(async () => result.current.sheet.name.onChange('La Collada'));
+      await act(async () => result.current.sheet.submit.onPress());
+      await waitFor(() => expect(result.current.sheet.name.error).not.toBeNull());
+      // A Android ja l'anuncia la regió viva del text.
+      const message = 'Ja tens un mirador amb aquest nom.';
+      if (announced) expect(announce).toHaveBeenCalledWith(message);
+      else expect(announce).not.toHaveBeenCalledWith(message);
+    } finally {
+      announce.mockRestore();
+      Platform.OS = platform;
+    }
   });
 });
