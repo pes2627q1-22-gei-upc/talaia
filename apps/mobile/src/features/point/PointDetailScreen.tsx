@@ -358,6 +358,7 @@ export function PointDetailScreen({
         </View>
       ) : null}
       <RouteOptionsModal
+        backTo={vm.title}
         visible={vm.routeOptionsVisible}
         alternatives={vm.routeAlternatives}
         departure={vm.routeDeparture}
