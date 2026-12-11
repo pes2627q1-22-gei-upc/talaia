@@ -295,6 +295,62 @@ describe('mode edició (TG-204)', () => {
     expect(screen.getByText('Fotos (2/5)')).toBeTruthy();
   });
 
+  test('al full del fenomen, després de triar «Cap en concret», només n’hi ha un de marcat', async () => {
+    jest.mocked(observationsRepository.events).mockResolvedValue({
+      data: [{ id: 'geminides', nom: 'Gemínides' } as never, { id: 'lluna', nom: 'Lluna plena' }],
+    } as never);
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    const selected = (name: string) =>
+      screen.getByRole('radio', { name }).props.accessibilityState.selected;
+    await fireEvent.press(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Gemínides' })).toBeTruthy());
+    expect(selected('Gemínides')).toBe(true);
+    expect(selected('Cap en concret')).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Cap en concret' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Fenomen (opcional): Cap en concret' }),
+    );
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Gemínides' })).toBeTruthy());
+    expect(selected('Cap en concret')).toBe(true);
+    expect(selected('Gemínides')).toBe(false);
+  });
+
+  test('una foto nova té el mateix número a la miniatura i a la previsualització', async () => {
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file://foto.jpg', mimeType: 'image/jpeg', fileSize: 1024 } as never],
+    });
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix fotos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Galeria' }));
+    // Dues de desades: la nova és la tercera.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mostra la foto 3' })).toBeTruthy(),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostra la foto 3' }));
+    expect(screen.getAllByLabelText('Mostra la foto 3')).toHaveLength(2);
+    // La miniatura i la previsualització; «Elimina la foto 1» continua sent només la desada.
+    expect(screen.getAllByRole('button', { name: 'Elimina la foto 3' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Elimina la foto 1' })).toHaveLength(1);
+  });
+
+  test('la confirmació de treure una foto no ensenya l’error d’un desat anterior', async () => {
+    jest.mocked(observationsRepository.update).mockRejectedValue(new Error('503'));
+    const saveError = 'No s’ha pogut desar l’observació. Torna-ho a provar.';
+    await render(<ObservationScreen observation={saved} nomFenomen="Gemínides" />);
+    await fireEvent.press(screen.getByRole('button', { name: '5 estrelles' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa els canvis' }));
+    await waitFor(() => expect(screen.getByText(saveError)).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina la foto 1' }));
+    expect(
+      screen.getByText(
+        'La foto s’esborra de l’observació ara mateix, encara que no desis els altres canvis.',
+      ),
+    ).toBeTruthy();
+    // Només el del formulari, no al full.
+    expect(screen.getAllByText(saveError)).toHaveLength(1);
+  });
+
   test('amb 5 fotos desades no se n’hi poden afegir més', async () => {
     const full = {
       ...saved,

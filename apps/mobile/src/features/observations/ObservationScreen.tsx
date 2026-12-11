@@ -51,7 +51,12 @@ export function EditObservationScreen({ id }: { id: string }) {
   const eventId = query.data?.esdevenimentId ?? null;
   const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId);
   const close = () => router.back();
-  if (query.data && (!eventId || !event.isPending)) {
+  // Un cop ensenyat, el formulari no torna a l'esquelet: després d'un desat, el detall nou pot dur
+  // un altre fenomen, i desmuntar-lo trencaria el retorn (`router.back()`) i en crearia un de nou.
+  const [shown, setShown] = useState(false);
+  const ready = !!query.data && (!eventId || !event.isPending);
+  if (ready && !shown) setShown(true);
+  if (query.data && (ready || shown)) {
     const nomFenomen =
       event.data?.nom ?? (eventId && event.isError ? t('observation.eventUnavailable') : undefined);
     return <ObservationScreen observation={query.data} nomFenomen={nomFenomen} />;
@@ -282,7 +287,10 @@ export function ObservationScreen({
               )}
               <PressableScale
                 disabled={vm.saving || vm.created || vm.removingPhoto}
-                onPress={() => setPhotoToRemove(photo)}
+                onPress={() => {
+                  vm.clearRemovePhotoError();
+                  setPhotoToRemove(photo);
+                }}
                 accessibilityLabel={vm.t('observation.removePhoto', { number: index + 1 })}
                 style={styles.removeHit}
               >
@@ -370,7 +378,9 @@ export function ObservationScreen({
             {previewIndex !== null && !vm.created && !vm.saving ? (
               <PressableScale
                 onPress={() => removePhoto(previewIndex)}
-                accessibilityLabel={vm.t('observation.removePhoto', { number: previewIndex + 1 })}
+                accessibilityLabel={vm.t('observation.removePhoto', {
+                  number: vm.savedPhotos.length + previewIndex + 1,
+                })}
                 style={styles.previewRemove}
               >
                 <Image
@@ -388,7 +398,9 @@ export function ObservationScreen({
               source={{ uri: vm.photos[previewIndex].uri }}
               style={styles.previewImage}
               contentFit="contain"
-              accessibilityLabel={vm.t('observation.viewPhoto', { number: previewIndex + 1 })}
+              accessibilityLabel={vm.t('observation.viewPhoto', {
+                number: vm.savedPhotos.length + previewIndex + 1,
+              })}
             />
           ) : null}
         </SafeAreaView>
@@ -488,7 +500,9 @@ export function ObservationScreen({
             label: event.nom,
             hint: undefined,
             icon: eventAppearance(event).icon,
-            selected: vm.event ? vm.event.id === event.id : event.id === savedEventId,
+            selected: vm.event
+              ? vm.event.id === event.id
+              : !vm.eventEdited && event.id === savedEventId,
             onPress: () => {
               vm.setEvent(event);
               vm.setEventOpen(false);
@@ -532,7 +546,7 @@ export function ObservationScreen({
         visible={!!photoToRemove}
         title={vm.t('observation.removeSavedPhotoTitle')}
         message={vm.t('observation.removeSavedPhotoMessage')}
-        error={photoToRemove ? vm.error || null : null}
+        error={photoToRemove ? vm.removePhotoError || null : null}
         cancelLabel={vm.t('observation.cancel')}
         confirmLabel={vm.t('observation.deletePhoto')}
         disabled={vm.removingPhoto}

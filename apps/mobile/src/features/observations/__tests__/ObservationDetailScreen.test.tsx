@@ -27,7 +27,7 @@ jest.mock('../observationsRepository', () => ({ observationsRepository: { detail
 
 async function show(screenElement = <ObservationDetailScreen id="one" />) {
   const QueryWrapper = createQueryWrapper();
-  return render(
+  const tree = (element: React.ReactElement) => (
     <QueryWrapper>
       <ThemeProvider name="normal">
         <SafeAreaProvider
@@ -36,11 +36,14 @@ async function show(screenElement = <ObservationDetailScreen id="one" />) {
             insets: { top: 20, left: 0, right: 0, bottom: 0 },
           }}
         >
-          {screenElement}
+          {element}
         </SafeAreaProvider>
       </ThemeProvider>
-    </QueryWrapper>,
+    </QueryWrapper>
   );
+  const view = await render(tree(screenElement));
+  // Torna a pintar dins del mateix QueryClient (no es perd la memòria cau).
+  return { ...view, rerenderIn: (element: React.ReactElement) => view.rerender(tree(element)) };
 }
 
 beforeEach(async () => {
@@ -163,3 +166,26 @@ it.each([
     expect(await screen.findByRole('button', { name })).toBeOnTheScreen();
   },
 );
+
+it('un cop ensenyat, el formulari no torna a l’esquelet si el fenomen nou encara carrega', async () => {
+  jest.mocked(observationsRepository.detail).mockResolvedValue({
+    id: 'one',
+    punt: { id: 'p', nom: 'Montsec', municipi: 'Àger', publicat: true },
+    mirador: null,
+    esdevenimentId: 'geminides',
+    dataHora: '2026-12-13T21:00:00Z',
+    valoracio: 4,
+    notes: null,
+    fotos: [],
+  } as never);
+  jest.mocked(useEventQuery).mockReturnValue({
+    isPending: false,
+    data: { nom: 'Gemínides', tipus: 'pluja_estels' },
+  } as never);
+  const view = await show(<EditObservationScreen id="one" />);
+  expect(await screen.findByLabelText('Punt: Montsec')).toBeOnTheScreen();
+  // Després d'un desat, el detall nou porta un altre fenomen, que encara es carrega.
+  jest.mocked(useEventQuery).mockReturnValue({ isPending: true, data: undefined } as never);
+  await view.rerenderIn(<EditObservationScreen id="one" />);
+  expect(screen.getByLabelText('Punt: Montsec')).toBeOnTheScreen();
+});

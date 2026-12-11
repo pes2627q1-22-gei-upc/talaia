@@ -65,6 +65,8 @@ export function useObservationViewModel(
   const [isCreated, setIsCreated] = useState(false);
   const [celebration, setCelebration] = useState<RegistreObservacioCreat | null>(null);
   const [error, setError] = useState('');
+  // L'error de treure una foto desada, a part: el full de confirmació no ensenya el d'un desat.
+  const [removePhotoError, setRemovePhotoError] = useState('');
   const [date, setDate] = useState(() => {
     if (existing) return new Date(existing.dataHora);
     const parsed = initialDate ? new Date(initialDate) : new Date();
@@ -132,7 +134,8 @@ export function useObservationViewModel(
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
-    setEventEdited(true);
+    // Tornar a la data desada recupera el fenomen desat: no s'envia `esdevenimentId: null`.
+    setEventEdited(!existing || next.getTime() !== new Date(existing.dataHora).getTime());
   };
 
   const changeDate = (value: string) => {
@@ -173,14 +176,14 @@ export function useObservationViewModel(
     if (!existing || locked.current) return false;
     locked.current = true;
     setRemovingPhoto(true);
-    setError('');
+    setRemovePhotoError('');
     try {
       await observationsRepository.removePhoto(existing.id, fotoId);
       setSavedPhotos((previous) => previous.filter((photo) => photo.id !== fotoId));
       void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
       return true;
     } catch {
-      setError(t('observation.removePhotoError'));
+      setRemovePhotoError(t('observation.removePhotoError'));
       return false;
     } finally {
       locked.current = false;
@@ -263,6 +266,9 @@ export function useObservationViewModel(
         validation_error: 'validationError',
       };
       const key = error instanceof ApiError ? codes[error.code] : undefined;
+      // El PATCH ja és desat encara que falli una foto: sense invalidar, en reobrir el formulari
+      // sortirien els valors antics i un «Desa els canvis» els tornaria a enviar.
+      if (patched.current) void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
       setError(
         created.current || patched.current
           ? t('observation.uploadError')
@@ -317,6 +323,8 @@ export function useObservationViewModel(
     savedPhotos,
     removeSavedPhoto,
     removingPhoto,
+    removePhotoError,
+    clearRemovePhotoError: () => setRemovePhotoError(''),
     maxNewPhotos,
     editing: !!existing,
     saving,

@@ -499,6 +499,62 @@ describe('modificar una observació (TG-204)', () => {
     });
     expect(removed).toBe(false);
     expect(result.current.savedPhotos).toHaveLength(2);
-    expect(result.current.error).toBe('observation.removePhotoError');
+    // Al full de confirmació, no a l'error del formulari.
+    expect(result.current.removePhotoError).toBe('observation.removePhotoError');
+    expect(result.current.error).toBe('');
+    await act(() => result.current.clearRemovePhotoError());
+    expect(result.current.removePhotoError).toBe('');
+  });
+
+  test('si el PATCH va bé però falla una foto, invalida igualment l’observació', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    jest
+      .mocked(observationsRepository.addPhoto)
+      .mockResolvedValue({ fotoId: 'n1', ordre: 1, path: 'p1', token: 't1' });
+    jest.mocked(observationsRepository.upload).mockRejectedValueOnce(new Error('xarxa'));
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    await act(() => {
+      result.current.setRating(5);
+      result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+    });
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.error).toBe('observation.uploadError');
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['observacions'] });
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  test('si el PATCH falla, no invalida res', async () => {
+    jest.mocked(observationsRepository.update).mockRejectedValue(new Error('503'));
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.error).toBe('observation.saveError');
+    expect(mockInvalidateQueries).not.toHaveBeenCalled();
+  });
+
+  test('canviar la data i tornar-la a posar conserva el fenomen desat', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.changeTime(23, 15));
+    expect(result.current.eventEdited).toBe(true);
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.eventEdited).toBe(false);
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    // Ni `esdevenimentId: null` ni `dataHora`: només la valoració.
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
   });
 });
