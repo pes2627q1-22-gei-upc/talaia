@@ -435,20 +435,6 @@
     "routeTransfers_other": "{{count}} transfers",
     "routeMapsNote": "Your maps app will calculate its own route, which may be different.",
     "openMaps": "Open in Maps",
-    "routeHasNotices": "Has notices",
-    "routeNoticeEffect": {
-      "NO_SERVICE": "No service",
-      "REDUCED_SERVICE": "Reduced service",
-      "SIGNIFICANT_DELAYS": "Significant delays",
-      "DETOUR": "Detour",
-      "ADDITIONAL_SERVICE": "Additional service",
-      "MODIFIED_SERVICE": "Modified service",
-      "STOP_MOVED": "Stop moved",
-      "ACCESSIBILITY_ISSUE": "Accessibility issue",
-      "NO_EFFECT": "No impact",
-      "OTHER_EFFECT": "Other impact",
-      "UNKNOWN_EFFECT": "Unknown impact"
-    },
     "routeMode": {
       "walk": "Walk",
       "bike": "Bike",

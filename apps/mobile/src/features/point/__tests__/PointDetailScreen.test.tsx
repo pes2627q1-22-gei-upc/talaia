@@ -169,9 +169,10 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   expect(await screen.findByText('Tren')).toBeOnTheScreen();
   expect(screen.getByText('Rodalies')).toBeOnTheScreen();
   expect(screen.getByText('Desviament')).toBeOnTheScreen();
-  expect(screen.getByText('Afectació desconeguda')).toBeOnTheScreen();
+  expect(screen.getByText('Avís de servei')).toBeOnTheScreen();
   expect(screen.getByText('Desviament')).toHaveStyle({ color: colors.perill });
-  expect(screen.getByText('Afectació desconeguda')).toHaveStyle({ color: colors.perill });
+  expect(screen.getByText('Avís de servei')).toHaveStyle({ color: colors.perill });
+  expect(screen.getByText("Consulta els detalls de l'avís amb l'operadora.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { ...routeButton, expanded: true }));
   expect(screen.queryByText('Desviament')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: "Canvia l'hora de sortida: Ara" }));
@@ -204,7 +205,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
 
 it.each([
   ['es', 'Contiene avisos', 'Desvío'],
-  ['en', 'Has notices', 'Detour'],
+  ['en', 'Has service alerts', 'Detour'],
 ])('tradueix un avís d’una ruta amb un sol tram en %s', async (language, notice, effect) => {
   await i18n.changeLanguage(language);
   mockPlace(readyPlace);
@@ -232,6 +233,37 @@ it.each([
   await fireEvent.press(summary);
   expect(screen.getByRole('button', { name, expanded: true })).toBeOnTheScreen();
   expect(screen.getByText(effect)).toBeOnTheScreen();
+});
+
+it.each([
+  { effects: ['NO_EFFECT'], summaryColor: colors.boira },
+  { effects: ['NO_EFFECT', 'DETOUR'], summaryColor: colors.perill },
+])('manté NO_EFFECT neutre amb els efectes $effects', async ({ effects, summaryColor }) => {
+  mockPlace(readyPlace);
+  const pointResponse = respond();
+  const route = {
+    sortida: '2026-11-18T10:00:00Z',
+    arribada: '2026-11-18T10:27:00Z',
+    distanciaMetres: 12000,
+    duradaSegons: 1620,
+    transbordaments: 0,
+    trams: [{ sequence: 0, mode: 'PUBLIC_TRANSPORT', efectesAvisos: effects }],
+  };
+  get.mockImplementation((path) =>
+    path.endsWith('/rutes')
+      ? Promise.resolve({ estat: 'disponible', destacada: route, alternatives: [route] })
+      : pointResponse(path),
+  );
+  await renderScreen();
+  await screen.findByRole('header', { name: point.nom });
+  await fireEvent.press(screen.getByRole('button', { name: 'Com arribar' }));
+  expect(await screen.findByText('Conté avisos')).toHaveStyle({ color: summaryColor });
+  await fireEvent.press(screen.getByRole('button', { name: /Conté avisos/, expanded: false }));
+  expect(screen.getByText('Avís informatiu')).toHaveStyle({ color: colors.boira });
+  expect(screen.getByText("Consulta els detalls de l'avís amb l'operadora.")).toBeOnTheScreen();
+  if (effects.includes('DETOUR')) {
+    expect(screen.getByText('Desviament')).toHaveStyle({ color: colors.perill });
+  }
 });
 
 it('manté la fitxa i el botó quan Mobilicat no respon', async () => {

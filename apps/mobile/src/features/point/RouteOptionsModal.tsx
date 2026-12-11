@@ -14,6 +14,7 @@ import { BackButton } from '@/shared/ui/BackButton';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
 import { RouteDepartureControl, RouteDeparturePicker } from './RouteDeparturePicker';
+import { routeAlertEffectKey } from './routeAlertEffect';
 
 const chevronDownIcon = require('@/assets/images/calendar/chevron-down.svg');
 const infoIcon = require('@/assets/images/point/info.svg');
@@ -199,6 +200,10 @@ export function RouteOptionsModal({
                   const hasNotices = orderedStretches.some(
                     (stretch) => (stretch.efectesAvisos?.length ?? 0) > 0,
                   );
+                  const hasDisruptions = orderedStretches.some((stretch) =>
+                    stretch.efectesAvisos?.some((effect) => effect !== 'NO_EFFECT'),
+                  );
+                  const noticeColor = hasDisruptions ? 'perill' : 'boira';
                   const hasDetails = orderedStretches.length > 1 || hasNotices;
                   const isExpanded = hasDetails && expanded === key;
                   const arrivalDaysLater = daysAfterDeparture(route.sortida, route.arribada);
@@ -223,7 +228,7 @@ export function RouteOptionsModal({
                                 route.transbordaments
                                   ? t('point.routeTransfers', { count: route.transbordaments })
                                   : null,
-                                hasNotices ? t('point.routeHasNotices') : null,
+                                hasNotices ? t('point.routeHasAlerts') : null,
                               ]
                                 .filter(Boolean)
                                 .join(', ')
@@ -260,13 +265,13 @@ export function RouteOptionsModal({
                         {hasNotices ? (
                           <View style={styles.notice}>
                             <Image
-                              source={warningIcon}
-                              tintColor={colors.perill}
+                              source={hasDisruptions ? warningIcon : infoIcon}
+                              tintColor={colors[noticeColor]}
                               style={styles.noticeIcon}
                               accessible={false}
                             />
-                            <AppText variant="small" color="perill" style={styles.noticeText}>
-                              {t('point.routeHasNotices')}
+                            <AppText variant="small" color={noticeColor} style={styles.noticeText}>
+                              {t('point.routeHasAlerts')}
                             </AppText>
                           </View>
                         ) : null}
@@ -362,10 +367,19 @@ export function RouteOptionsModal({
                                     </AppText>
                                   ) : null}
                                   {stretch.efectesAvisos?.map((effect) => (
-                                    <AppText key={effect} variant="small" color="perill">
-                                      {t(`point.routeNoticeEffect.${effect}`)}
+                                    <AppText
+                                      key={effect}
+                                      variant="small"
+                                      color={effect === 'NO_EFFECT' ? 'boira' : 'perill'}
+                                    >
+                                      {t(routeAlertEffectKey(effect))}
                                     </AppText>
                                   ))}
+                                  {stretch.efectesAvisos?.length ? (
+                                    <AppText variant="small" color="boira">
+                                      {t('point.routeAlertOperatorDetails')}
+                                    </AppText>
+                                  ) : null}
                                 </View>
                               </View>
                             );
