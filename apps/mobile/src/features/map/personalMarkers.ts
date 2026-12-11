@@ -31,9 +31,12 @@ const VIEWPOINT_HEIGHT = 40;
 const HEART_SIZE = 18;
 /**
  * On cau el cor, damunt de l'anell del pin del catàleg (`pointMarkers.ts`: el centre de l'anell és
- * 33 px per sobre del punt i el radi és de 17): a dalt a la dreta.
+ * 33 px per sobre del punt i el radi és de 17): a dalt a la dreta. Només si el pin es veu: si el
+ * punt és dins d'un grup, no és al rànquing o encara no ha carregat, el cor va sobre el lloc.
  */
 const HEART_OFFSET: [number, number] = [14, -48];
+const NO_OFFSET: [number, number] = [0, 0];
+const NO_PINS: ReadonlySet<string> = new Set();
 
 const sourceData = new WeakMap<GeoJSONSource, string>();
 const paletteKeys = new WeakMap<Map, string>();
@@ -95,26 +98,29 @@ export function drawFavoriteHeart(color: string, background: string, pixelRatio 
 }
 
 function collection(
-  items: { id: string; lat: number; lon: number; nom?: string }[],
+  items: { id: string; lat: number; lon: number; nom?: string; pin?: boolean }[],
 ): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
     features: items
       .filter(({ lat, lon }) => Number.isFinite(lat) && Number.isFinite(lon))
-      .map(({ id, lat, lon, nom }) => ({
+      .map(({ id, lat, lon, ...rest }) => ({
         type: 'Feature',
         id,
         geometry: { type: 'Point', coordinates: [lon, lat] },
-        properties: nom === undefined ? { id } : { id, nom },
+        properties: { id, ...rest },
       })),
   };
 }
 
-/** Les dues fonts, planes per al worker de MapLibre. */
-export function personalData(markers: PersonalMarkers) {
+/**
+ * Les dues fonts, planes per al worker de MapLibre. `pins` són els punts que tenen el pin a la vista
+ * (`visiblePinIds`): només el cor d'aquests es desplaça damunt de l'anell.
+ */
+export function personalData(markers: PersonalMarkers, pins: ReadonlySet<string> = NO_PINS) {
   return {
     viewpoints: collection(markers.viewpoints),
-    favorites: collection(markers.favorites),
+    favorites: collection(markers.favorites.map((item) => ({ ...item, pin: pins.has(item.id) }))),
   };
 }
 
@@ -157,7 +163,7 @@ export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
       source: FAVORITES_SOURCE,
       layout: {
         'icon-image': FAVORITE_IMAGE,
-        'icon-offset': HEART_OFFSET,
+        'icon-offset': ['case', ['get', 'pin'], ['literal', HEART_OFFSET], ['literal', NO_OFFSET]],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'icon-pitch-alignment': 'viewport',
@@ -171,8 +177,13 @@ export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
  * Crea o actualitza les capes dels miradors i dels favorits. Es crida després de `syncMapPoints`:
  * si aquell ha tornat a crear les capes dels punts (canvi de mode nit), aquestes tornen a dalt.
  */
-export function syncPersonalMarkers(map: Map, markers: PersonalMarkers, palette: PersonalPalette) {
-  const data = personalData(markers);
+export function syncPersonalMarkers(
+  map: Map,
+  markers: PersonalMarkers,
+  palette: PersonalPalette,
+  pins: ReadonlySet<string> = NO_PINS,
+) {
+  const data = personalData(markers, pins);
   const paletteKey = JSON.stringify(palette);
   const previousKey = paletteKeys.get(map);
   if (previousKey !== undefined && previousKey !== paletteKey) {
