@@ -380,7 +380,7 @@
     "description": "Descripció",
     "accessibility": "Accessibilitat",
     "directions": "Com arribar",
-    "planNight": "Planifica aquesta nit",
+    "planNight": "Planifica\naquesta nit",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
