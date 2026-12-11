@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 
 type Level = 'tap' | 'jus' | 'ras';
 const factorLevel = (value: number): Level => (value < 40 ? 'tap' : value < 70 ? 'jus' : 'ras');
+// La humitat usa els llindars propis de la fitxa: 100 favorable, 85–99 justet.
 const humidityLevel = (value: number): Level =>
   value === 100 ? 'ras' : value >= 85 ? 'jus' : 'tap';
 
@@ -40,6 +41,7 @@ export function factorRows(
                     : 'point.factorHints.humitat.some',
                 )
               : t(`point.factorHints.${key}.${level}`);
+    // Les dades XEMA corregides requereixen citar l'SMC (ADR-0025).
     const note = key === 'humitat' && humitatCorregida ? t('point.humidityCorrected') : undefined;
     return [{ key, icon, label: t(`point.${label}`), hint, note, value, level }];
   });

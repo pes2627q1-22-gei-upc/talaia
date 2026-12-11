@@ -15,20 +15,13 @@ export const mapKeys = {
 
 /**
  * Tot el catàleg en una sola petició; moure el mapa no canvia la consulta. Amb `objectiu`, l'índex
- * d'aquell fenomen; sense, les condicions de cada punt (ADR-0041).
+ * d'aquell fenomen; sense, les condicions de cada punt (ADR-0041). Revalida la memòria cau HTTP.
  */
-export function fetchMapPoints(
-  objectiu: ObjectiuIndex | null = null,
-  revalidate = false,
-): Promise<PuntsMapaGeoJson> {
+export function fetchMapPoints(objectiu: ObjectiuIndex | null = null): Promise<PuntsMapaGeoJson> {
   const query = objectiu ? { objectiu } : undefined;
-  if (revalidate) {
-    // Un reintent després d'un catàleg buit també ha de revalidar la memòria cau HTTP.
-    return apiGet<PuntsMapaGeoJson>('/punts', query, {
-      headers: { 'Cache-Control': 'no-cache' },
-    });
-  }
-  return query ? apiGet<PuntsMapaGeoJson>('/punts', query) : apiGet<PuntsMapaGeoJson>('/punts');
+  return apiGet<PuntsMapaGeoJson>('/punts', query, {
+    headers: { 'Cache-Control': 'no-cache' },
+  });
 }
 
 /** Reutilitza el GeoJSON fins al següent canvi d'hora (ADR-0012), un per fenomen. */
@@ -39,7 +32,7 @@ export function useMapPointsQuery(enabled = true, objectiu: ObjectiuIndex | null
   const query = useQuery({
     enabled,
     queryKey: key,
-    queryFn: () => fetchMapPoints(objectiu, true),
+    queryFn: () => fetchMapPoints(objectiu),
     // Excepció per al catàleg buit: permet recuperar punts acabats de publicar.
     staleTime: (query) =>
       query.state.data?.features.length === 0

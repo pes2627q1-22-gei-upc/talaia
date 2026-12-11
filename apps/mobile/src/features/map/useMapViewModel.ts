@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
+import { useTheme } from '@/core/theme/theme';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
@@ -19,6 +21,7 @@ import { useRecommendationsViewModel } from '../recommendations/useRecommendatio
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
 import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
+import { pointConditions } from './pointConditions';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
@@ -102,7 +105,8 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 }
 
 export function useMapViewModel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<RecommendationParams>();
   const location = useCurrentPlaceQuery();
   // `isStale` es llegeix en pintar: React Query només torna a pintar per les propietats llegides,
@@ -169,6 +173,28 @@ export function useMapViewModel() {
     ? (points.features.find(({ properties }) => properties.id === selectedPoint.properties.id) ??
       null)
     : null;
+  const conditions =
+    currentPoint && !phenomenon ? pointConditions(currentPoint.properties.condicions, t) : null;
+  const cardConditions = conditions && {
+    ...conditions,
+    rows: conditions.rows.map((row) => {
+      const circumference = 2 * Math.PI * 29;
+      return {
+        ...row,
+        ring: svgIcon(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="${colors.vora}" stroke-width="4"/><circle cx="32" cy="32" r="29" fill="none" stroke="${colors[row.level]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(row.value / 100) * circumference} ${circumference}" transform="rotate(-90 32 32)"/></svg>`,
+        ),
+      };
+    }),
+  };
+  const cardTime = Number.isFinite(query.hour)
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
+        timeZone: 'Europe/Madrid',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(query.hour * 60 * 60 * 1000)
+    : undefined;
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -309,6 +335,8 @@ export function useMapViewModel() {
             loading: query.isPending || query.isFetching,
             error: query.isError,
             hour: query.hour,
+            time: cardTime,
+            conditions: cardConditions,
             retry: () => void query.refetch(),
             close: () => setSelectedPoint(null),
             open: () => {

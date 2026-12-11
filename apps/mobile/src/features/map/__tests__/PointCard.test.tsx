@@ -37,6 +37,8 @@ const card: Card = {
   loading: false,
   error: false,
   hour: Math.floor(Date.parse('2026-12-10T13:00:00Z') / 3600000),
+  time: '14:00',
+  conditions: null,
   retry: jest.fn(),
   close,
   open,
@@ -78,6 +80,37 @@ it('permet reintentar quan no hi ha dades de la consulta', async () => {
   expect(screen.queryByText('A les 14:00')).toBeNull();
 });
 
+it('mostra els quatre anells de condicions amb el valor accessible', async () => {
+  const rows = [
+    { key: 'nuvols', label: 'Núvols', value: 100 },
+    { key: 'foscor', label: 'Foscor del cel', value: 80 },
+    { key: 'lluna', label: 'Lluna', value: 60 },
+    { key: 'humitat', label: 'Humitat', value: 90 },
+  ] as const;
+  await render(
+    <PointCard
+      card={{
+        ...card,
+        phenomenon: null,
+        conditions: {
+          humidityUnavailable: false,
+          rows: rows.map((row) => ({
+            ...row,
+            icon: 'cloud' as const,
+            level: 'ras' as const,
+            hint: 'Condició',
+            note: undefined,
+            ring: { uri: 'data:image/svg+xml,test' },
+          })),
+        },
+      }}
+    />,
+  );
+  for (const row of rows) {
+    expect(screen.getByLabelText(`${row.label}: ${row.value}/100. Condició`)).toBeOnTheScreen();
+  }
+});
+
 it('distingeix un fenomen inactiu de l’absència de dades', async () => {
   const { rerender } = await render(
     <PointCard
@@ -90,8 +123,25 @@ it('distingeix un fenomen inactiu de l’absència de dades', async () => {
       }}
     />,
   );
+  expect(screen.getByText('És de dia')).toBeOnTheScreen();
   expect(screen.getByText('Aquest fenomen no es pot observar ara')).toBeOnTheScreen();
   expect(screen.queryByText('0')).toBeNull();
   await rerender(<PointCard card={{ ...card, data: { ...point.properties, index: null } }} />);
   expect(screen.getByText(i18n.t('index.unavailable'))).toBeOnTheScreen();
+});
+
+it('manté l’índex dels fenòmens actius de dia, com la posta de sol', async () => {
+  await render(
+    <PointCard
+      card={{
+        ...card,
+        phenomenon: 'posta_sol',
+        data: {
+          ...point.properties,
+          index: { valor: 82, franja: 'ras', actiu: true, deDia: true },
+        },
+      }}
+    />,
+  );
+  expect(screen.getByLabelText(/82.*100/)).toBeOnTheScreen();
 });

@@ -48,13 +48,19 @@ describe('mapRepository', () => {
   it('descarrega el GeoJSON complet sense filtre de coordenades', async () => {
     mockedApiGet.mockResolvedValue(points);
     await expect(fetchMapPoints()).resolves.toEqual(points);
-    expect(mockedApiGet).toHaveBeenCalledWith('/punts');
+    expect(mockedApiGet).toHaveBeenCalledWith('/punts', undefined, {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
   });
 
   it('amb un fenomen, demana el seu índex (TG-274)', async () => {
     mockedApiGet.mockResolvedValue(points);
     await fetchMapPoints('via_lactia');
-    expect(mockedApiGet).toHaveBeenCalledWith('/punts', { objectiu: 'via_lactia' });
+    expect(mockedApiGet).toHaveBeenCalledWith(
+      '/punts',
+      { objectiu: 'via_lactia' },
+      { headers: { 'Cache-Control': 'no-cache' } },
+    );
   });
 
   it('les condicions i cada fenomen tenen la seva entrada a la memòria cau', async () => {

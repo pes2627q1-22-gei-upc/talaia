@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { makeStyles, useTheme } from '@/core/theme/theme';
+import { makeStyles } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { FavoriteButton } from '@/features/point/FavoriteButton';
 import { RouteOptionsModal } from '@/features/point/RouteOptionsModal';
@@ -11,32 +11,20 @@ import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { PressableScale } from '@/shared/ui/PressableScale';
-import { svgIcon } from '@/shared/ui/svgIcon';
-
-import { pointConditions } from './pointConditions';
 import type { useMapViewModel } from './useMapViewModel';
 
 type Card = NonNullable<ReturnType<typeof useMapViewModel>['selectedPoint']>;
 
 export function PointCard({ card }: { card: Card }) {
-  const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const { point, data, phenomenon } = card;
   const [lon, lat] = point.geometry.coordinates;
   const directions = usePointDirections(point.properties.id, { lat, lon });
-  const conditions = data && !phenomenon ? pointConditions(data.condicions, t) : null;
+  const conditions = card.conditions;
   const index = phenomenon ? data?.index : null;
-  const time =
-    card.hour === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
-          timeZone: 'Europe/Madrid',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
-        }).format(card.hour * 60 * 60 * 1000);
+  const time = card.time;
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
       <View style={styles.header}>
@@ -67,6 +55,11 @@ export function PointCard({ card }: { card: Card }) {
             {t('map.pointCard.at', { time })}
           </AppText>
         )}
+        {!phenomenon && data?.condicions?.deDia && (
+          <AppText variant="small" color="boira">
+            {t('point.daytime')}
+          </AppText>
+        )}
         {card.loading && !data ? (
           <AppText variant="small" color="boira">
             {t('map.pointsLoading')}
@@ -79,7 +72,16 @@ export function PointCard({ card }: { card: Card }) {
             <Button variant="text" label={t('map.retry')} onPress={card.retry} />
           </View>
         ) : phenomenon ? (
-          index && index.actiu !== false ? (
+          index?.deDia && index.actiu === false ? (
+            <View>
+              <AppText variant="small" color="boira">
+                {t('point.daytime')}
+              </AppText>
+              <AppText variant="small" color="boira">
+                {t('map.pointCard.inactive')}
+              </AppText>
+            </View>
+          ) : index && index.actiu !== false ? (
             <IndexIndicator index={index} withScale />
           ) : (
             <AppText variant="small" color="boira">
@@ -90,10 +92,6 @@ export function PointCard({ card }: { card: Card }) {
           <>
             <View style={styles.factors}>
               {conditions.rows.map((row) => {
-                const circumference = 2 * Math.PI * 29;
-                const ring = svgIcon(
-                  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="${colors.vora}" stroke-width="4"/><circle cx="32" cy="32" r="29" fill="none" stroke="${colors[row.level]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(row.value / 100) * circumference} ${circumference}" transform="rotate(-90 32 32)"/></svg>`,
-                );
                 return (
                   <View
                     key={row.key}
@@ -102,7 +100,7 @@ export function PointCard({ card }: { card: Card }) {
                     accessibilityLabel={`${row.label}: ${row.value}/100. ${row.hint}${row.note ? `. ${row.note}` : ''}`}
                   >
                     <View style={styles.ring}>
-                      <Image source={ring} style={styles.ringImage} accessible={false} />
+                      <Image source={row.ring} style={styles.ringImage} accessible={false} />
                       <AppText variant="label">{row.value}</AppText>
                     </View>
                     <AppText variant="small" style={styles.center}>
@@ -148,6 +146,7 @@ export function PointCard({ card }: { card: Card }) {
       </View>
       <RouteOptionsModal
         visible={directions.routeOptionsVisible}
+        backTo={point.properties.nom}
         alternatives={directions.routeAlternatives}
         departure={directions.routeDeparture}
         onDepartureChange={directions.setRouteDeparture}
