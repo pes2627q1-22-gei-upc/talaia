@@ -540,6 +540,25 @@ describe('modificar una observació (TG-204)', () => {
     expect(mockInvalidateQueries).not.toHaveBeenCalled();
   });
 
+  test('amb segons a la data desada, tornar al mateix minut conserva la data i el fenomen', async () => {
+    // Desada a les 22:14:37 (hora del mòbil); `changeTime` posa els segons a 0.
+    const withSeconds = { ...saved, dataHora: new Date(2026, 11, 8, 22, 14, 37).toISOString() };
+    jest.mocked(observationsRepository.update).mockResolvedValue(withSeconds);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, withSeconds),
+    );
+    await act(() => result.current.changeTime(23, 15));
+    expect(result.current.eventEdited).toBe(true);
+    await act(() => result.current.changeTime(22, 14));
+    expect(result.current.eventEdited).toBe(false);
+    expect(result.current.date.toISOString()).toBe(withSeconds.dataHora);
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
+  });
+
   test('canviar la data i tornar-la a posar conserva el fenomen desat', async () => {
     jest.mocked(observationsRepository.update).mockResolvedValue(saved);
     const { result } = await renderHook(() =>

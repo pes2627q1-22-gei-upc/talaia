@@ -130,12 +130,16 @@ export function useObservationViewModel(
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
   const changeInstant = (next: Date) => {
-    setDate(next);
+    // Tornar al minut desat (`changeTime` posa els segons a 0) recupera la data i el fenomen desats:
+    // no s'envia ni `dataHora` ni `esdevenimentId: null`.
+    const saved = existing ? new Date(existing.dataHora) : null;
+    const backToSaved =
+      !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
+    setDate(backToSaved ? saved : next);
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
-    // Tornar a la data desada recupera el fenomen desat: no s'envia `esdevenimentId: null`.
-    setEventEdited(!existing || next.getTime() !== new Date(existing.dataHora).getTime());
+    setEventEdited(!backToSaved);
   };
 
   const changeDate = (value: string) => {

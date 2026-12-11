@@ -426,7 +426,8 @@ export function ObservationScreen({
           today={vm.today}
           max={vm.today}
           onChange={(day) => {
-            vm.changeDate(day);
+            // El mateix dia no canvia res: no desfà el fenomen triat (p. ex. «Cap en concret»).
+            if (day !== vm.day) vm.changeDate(day);
             setDateOpen(false);
           }}
           firstDay={vm.t('observation.locale') === 'en-GB' ? 0 : 1}

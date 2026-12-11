@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native';
 
 import i18n from '@/core/i18n';
@@ -313,6 +314,25 @@ describe('mode edició (TG-204)', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Gemínides' })).toBeTruthy());
     expect(selected('Cap en concret')).toBe(true);
     expect(selected('Gemínides')).toBe(false);
+  });
+
+  test('triar al calendari el mateix dia no desfà «Cap en concret»', async () => {
+    jest.mocked(observationsRepository.events).mockResolvedValue({
+      data: [{ id: 'geminides', nom: 'Gemínides' } as never],
+    } as never);
+    // El calendari fa servir gestos: cal l'arrel de react-native-gesture-handler.
+    await render(
+      <GestureHandlerRootView>
+        <ObservationScreen observation={saved} nomFenomen="Gemínides" />
+      </GestureHandlerRootView>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Cap en concret' })).toBeTruthy());
+    await fireEvent.press(screen.getByRole('radio', { name: 'Cap en concret' }));
+    await fireEvent.press(screen.getByRole('button', { name: /Dia:/ }));
+    // El dia desat (8 de desembre, hora del mòbil), el que ja hi ha.
+    await fireEvent.press(screen.getByLabelText('8 de desembre'));
+    expect(screen.getByRole('button', { name: 'Fenomen (opcional): Cap en concret' })).toBeTruthy();
   });
 
   test('una foto nova té el mateix número a la miniatura i a la previsualització', async () => {
