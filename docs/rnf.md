@@ -14,9 +14,9 @@ API de producció a la versió 0.3.0 (`/health`) i `snapshot` a `a4a3860`. Matei
 | [RNF02](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/123) · API | p95 < 500 ms, 50 alhora | `/punts` 123 i 145 ms · `/recomanacions` **898 i 922 ms** · `/esdeveniments` sense mesurar | **No compleix** · corregit al codi, cal tornar-ho a mesurar un cop desplegat |
 | [RNF03](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/124) · Qualitat | Gate en verd, ≥ 70 % al codi nou | Gate **Passed**, 92,8 % al codi nou, 0 bugs, 0 vulnerabilitats | Compleix |
 | [RNF04](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/125) · Disponibilitat | ≥ 99 % a les setmanes de la demo | **Sense dades:** no hi ha cap monitor extern | No es pot afirmar |
-| [RNF05](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/126) · Accessibilitat | ≥ 44 pt, AA, tot etiquetat | Els tres elements de menys de 44 pt, corregits; revisió amb VoiceOver i TalkBack pendent | Test automàtic: compleix · dispositiu: pendent |
+| [RNF05](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/126) · Accessibilitat | ≥ 44 pt, AA, tot etiquetat | Els elements que feien menys de 44 pt, corregits; revisió amb VoiceOver i TalkBack pendent | Test automàtic: compleix · dispositiu: pendent |
 | [RNF06](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/127) · Privadesa | Cap usuari veu dades d'un altre | 82 de 82 tests de RLS i d'eliminació del compte; `anon` i `authenticated`, sense cap permís a les 28 taules | Compleix |
-| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.147 claus en els tres idiomes. Punts oficials: 32 de 32. Punts de la comunitat: **0 de 2** | **No compleix** per 2 punts |
+| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.203 textos en els tres idiomes. Punts oficials: 32 de 32. Punts de la comunitat: **0 de 2** | **No compleix** per 2 punts |
 | [RNF08](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/129) · Frescor de l'índex | < 1 h 15 min | Sense mesurar: cal la base de dades de producció ([consulta](#rnf08--frescor-de-líndex)) | Pendent |
 
 ### RNF02 · `/recomanacions`
@@ -62,8 +62,13 @@ No hi ha cap monitor que consulti `/health` des de fora de la VM, i la [ADR-0035
 | Element | Abans | Ara |
 |---|---|---|
 | `Button` `text` i `danger` | 41 pt | 44 pt |
-| Enllaços de text de `RecommendationsSheet`, `SpotCard` i `MapScreen` | 41 pt (el de confirmar la ubicació, 17 pt) | 44 pt |
+| Enllaços de text de `RecommendationsSheet` i `SpotCard` | 41 pt | 44 pt |
+| Accions per triar l'origen al mapa (`MapScreen`) | 17 i 41 pt, encavalcades | 44 pt d'alçada cadascuna, sense encavalcar-se |
+| Tornar a provar a la llista del mapa, «Veure-ho tot» de l'historial i la llicència de les constel·lacions | 17 pt | 44 pt |
+| Obrir la llista des del rànquing | 33 pt | 44 pt |
 | `Slider` | 28 pt | 44 pt, amb el mateix aspecte (el marge negatiu compensa l'alçada) |
+
+La resta d'enllaços de text de les pantalles ja tenien `minHeight: sizes.touch`. Són mides calculades del codi, no mesurades al mòbil.
 
 `linkHitSlop` (`core/theme/tokens.ts`) és el marge dels enllaços de text, i `accessibility.test.tsx` ara exigeix els 44 pt al `Button` i a l'`Slider`. La [revisió al dispositiu](#revisió-al-dispositiu-pendent) continua pendent.
 
@@ -76,11 +81,11 @@ Mesurat l'11/12 en un Supabase local (Postgres 17 amb totes les migracions de `s
 - **Un altre usuari:** l'API és qui filtra pel propietari; ho proven els tests d'alertes, miradors, observacions, plans i xat.
 - **Eliminar el compte:** les 11 taules amb `perfil_id` cauen en cascada, i els punts que ha creat l'usuari es queden sense creador (TG-167). Les fotos, les treu l'API de Storage abans d'esborrar l'usuari.
 
-La CI no executa els tests de `supabase/tests`. Perquè una taula nova no s'escapi, `supabase/scripts/rls.test.mjs` sí que s'hi executa: falla si una migració crea una taula sense RLS, afegeix una política o un permís a `anon` o `authenticated`, o penja dades de `perfils` sense `on delete cascade`.
+La CI no executa els tests de `supabase/tests`. Perquè una taula nova no s'escapi, `supabase/scripts/rls.test.mjs` sí que s'hi executa: llegeix l'SQL i falla si una migració crea una taula sense RLS, el desactiva, afegeix una política o un permís a `anon` o `authenticated`, o té un `perfil_id` que no s'esborra amb el perfil. És una comprovació del text, no substitueix els tests de la base de dades.
 
 ### RNF07 · Multiidioma
 
-- **App:** `locales.test.ts` compara les claus: 1.147 a cada idioma i cap text buit.
+- **App:** `locales.test.ts` compara les claus: 1.203 textos a cada idioma i cap de buit.
 - **Constel·lacions, fenòmens i esdeveniments:** les dades surten dels seeds amb `ca`, `es` i `en` a cada fitxa, i `build-seed-astronomia.test.ts` rebutja les que no en tenen algun.
 - **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», surten en català en els tres.
 
