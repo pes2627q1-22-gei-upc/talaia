@@ -1160,6 +1160,7 @@
       "empty": "No messages yet. Write the first one.",
       "errorTitle": "We couldn't load the chat",
       "older": "Load earlier messages",
+      "olderError": "We couldn't load earlier messages.",
       "inputLabel": "Message",
       "placeholder": "Write a message",
       "send": "Send",
@@ -1168,7 +1169,12 @@
       "blocked": "Your account is blocked and cannot write.",
       "gone": "This plan no longer exists.",
       "mineA11y": "You, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "New message from {{name}}: {{text}}",
+      "newMessage_vowel": "New message from {{name}}: {{text}}",
+      "newMessageNoName": "New message: {{text}}",
+      "newMessages_one": "{{count}} new message",
+      "newMessages_other": "{{count}} new messages"
     }
   },
   "notifications": {

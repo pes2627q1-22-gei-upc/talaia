@@ -1160,6 +1160,7 @@
       "empty": "Aún no hay ningún mensaje. Escribe el primero.",
       "errorTitle": "No hemos podido cargar el chat",
       "older": "Cargar los anteriores",
+      "olderError": "No hemos podido cargar los anteriores.",
       "inputLabel": "Mensaje",
       "placeholder": "Escribe un mensaje",
       "send": "Enviar",
@@ -1168,7 +1169,12 @@
       "blocked": "Tu cuenta está bloqueada y no puede escribir.",
       "gone": "Este plan ya no existe.",
       "mineA11y": "Tú, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessage_vowel": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessageNoName": "Mensaje nuevo: {{text}}",
+      "newMessages_one": "{{count}} mensaje nuevo",
+      "newMessages_other": "{{count}} mensajes nuevos"
     }
   },
   "notifications": {
