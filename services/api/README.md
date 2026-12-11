@@ -301,7 +301,7 @@ La fitxa d'un punt `PUBLICAT` (tipus `PuntFitxa` a `@talaia/shared`): metadades 
 
 També porta `valoracio` (HU53, TG-328): `{ mitjana, total }`, la mitjana amb un decimal i el nombre de les `valoracioLloc` de les observacions de tots els usuaris en aquell punt, o `null` si no n'hi ha cap. Cada registre compta, també si un usuari en té més d'un.
 
-Errors: `id` que no és un UUID o `hores` fora de rang → 400 `validation_error`; punt inexistent o no publicat → 404 `punt_not_found` (l'app tracta el 400 i el 404 igual: «aquest punt no existeix»); sense base de dades → 503. `Cache-Control` d'1 minut com a molt (no fins a la propera hora, com `/punts`), perquè qui acaba de valorar el lloc vegi la mitjana nova.
+Errors: `id` que no és un UUID o `hores` fora de rang → 400 `validation_error`; punt inexistent o no publicat → 404 `punt_not_found` (l'app tracta el 400 i el 404 igual: «aquest punt no existeix»); sense base de dades → 503. `Cache-Control` d'1 minut com a molt (no fins a la propera hora, com `/punts`), perquè una valoració nova es vegi aviat a la mitjana: qui ja tenia la fitxa desada pot trigar aquest minut a veure-la.
 
 ## `GET /punts/comparacio` (HU03, TG-196)
 

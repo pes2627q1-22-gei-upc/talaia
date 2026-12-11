@@ -359,7 +359,7 @@ registry.registerPath({
 
 /**
  * La fitxa es desa com a molt 1 minut: l'índex no canvia fins a la propera hora, però la puntuació
- * del lloc (HU53) sí, i qui acaba de valorar-lo ha de veure la mitjana nova.
+ * del lloc (HU53) sí. Qui ja tenia la fitxa desada triga com a molt 1 minut a veure la mitjana nova.
  */
 const FITXA_MAX_AGE_S = 60;
 
