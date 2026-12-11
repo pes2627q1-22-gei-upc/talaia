@@ -31,14 +31,6 @@ export function ObservationPointSheet({
   });
   const options: ObservationPlace[] = [
     ...searchPoints(
-      (points.data?.features ?? []).map(({ properties: { id, nom, municipi } }) => ({
-        id,
-        nom,
-        municipi,
-      })),
-      query,
-    ).map((point) => ({ ...point, kind: 'punt' as const })),
-    ...searchPoints(
       (miradors.data ?? []).map(({ id, nom }) => ({
         id,
         nom,
@@ -46,6 +38,14 @@ export function ObservationPointSheet({
       })),
       query,
     ).map((point) => ({ ...point, kind: 'mirador' as const })),
+    ...searchPoints(
+      (points.data?.features ?? []).map(({ properties: { id, nom, municipi } }) => ({
+        id,
+        nom,
+        municipi,
+      })),
+      query,
+    ).map((point) => ({ ...point, kind: 'punt' as const })),
   ];
   return (
     <PointSheet
@@ -69,11 +69,15 @@ export function ObservationPointSheet({
         void miradors.refetch();
       }}
       emptyMessage={t('plans.edit.noPoints')}
-      options={options.map((point) => ({
+      options={options.map((point, index) => ({
         id: `${point.kind}-${point.id}`,
         label: point.nom,
         hint: point.municipi,
         personal: point.kind === 'mirador',
+        heading:
+          index === 0 || options[index - 1]?.kind !== point.kind
+            ? t(point.kind === 'mirador' ? 'observation.yourViewpoints' : 'observation.points')
+            : undefined,
         selected: point.id === selected?.id && point.kind === selected.kind,
         onPress: () => onSelect(point),
       }))}

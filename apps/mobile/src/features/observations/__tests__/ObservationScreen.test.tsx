@@ -238,6 +238,19 @@ test('tria un mirador personal i envia miradorId', async () => {
   expect(jest.mocked(observationsRepository.create).mock.calls[0]![0]).not.toHaveProperty('puntId');
 });
 
+test('agrupa els miradors abans dels punts i filtra les seccions', async () => {
+  await i18n.changeLanguage('ca');
+  await render(<ObservationScreen puntId="" nom="" />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
+  const rows = screen.getAllByRole('radio');
+  expect(rows[0]?.props.accessibilityLabel).toBe('Casa, Mirador personal');
+  expect(screen.getByRole('header', { name: 'Els teus miradors' })).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Punts' })).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('point-search'), 'prades');
+  expect(screen.queryByRole('header', { name: 'Els teus miradors' })).toBeNull();
+  expect(screen.getByRole('header', { name: 'Punts' })).toBeTruthy();
+});
+
 test('si fallen els miradors, el selector ofereix reintentar', async () => {
   await i18n.changeLanguage('ca');
   const retry = jest.fn();

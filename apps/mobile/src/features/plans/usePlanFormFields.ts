@@ -69,6 +69,7 @@ export type PointSheetProps = {
     label: string;
     hint: string;
     personal?: boolean;
+    heading?: string;
     selected: boolean;
     onPress: () => void;
   }[];
