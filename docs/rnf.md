@@ -1,8 +1,124 @@
-# Mesura dels requisits no funcionals (TG-182)
+# Mesura dels requisits no funcionals (TG-182 i TG-224)
+
+> **Última mesura: 11/12/2026** (TG-224), amb els vuit RNF i el que s'ha corregit: [Segona mesura](#segona-mesura-11122026-tg-224). La resta del document és la primera, de l'11/11, i el mètode.
 
 Primera mesura dels quatre RNF de Taiga que demana la TG-182 ([TEC] TG-117): RNF01 (mapa), RNF02 (API), RNF03 (qualitat) i RNF05 (accessibilitat). L'RNF04 (disponibilitat), el 06 (privadesa), el 07 (multiidioma) i el 08 (frescor de l'índex) encara no tenen cap mesura: van a la TG-224 del Sprint 3, «Mesurar els RNF i corregir els que no es compleixin» (vegeu [Següents passos](#següents-passos)). Els RNF i com es mesura cadascun són a [backlog.md](backlog.md#requisits-no-funcionals) i a Taiga. Aquesta mesura es repeteix al final del sprint, després de la `release/0.2.0` del 20/11: vegeu [Com repetir la mesura](#com-repetir-la-mesura).
 
-## Resum
+## Segona mesura (11/12/2026, TG-224)
+
+API de producció a la versió 0.3.0 (`/health`) i `snapshot` a `a4a3860`. Mateix client i mateix script que a la primera.
+
+| RNF | Objectiu | Mesura | Resultat |
+|---|---|---|---|
+| [RNF01](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/122) · Mapa | < 2 s (p95) en 4G | Sense mesurar: calen un iPhone i un Android ([procediment](#procediment-al-dispositiu)) | Pendent |
+| [RNF02](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/123) · API | p95 < 500 ms, 50 alhora | `/punts` 123 i 145 ms · `/recomanacions` **898 i 922 ms** · `/esdeveniments` sense mesurar | **No compleix** · corregit al codi, cal tornar-ho a mesurar un cop desplegat |
+| [RNF03](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/124) · Qualitat | Gate en verd, ≥ 70 % al codi nou | Gate **Passed**, 92,8 % al codi nou, 0 bugs, 0 vulnerabilitats | Compleix |
+| [RNF04](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/125) · Disponibilitat | ≥ 99 % a les setmanes de la demo | **Sense dades:** no hi ha cap monitor extern | No es pot afirmar |
+| [RNF05](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/126) · Accessibilitat | ≥ 44 pt, AA, tot etiquetat | Els tres elements de menys de 44 pt, corregits; revisió amb VoiceOver i TalkBack pendent | Test automàtic: compleix · dispositiu: pendent |
+| [RNF06](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/127) · Privadesa | Cap usuari veu dades d'un altre | 82 de 82 tests de RLS i d'eliminació del compte; `anon` i `authenticated`, sense cap permís a les 28 taules | Compleix |
+| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.147 claus en els tres idiomes. Punts oficials: 32 de 32. Punts de la comunitat: **0 de 2** | **No compleix** per 2 punts |
+| [RNF08](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/129) · Frescor de l'índex | < 1 h 15 min | Sense mesurar: cal la base de dades de producció ([consulta](#rnf08--frescor-de-líndex)) | Pendent |
+
+### RNF02 · `/recomanacions`
+
+| Tanda | Hora | Peticions alhora | `/punts` p50 / p95 / p99 | `/recomanacions` p50 / p95 / p99 | 429 |
+|---|---|---|---|---|---|
+| 1 | 10:54 | 50 (n'arriben 41 a l'API) | 73 / **123** / 140 ms | 701 / **898** / 920 ms | 18 % |
+| 2 | 10:56 | 40 | 61 / **145** / 175 ms | 697 / **922** / 1.013 ms | 0 |
+
+`/punts` compleix a les dues tandes. `/recomanacions` segueix com l'11/11, i el temps creix amb les peticions simultànies, no amb la mida de la resposta:
+
+| Peticions alhora | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|
+| p50 | 215 ms | 238 ms | 362 ms | 474 ms |
+| p95 | 239 ms | 277 ms | 414 ms | 868 ms |
+
+**Causa:** cua al pool. Cada petició fa dues consultes seguides (els punts del radi i el seu índex) i l'API té 5 connexions ([ADR-0013](decisions/0013-acces-bd-kysely.md)). Una simulació amb només aquestes dues condicions (5 connexions, 50 ms per consulta) dona un p95 de 819 ms amb 40 peticions, a prop dels 922 ms mesurats.
+
+**Correcció:** [`recomanacionsMemoria.ts`](../services/api/src/recomanacions/recomanacionsMemoria.ts) guarda el catàleg i l'índex de cada franja durant 60 s, i les peticions simultànies comparteixen la mateixa lectura. El radi i la distància es calculen a l'API. Un canvi del catàleg des de l'administració ho descarta al moment, com el document del mapa.
+
+| Simulació, 40 peticions alhora | Consultes | p50 | p95 |
+|---|---|---|---|
+| Abans | 80 | 616 ms | 819 ms |
+| Ara, primera ràfega | 2 | 118 ms | 119 ms |
+| Ara, les següents durant 60 s | 0 | 10 ms | 11 ms |
+
+També s'ha provat l'API sencera en local, amb PostGIS i l'índex de 32 punts, 50 peticions alhora sense pausa: el p95 passa de 42 a 9 ms. Allà la base de dades és a la mateixa màquina, i per això les xifres d'abans ja són baixes.
+
+**El rànquing no canvia:** en 600 consultes a l'atzar sobre la mateixa base de dades, 599 són idèntiques a les d'abans, i l'altra torna els mateixos punts en un altre ordre. La distància es calcula amb una altra fórmula i, arrodonida, difereix com a molt 0,1 km.
+
+La simulació no inclou la xarxa ni la CPU de la VM: **l'RNF02 no es dona per complert fins a repetir `npm run rnf:api` amb això desplegat.**
+
+### RNF03 · Qualitat
+
+Anàlisi de l'11/12 a les 10:43 (`a4a3860`), a [`rnf/`](rnf/): cobertura del codi nou 92,8 % (13.758 línies, 641 sense cobrir), total 92,8 %, 0 bugs, 0 vulnerabilitats, 3 code smells, duplicació 0,2 %, 47.786 línies de codi.
+
+### RNF04 · Disponibilitat
+
+No hi ha cap monitor que consulti `/health` des de fora de la VM, i la [ADR-0035](decisions/0035-avis-deploy.md) ja avisa que una caiguda entre deploys no la veu ningú. Sense dades no es pot donar cap percentatge, i el temps passat no es pot recuperar. Cal un monitor extern cada 5 minuts (per exemple UptimeRobot, amb un compte de l'equip) com més aviat millor: cada dia que passa abans de la presentació és un dia sense mesura.
+
+### RNF05 · Accessibilitat
+
+| Element | Abans | Ara |
+|---|---|---|
+| `Button` `text` i `danger` | 41 pt | 44 pt |
+| Enllaços de text de `RecommendationsSheet`, `SpotCard` i `MapScreen` | 41 pt (el de confirmar la ubicació, 17 pt) | 44 pt |
+| `Slider` | 28 pt | 44 pt, amb el mateix aspecte (el marge negatiu compensa l'alçada) |
+
+`linkHitSlop` (`core/theme/tokens.ts`) és el marge dels enllaços de text, i `accessibility.test.tsx` ara exigeix els 44 pt al `Button` i a l'`Slider`. La [revisió al dispositiu](#revisió-al-dispositiu-pendent) continua pendent.
+
+### RNF06 · Privadesa
+
+Mesurat l'11/12 en un Supabase local (Postgres 17 amb totes les migracions de `snapshot`), no contra la base de dades de producció:
+
+- **Tests de RLS i d'eliminació del compte** (`npx supabase test db`): 82 de 82 comprovacions, en 8 fitxers.
+- **Permisos reals:** `anon` i `authenticated` no poden llegir, inserir, modificar ni esborrar en cap de les 28 taules de `public`. Totes tenen el RLS activat i no hi ha cap política: les dades només surten per l'API ([ADR-0013](decisions/0013-acces-bd-kysely.md)).
+- **Un altre usuari:** l'API és qui filtra pel propietari; ho proven els tests d'alertes, miradors, observacions, plans i xat.
+- **Eliminar el compte:** les 11 taules amb `perfil_id` cauen en cascada, i els punts que ha creat l'usuari es queden sense creador (TG-167). Les fotos, les treu l'API de Storage abans d'esborrar l'usuari.
+
+La CI no executa els tests de `supabase/tests`. Perquè una taula nova no s'escapi, `supabase/scripts/rls.test.mjs` sí que s'hi executa: falla si una migració crea una taula sense RLS, afegeix una política o un permís a `anon` o `authenticated`, o penja dades de `perfils` sense `on delete cascade`.
+
+### RNF07 · Multiidioma
+
+- **App:** `locales.test.ts` compara les claus: 1.147 a cada idioma i cap text buit.
+- **Constel·lacions, fenòmens i esdeveniments:** les dades surten dels seeds amb `ca`, `es` i `en` a cada fitxa, i `build-seed-astronomia.test.ts` rebutja les que no en tenen algun.
+- **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», surten en català en els tres.
+
+En aprovar una proposta, el text només és en l'idioma de qui l'ha escrit. Per complir l'RNF cal traduir aquests dos punts, i decidir si els textos dels usuaris hi entren: si hi entren, la moderació ha de demanar les traduccions abans de publicar.
+
+### RNF08 · Frescor de l'índex
+
+El worker recalcula l'índex cada hora i deixa una fila a `execucions_worker`. L'API pública no diu quan s'ha calculat cada punt, i per aquesta tasca no s'ha consultat la base de dades de producció. Es mesura amb dues consultes de només lectura a l'editor SQL de Supabase:
+
+```sql
+-- L'antiguitat de l'índex de cada punt publicat ara mateix. Compleix si cap fila passa d'1 h 15 min.
+select p.nom, now() - max(i.calculat_el) as antiguitat
+from public.punts_observacio p
+left join public.index_visibilitat i on i.punt_id = p.id and i.objectiu = 'cel_estrellat'
+where p.estat = 'PUBLICAT'
+group by p.id, p.nom
+order by antiguitat desc nulls first;
+
+-- L'historial: l'interval més llarg entre dues execucions seguides que han desat l'índex.
+select date_trunc('day', acabada_el) as dia, count(*) as execucions, max(interval_anterior) as maxim
+from (
+  select acabada_el, acabada_el - lag(acabada_el) over (order by acabada_el) as interval_anterior
+  from public.execucions_worker
+  where punts > 0
+) e
+group by 1
+order by 1 desc;
+```
+
+### Què queda
+
+1. **RNF02:** desplegar la correcció i repetir `npm run rnf:api`. `/esdeveniments` continua sense mesurar: cal el JWT d'un compte de prova.
+2. **RNF04:** donar d'alta el monitor extern.
+3. **RNF08:** executar les dues consultes i apuntar-ne el resultat aquí.
+4. **RNF07:** traduir els dos punts i decidir què es fa amb els textos dels usuaris.
+5. **RNF01 i RNF05:** les mesures al dispositiu.
+
+## Resum de la primera mesura (11/11/2026)
 
 | RNF | Objectiu | Primera mesura (11/11/2026) | Resultat |
 |---|---|---|---|
