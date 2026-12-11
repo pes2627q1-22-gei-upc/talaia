@@ -435,6 +435,20 @@
     "routeTransfers_other": "{{count}} transbordos",
     "routeMapsNote": "La aplicación de mapas calculará su propia ruta, que puede ser diferente.",
     "openMaps": "Ábrelo en Maps",
+    "routeHasNotices": "Contiene avisos",
+    "routeNoticeEffect": {
+      "NO_SERVICE": "Servicio interrumpido",
+      "REDUCED_SERVICE": "Servicio reducido",
+      "SIGNIFICANT_DELAYS": "Retrasos importantes",
+      "DETOUR": "Desvío",
+      "ADDITIONAL_SERVICE": "Servicio adicional",
+      "MODIFIED_SERVICE": "Servicio modificado",
+      "STOP_MOVED": "Parada trasladada",
+      "ACCESSIBILITY_ISSUE": "Problema de accesibilidad",
+      "NO_EFFECT": "Sin afectación",
+      "OTHER_EFFECT": "Otras afectaciones",
+      "UNKNOWN_EFFECT": "Afectación desconocida"
+    },
     "routeMode": {
       "walk": "A pie",
       "bike": "Bicicleta",

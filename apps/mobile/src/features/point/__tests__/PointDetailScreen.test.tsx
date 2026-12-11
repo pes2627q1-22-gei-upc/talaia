@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { apiGet, ApiError } from '@/core/api/httpClient';
 import i18n from '@/core/i18n';
-import { fonts } from '@/core/theme/tokens';
+import { colors, fonts } from '@/core/theme/tokens';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
@@ -101,6 +101,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
                 transitMode: 'RAIL',
                 lineShortName: 'R1',
                 agencyName: 'Rodalies',
+                efectesAvisos: ['DETOUR', 'UNKNOWN_EFFECT'],
               },
             ],
           },
@@ -119,6 +120,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
                   transitMode: 'RAIL',
                   lineShortName: 'R1',
                   agencyName: 'Rodalies',
+                  efectesAvisos: ['DETOUR', 'UNKNOWN_EFFECT'],
                 },
               ],
             },
@@ -128,7 +130,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
               distanciaMetres: 10000,
               duradaSegons: 2400,
               transbordaments: 0,
-              trams: [{ sequence: 0, mode: 'CAR' }],
+              trams: [{ sequence: 0, mode: 'CAR', efectesAvisos: [] }],
             },
           ],
         })
@@ -148,6 +150,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Com arribar' })));
   await waitFor(() => expect(refetchPlace).toHaveBeenCalledTimes(1));
   expect(await screen.findByText('A peu → R1')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: `Enrere, ${point.nom}` })).toBeOnTheScreen();
   expect(screen.getByText('Transport públic')).toBeOnTheScreen();
   expect(screen.getByText('Destacada')).toBeOnTheScreen();
   expect(screen.getByText("Ordenat per hora d'arribada.")).toBeOnTheScreen();
@@ -158,11 +161,22 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   expect(StyleSheet.flatten(screen.getByText('11:27').props.style).fontFamily).toBe(fonts.bold);
   expect(screen.getByText('1 transbordament', { exact: false })).toBeOnTheScreen();
   expect(screen.getByText('+1 dia', { exact: false })).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: /Transport públic, 27 min/ }));
+  expect(screen.getAllByText('Conté avisos')).toHaveLength(1);
+  expect(screen.getByText('Conté avisos')).toHaveStyle({ color: colors.perill });
+  expect(screen.queryByText('Desviament')).toBeNull();
+  const routeButton = { name: /Transport públic, 27 min.*Conté avisos/ };
+  await fireEvent.press(screen.getByRole('button', { ...routeButton, expanded: false }));
   expect(await screen.findByText('Tren')).toBeOnTheScreen();
   expect(screen.getByText('Rodalies')).toBeOnTheScreen();
+  expect(screen.getByText('Desviament')).toBeOnTheScreen();
+  expect(screen.getByText('Afectació desconeguda')).toBeOnTheScreen();
+  expect(screen.getByText('Desviament')).toHaveStyle({ color: colors.perill });
+  expect(screen.getByText('Afectació desconeguda')).toHaveStyle({ color: colors.perill });
+  await fireEvent.press(screen.getByRole('button', { ...routeButton, expanded: true }));
+  expect(screen.queryByText('Desviament')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: "Canvia l'hora de sortida: Ara" }));
   expect(await screen.findByRole('adjustable', { name: 'Hora de sortida' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Enrere, Opcions per arribar-hi' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Obre-ho a Maps' })).toBeNull();
   expect(screen.queryByText('A peu → R1')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Mostra les rutes' }));
@@ -176,7 +190,7 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   await waitFor(() => expect(screen.getByText('A peu → R1')).toBeOnTheScreen());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Com arribar' })).toBeEnabled());
   expect(open).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByRole('button', { name: 'Enrere' }));
+  fireEvent.press(screen.getByRole('button', { name: `Enrere, ${point.nom}` }));
   await waitFor(() =>
     expect(screen.queryByRole('header', { name: 'Opcions per arribar-hi' })).toBeNull(),
   );
@@ -186,6 +200,38 @@ it('obre les opcions de Mobilicat des de Com arribar i després el mapa del mòb
   fireEvent.press(screen.getByRole('button', { name: 'Obre-ho a Maps' }));
   expect(open).toHaveBeenCalledWith(directionsUrl(point.lat, point.lon, Platform.OS));
   open.mockRestore();
+});
+
+it.each([
+  ['es', 'Contiene avisos', 'Desvío'],
+  ['en', 'Has notices', 'Detour'],
+])('tradueix un avís d’una ruta amb un sol tram en %s', async (language, notice, effect) => {
+  await i18n.changeLanguage(language);
+  mockPlace(readyPlace);
+  const pointResponse = respond();
+  const route = {
+    sortida: '2026-11-18T10:00:00Z',
+    arribada: '2026-11-18T10:27:00Z',
+    distanciaMetres: 12000,
+    duradaSegons: 1620,
+    transbordaments: 0,
+    trams: [{ sequence: 0, mode: 'PUBLIC_TRANSPORT', efectesAvisos: ['DETOUR'] }],
+  };
+  get.mockImplementation((path) =>
+    path.endsWith('/rutes')
+      ? Promise.resolve({ estat: 'disponible', destacada: route, alternatives: [route] })
+      : pointResponse(path),
+  );
+  await renderScreen();
+  await screen.findByRole('header', { name: point.nom });
+  await fireEvent.press(screen.getByRole('button', { name: i18n.t('point.directions') }));
+  const name = new RegExp(notice);
+  const summary = await screen.findByRole('button', { name, expanded: false });
+  expect(screen.getByText(notice)).toBeOnTheScreen();
+  expect(screen.queryByText(effect)).toBeNull();
+  await fireEvent.press(summary);
+  expect(screen.getByRole('button', { name, expanded: true })).toBeOnTheScreen();
+  expect(screen.getByText(effect)).toBeOnTheScreen();
 });
 
 it('manté la fitxa i el botó quan Mobilicat no respon', async () => {

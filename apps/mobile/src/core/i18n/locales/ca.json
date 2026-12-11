@@ -435,6 +435,20 @@
     "routeTransfers_other": "{{count}} transbordaments",
     "routeMapsNote": "L'app de mapes calcularà el seu propi itinerari, que pot ser diferent.",
     "openMaps": "Obre-ho a Maps",
+    "routeHasNotices": "Conté avisos",
+    "routeNoticeEffect": {
+      "NO_SERVICE": "Servei interromput",
+      "REDUCED_SERVICE": "Servei reduït",
+      "SIGNIFICANT_DELAYS": "Retards importants",
+      "DETOUR": "Desviament",
+      "ADDITIONAL_SERVICE": "Servei addicional",
+      "MODIFIED_SERVICE": "Servei modificat",
+      "STOP_MOVED": "Parada traslladada",
+      "ACCESSIBILITY_ISSUE": "Problema d’accessibilitat",
+      "NO_EFFECT": "Sense afectació",
+      "OTHER_EFFECT": "Altres afectacions",
+      "UNKNOWN_EFFECT": "Afectació desconeguda"
+    },
     "routeMode": {
       "walk": "A peu",
       "bike": "Bicicleta",
