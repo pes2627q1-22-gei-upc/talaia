@@ -52,6 +52,7 @@ export function RecommendationsSheet({ sheet }: { sheet: Sheet }) {
       <PressableScale
         onPress={sheet.onShowList}
         accessibilityLabel={sheet.listLabel}
+        hitSlop={linkHitSlop - spacing.sm}
         style={styles.listAction}
       >
         <AppText variant="link" color="far">

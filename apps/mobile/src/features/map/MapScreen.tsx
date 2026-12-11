@@ -170,7 +170,7 @@ export function MapScreen() {
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
             {canRetry && (
-              <PressableScale onPress={vm.retry}>
+              <PressableScale onPress={vm.retry} hitSlop={linkHitSlop}>
                 <AppText variant="link" color="far">
                   {vm.retryLabel}
                 </AppText>
@@ -495,21 +495,13 @@ export function MapScreen() {
                 {vm.picker.description}
               </AppText>
               {vm.picker.confirm && (
-                <PressableScale
-                  onPress={vm.picker.confirm.onPress}
-                  hitSlop={linkHitSlop}
-                  style={styles.pickerAction}
-                >
+                <PressableScale onPress={vm.picker.confirm.onPress} style={styles.pickerAction}>
                   <AppText variant="link" color="far">
                     {vm.picker.confirm.label}
                   </AppText>
                 </PressableScale>
               )}
-              <PressableScale
-                onPress={vm.picker.action.onPress}
-                hitSlop={linkHitSlop}
-                style={styles.pickerAction}
-              >
+              <PressableScale onPress={vm.picker.action.onPress} style={styles.pickerAction}>
                 <AppText variant="link" color="far">
                   {vm.picker.action.label}
                 </AppText>
@@ -674,7 +666,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.vel,
   },
   pickerIcon: { width: sizes.iconSmall + spacing.xs, height: sizes.iconSmall + spacing.xs },
-  pickerAction: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  // Alçada i no `hitSlop`: n'hi ha dos de seguits i les zones de tacte s'encavalcarien.
+  pickerAction: { alignSelf: 'flex-start', minHeight: sizes.touch, justifyContent: 'center' },
   pickerClose: {
     width: sizes.iconSmall + spacing.sm,
     height: sizes.iconSmall + spacing.sm,
