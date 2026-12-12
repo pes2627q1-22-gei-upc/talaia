@@ -30,14 +30,19 @@ export function MapHintCard({ onDismiss }: { onDismiss: () => void }) {
           {t('onboarding.mapHint.message')}
         </AppText>
       </View>
-      <Button variant="secondary" label={t('onboarding.mapHint.ok')} onPress={onDismiss} />
+      <Button
+        variant="text"
+        label={t('onboarding.mapHint.ok')}
+        onPress={onDismiss}
+        style={styles.ok}
+      />
     </Animated.View>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
   card: {
-    gap: spacing.ms,
+    gap: spacing.xs,
     marginBottom: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.lg,
@@ -46,4 +51,6 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.crep,
   },
   text: { gap: spacing.xs },
+  // Una pista, no un diàleg: «D'acord» com a enllaç a la dreta.
+  ok: { alignSelf: 'flex-end' },
 }));
