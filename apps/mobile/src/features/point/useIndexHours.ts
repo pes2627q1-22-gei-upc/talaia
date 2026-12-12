@@ -4,33 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { dayParts } from '@/features/explore/exploreModel';
 
+import { factorRows } from './factorRows';
 import { twoDigitHours } from './pointModel';
 
 const HOUR_MS = 60 * 60 * 1000;
 
 /** «a la 01:00», però «a les 23:00» (com a la fitxa de l'esdeveniment). */
 const oneOClock = (time: string) => (time.startsWith('01:') ? 'oneOClock' : undefined);
-
-type Level = 'tap' | 'jus' | 'ras';
-const factorLevel = (value: number): Level => (value < 40 ? 'tap' : value < 70 ? 'jus' : 'ras');
-/**
- * La humitat va de 70 a 100 (el factor no baixa de 0,7): amb les franges dels altres factors
- * sortiria sempre en verd, fins i tot quan treu un 30 % a l'índex. Té les seves: 100 no resta res.
- */
-const humidityLevel = (value: number): Level =>
-  value === 100 ? 'ras' : value >= 85 ? 'jus' : 'tap';
-
-/**
- * Els factors de l'índex (ADR-0018, v1; ADR-0038, v2), en l'ordre del mockup 05. La humitat només
- * hi és a la v2, i el Sol, al final.
- */
-const FACTORS = [
-  { key: 'nuvols', icon: 'cloud', label: 'clouds' },
-  { key: 'foscor', icon: 'sparkle', label: 'darkness' },
-  { key: 'lluna', icon: 'moon', label: 'moon' },
-  { key: 'humitat', icon: 'drop', label: 'humidity' },
-  { key: 'sol', icon: 'sun', label: 'sun' },
-] as const;
 
 /**
  * Les hores de nit d'un índex hora a hora, amb els factors de cadascuna, la millor franja i l'hora
@@ -88,34 +68,6 @@ export function useIndexHours(
   // Desglossament d'aquesta nit (HU04, mockup 05): només les hores de nit, és a dir, les que el
   // Sol no anul·la; cada hora porta els seus factors tal com els dona l'API, de 0 a 100.
   const hours = useMemo(() => {
-    const factorRows = (entry: IndexHora) =>
-      FACTORS.flatMap(({ key, icon, label }) => {
-        const raw = entry.factors[key];
-        if (typeof raw !== 'number' || !Number.isFinite(raw)) return [];
-        const value = Math.round(Math.min(1, Math.max(0, raw)) * 100);
-        // El Sol només s'explica quan resta: al crepuscle.
-        if (key === 'sol' && value === 100) return [];
-        const level = key === 'humitat' ? humidityLevel(value) : factorLevel(value);
-        const hint =
-          key === 'foscor' && entry.foscorEstimada
-            ? t('point.darknessEstimated')
-            : key === 'sol'
-              ? t('point.factorHints.sol')
-              : key === 'lluna' && value === 100
-                ? t('point.factorHints.lluna.none')
-                : key === 'humitat'
-                  ? t(
-                      value === 100
-                        ? 'point.factorHints.humitat.none'
-                        : 'point.factorHints.humitat.some',
-                    )
-                  : t(`point.factorHints.${key}.${level}`);
-        // La cita de l'SMC és una condició d'ús de la XEMA (ADR-0025): va a part de la pista, que
-        // continua dient si la humitat resta o no.
-        const note =
-          key === 'humitat' && entry.humitatCorregida ? t('point.humidityCorrected') : undefined;
-        return [{ key, icon, label: t(`point.${label}`), hint, note, value, level }];
-      });
     return [...(entries ?? [])]
       .filter((entry) => Number.isFinite(Date.parse(entry.hora)) && entry.factors?.sol > 0)
       .sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))
@@ -126,7 +78,7 @@ export function useIndexHours(
         date: dateTimeFormatter.format(new Date(entry.hora)),
         value: Math.round(Math.min(100, Math.max(0, entry.valor))),
         level: entry.franja,
-        factors: factorRows(entry),
+        factors: factorRows(entry.factors, entry, t),
         // Explica el número de la barra triada (troballa 9 de TG-264).
         factorsTitle: (() => {
           const time = twoDigitHours(clockFormatter.format(new Date(entry.hora)));

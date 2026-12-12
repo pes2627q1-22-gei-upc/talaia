@@ -9,6 +9,7 @@ import { useNightMode } from '@/features/nightMode/NightModeProvider';
 import { useOnboardingActions } from '@/features/onboarding/onboardingRepository';
 import { usePlansQuery } from '@/features/plans/plansRepository';
 import { useFavoritesQuery } from '@/features/point/favoritesRepository';
+import { useViewpointsQuery } from '@/features/viewpoints/viewpointsRepository';
 
 import { deleteAccount, useProfileQuery, useUpdateProfileName } from './profileRepository';
 
@@ -31,6 +32,7 @@ export function useSavedRows(enabled: boolean) {
   const plans = usePlansQuery('futurs', enabled);
   const alerts = useAlertsQuery(enabled);
   const favorites = useFavoritesQuery(enabled);
+  const viewpoints = useViewpointsQuery(enabled);
   if (!enabled) return null;
   return [
     {
@@ -57,11 +59,16 @@ export function useSavedRows(enabled: boolean) {
       onPress: () => router.push('/observacions'),
     },
     {
-      // Va als favorits fins que hi hagi la pantalla dels miradors (TG-312).
       key: 'savedPoints' as const,
       title: t('profile.savedPoints'),
       detail: favorites.isSuccess ? String(favorites.data.length) : undefined,
       onPress: () => router.push('/favorits'),
+    },
+    {
+      key: 'viewpoints' as const,
+      title: t('viewpoints.title'),
+      detail: viewpoints.isSuccess ? String(viewpoints.data.length) : undefined,
+      onPress: () => router.push('/miradors'),
     },
   ];
 }

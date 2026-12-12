@@ -60,6 +60,7 @@ function memoryCatalog() {
     findPublished: async () => undefined,
     indexHores: async () => [],
     findPublishedMany: async () => [],
+    valoracioLloc: async () => null,
     indexHoresMany: async () => [],
   };
   const propostes: jest.Mocked<PropostesRepository> = {

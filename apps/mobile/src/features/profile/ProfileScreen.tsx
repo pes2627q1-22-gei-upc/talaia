@@ -12,12 +12,14 @@ import { Screen } from '@/shared/ui/Screen';
 
 import { LanguageSheet } from './LanguageSheet';
 import { useProfileViewModel, useSavedRows } from './useProfileViewModel';
+import { viewpointIcon } from '@/features/viewpoints/ViewpointsScreen';
 
 const SAVED_ICONS = {
   plans: require('@/assets/images/plans/calendari.svg'),
   observation: require('@/assets/images/observations/notebook-add.svg'),
   alerts: require('@/assets/images/profile/alerts.svg'),
   savedPoints: require('@/assets/images/point/heart-outline.svg'),
+  viewpoints: viewpointIcon,
 };
 const accountIcon = require('@/assets/images/profile/account.svg');
 const languageIcon = require('@/assets/images/profile/language.svg');
@@ -44,7 +46,7 @@ export function ProfileScreen() {
   const styles = useStyles();
   const busy = vm.auth.signingOut || vm.auth.loading;
   return (
-    <Screen title={vm.title} subtitle={vm.subtitle}>
+    <Screen title={vm.title} subtitle={vm.subtitle} edges={['top', 'left', 'right']} flushBottom>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

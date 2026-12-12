@@ -78,7 +78,7 @@ function SliderField({
         </AppText>
       </View>
       <Slider {...slider} accessibilityLabel={title} accessibilityValueText={label} />
-      <View style={styles.limits}>
+      <View style={styles.limits} pointerEvents="none">
         <AppText variant="caption" color="boira">
           {minLabel}
         </AppText>

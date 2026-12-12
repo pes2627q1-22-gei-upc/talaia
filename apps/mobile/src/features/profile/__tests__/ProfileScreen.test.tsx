@@ -60,6 +60,7 @@ const profile: Perfil = {
 /** Les respostes de `GET` per ruta: el perfil i les tres llistes del que has desat (pantalla 18). */
 const RESPONSES: Record<string, unknown> = {
   '/perfil': profile,
+  '/perfil/miradors': [{ id: 'm1' }, { id: 'm2' }],
   '/plans': [{ id: 'pla-1' }, { id: 'pla-2' }],
   '/alertes': [
     { id: 'a1', activa: true },
@@ -168,6 +169,7 @@ describe('ProfileScreen · sessió (HU35)', () => {
         'Alertes, 2 actives',
         'Observacions i trofeus',
         'Els meus favorits, 5',
+        'Els meus miradors, 2',
         'Dades del compte, Laia Puig',
         'Idioma, Català',
         'Tutorial',
