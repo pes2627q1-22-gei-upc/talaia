@@ -412,6 +412,7 @@ describe('MapScreen', () => {
     expect(screen.getByText(i18n.t('map.listNoMatches'))).toBeOnTheScreen();
     await fireEvent.changeText(search, '');
     expect(screen.getByText('1. Montsec')).toBeOnTheScreen();
+    expect(screen.queryByText(i18n.t('map.listNoMatches'))).toBeNull();
   });
 
   it('cerca els miradors personals i n’obre el full de lloc', async () => {

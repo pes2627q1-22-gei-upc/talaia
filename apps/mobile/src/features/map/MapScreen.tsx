@@ -234,7 +234,7 @@ export function MapScreen() {
         >
           {vm.notice?.kind !== 'loading' &&
             vm.notice?.kind !== 'error' &&
-            vm.listSearch.trim() &&
+            vm.listSearch.trim().length > 0 &&
             vm.catalogEntries.length === 0 &&
             vm.viewpoints.length === 0 &&
             !vm.viewpointsLoading &&
