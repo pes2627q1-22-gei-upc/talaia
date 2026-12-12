@@ -155,7 +155,7 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
-  const showMapActions = !recommendations && !vm.spot && !vm.picker;
+  const showMapActions = !recommendations && !vm.spot && !vm.picker && !vm.viewpointMode;
   const bounds = recommendations?.bounds ?? null;
   const collapsed = recommendations?.sheet.collapsed ?? false;
   // Amb un rànquing, la càmera s'enquadra als punts i a l'origen, sense que els tapin la capçalera

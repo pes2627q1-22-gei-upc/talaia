@@ -107,7 +107,23 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 
 export function useMapViewModel() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<RecommendationParams>();
+  const params = useLocalSearchParams<
+    RecommendationParams & {
+      idMirador?: string;
+      latMirador?: string;
+      lonMirador?: string;
+      nomMirador?: string;
+    }
+  >();
+  const latMirador = Number(params.latMirador);
+  const lonMirador = Number(params.lonMirador);
+  const viewpoint =
+    params.latMirador &&
+    params.lonMirador &&
+    Number.isFinite(latMirador) &&
+    Number.isFinite(lonMirador)
+      ? { lat: latMirador, lon: lonMirador, label: params.nomMirador ?? '', kind: 'spot' as const }
+      : null;
   const location = useCurrentPlaceQuery();
   // `isStale` es llegeix en pintar: React Query només torna a pintar per les propietats llegides,
   // i així el hook sap quan la ubicació caduca encara que no passi res més.
@@ -179,7 +195,15 @@ export function useMapViewModel() {
     [signedIn, viewpoints, favorites],
   );
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place, points, { signedIn, viewpoints });
+  const spot = useMapSpot(place, points, {
+    signedIn,
+    viewpoints,
+    initialSpot: viewpoint && {
+      lat: viewpoint.lat,
+      lon: viewpoint.lon,
+      ...(params.idMirador ? { viewpointId: params.idMirador } : {}),
+    },
+  });
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -237,7 +261,15 @@ export function useMapViewModel() {
   const denied = location.data?.status === 'denied' ? location.data : null;
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
-  const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
+  const selectedViewpoint =
+    viewpoint && spot.spot?.lat === viewpoint.lat && spot.spot?.lon === viewpoint.lon;
+  const spotCard =
+    !recommendations && mode !== 'picking' && spot.card
+      ? {
+          ...spot.card,
+          title: selectedViewpoint && viewpoint.label ? viewpoint.label : spot.card.title,
+        }
+      : null;
 
   const entries = catalogList
     ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
@@ -250,6 +282,7 @@ export function useMapViewModel() {
 
   return {
     catalogList,
+    viewpointMode: viewpoint !== null,
     catalogEntries: entries,
     // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
     markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
@@ -306,10 +339,10 @@ export function useMapViewModel() {
           ? {
               lat: spot.spot.lat,
               lon: spot.spot.lon,
-              label: t('map.spot.marker'),
+              label: selectedViewpoint ? viewpoint.label : t('map.spot.marker'),
               kind: 'spot' as const,
             }
-          : null,
+          : viewpoint,
     hint:
       hintSeen || recommendations || mode === 'picking'
         ? null
@@ -398,7 +431,11 @@ export function useMapViewModel() {
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
     // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
-    back: recommendations ? resultsBack(params, t) : null,
+    back: viewpoint
+      ? { to: t('viewpoints.title'), fallback: '/miradors' as const }
+      : recommendations
+        ? resultsBack(params, t)
+        : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();
@@ -409,7 +446,9 @@ export function useMapViewModel() {
       else router.push({ pathname: '/punt/[id]', params: { id, des: 'mapa' } });
     },
     mapStyle: nightStyle,
-    camera,
+    camera: viewpoint
+      ? { ...camera, center: [viewpoint.lon, viewpoint.lat] as [number, number], zoom: 13 }
+      : camera,
     accessibilityLabel: t('map.a11y'),
   };
 }

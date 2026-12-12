@@ -18,7 +18,12 @@ let mockLocation: {
   isStale?: boolean;
   refetch?: jest.Mock;
 };
-let mockParams: RecommendationParams = {};
+let mockParams: RecommendationParams & {
+  idMirador?: string;
+  latMirador?: string;
+  lonMirador?: string;
+  nomMirador?: string;
+} = {};
 /** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
 const mockRefocus = new Set<() => void>();
 const refocus = () => [...mockRefocus].forEach((focus) => focus());
@@ -174,6 +179,28 @@ describe('miradors i favorits al mapa (TG-311, HU51)', () => {
       save: null,
     });
     expect(result.current.origin).toMatchObject({ lat: 42.0112, lon: 1.3089, kind: 'spot' });
+  });
+
+  it('un mirador obert des d’«Els meus miradors» és el seu: amb el nom i sense desar-lo de nou', async () => {
+    mockUser = { id: 'u1' };
+    mockParams = {
+      idMirador: 'm1',
+      latMirador: '42.0112',
+      lonMirador: '1.3089',
+      nomMirador: 'La Collada',
+    };
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.spot).toMatchObject({
+      title: 'La Collada',
+      notCatalog: 'El teu mirador',
+      save: null,
+    });
+    expect(result.current.origin).toEqual({
+      lat: 42.0112,
+      lon: 1.3089,
+      label: 'La Collada',
+      kind: 'spot',
+    });
   });
 
   it('«Desa com a mirador» obre el full de desar amb el lloc tocat', async () => {
@@ -709,4 +736,16 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     const { result } = await renderHook(() => useMapViewModel());
     expect(result.current.notice).toBeNull();
   });
+});
+
+it('centra el mapa del mirador i ofereix tornar a la llista', async () => {
+  mockParams = { latMirador: '41.5', lonMirador: '2.1', nomMirador: 'Bosc' };
+  const { result } = await renderHook(() => useMapViewModel());
+  expect(result.current.camera.center).toEqual([2.1, 41.5]);
+  expect(result.current.origin).toMatchObject({ lat: 41.5, lon: 2.1, label: 'Bosc' });
+  expect(result.current.back).toMatchObject({ fallback: '/miradors' });
+  await act(async () => {
+    await result.current.onMapPress?.(41.6, 2.2);
+  });
+  expect(result.current.origin).toMatchObject({ lat: 41.6, lon: 2.2 });
 });

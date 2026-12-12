@@ -78,7 +78,11 @@ type SpotOptions = {
   signedIn: boolean;
   /** Els miradors de l'usuari, per posar el nom al full quan se'n toca un. */
   viewpoints?: readonly MiradorPersonal[];
+  /** El lloc amb què s'obre el mapa: el mirador triat a «Els meus miradors» (TG-312). */
+  initialSpot?: SpotWithViewpoint | null;
 };
+
+type SpotWithViewpoint = Spot & { viewpointId?: string };
 
 /**
  * Un lloc qualsevol tocat al mapa (HU05; full 10, HU52): l'índex de l'hora en curs i la previsió de
@@ -89,11 +93,12 @@ type SpotOptions = {
 export function useMapSpot(
   place: Place | null,
   points?: MapPoints,
-  { signedIn, viewpoints = [] }: SpotOptions = { signedIn: false },
+  { signedIn, viewpoints = [], initialSpot = null }: SpotOptions = { signedIn: false },
 ) {
   const { t, i18n } = useTranslation();
-  // `viewpointId`: el lloc és un mirador de l'usuari (tocat al mapa o acabat de desar).
-  const [spot, setSpot] = useState<(Spot & { viewpointId?: string }) | null>(null);
+  // `viewpointId`: el lloc és un mirador de l'usuari (tocat al mapa, acabat de desar o obert des
+  // d'«Els meus miradors»).
+  const [spot, setSpot] = useState<SpotWithViewpoint | null>(initialSpot);
   const [justSaved, setJustSaved] = useState(false);
   const saver = useSaveViewpointViewModel((mirador) => {
     setSpot((current) => current && { ...current, viewpointId: mirador.id });

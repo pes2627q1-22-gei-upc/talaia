@@ -24,7 +24,7 @@ const mirador: MiradorPersonal = {
   dataActualitzacio: '2026-12-09T18:00:00Z',
 };
 
-describe('viewpointsRepository (TG-311)', () => {
+describe('viewpointsRepository', () => {
   let client: QueryClient;
   beforeEach(() => {
     jest.mocked(apiGet).mockReset();
@@ -75,6 +75,9 @@ describe('viewpointsRepository (TG-311)', () => {
     const taken = new ApiError(409, 'viewpoint_name_taken', 'Repetit');
     jest.mocked(apiPatch).mockRejectedValue(taken);
     await expect(viewpointsRepository.rename(client, 'm1', { nom: 'Nou' })).rejects.toBe(taken);
+    const failure = new ApiError(500, 'server_error', 'Error');
+    jest.mocked(apiDelete).mockRejectedValue(failure);
+    await expect(viewpointsRepository.remove(client, 'm1')).rejects.toBe(failure);
     expect(client.invalidateQueries).not.toHaveBeenCalled();
   });
 
