@@ -208,7 +208,7 @@ export function useObservationViewModel(
       const photo = photos[nextPhoto.current]!;
       setUploadProgress({ current: nextPhoto.current + 1, total: photos.length });
       photoUpload.current ??= await observationsRepository.addPhoto(observation.id, photo.tipus);
-      await observationsRepository.upload(photo, photoUpload.current);
+      await observationsRepository.upload(observation.id, photo, photoUpload.current);
       photoUpload.current = null;
       nextPhoto.current += 1;
     }
@@ -250,7 +250,7 @@ export function useObservationViewModel(
           current: photos.length - remaining.current.length + 1,
           total: photos.length,
         });
-        await observationsRepository.upload(photos[upload.ordre]!, upload);
+        await observationsRepository.upload(created.current.id, photos[upload.ordre]!, upload);
         remaining.current = remaining.current.slice(1);
       }
       if (focused.current) {

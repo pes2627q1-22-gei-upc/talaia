@@ -41,7 +41,14 @@ export const observationsRepository = {
   removePhoto(id: string, fotoId: string): Promise<void> {
     return apiDelete(`/observacions/${encodeURIComponent(id)}/fotos/${encodeURIComponent(fotoId)}`);
   },
-  upload(photo: SelectedPhoto, upload: PujadaFoto): Promise<void> {
-    return uploadPhoto('observacions', photo, upload);
+  /**
+   * Puja el fitxer i confirma la pujada a l'API (TG-205): si l'observació s'ha esborrat mentrestant,
+   * l'API n'esborra el fitxer perquè no quedi orfe i respon 404.
+   */
+  async upload(id: string, photo: SelectedPhoto, upload: PujadaFoto): Promise<void> {
+    await uploadPhoto('observacions', photo, upload);
+    await apiPost<void>(
+      `/observacions/${encodeURIComponent(id)}/fotos/${encodeURIComponent(upload.fotoId)}/pujada`,
+    );
   },
 };

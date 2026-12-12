@@ -416,7 +416,7 @@ describe('modificar una observació (TG-204)', () => {
     });
     expect(observationsRepository.update).not.toHaveBeenCalled();
     expect(observationsRepository.addPhoto).toHaveBeenNthCalledWith(1, 'obs', 'image/jpeg');
-    expect(observationsRepository.upload).toHaveBeenNthCalledWith(2, photo(2), {
+    expect(observationsRepository.upload).toHaveBeenNthCalledWith(2, 'obs', photo(2), {
       fotoId: 'n2',
       ordre: 3,
       path: 'p2',
