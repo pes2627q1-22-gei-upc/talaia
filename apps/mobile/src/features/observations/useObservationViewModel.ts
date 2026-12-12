@@ -2,9 +2,13 @@ import {
   MAX_FOTOS_REGISTRE,
   TIPUS_FOTO,
   type Esdeveniment,
+  type FotoRegistre,
   type PujadaFoto,
+  type RegistreObservacio,
+  type RegistreObservacioCanvis,
   type RegistreObservacioCreat,
 } from '@talaia/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -13,18 +17,49 @@ import { pickPhoto } from '@/core/photos/photos';
 import { localDate } from '@/features/plans/planModel';
 import { useTranslation } from 'react-i18next';
 
+import { OBSERVATIONS_KEY } from './observationKeys';
 import { observationsRepository, type SelectedPhoto } from './observationsRepository';
 
+/**
+ * Els camps que han canviat respecte de l'observació desada (TG-204): el PATCH només porta aquests.
+ * L'esdeveniment només hi va si s'ha tocat, i treure'l o buidar les notes envia `null`.
+ */
+export function observationChanges(
+  existing: RegistreObservacio,
+  values: { date: Date; rating: number; notes: string; event: Esdeveniment | null },
+  eventEdited: boolean,
+): RegistreObservacioCanvis {
+  const changes: RegistreObservacioCanvis = {};
+  if (values.date.getTime() !== new Date(existing.dataHora).getTime()) {
+    changes.dataHora = values.date.toISOString();
+  }
+  if (values.rating !== existing.valoracio) changes.valoracio = values.rating;
+  const notes = values.notes.trim();
+  if (notes !== (existing.notes ?? '')) changes.notes = notes || null;
+  const eventId = values.event?.id ?? null;
+  if (eventEdited && eventId !== existing.esdevenimentId) changes.esdevenimentId = eventId;
+  return changes;
+}
+
+/**
+ * Registrar una observació nova o, amb `existing`, modificar-ne una de desada (TG-204): el lloc no
+ * es canvia, les fotos desades es treuen d'una en una i se n'hi poden afegir fins a 5 en total.
+ */
 export function useObservationViewModel(
   puntId: string,
   initialDate?: string,
   initialEventId?: string,
+  existing?: RegistreObservacio,
+  /** El lloc triat en registrar-ne una de nova (TG-322); en editar, el lloc no canvia. */
   kind: 'punt' | 'mirador' = 'punt',
 ) {
   const { t } = useTranslation();
-  const [rating, setRating] = useState(0);
-  const [notes, setNotes] = useState('');
+  const queryClient = useQueryClient();
+  const [rating, setRating] = useState(existing?.valoracio ?? 0);
+  const [notes, setNotes] = useState(existing?.notes ?? '');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [savedPhotos, setSavedPhotos] = useState<FotoRegistre[]>(existing?.fotos ?? []);
+  const [removingPhoto, setRemovingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(
     null,
@@ -32,7 +67,10 @@ export function useObservationViewModel(
   const [isCreated, setIsCreated] = useState(false);
   const [celebration, setCelebration] = useState<RegistreObservacioCreat | null>(null);
   const [error, setError] = useState('');
+  // L'error de treure una foto desada, a part: el full de confirmació no ensenya el d'un desat.
+  const [removePhotoError, setRemovePhotoError] = useState('');
   const [date, setDate] = useState(() => {
+    if (existing) return new Date(existing.dataHora);
     const parsed = initialDate ? new Date(initialDate) : new Date();
     return Number.isFinite(parsed.getTime()) && parsed.getTime() <= Date.now()
       ? parsed
@@ -50,6 +88,11 @@ export function useObservationViewModel(
   const [eventAttempt, setEventAttempt] = useState(0);
   const created = useRef<RegistreObservacioCreat | null>(null);
   const remaining = useRef<PujadaFoto[]>([]);
+  // Edició: el PATCH ja fet i la pujada de la foto nova en curs, per reprendre sense repetir res.
+  const patched = useRef(false);
+  const nextPhoto = useRef(0);
+  const photoUpload = useRef<PujadaFoto | null>(null);
+  const maxNewPhotos = MAX_FOTOS_REGISTRE - savedPhotos.length;
   const locked = useRef(false);
   const focused = useRef(false);
   useFocusEffect(
@@ -88,12 +131,18 @@ export function useObservationViewModel(
     return () => controller.abort();
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
-  const changeInstant = (next: Date) => {
-    setDate(next);
+  const changeInstant = (next: Date, keepEvent = false) => {
+    // Tornar al minut desat (`changeTime` posa els segons a 0) recupera la data i el fenomen desats:
+    // no s'envia ni `dataHora` ni `esdevenimentId: null`.
+    const saved = existing ? new Date(existing.dataHora) : null;
+    const backToSaved =
+      !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
+    setDate(backToSaved ? saved : next);
+    if (keepEvent) return;
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
-    setEventEdited(true);
+    setEventEdited(!backToSaved);
   };
 
   const changeDate = (value: string) => {
@@ -106,7 +155,9 @@ export function useObservationViewModel(
   const changeTime = (hour: number, minute: number) => {
     const next = new Date(date);
     next.setHours(hour, minute, 0, 0);
-    changeInstant(next);
+    // En editar, corregir l'hora manté el fenomen triat: si ja no hi encaixa, el PATCH respon 422
+    // (`eventWindowError`). En registrar-ne una de nova, es torna a triar com fins ara.
+    changeInstant(next, !!existing);
   };
 
   const pick = async (camera: boolean) => {
@@ -124,14 +175,53 @@ export function useObservationViewModel(
         return;
       }
       setPhotos((previous) =>
-        previous.length < MAX_FOTOS_REGISTRE ? [...previous, result.photo] : previous,
+        previous.length < maxNewPhotos ? [...previous, result.photo] : previous,
       );
     } catch {
       setError(t('observation.photoError'));
     }
   };
+  const removeSavedPhoto = async (fotoId: string) => {
+    if (!existing || locked.current) return false;
+    locked.current = true;
+    setRemovingPhoto(true);
+    setRemovePhotoError('');
+    try {
+      await observationsRepository.removePhoto(existing.id, fotoId);
+      setSavedPhotos((previous) => previous.filter((photo) => photo.id !== fotoId));
+      void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
+      return true;
+    } catch {
+      setRemovePhotoError(t('observation.removePhotoError'));
+      return false;
+    } finally {
+      locked.current = false;
+      setRemovingPhoto(false);
+    }
+  };
+
+  const saveChanges = async (observation: RegistreObservacio) => {
+    if (!patched.current) {
+      const changes = observationChanges(observation, { date, rating, notes, event }, eventEdited);
+      if (Object.keys(changes).length) await observationsRepository.update(observation.id, changes);
+      patched.current = true;
+      setIsCreated(true);
+    }
+    while (nextPhoto.current < photos.length) {
+      const photo = photos[nextPhoto.current]!;
+      setUploadProgress({ current: nextPhoto.current + 1, total: photos.length });
+      photoUpload.current ??= await observationsRepository.addPhoto(observation.id, photo.tipus);
+      await observationsRepository.upload(photo, photoUpload.current);
+      photoUpload.current = null;
+      nextPhoto.current += 1;
+    }
+    await queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
+    if (focused.current) router.back();
+  };
+
   const save = async () => {
-    if (locked.current || !rating || !puntId || pendingEventId || initialEventError) return;
+    if (locked.current || !rating || (!puntId && !existing) || pendingEventId || initialEventError)
+      return;
     if (date.getTime() > Date.now()) {
       setError(t('observation.futureDate'));
       return;
@@ -140,6 +230,10 @@ export function useObservationViewModel(
     setSaving(true);
     setError('');
     try {
+      if (existing) {
+        await saveChanges(existing);
+        return;
+      }
       if (!created.current) {
         const result = await observationsRepository.create({
           ...(kind === 'mirador' ? { miradorId: puntId } : { puntId }),
@@ -181,8 +275,13 @@ export function useObservationViewModel(
         validation_error: 'validationError',
       };
       const key = error instanceof ApiError ? codes[error.code] : undefined;
+      // El PATCH ja és desat encara que falli una foto: sense invalidar, en reobrir el formulari
+      // sortirien els valors antics i un «Desa els canvis» els tornaria a enviar.
+      if (patched.current) void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
       setError(
-        created.current ? t('observation.uploadError') : t(`observation.${key ?? 'saveError'}`),
+        created.current || patched.current
+          ? t('observation.uploadError')
+          : t(`observation.${key ?? 'saveError'}`),
       );
     } finally {
       locked.current = false;
@@ -230,6 +329,13 @@ export function useObservationViewModel(
     setNotes,
     photos,
     setPhotos,
+    savedPhotos,
+    removeSavedPhoto,
+    removingPhoto,
+    removePhotoError,
+    clearRemovePhotoError: () => setRemovePhotoError(''),
+    maxNewPhotos,
+    editing: !!existing,
     saving,
     uploadProgress,
     error,

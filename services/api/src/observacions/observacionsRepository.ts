@@ -59,6 +59,28 @@ export type CreateRegistreResult =
         | 'duplicate';
     };
 
+/** Els camps que canvien, ja validats; `nit` acompanya sempre `dataHora`. */
+export type RegistreAModificar = {
+  dataHora?: Date;
+  nit?: string;
+  valoracio?: number;
+  notes?: string | null;
+  esdevenimentId?: string | null;
+};
+
+export type UpdateRegistreResult =
+  | { ok: true; registre: RegistreDesat }
+  | { ok: false; reason: 'not_found' | 'duplicate' }
+  | {
+      ok: false;
+      reason: 'event_not_found' | 'event_outside_observation_window';
+      /** El fenomen comprovat: el nou o, si el PATCH només mou la data, el desat. */
+      esdevenimentId: string;
+    };
+
+export type RemoveFotoResult =
+  { ok: true } | { ok: false; reason: 'not_found' | 'photo_not_found' };
+
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
   | { ok: false; reason: 'not_found' | 'limit' };
@@ -89,6 +111,28 @@ export type ObservacionsRepository = {
     foto: { id: string; path: string },
     pendentsAbansDe: Date,
   ): Promise<AddFotoResult>;
+  /**
+   * Modifica un registre propi (HU23, TG-204). Bloqueja primer el perfil i després el registre, com
+   * a `create` i a l'esborrat (TG-205): dos canvis alhora no es trepitgen amb la clau única. Torna a
+   * validar l'esdeveniment si canvia ell o la `dataHora`, i la clau única del lloc si canvia la
+   * `dataHora`. No toca els trofeus. Retorna el registre com `findById`.
+   */
+  update(
+    perfilId: string,
+    id: string,
+    canvis: RegistreAModificar,
+    pendentsAbansDe: Date,
+  ): Promise<UpdateRegistreResult>;
+  /**
+   * Esborra una foto d'un registre propi i n'allibera la posició. El fitxer s'esborra amb
+   * `removeFile` abans del commit: si Storage falla, la transacció es desfà i no s'esborra res.
+   */
+  removeFoto(
+    perfilId: string,
+    registreId: string,
+    fotoId: string,
+    removeFile: (path: string) => Promise<void>,
+  ): Promise<RemoveFotoResult>;
   /** Els registres del perfil, del més recent al més antic, amb les fotos. */
   list(perfilId: string): Promise<RegistreDesat[]>;
   /**
@@ -97,6 +141,41 @@ export type ObservacionsRepository = {
    */
   findById(perfilId: string, id: string, pendentsAbansDe: Date): Promise<RegistreDesat | undefined>;
 };
+
+/**
+ * La columna del lloc d'un registre, que forma la clau única amb el perfil i la `dataHora`
+ * (`registres_observacio_perfil_punt_hora_key` o `…_perfil_mirador_hora_key`, TG-321).
+ */
+export const columnaLloc = (registre: { puntId: string | null }) =>
+  registre.puntId !== null ? ('puntId' as const) : ('miradorId' as const);
+
+/**
+ * Si l'esdeveniment és públic (els filtres de `GET /esdeveniments/{id}`) i l'observació de
+ * `dataHora` hi encaixa. El bloqueja `for share` fins al commit.
+ */
+async function comprovaEsdeveniment(
+  conn: Db,
+  codi: string,
+  dataHora: Date,
+): Promise<'ok' | 'event_not_found' | 'event_outside_observation_window'> {
+  const esdeveniment = await esdevenimentsPublics(conn)
+    .select([
+      'e.codi',
+      'e.inici',
+      'e.fi',
+      'e.precisio',
+      sql<boolean>`(f.tipus_codi = 'pluja_estels' and exists (select 1 from public.fonts_astronomiques font where font.codi = e.font_codi and font.organitzacio = 'IMO'))`.as(
+        'diesImoUtc',
+      ),
+    ])
+    .where('e.codi', '=', codi)
+    .forShare()
+    .executeTakeFirst();
+  if (!esdeveniment) return 'event_not_found';
+  return observationMatchesEvent(observationEventFromRow(esdeveniment), dataHora)
+    ? 'ok'
+    : 'event_outside_observation_window';
+}
 
 /** Si el fitxer de la foto `f` ja és al bucket. */
 const pujada = sql<boolean>`exists (select 1 from storage.objects o where o.bucket_id = ${BUCKET_OBSERVACIONS} and o.name = f.path)`;
@@ -193,24 +272,8 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         }
 
         if (registre.esdevenimentId) {
-          // Els mateixos filtres que `GET /esdeveniments/{id}`.
-          const esdeveniment = await esdevenimentsPublics(trx)
-            .select([
-              'e.codi',
-              'e.inici',
-              'e.fi',
-              'e.precisio',
-              sql<boolean>`(f.tipus_codi = 'pluja_estels' and exists (select 1 from public.fonts_astronomiques font where font.codi = e.font_codi and font.organitzacio = 'IMO'))`.as(
-                'diesImoUtc',
-              ),
-            ])
-            .where('e.codi', '=', registre.esdevenimentId)
-            .forShare()
-            .executeTakeFirst();
-          if (!esdeveniment) return { ok: false, reason: 'event_not_found' } as const;
-          if (!observationMatchesEvent(observationEventFromRow(esdeveniment), registre.dataHora)) {
-            return { ok: false, reason: 'event_outside_observation_window' } as const;
-          }
+          const event = await comprovaEsdeveniment(trx, registre.esdevenimentId, registre.dataHora);
+          if (event !== 'ok') return { ok: false, reason: event } as const;
         }
 
         const { total } = await trx
@@ -237,9 +300,7 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
           // `registres_observacio_perfil_punt_hora_key` o `…_perfil_mirador_hora_key`: un doble toc
           // a «Desa» no en crea dues.
           .onConflict((oc) =>
-            oc
-              .columns(['perfilId', registre.puntId !== null ? 'puntId' : 'miradorId', 'dataHora'])
-              .doNothing(),
+            oc.columns(['perfilId', columnaLloc(registre), 'dataHora']).doNothing(),
           )
           .returning('id')
           .executeTakeFirst();
@@ -319,6 +380,91 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
           .values({ id: foto.id, registreId, ordre, path: foto.path })
           .execute();
         return { ok: true, foto: { id: foto.id, ordre, path: foto.path } } as const;
+      });
+    },
+
+    async update(perfilId, id, canvis, pendentsAbansDe) {
+      return db.transaction().execute(async (trx) => {
+        // Primer el perfil i després el registre, el mateix ordre que `create` i l'esborrat.
+        await trx
+          .selectFrom('perfils')
+          .select('id')
+          .where('id', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        const actual = await trx
+          .selectFrom('registresObservacio')
+          .select(['id', 'puntId', 'miradorId', 'esdevenimentId', 'dataHora'])
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!actual) return { ok: false, reason: 'not_found' } as const;
+
+        const dataHora = canvis.dataHora ?? new Date(iso(actual.dataHora));
+        const canviaHora =
+          canvis.dataHora !== undefined && +canvis.dataHora !== +new Date(iso(actual.dataHora));
+        const esdevenimentId =
+          canvis.esdevenimentId !== undefined ? canvis.esdevenimentId : actual.esdevenimentId;
+        // Un esdeveniment que no canvia ni es mou de data no es torna a validar: un fenomen que
+        // després s'ha despublicat no impedeix corregir la valoració.
+        if (esdevenimentId && (canvis.esdevenimentId !== undefined || canviaHora)) {
+          const event = await comprovaEsdeveniment(trx, esdevenimentId, dataHora);
+          if (event !== 'ok') return { ok: false, reason: event, esdevenimentId } as const;
+        }
+
+        if (canviaHora) {
+          const columna = columnaLloc(actual);
+          const altre = await trx
+            .selectFrom('registresObservacio')
+            .select('id')
+            .where('perfilId', '=', perfilId)
+            .where(columna, '=', actual[columna]!)
+            .where('dataHora', '=', dataHora)
+            .where('id', '!=', id)
+            .executeTakeFirst();
+          if (altre) return { ok: false, reason: 'duplicate' } as const;
+        }
+
+        const set = {
+          ...(canvis.dataHora !== undefined ? { dataHora, nit: canvis.nit! } : {}),
+          ...(canvis.valoracio !== undefined ? { valoracio: canvis.valoracio } : {}),
+          ...(canvis.notes !== undefined ? { notes: canvis.notes } : {}),
+          ...(canvis.esdevenimentId !== undefined ? { esdevenimentId: canvis.esdevenimentId } : {}),
+        };
+        if (Object.keys(set).length > 0) {
+          await trx.updateTable('registresObservacio').set(set).where('id', '=', id).execute();
+        }
+
+        await purgaPendents(trx, perfilId, id, pendentsAbansDe);
+        const fila = await registresDelPerfil(trx, perfilId)
+          .where('r.id', '=', id)
+          .executeTakeFirstOrThrow();
+        return { ok: true, registre: toRegistre(fila, await fotosDe(trx, [id])) } as const;
+      });
+    },
+
+    async removeFoto(perfilId, registreId, fotoId, removeFile) {
+      return db.transaction().execute(async (trx) => {
+        // El registre, bloquejat com a `addFoto`: una foto nova no pot agafar la posició a mitges.
+        const registre = await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('id', '=', registreId)
+          .where('perfilId', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!registre) return { ok: false, reason: 'not_found' } as const;
+        const foto = await trx
+          .deleteFrom('fotosRegistre')
+          .where('id', '=', fotoId)
+          .where('registreId', '=', registreId)
+          .returning('path')
+          .executeTakeFirst();
+        if (!foto) return { ok: false, reason: 'photo_not_found' } as const;
+        // Abans del commit: si Storage falla, es desfà l'esborrat i la foto continua sencera.
+        await removeFile(foto.path);
+        return { ok: true } as const;
       });
     },
 

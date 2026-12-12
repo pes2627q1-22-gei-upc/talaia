@@ -1320,7 +1320,8 @@
     "empty": "Encara no tens observacions",
     "add": "Afegeix una observació",
     "error": "No s’han pogut carregar les observacions",
-    "rating": "{{rating}} de 5 estrelles"
+    "rating": "{{rating}} de 5 estrelles",
+    "edit": "Edita"
   },
   "observation": {
     "yourViewpoints": "Els teus miradors",
@@ -1346,6 +1347,7 @@
     "day": "Dia",
     "event": "Fenomen (opcional)",
     "noEvent": "Cap en concret",
+    "eventUnavailable": "Fenomen no disponible",
     "chooseDay": "Tria el dia",
     "chooseEvent": "Tria un fenomen",
     "planEventError": "No es pot vincular el fenomen del pla. Torna-ho a provar.",
@@ -1381,7 +1383,13 @@
     "validationError": "Revisa la data i l’hora de l’observació.",
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
-    "open": "Registra l’observació"
+    "open": "Registra l’observació",
+    "editTitle": "Edita l’observació",
+    "placeLocked": "El lloc d’una observació desada no es pot canviar.",
+    "saveChanges": "Desa els canvis",
+    "removeSavedPhotoTitle": "Vols treure aquesta foto?",
+    "removeSavedPhotoMessage": "La foto s’esborra de l’observació ara mateix, encara que no desis els altres canvis.",
+    "removePhotoError": "No hem pogut treure la foto. Torna-ho a provar."
   },
   "constellations": {
     "showLicense": "Veure la llicència",
