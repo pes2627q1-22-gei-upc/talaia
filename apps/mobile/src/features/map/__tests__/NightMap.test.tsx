@@ -404,10 +404,24 @@ it('actualitza el marcador en afegir un favorit sense moure el mapa', async () =
 
 it('un mirador o un cor damunt d’un grup no amplia el mapa: ho diu a bindClusterInteraction', async () => {
   await act(async () => root.render(<NightMap {...props} />));
-  expect(bindClusterInteraction).toHaveBeenCalledWith(map, [
-    'talaia-viewpoint-markers',
-    'talaia-favorite-markers',
-  ]);
+  expect(bindClusterInteraction).toHaveBeenCalledWith(
+    map,
+    ['talaia-viewpoint-markers', 'talaia-favorite-markers'],
+    expect.any(Function),
+  );
+});
+
+it('mostra un indicador animat al clúster mentre espera', async () => {
+  await act(async () => root.render(<NightMap {...props} />));
+  const showLoading = jest.mocked(bindClusterInteraction).mock.calls[0]?.[2];
+  expect(showLoading).toBeDefined();
+  const remove = showLoading!([1.05, 41.31]);
+  const marker = markers.at(-1)!;
+  expect(marker.element.className).toBe('talaia-cluster-loading');
+  expect(marker.element.querySelector('.talaia-cluster-spinner')).not.toBeNull();
+  expect(marker.setLngLat).toHaveBeenCalledWith([1.05, 41.31]);
+  remove();
+  expect(marker.remove).toHaveBeenCalled();
 });
 
 it('en un rànquing (sense acció per als miradors), un mirador damunt d’un pin no el tapa', async () => {

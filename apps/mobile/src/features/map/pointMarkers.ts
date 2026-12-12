@@ -213,7 +213,13 @@ export function markerLayers(palette: MarkerPalette, cluster = true): LayerSpeci
         'text-pitch-alignment': 'viewport',
         'text-rotation-alignment': 'viewport',
       },
-      paint: { 'text-color': palette.text },
+      paint: {
+        'text-color': palette.text,
+        'text-opacity': ['case', ['boolean', ['feature-state', 'expanding'], false], 0, 1],
+        'icon-opacity': ['case', ['boolean', ['feature-state', 'expanding'], false], 0, 1],
+        'text-opacity-transition': { duration: 0 },
+        'icon-opacity-transition': { duration: 0 },
+      },
     },
     // Els noms van per sota: MapLibre col·loca primer la capa de dalt, i amb els noms a sobre
     // amagaven els marcadors del rànquing.
@@ -370,9 +376,34 @@ export function visiblePinIds(map: Map): Set<string> {
  * Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. Si a sota hi ha
  * una capa de `above` (un mirador o un cor, que ja tenen la seva acció), el toc no amplia el mapa.
  */
-export function bindClusterInteraction(map: Map, above: readonly string[] = []): () => void {
+export function bindClusterInteraction(
+  map: Map,
+  above: readonly string[] = [],
+  showLoading: (coordinates: [number, number]) => () => void = () => () => {},
+): () => void {
   let active = true;
   let request = 0;
+  let waitingForMap = false;
+  let removeLoading: (() => void) | undefined;
+  let checkChildren: (() => void) | undefined;
+  let hiddenCluster: { source: string; id: string | number } | undefined;
+  let onIdle: (() => void) | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const clearLoading = () => {
+    waitingForMap = false;
+    if (onIdle) map.off('idle', onIdle);
+    onIdle = undefined;
+    if (timeout) clearTimeout(timeout);
+    timeout = undefined;
+    if (checkChildren) map.off('render', checkChildren);
+    checkChildren = undefined;
+    if (hiddenCluster && map.getSource(POINTS_SOURCE)) {
+      map.removeFeatureState(hiddenCluster, 'expanding');
+    }
+    hiddenCluster = undefined;
+    removeLoading?.();
+    removeLoading = undefined;
+  };
   const covered = (event: MapLayerMouseEvent) => {
     const layers = above.filter((id) => map.getLayer(id));
     return layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
@@ -387,16 +418,80 @@ export function bindClusterInteraction(map: Map, above: readonly string[] = []):
     const source = map.getSource(POINTS_SOURCE) as GeoJSONSource | undefined;
     if (!source) return;
     const currentRequest = ++request;
+    clearLoading();
+    removeLoading = showLoading([lon, lat]);
     try {
-      const zoom = await source.getClusterExpansionZoom(clusterId);
+      const expansionChildren = async () => {
+        let children = await source.getClusterChildren(clusterId);
+        while (children.length === 1 && typeof children[0]?.properties?.cluster_id === 'number') {
+          children = await source.getClusterChildren(children[0].properties.cluster_id);
+        }
+        return children;
+      };
+      let pointIds = new Set<string>();
+      let clusterIds = new Set<number>();
+      let childrenReady = false;
+      let mapIdle = false;
+      const zoomPromise = source.getClusterExpansionZoom(clusterId);
+      void expansionChildren()
+        .catch(() => [])
+        .then((children) => {
+          if (!active || currentRequest !== request) return;
+          pointIds = new Set(
+            children
+              .map((child) => child.properties?.id)
+              .filter((id): id is string => typeof id === 'string'),
+          );
+          clusterIds = new Set(
+            children
+              .map((child) => child.properties?.cluster_id)
+              .filter((id): id is number => typeof id === 'number'),
+          );
+          childrenReady = true;
+          checkChildren?.();
+          if (mapIdle && pointIds.size === 0 && clusterIds.size === 0) clearLoading();
+        });
+      const zoom = await zoomPromise;
       if (!active || currentRequest !== request || map.getSource(POINTS_SOURCE) !== source) return;
       // No acabar just al llindar de tessel·la: amb inclinació i relleu encara es pot
       // veure el nivell anterior. Un grup visible ha de permetre continuar apropant.
       const targetZoom = Math.min(Math.max(zoom + 0.5, map.getZoom() + 1), map.getMaxZoom());
+      waitingForMap = true;
+      hiddenCluster = { source: POINTS_SOURCE, id: feature.id ?? clusterId };
+      map.setFeatureState(hiddenCluster, { expanding: true });
+      checkChildren = () => {
+        const layers = [MARKERS_LAYER, CLUSTERS_LAYER].filter((id) => map.getLayer(id));
+        if (!layers.length) return;
+        const visible = map.queryRenderedFeatures({ layers });
+        if (
+          visible.some(
+            ({ properties }) =>
+              pointIds.has(properties?.id) || clusterIds.has(properties?.cluster_id),
+          )
+        ) {
+          removeLoading?.();
+          removeLoading = undefined;
+          if (checkChildren) map.off('render', checkChildren);
+          checkChildren = undefined;
+          if (mapIdle) clearLoading();
+        }
+      };
+      map.on('render', checkChildren);
+      onIdle = () => {
+        mapIdle = true;
+        checkChildren?.();
+        if (!removeLoading || (childrenReady && pointIds.size === 0 && clusterIds.size === 0)) {
+          clearLoading();
+        }
+      };
+      map.once('idle', onIdle);
+      timeout = setTimeout(clearLoading, 15000);
       map.easeTo({ center: [lon, lat], zoom: targetZoom });
     } catch {
       // El worker pot haver substituït el grup mentre es renovaven els punts.
       // L'usuari pot tornar a tocar el grup actual sense interrompre el mapa.
+    } finally {
+      if (active && currentRequest === request && !waitingForMap) clearLoading();
     }
   };
   const enter = () => {
@@ -406,7 +501,10 @@ export function bindClusterInteraction(map: Map, above: readonly string[] = []):
     map.getCanvas().style.cursor = '';
   };
   const invalidate = (event: { sourceId?: string }) => {
-    if (event.sourceId === POINTS_SOURCE) request++;
+    if (event.sourceId === POINTS_SOURCE && !waitingForMap) {
+      request++;
+      clearLoading();
+    }
   };
   map.on('click', CLUSTERS_LAYER, click);
   map.on('mouseenter', CLUSTERS_LAYER, enter);
@@ -414,6 +512,7 @@ export function bindClusterInteraction(map: Map, above: readonly string[] = []):
   map.on('sourcedataloading', invalidate);
   return () => {
     active = false;
+    clearLoading();
     map.off('click', CLUSTERS_LAYER, click);
     map.off('mouseenter', CLUSTERS_LAYER, enter);
     map.off('mouseleave', CLUSTERS_LAYER, leave);

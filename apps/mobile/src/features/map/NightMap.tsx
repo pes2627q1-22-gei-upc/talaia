@@ -247,7 +247,23 @@ export default function NightMap({
     }
     mapRef.current = map;
     // Un mirador o un cor damunt d'un grup ja té la seva acció: el grup no amplia el mapa.
-    const unbindClusters = bindClusterInteraction(map, [VIEWPOINTS_LAYER, FAVORITES_LAYER]);
+    const unbindClusters = bindClusterInteraction(
+      map,
+      [VIEWPOINTS_LAYER, FAVORITES_LAYER],
+      (at) => {
+        const palette = latestPoints.current.markerPalette;
+        const disc = document.createElement('div');
+        disc.className = 'talaia-cluster-loading';
+        disc.style.backgroundColor = palette.clusterBackground;
+        disc.style.borderColor = palette.clusterBorder;
+        disc.style.color = palette.text;
+        const spinner = document.createElement('div');
+        spinner.className = 'talaia-cluster-spinner';
+        disc.append(spinner);
+        const marker = new maplibregl.Marker({ element: disc }).setLngLat(at).addTo(map);
+        return () => marker.remove();
+      },
+    );
     /** Hi ha alguna cosa d'aquestes capes on s'ha tocat. */
     const hit = (event: maplibregl.MapMouseEvent, ids: string[]) => {
       const layers = ids.filter((id) => map.getLayer(id));
@@ -491,6 +507,19 @@ export default function NightMap({
   return (
     <>
       <style>{`
+        .talaia-cluster-loading {
+          width: 46px; height: 46px; box-sizing: border-box; border: 1px solid;
+          border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+        }
+        .talaia-cluster-spinner {
+          width: 19px; height: 19px; box-sizing: border-box; border: 2px solid currentColor;
+          border-right-color: transparent; border-radius: 50%;
+          animation: talaia-cluster-spin 800ms linear infinite;
+        }
+        @keyframes talaia-cluster-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .talaia-cluster-spinner { animation: none; }
+        }
         .talaia-location-pulse {
           position: absolute; inset: -7px; border-radius: 50%;
           background: currentColor; pointer-events: none;
