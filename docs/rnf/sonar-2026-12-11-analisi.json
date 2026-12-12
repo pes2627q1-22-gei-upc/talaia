@@ -1,0 +1,13 @@
+{
+  "paging": { "pageIndex": 1, "pageSize": 1, "total": 12 },
+  "analyses": [
+    {
+      "key": "05b7ce0a-bbc1-41a5-a473-b9dece201f37",
+      "date": "2026-12-11T09:43:46+0000",
+      "events": [{ "key": "AaJkftNy3xBNykxSQENb", "category": "VERSION", "name": "not provided" }],
+      "projectVersion": "not provided",
+      "manualNewCodePeriodBaseline": false,
+      "revision": "a4a38606cfac5e5f9b05b6093d3dd42f170f87e0"
+    }
+  ]
+}

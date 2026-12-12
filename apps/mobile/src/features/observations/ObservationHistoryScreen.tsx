@@ -8,7 +8,7 @@ import { FlatList, ScrollView, View } from 'react-native';
 
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useAchievements } from '@/features/achievements/useAchievements';
 import { AchievementIcon } from '@/features/achievements/AchievementIcon';
@@ -209,6 +209,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
             <PressableScale
               accessibilityLabel={t('achievements.trophies')}
               onPress={() => router.push('/trofeus')}
+              hitSlop={linkHitSlop}
             >
               <AppText variant="link" color="far">
                 {t('achievements.viewAll')}
@@ -257,6 +258,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
             <PressableScale
               accessibilityLabel={t('achievements.badges')}
               onPress={() => router.push('/insignies')}
+              hitSlop={linkHitSlop}
             >
               <AppText variant="link" color="far">
                 {t('achievements.viewAll')}

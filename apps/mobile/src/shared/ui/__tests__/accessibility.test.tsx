@@ -56,10 +56,10 @@ describe('accessibilitat dels components base (RNF05)', () => {
     expect(screen.getByRole('button', { name: "Mostra'ls tots" })).toBeOnTheScreen();
   });
 
-  it('Button text: fixa els 41 pt de tacte mesurats, per sota dels 44 (pendent a docs/rnf.md)', async () => {
+  it('Button text: 44 pt de tacte amb el hitSlop', async () => {
     await render(<Button label="Mostra'ls tots" variant="text" onPress={jest.fn()} />);
     const button = screen.getByRole('button', { name: "Mostra'ls tots" });
-    expect(touchHeight(button, typography.link.lineHeight)).toBe(41);
+    expect(touchHeight(button, typography.link.lineHeight)).toBe(sizes.touch);
   });
 
   it('Chip: botó amb nom, estat i 44 pt de tacte amb el hitSlop', async () => {
@@ -145,7 +145,7 @@ describe('accessibilitat dels components base (RNF05)', () => {
     });
   });
 
-  it('Slider: fixa els 28 pt de tacte mesurats, sense hitSlop, per sota dels 44 (pendent a docs/rnf.md)', async () => {
+  it('Slider: nom, rol i 44 pt de tacte', async () => {
     await render(
       <Slider
         value={150}
@@ -158,7 +158,7 @@ describe('accessibilitat dels components base (RNF05)', () => {
       />,
       { wrapper: GestureHandlerRootView },
     );
-    expect(touchHeight(screen.getByRole('adjustable'))).toBe(28);
+    expect(touchHeight(screen.getByRole('adjustable'))).toBe(sizes.touch);
   });
 
   it('Toggle: interruptor amb accessibilityLabel, estat i 44 pt de tacte amb el hitSlop', async () => {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles } from '@/core/theme/theme';
-import { type ColorToken, radii, sizes, spacing } from '@/core/theme/tokens';
+import { type ColorToken, linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
@@ -47,7 +47,7 @@ export function Button({
       disabled={disabled}
       haptic={haptic}
       accessibilityState={{ disabled }}
-      hitSlop={isText ? spacing.ms : undefined}
+      hitSlop={isText ? linkHitSlop : undefined}
       style={[styles.base, styles[isText ? 'text' : variant], disabled && styles.disabled, style]}
     >
       {icon}
