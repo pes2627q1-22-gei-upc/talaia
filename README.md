@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/pes2627q1-22-gei-upc/talaia/actions/workflows/ci.yml"><img src="https://github.com/pes2627q1-22-gei-upc/talaia/actions/workflows/ci.yml/badge.svg?branch=snapshot" alt="CI"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=pes2627q1-22-gei-upc_talaia&branch=snapshot"><img src="https://sonarcloud.io/api/project_badges/measure?project=pes2627q1-22-gei-upc_talaia&metric=alert_status&branch=snapshot" alt="Quality Gate de SonarCloud"></a>
-  <img src="https://img.shields.io/badge/Expo_SDK-57-0E1433?logo=expo&logoColor=white" alt="Expo SDK 57">
+  <img src="https://img.shields.io/badge/Expo_SDK-58-0E1433?logo=expo&logoColor=white" alt="Expo SDK 58">
   <img src="https://img.shields.io/badge/TypeScript-strict-28316B?logo=typescript&logoColor=white" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/idiomes-ca_·_es_·_en-FFB547" alt="Idiomes: català, castellà i anglès">
 </p>

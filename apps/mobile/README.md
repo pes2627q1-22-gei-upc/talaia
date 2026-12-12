@@ -1,6 +1,6 @@
 # @talaia/mobile
 
-App mòbil de Talaia: React Native + TypeScript amb **Expo SDK 57** i **Expo Router**, arquitectura **MVVM**.
+App mòbil de Talaia: React Native + TypeScript amb **Expo SDK 58** i **Expo Router**, arquitectura **MVVM**.
 
 ## Arrencar
 
@@ -190,7 +190,7 @@ i [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/).
 
 ### Com provar-ho
 
-- **Expo Go** (Android i iOS): no rep push des de l'SDK 53, i l'app no demana res. La pestanya d'alertes diu que el dispositiu no pot rebre notificacions; la resta funciona igual. Un simulador fa el mateix.
+- **Expo Go** (Android i iOS): no rep push des de l'SDK 53, i l'app no demana res. La pantalla d'alertes (Perfil → Alertes) diu que el dispositiu no pot rebre notificacions; la resta funciona igual. Un simulador fa el mateix.
 - **Development build d'Android** (`expo-dev-client`, perfil `development` d'`eas.json`, APK de distribució interna): és l'entorn de proves de les push. Cal que el projecte d'EAS tingui les credencials de FCM V1 (`eas credentials`, mai al repo).
 
   ```bash

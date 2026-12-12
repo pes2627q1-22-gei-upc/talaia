@@ -2,7 +2,7 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 189 story points en 23 històries (22 d'usuari + la tècnica [TEC]) · 75 tasques · 189 h estimades (amb la HU53, del 09/12). Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 203 story points en 23 històries (22 d'usuari + la tècnica [TEC]) · 84 tasques · 216 h estimades (a 12/12, amb la HU53 del 09/12 i el hotfix 0.2.2). La HU47, la HU51 i la [TEC] tenen més hores que punts (19/14, 15/10 i 70/67) per les tasques afegides el 07–08/12 (TG-319–323 i TG-325), a les quals no es van actualitzar els punts. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
@@ -29,14 +29,14 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 *Com a usuari, vull triar el fenomen que vull observar en obrir el mapa, de manera que l'índex de cada punt correspongui a aquell fenomen.*
 
 **Criteris d'acceptació**
-- [ ] En obrir «Mostra el mapa», un desplegable permet triar el fenomen i l'índex dels punts es calcula per a aquell fenomen.
+- [ ] A la pestanya Mapa, un selector permet triar el fenomen i l'índex dels punts es calcula per a aquell fenomen (sense fenomen, el mapa mostra les condicions, TG-319).
 - [ ] L'índex de cada fenomen segueix la fórmula nova, que es defineix al començament del sprint.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-272 | Càlcul de l'índex per fenomen (es desglossa quan es defineixi la fórmula) | Hugo | 28/11 | 04/12 | 8 |
 | TG-273 | GET /punts amb l'índex del fenomen triat | Mohamed | 07/12 | 08/12 | 3 |
-| TG-274 | Desplegable per triar el fenomen a «Mostra el mapa» | Mohamed | 09/12 | 11/12 | 3 |
+| TG-274 | Desplegable per triar el fenomen a «Mostra el mapa» (ara, un xip de la pestanya Mapa) | Mohamed | 09/12 | 11/12 | 3 |
 | TG-319 | Marcadors del mapa per núvols sense fenomen triat, sense l'avís de dia | Mohamed | 09/12 | 10/12 | 2 |
 | TG-320 | Targeta del punt al mapa amb les condicions en cercles | Victor | 09/12 | 11/12 | 3 |
 
@@ -346,6 +346,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-323 | Rutes: avisos de Mobilicat amb el codi d'efecte traduït (el backend, dins de la TG-280) | Vinyet | 10/12 | 11/12 | 2 |
 | TG-281 | Retornar a Aprop una ubicació recomanada per als esdeveniments propers | Victor | 07/12 | 11/12 | 2 |
 | TG-282 | Contrast WCAG AA a la web d'administració | Victor | 10/12 | 12/12 | 2 |
+| TG-325 | Hotfix 0.2.2: aplicar la migració de l'índex per fenomen i fer compatible el worker de `stable` (issue #324) | Martina | 08/12 | 08/12 | 1 |
 | TG-224 | Mesurar els RNF i corregir els que no es compleixin | Hugo | 10/12 | 14/12 | 3 |
 | TG-223 | Dades de demo precarregades (seed) per a la presentació | Victor | 11/12 | 14/12 | 1 |
 | TG-283 | Formulari del test guerrilla del Sprint 3 | Vinyet | 11/12 | 14/12 | 2 |
@@ -391,10 +392,12 @@ Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El
 | Victor | 39 | — | 39 | 69,35 |
 | Mohamed | 38 | 7 | 45 | 74,05 |
 | Hugo | 39 | 7 | 46 | 78,6 |
-| Martina | 29 | 14 | 43 | 82,3 |
-| Vinyet | 31 | — | 31 | 94,6 |
-| Joan | 33 | — | 33 | 108,05 |
+| Martina | 30 | 14 | 44 | 82,3 |
+| Vinyet | 34 | — | 34 | 94,6 |
+| Joan | 36 | — | 36 | 108,05 |
 
 **Canvis del 07/12** (acordats per WhatsApp): sense fenomen triat, el mapa mostra les condicions en lloc de la puntuació (TG-319 i TG-320, amb la TG-273 i la TG-274); es poden registrar observacions en miradors personals (TG-321 i TG-322); les rutes mostren els avisos de Mobilicat (TG-323); «Registra l'observació» surt de la fitxa del punt i passa a l'historial («Afegeix una observació», TG-201 i TG-203) i a un pla passat; i el Victor no fa la presentació (TG-292 esborrada). Hi entren 12 h noves i se'n treuen 4 de presentació. A la taula, la TG-316 i la TG-318 ja hi compten (5 h i 3 h).
+
+**Canvi del 08/12:** el hotfix 0.2.2 (TG-325, 1 h; issue #324), perquè la migració de l'índex per fenomen trencava `snapshot` contra la base de dades del núvol. **Release excepcional 0.3.0 (10/12):** el servei d'esdeveniments per a Aprop (TG-281) havia d'arribar a producció abans del final del sprint, i es va publicar fora del calendari (`release/0.3.0`, #266; etiqueta `v0.3.0`). La release final del curs continua sent la 1.0.0 (15/12).
 
 **Canvi del 09/12** (petició del professor): la HU53, valorar el lloc d'un punt d'observació (TG-328, Hugo, i TG-329, Martina; 6 h). La Martina ja tenia gairebé tot el desenvolupament acabat i el Hugo s'hi va oferir.

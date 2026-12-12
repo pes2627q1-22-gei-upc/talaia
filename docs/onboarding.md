@@ -389,7 +389,7 @@ L'API no està engegada o l'adreça no és la bona: al mòbil cal la IP de l'ord
 Mateix motiu (eduroam). Engega Metro amb túnel: `cd apps/mobile && npx expo start --tunnel`. L'app carregarà; l'API, però, només hi arribarà si sou a la mateixa xarxa.
 
 **Expo Go diu que el projecte és d'una altra versió de l'SDK.**
-Actualitza Expo Go des de la botiga. El projecte fa servir l'**SDK 57**.
+Actualitza Expo Go des de la botiga. El projecte fa servir l'**SDK 58**.
 
 **Coses estranyes a l'app després de canviar de branca.**
 Neteja la memòria cau de Metro: `cd apps/mobile && npx expo start -c`.
@@ -414,7 +414,7 @@ Comprova la contrasenya. Si fas servir `DATABASE_URL` a mà, ha de ser la del *S
 Fet i a `snapshot`:
 
 - Repo, Gitflow i protecció de branques (TG-65)
-- App: Expo SDK 57, Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
+- App: Expo SDK 58, Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
 - ESLint, Prettier, TypeScript strict i hooks de commit (TG-67)
 - API: Express, `/health`, errors uniformes i OpenAPI amb zod (TG-68, ADR-0011)
 - `packages/shared` amb els tipus de domini (TG-112)
