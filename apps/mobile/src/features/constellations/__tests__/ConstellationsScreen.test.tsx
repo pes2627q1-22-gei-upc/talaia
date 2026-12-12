@@ -35,6 +35,10 @@ const base = {
   visibleNow: false,
   visibleNowLabel: 'Visibles ara',
   toggleVisibleNow: jest.fn(),
+  illustrationSource: 'Il·lustracions: Stellarium',
+  licenseOpen: false,
+  licenseLabel: 'Mostra la llicència',
+  toggleLicense: jest.fn(),
   items: [
     {
       codi: 'Ori',
@@ -93,4 +97,18 @@ test('mostra càrrega, error amb reintent i llista buida', async () => {
   >);
   await rendered.rerender(<ConstellationsScreen />);
   expect(screen.getByText(base.empty)).toBeOnTheScreen();
+});
+
+test('la font i la llicència de les il·lustracions només surten si hi ha constel·lacions', async () => {
+  const rendered = await show(base);
+  expect(screen.getByText(base.illustrationSource)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: base.licenseLabel }));
+  expect(base.toggleLicense).toHaveBeenCalled();
+  viewModel.mockReturnValue({ ...base, visibleNow: true, items: [] } as unknown as ReturnType<
+    typeof useConstellationsViewModel
+  >);
+  await rendered.rerender(<ConstellationsScreen />);
+  expect(screen.getByText(base.empty)).toBeOnTheScreen();
+  expect(screen.queryByText(base.illustrationSource)).toBeNull();
+  expect(screen.queryByRole('button', { name: base.licenseLabel })).toBeNull();
 });
