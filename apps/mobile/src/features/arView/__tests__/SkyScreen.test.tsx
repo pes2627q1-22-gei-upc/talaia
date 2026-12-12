@@ -23,7 +23,10 @@ jest.mock('expo-camera', () => ({
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('../useDeviceOrientation', () => ({ useDeviceOrientation: jest.fn() }));
 jest.mock('../useTargetPositions', () => ({ useTargetPositions: jest.fn() }));
-jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+}));
 jest.mock('@/features/constellations/constellationsRepository', () => ({
   useConstellationsQuery: jest.fn(),
 }));

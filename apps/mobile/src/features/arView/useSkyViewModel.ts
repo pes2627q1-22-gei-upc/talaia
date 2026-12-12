@@ -7,7 +7,7 @@ import { AppState, Linking, Platform } from 'react-native';
 import { useTheme } from '@/core/theme/theme';
 import { useConstellationsQuery } from '@/features/constellations/constellationsRepository';
 import { nightOf } from '@/features/explore/exploreModel';
-import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+import { askForLocation, useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
 import {
   compassPoint,
@@ -141,7 +141,7 @@ export function useSkyViewModel(goal?: SkyGoal) {
             onPress: () =>
               place.data?.status === 'denied' && !place.data.canAskAgain
                 ? void Linking.openSettings()
-                : void place.refetch(),
+                : void askForLocation(place.refetch),
           },
         } as const)
       : place.isError
