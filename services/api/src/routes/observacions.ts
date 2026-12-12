@@ -420,6 +420,26 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'delete',
+  path: '/observacions/{id}',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Esborra una observació de l’usuari autenticat i les seves fotos (HU24)',
+  description:
+    'Primer s’esborra l’observació, amb les fotos, a la base de dades: si falla, respon 503 i no s’esborra res. Després, ja confirmat l’esborrat, s’esborren els fitxers del bucket amb un temps límit de 5 s. Si Storage falla o no respon a temps, respon 204 igualment (l’observació ja no hi és) i els camins dels fitxers que poden haver quedat orfes s’escriuen al log de l’API. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
+  request: { params: RegistreParamsSchema },
+  responses: {
+    204: { description: 'L’observació i les seves fotos s’han esborrat' },
+    400: errorResponse('`validation_error`: l’`id` no és un UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(UNAVAILABLE_LECTURA),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
   path: '/observacions/{id}/fotos/{fotoId}',
   tags: ['Observacions'],
   security: [{ BearerSupabase: [] }],
@@ -435,6 +455,26 @@ registry.registerPath({
     ),
     ...ERRORS_AUTH,
     503: errorResponse(UNAVAILABLE),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/observacions/{id}/fotos/{fotoId}/pujada',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Confirma la pujada d’una foto a Storage (TG-205)',
+  description:
+    'L’app la crida després de pujar el fitxer amb el `token` de `POST /observacions` o `POST /observacions/{id}/fotos`. Si l’observació o la foto ja no existeixen (per exemple, s’han esborrat mentre es pujava), esborra el fitxer de Storage perquè no quedi orfe i respon 404; si Storage falla, el 404 es manté i l’error només s’escriu al log. Una pujada que acaba sense aquesta crida (l’app es tanca) pot deixar el fitxer al bucket.',
+  request: { params: FotoParamsSchema },
+  responses: {
+    204: { description: 'La foto existeix: la pujada queda confirmada' },
+    400: errorResponse('`validation_error`: l’`id` o el `fotoId` no són UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; \`photo_not_found\`: l’observació no té cap foto amb aquest \`fotoId\`.; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(`No es pot validar el JWT de Supabase; ${NO_DB}`),
   },
 });
 
@@ -491,6 +531,22 @@ export function createObservacionsRouter({
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
     res.set(NO_CACHE).json(await service.update(perfilId, id, canvis, req.get('Accept-Language')));
+  });
+
+  router.delete('/:id', async (req, res) => {
+    const { id } = RegistreParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.remove(perfilId, id);
+    res.set(NO_CACHE).status(204).end();
+  });
+
+  router.post('/:id/fotos/:fotoId/pujada', async (req, res) => {
+    const { id, fotoId } = FotoParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.confirmFoto(perfilId, id, fotoId);
+    res.set(NO_CACHE).status(204).end();
   });
 
   router.delete('/:id/fotos/:fotoId', async (req, res) => {

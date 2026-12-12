@@ -1321,7 +1321,15 @@
     "add": "Afegeix una observació",
     "error": "No s’han pogut carregar les observacions",
     "rating": "{{rating}} de 5 estrelles",
-    "edit": "Edita"
+    "edit": "Edita",
+    "delete": {
+      "action": "Esborra l’observació",
+      "title": "Vols esborrar l’observació?",
+      "message": "L’observació i les seves fotos s’esborraran. No es pot desfer. Els trofeus i les insígnies que ja tens no es perden.",
+      "cancel": "Cancel·la",
+      "confirm": "Esborra",
+      "error": "No s’ha pogut esborrar l’observació. Comprova la connexió i torna-ho a provar."
+    }
   },
   "observation": {
     "yourViewpoints": "Els teus miradors",

@@ -81,6 +81,10 @@ export type UpdateRegistreResult =
 export type RemoveFotoResult =
   { ok: true } | { ok: false; reason: 'not_found' | 'photo_not_found' };
 
+/** Amb `ok`, els camins de Storage de totes les fotos esborrades, que encara cal treure del bucket. */
+export type RemoveRegistreResult =
+  { ok: true; paths: string[] } | { ok: false; reason: 'not_found' };
+
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
   | { ok: false; reason: 'not_found' | 'limit' };
@@ -100,6 +104,15 @@ export type ObservacionsRepository = {
   create(perfilId: string, registre: RegistreACrear): Promise<CreateRegistreResult>;
   /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
   exists(perfilId: string, id: string): Promise<boolean>;
+  /**
+   * Si la foto `fotoId` és d'un registre propi (TG-205): `ok`, `not_found` (cap registre propi
+   * amb aquest id) o `photo_not_found` (el registre no té aquesta foto).
+   */
+  findFoto(
+    perfilId: string,
+    registreId: string,
+    fotoId: string,
+  ): Promise<'ok' | 'not_found' | 'photo_not_found'>;
   /**
    * Afegeix una foto a la primera posició lliure (0–4) d'un registre propi. Abans, allibera les
    * posicions de les fotos que no s'han pujat i són d'abans de `pendentsAbansDe`. El camí el
@@ -133,6 +146,13 @@ export type ObservacionsRepository = {
     fotoId: string,
     removeFile: (path: string) => Promise<void>,
   ): Promise<RemoveFotoResult>;
+  /**
+   * Esborra un registre propi i les seves fotos (HU24, TG-205), només a la base de dades: bloqueja
+   * primer el perfil i després el registre, com `create` i `update`, esborra la fila (les de les
+   * fotos se'n van en cascada) i fa el commit. Retorna els camins de les fotos perquè qui la crida
+   * els tregui de Storage un cop alliberats els bloquejos. No toca els trofeus ni les insígnies.
+   */
+  remove(perfilId: string, id: string): Promise<RemoveRegistreResult>;
   /** Els registres del perfil, del més recent al més antic, amb les fotos. */
   list(perfilId: string): Promise<RegistreDesat[]>;
   /**
@@ -354,6 +374,20 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
       return fila !== undefined;
     },
 
+    async findFoto(perfilId, registreId, fotoId) {
+      const fila = await db
+        .selectFrom('registresObservacio as r')
+        .leftJoin('fotosRegistre as f', (join) =>
+          join.onRef('f.registreId', '=', 'r.id').on('f.id', '=', fotoId),
+        )
+        .select('f.id as fotoId')
+        .where('r.id', '=', registreId)
+        .where('r.perfilId', '=', perfilId)
+        .executeTakeFirst();
+      if (!fila) return 'not_found';
+      return fila.fotoId === null ? 'photo_not_found' : 'ok';
+    },
+
     async addFoto(perfilId, registreId, foto, pendentsAbansDe) {
       return db.transaction().execute(async (trx) => {
         // Bloqueja el registre: dues fotos alhora no poden agafar la mateixa posició.
@@ -465,6 +499,43 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         // Abans del commit: si Storage falla, es desfà l'esborrat i la foto continua sencera.
         await removeFile(foto.path);
         return { ok: true } as const;
+      });
+    },
+
+    async remove(perfilId, id) {
+      return db.transaction().execute(async (trx) => {
+        // Primer el perfil i després el registre, el mateix ordre que `create` i `update`.
+        await trx
+          .selectFrom('perfils')
+          .select('id')
+          .where('id', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        const registre = await trx
+          .selectFrom('registresObservacio')
+          .select('id')
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!registre) return { ok: false, reason: 'not_found' } as const;
+
+        // Totes, també les que no s'han pujat: un camí sense fitxer no és cap error a Storage.
+        const fotos = await trx
+          .selectFrom('fotosRegistre')
+          .select('path')
+          .where('registreId', '=', id)
+          .orderBy('ordre')
+          .execute();
+        // Les files de `fotos_registre` se'n van en cascada. Storage no es toca aquí: mentre durés,
+        // els bloquejos del perfil aturarien els `POST` i `PATCH` de l'usuari i ocuparien una
+        // connexió del pool (TG-205).
+        await trx
+          .deleteFrom('registresObservacio')
+          .where('id', '=', id)
+          .where('perfilId', '=', perfilId)
+          .execute();
+        return { ok: true, paths: fotos.map((f) => f.path) } as const;
       });
     },
 

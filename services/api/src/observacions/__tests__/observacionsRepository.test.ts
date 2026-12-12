@@ -1,3 +1,5 @@
+import { DummyDriver } from 'kysely';
+
 import { fakeDb } from '../../testing/fakeDb';
 import {
   MAX_REGISTRES,
@@ -633,5 +635,85 @@ describe('createObservacionsRepository.removeFoto (TG-204)', () => {
       createObservacionsRepository(db).removeFoto(PERFIL, REGISTRE, 'foto-1', removeFile),
     ).resolves.toEqual({ ok: false, reason });
     expect(removeFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
+  const FOTO_2 = `${PERFIL}/${REGISTRE}/foto-2.png`;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('bloqueja el perfil i el registre, esborra la fila, fa el commit i retorna els camins', async () => {
+    const commit = jest.spyOn(DummyDriver.prototype, 'commitTransaction');
+    const { db, queries } = fakeDb([
+      [{ id: PERFIL }],
+      [{ id: REGISTRE }],
+      [{ path: FOTO.path }, { path: FOTO_2 }],
+      [],
+    ]);
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
+      ok: true,
+      paths: [FOTO.path, FOTO_2],
+    });
+    expect(queries[0]?.sql).toBe('select "id" from "perfils" where "id" = $1 for update');
+    expect(queries[1]?.sql).toContain('from "registres_observacio"');
+    expect(queries[1]?.sql).toContain('"perfil_id" = $2 for update');
+    expect(queries[2]?.sql).toContain('from "fotos_registre"');
+    expect(queries[3]?.sql).toBe(
+      'delete from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
+    );
+    expect(queries).toHaveLength(4);
+    // Tot dins d'una transacció que ja s'ha confirmat quan torna: Storage va després.
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la base de dades falla, desfà la transacció i no retorna cap camí', async () => {
+    const commit = jest.spyOn(DummyDriver.prototype, 'commitTransaction');
+    const rollback = jest.spyOn(DummyDriver.prototype, 'rollbackTransaction');
+    const { db } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [{ path: FOTO.path }]], {
+      failOn: /^delete from "registres_observacio"/,
+    });
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).rejects.toThrow(
+      'fakeDb',
+    );
+    expect(commit).not.toHaveBeenCalled();
+    expect(rollback).toHaveBeenCalledTimes(1);
+  });
+
+  it('sense fotos, cap camí', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [], []]);
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
+      ok: true,
+      paths: [],
+    });
+    expect(queries[3]?.sql).toMatch(/^delete from "registres_observacio"/);
+  });
+
+  it('not_found (no existeix o és d’un altre perfil) sense esborrar res', async () => {
+    const { db, queries } = fakeDb([[{ id: PERFIL }], []]);
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
+    expect(queries).toHaveLength(2);
+  });
+});
+
+describe('createObservacionsRepository.findFoto (TG-205)', () => {
+  it.each([
+    ['ok', [{ foto_id: 'foto-1' }]],
+    ['photo_not_found', [{ foto_id: null }]],
+    ['not_found', []],
+  ] as const)('%s', async (estat, files) => {
+    const { db, queries } = fakeDb([[...files]]);
+    await expect(
+      createObservacionsRepository(db).findFoto(PERFIL, REGISTRE, 'foto-1'),
+    ).resolves.toBe(estat);
+    expect(queries).toHaveLength(1);
+    // Només els registres del perfil del JWT, i la foto d'aquell registre.
+    expect(queries[0]?.sql).toContain('left join "fotos_registre" as "f"');
+    expect(queries[0]?.sql).toContain('"f"."registre_id" = "r"."id" and "f"."id" = $1');
+    expect(queries[0]?.sql).toContain('"r"."perfil_id" = $3');
+    expect(queries[0]?.parameters).toEqual(['foto-1', REGISTRE, PERFIL]);
   });
 });
