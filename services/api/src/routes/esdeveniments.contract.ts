@@ -2,6 +2,7 @@ import type {
   Esdeveniment,
   EsdevenimentDetall,
   EsdevenimentsResponse,
+  ObjectiuCel,
   TipusFenomen,
   UbicacioEsdeveniment,
 } from '@talaia/shared';
@@ -45,6 +46,26 @@ const PrecisioTemporalSchema = z.enum(['dia', 'hora', 'minut', 'segon']).meta({
   description: 'Precisió publicada per la font; dia indica que no es coneix l’hora exacta.',
 });
 
+const ObjectiuCelSchema: z.ZodType<ObjectiuCel> = z
+  .discriminatedUnion('tipus', [
+    z.object({ tipus: z.literal('lluna') }),
+    z.object({
+      tipus: z.literal('planeta'),
+      planeta: z.enum(['mercuri', 'venus', 'mart', 'jupiter', 'saturn']),
+    }),
+    z.object({
+      tipus: z.literal('radiant'),
+      ascensioRecta: z.number().min(0).max(360).meta({ description: 'J2000, en graus.' }),
+      declinacio: z.number().min(-90).max(90).meta({ description: 'J2000, en graus.' }),
+    }),
+  ])
+  .meta({
+    id: 'ObjectiuCel',
+    description:
+      "Què cal buscar al cel per veure l'esdeveniment: la Lluna, un planeta de la conjunció o " +
+      "el radiant d'una pluja d'estels.",
+  });
+
 export const EsdevenimentDetallSchema: z.ZodType<EsdevenimentDetall> = z
   .object({
     id: z.string().min(1),
@@ -71,6 +92,10 @@ export const EsdevenimentDetallSchema: z.ZodType<EsdevenimentDetall> = z
       particularitat: z.string().min(1),
       observacioGeneral: z.string().min(1),
       observacioEsdeveniment: z.string().min(1),
+    }),
+    objectiuCel: ObjectiuCelSchema.nullable().meta({
+      description:
+        'Sense res a buscar al cel de nit (un eclipsi de Sol, una pluja sense radiant), null.',
     }),
   })
   .meta({ id: 'EsdevenimentDetall' });

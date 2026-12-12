@@ -13,6 +13,8 @@ export const SLUG_PUNT_REFERENCIA = 'centre-observacio-univers';
 export type FilaEsdeveniment = {
   codi: string;
   tipus: string;
+  /** El codi del fenomen (`conjuncio-lluna-jupiter`, `perseids`). */
+  fenomen: string;
   inici: Date;
   fi: Date;
   maxim: Date | null;
@@ -21,6 +23,8 @@ export type FilaEsdeveniment = {
   textosEsdeveniment: unknown;
   organitzacio: 'IMO' | 'NASA' | null;
   metodeCalcul: string | null;
+  /** `{ ascensio_recta_graus, declinacio_graus }` (J2000) a les pluges d'estels que en tenen. */
+  radiantMaxim: unknown;
 };
 
 export type PuntReferencia = {
@@ -62,6 +66,7 @@ export function createEsdevenimentsRepository(db: Db): EsdevenimentsRepository {
       .select([
         'e.codi',
         'f.tipusCodi as tipus',
+        'e.fenomenCodi as fenomen',
         'e.inici',
         'e.fi',
         'e.maxim',
@@ -70,6 +75,7 @@ export function createEsdevenimentsRepository(db: Db): EsdevenimentsRepository {
         'e.textos as textosEsdeveniment',
         'font.organitzacio',
         'e.metodeCalcul',
+        'e.radiantMaxim',
       ]);
 
   return {

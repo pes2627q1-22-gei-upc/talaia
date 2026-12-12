@@ -35,6 +35,7 @@ describe('contracte de consulta dels esdeveniments', () => {
           observacioGeneral: 'Busqueu un cel fosc.',
           observacioEsdeveniment: 'Observeu la matinada del màxim.',
         },
+        objectiuCel: { tipus: 'radiant', ascensioRecta: 95, declinacio: 16 },
       }).success,
     ).toBe(true);
   });
