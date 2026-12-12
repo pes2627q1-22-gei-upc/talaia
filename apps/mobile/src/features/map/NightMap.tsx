@@ -81,7 +81,7 @@ type NightMapProps = {
   /** Els núvols sense xifra (sense fenomen) o l'índex amb la xifra. Per defecte, l'índex. */
   markers?: MarkerMode;
   onPointPress: (id: string) => Promise<void>;
-  /** Els miradors i els favorits de l'usuari, sempre visibles (HU51, TG-311). */
+  /** Els miradors i els favorits visibles de l'usuari (HU51, TG-311). */
   personal?: PersonalMarkers;
   personalPalette: PersonalPalette;
   /** Tocar un mirador: l'`id` del mirador. Tocar un favorit és `onPointPress`. */

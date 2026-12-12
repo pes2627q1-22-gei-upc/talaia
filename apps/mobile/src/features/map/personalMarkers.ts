@@ -2,8 +2,8 @@ import type { FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, LayerSpecification, Map } from 'maplibre-gl';
 
 /**
- * El que l'usuari té desat i surt sempre al mapa (HU51, TG-311): els seus miradors i els seus
- * favorits, en qualsevol fenomen i també amb un rànquing.
+ * Els miradors i els favorits de l'usuari (HU51, TG-311); amb un rànquing, només els favorits
+ * que hi formen part.
  */
 export type PersonalMarkers = {
   viewpoints: { id: string; nom: string; lat: number; lon: number }[];
