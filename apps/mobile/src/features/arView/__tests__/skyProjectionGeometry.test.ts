@@ -100,6 +100,117 @@ describe('de la rotació del mòbil a la pantalla', () => {
   });
 });
 
+type Matrix = readonly [Vec3, Vec3, Vec3];
+
+const multiply = (a: Matrix, b: Matrix): Matrix =>
+  [0, 1, 2].map((i) =>
+    [0, 1, 2].map((j) => a[i]![0] * b[0]![j]! + a[i]![1] * b[1]![j]! + a[i]![2] * b[2]![j]!),
+  ) as unknown as Matrix;
+const apply = (m: Matrix, v: Vec3): Vec3 =>
+  m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]) as unknown as Vec3;
+
+/** R = Rz(alpha) · Rx(beta) · Ry(gamma) multiplicant les tres matrius, sense `deviceAxes`. */
+function rotationMatrix({ alpha, beta, gamma }: MotionRotation): Matrix {
+  const [ca, sa, cb, sb, cg, sg] = [alpha, beta, gamma].flatMap((angle) => [
+    Math.cos(angle),
+    Math.sin(angle),
+  ]) as [number, number, number, number, number, number];
+  const rz: Matrix = [
+    [ca, -sa, 0],
+    [sa, ca, 0],
+    [0, 0, 1],
+  ];
+  const rx: Matrix = [
+    [1, 0, 0],
+    [0, cb, -sb],
+    [0, sb, cb],
+  ];
+  const ry: Matrix = [
+    [cg, 0, sg],
+    [0, 1, 0],
+    [-sg, 0, cg],
+  ];
+  return multiply(multiply(rz, rx), ry);
+}
+
+describe('casos absoluts, calculats a mà', () => {
+  const tan = (degrees: number) => Math.tan(degrees * RAD);
+  const project = (target: SkyDirection, motion: MotionRotation) =>
+    projectToScreen(target, poseOf(motion), SIZE, FOV);
+
+  it.each(POSTURES)('%s: els eixos del mòbil són els de la matriu de rotació', (_name, motion) => {
+    const r = rotationMatrix(motion);
+    const { forward, top } = deviceAxes(motion);
+    const expectedTop = apply(r, [0, 1, 0]);
+    const expectedForward = apply(r, [0, 0, -1]);
+    for (const i of [0, 1, 2]) {
+      expect(top[i]).toBeCloseTo(expectedTop[i]!, 12);
+      expect(forward[i]).toBeCloseTo(expectedForward[i]!, 12);
+    }
+  });
+
+  // Amb beta = 90° el mòbil és dret: la càmera (-Z) mira al nord del marc (+Y), a l'horitzó.
+  it('dret cap al nord: el nord al centre i 10° amunt o a la dreta, a f·tan 10°', () => {
+    const upright = rotation(0, 90, 0);
+    expect(poseOf(upright).azimuth).toBeCloseTo(0, 9);
+    expect(poseOf(upright).altitude).toBeCloseTo(0, 9);
+    expect(poseOf(upright).roll).toBeCloseTo(0, 9);
+    const centre = project({ azimuth: 0, altitude: 0 }, upright);
+    expect(centre.x).toBeCloseTo(CENTRE.x, 6);
+    expect(centre.y).toBeCloseTo(CENTRE.y, 6);
+    const above = project({ azimuth: 0, altitude: 10 }, upright);
+    expect(above.x).toBeCloseTo(CENTRE.x, 6);
+    expect(above.y).toBeCloseTo(CENTRE.y - FOCAL * tan(10), 6);
+    const east = project({ azimuth: 10, altitude: 0 }, upright);
+    expect(east.x).toBeCloseTo(CENTRE.x + FOCAL * tan(10), 6);
+    expect(east.y).toBeCloseTo(CENTRE.y, 6);
+  });
+
+  it('alpha = 90° gira la càmera cap a l’oest (270°), com a Android (alpha = -azimut)', () => {
+    const west = rotation(90, 90, 0);
+    expect(poseOf(west).azimuth).toBeCloseTo(270, 9);
+    const target = project({ azimuth: 270, altitude: 0 }, west);
+    expect(target.x).toBeCloseTo(CENTRE.x, 6);
+    expect(target.y).toBeCloseTo(CENTRE.y, 6);
+    // El nord queda 90° a la dreta: fora de la pantalla, i la fletxa diu «a la dreta».
+    const north = project({ azimuth: 0, altitude: 0 }, west);
+    expect(north.onScreen).toBe(false);
+    expect(north.arrow).toBeCloseTo(90, 6);
+  });
+
+  it('inclinat 30° cap al cel (beta = 120°): 30° d’alçada al centre i 40° a f·tan 10° més amunt', () => {
+    const tilted = rotation(0, 120, 0);
+    expect(poseOf(tilted).altitude).toBeCloseTo(30, 9);
+    const centre = project({ azimuth: 0, altitude: 30 }, tilted);
+    expect(centre.x).toBeCloseTo(CENTRE.x, 6);
+    expect(centre.y).toBeCloseTo(CENTRE.y, 6);
+    const above = project({ azimuth: 0, altitude: 40 }, tilted);
+    expect(above.x).toBeCloseTo(CENTRE.x, 6);
+    expect(above.y).toBeCloseTo(CENTRE.y - FOCAL * tan(10), 6);
+  });
+
+  // Càmera al nord i la vora de dalt inclinada θ cap a la dreta: dalt = (sin θ, 0, cos θ). Amb
+  // R = Rz(-90°) · Rx(90° - θ) · Ry(90°), +Y va a aquest dalt i -Z, al nord (vegeu la matriu).
+  it.each([20, -35])(
+    'tort %d° cap a la dreta: el que és amunt al cel surt girat cap a l’altre costat',
+    (theta) => {
+      const tilted = rotation(-90, 90 - theta, 90);
+      const r = rotationMatrix(tilted);
+      const top = apply(r, [0, 1, 0]);
+      const forward = apply(r, [0, 0, -1]);
+      [Math.sin(theta * RAD), 0, Math.cos(theta * RAD)].forEach((value, i) =>
+        expect(top[i]).toBeCloseTo(value, 12),
+      );
+      [0, 1, 0].forEach((value, i) => expect(forward[i]).toBeCloseTo(value, 12));
+      expect(poseOf(tilted).roll).toBeCloseTo(theta, 9);
+      // Si la pantalla gira θ en sentit horari, la vertical del cel hi queda girada θ a l'esquerra.
+      const above = project({ azimuth: 0, altitude: 10 }, tilted);
+      expect(above.x).toBeCloseTo(CENTRE.x - FOCAL * tan(10) * Math.sin(theta * RAD), 6);
+      expect(above.y).toBeCloseTo(CENTRE.y - FOCAL * tan(10) * Math.cos(theta * RAD), 6);
+    },
+  );
+});
+
 describe('marges i casos límit', () => {
   const north = { azimuth: 0, altitude: 0, roll: 0 };
 
