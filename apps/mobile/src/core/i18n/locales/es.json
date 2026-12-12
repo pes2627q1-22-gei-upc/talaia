@@ -595,6 +595,7 @@
     "subtitle": "Dónde y cuándo mirar el cielo",
     "ask": "¿Qué quieres ver?",
     "alerts": "Alertas",
+    "constellationsHint": "Descubre las de esta noche",
     "tonightNear": "Esta noche, cerca de ti",
     "openPoint": "Abre la ficha",
     "bestMoment": "Mejor momento: {{hour}}",

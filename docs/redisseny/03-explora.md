@@ -35,13 +35,14 @@ En tocar el botó, es fa `router.push('/recomanacions', …)` amb `objectiu`, `l
    - **El lloc de `TonightPlanCard`**, que omple la TG-297. Deixa el component creat i que, de moment, retorni `null`.
    - **La pregunta.** Una càpsula ampla (fons `sheet`, vora `vora`, icona de cerca en `far`) amb «Què vols veure?», que obre 06. A la dreta, un xip amb la nit triada («Aquesta nit ▾») que obre 07B.
    - **«Aquesta nit, a prop teu».** Una targeta amb el primer resultat de la consulta per defecte: el primer interès de `talaia:interessos` (TG-300) o, si no n'hi ha, «Cel estrellat». Hi va el nom, el municipi i el temps en cotxe, l'`IndexIndicator` i el millor moment. Si la resposta de l'API dona la Lluna, una línia amb la Lluna. Si no la dona, no la inventis. «Obre la fitxa» porta a `punt/[id]` amb `des=explora`, `data`, `inici` i `fi`. Mentre carrega, un `Skeleton`. Si no hi ha ubicació, «Digues d'on surts», que obre el camp d'origen. Si hi ha un error, `StateMessage` amb «Torna-ho a provar».
+   - **«Constel·lacions».** Una targeta compacta obre directament la llista de la nit actual o propera, independentment dels filtres de cerca (TG-334).
    - **«Aquesta setmana al cel».** Una llista horitzontal amb els fenòmens dels pròxims set dies, del mateix repositori que el Calendari. Si n'hi ha d'interessos de l'usuari, van primer. Si no n'hi ha cap, el pròxim. En tocar-ne un, es va als resultats del fenomen, com fa «On veure-ho» al Calendari (`useEventRecommendations`).
    - **El lloc de `PlansSection`**, que omple la TG-297. Deixa el component creat i que retorni `null`.
    - Fora el formulari, la graella amb «Aviat» i «Troba el millor lloc».
    - **Les alertes:** un botó amb una campaneta a la capçalera, a dalt a la dreta, que obre `alertes` (afegit de l'equip del 07/12). Substitueix el «Crea una alerta» del final d'Explora.
 3. **06, «Què vols veure?».** Un `Sheet` gairebé de pantalla completa, amb el títol «Què vols veure?» i «Cancel·la». No té camp de text, perquè aquest sprint no es busca escrivint. Té tres seccions:
    - **«Aquesta setmana al cel»:** els fenòmens de la setmana, en files.
-   - **«Què vols veure»:** una graella de 2 × 3 amb els objectius que funcionen. Constel·lacions hi és quan la TG-210 està fusionada.
+   - **«Què vols veure»:** una graella de 2 × 3 amb els objectius que funcionen. Les constel·lacions tenen un accés propi a Explora (TG-334).
    - **«Llocs»:** com a molt tres dels teus miradors o favorits.
 
    Un toc en un objectiu o un fenomen va directe als resultats amb els valors per defecte. Un toc en un lloc obre la seva fitxa.
@@ -130,7 +131,7 @@ Els teus plans · Surts a les {{hora}} · Aquesta nit surts · Surts d'aquí a {
 Segueixen els mateixos patrons que el fenomen ([06-calendari.md](06-calendari.md)):
 
 - **TG-210 (Vinyet), la llista** ([mockup 15 de la Inception](https://www.figma.com/design/PlPp0IGFIgROtXQMvNrNyE?node-id=72-442)):
-  - s'hi entra des de la casella «Constel·lacions» de 06;
+  - s'hi entra des de la targeta «Constel·lacions» d'Explora (TG-334);
   - és una ruta de la pila d'Explora (`(tabs)/(explora)/constellacions`), amb la barra inferior i `ScreenHeader` amb `back.to = "Explora"`;
   - mentre no estigui fusionada, la casella no surt.
 - **TG-211 (Martina), la fitxa:** és com la del fenomen, amb `back.to` = «Constel·lacions» i dos botons a baix: «Apunta al cel» (secundari, de la TG-247) i «On veure-la» (principal, de la TG-213). Si una de les dues tasques encara no hi és, el seu botó no surt.

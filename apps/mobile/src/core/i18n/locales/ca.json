@@ -595,6 +595,7 @@
     "subtitle": "On i quan mirar el cel",
     "ask": "Què vols veure?",
     "alerts": "Alertes",
+    "constellationsHint": "Descobreix les d’aquesta nit",
     "tonightNear": "Aquesta nit, a prop teu",
     "openPoint": "Obre la fitxa",
     "bestMoment": "Millor moment: {{hour}}",
