@@ -1,6 +1,6 @@
 # Inventari de proves de presentació (TG-260)
 
-Inventari de les pantalles mòbils existents a `snapshot` (base `5f60772`). El
+Inventari de les pantalles mòbils existents a `snapshot` (base inicial `5f60772`, ampliat a cada tasca de frontend). El
 procediment i els criteris són a [testing-ui.md](testing-ui.md). Les rutes de
 recomanacions utilitzen `MapScreen`; no són una vista sense tests.
 
@@ -13,6 +13,7 @@ i els components compartits reals i simulen les dependències externes.
 Executada el 13/11/2026 amb Node 22.23.3:
 
 - `npm run test --workspace apps/mobile -- --ci --runInBand`: 76 suites i 449 tests correctes (54 tests nous).
+- 12/12/2026 (`snapshot` `c4096de5`): 181 suites i 1.798 tests de l'app correctes.
 - `npm test`: correctes els tests de tots els workspaces que en disposen.
 - `npm run typecheck --workspace apps/mobile`: correcte.
 - `npm run typecheck`: correcte en tots els workspaces, després d’instal·lar les
@@ -124,7 +125,7 @@ automàtiques següents, sense modificar funcionalitats ni dependències:
 | Explora: ubicació | Sense ubicació, la targeta d’aquesta nit demana d’on surts i obre «Ajusta la cerca»; en tornar a l’app, es torna a buscar | `features/explore/__tests__/useExploreViewModel.test.tsx` |
 | Explora: «Ajusta la cerca» | Demà amb la data correcta a la cerca; «Un altre dia» obre el calendari; roda de l’hora d’inici, Fet i «Tota la nit» / franja; «Restableix»; als resultats, els valors de la ruta i `router.setParams` | `features/explore/__tests__/ExploreScreen.test.tsx`, `features/recommendations/__tests__/useRecommendationsFiltersViewModel.test.tsx` |
 | Explora: accés a les alertes (TG-265, TG-278, TG-316) | El mapa sencer és la pestanya «Mapa». Les alertes, amb la campana de la capçalera (afegit de l’equip del 07/12, que substitueix «Crea una alerta»): obre `/alertes`, tenyida en mode nit i traduïda | `features/explore/__tests__/ExploreScreen.test.tsx` |
-| Fitxa: accions | Com arribar amb les coordenades correctes; error en obrir Maps; avís provisional de Crea un pla | `features/point/__tests__/PointDetailStates.test.tsx` |
+| Fitxa: accions | Com arribar amb les coordenades correctes; error en obrir Maps; «Planifica aquesta nit» obre «El teu pla» amb el context (TG-315) | `features/point/__tests__/PointDetailStates.test.tsx` |
 | Fitxa: estats | Càrrega inicial; vista diürna; índex i metadades absents; hores buides, pendents o amb error; reintent des del desglossament; dades conservades i reintent desactivat durant el refresc | `features/point/__tests__/PointDetailStates.test.tsx` |
 | Fitxa: selecció | Retorn a l’hora per defecte (la de l’índex de dalt o, si no és a la gràfica, la millor) quan la seleccionada desapareix després d’una actualització | `features/point/__tests__/PointDetailStates.test.tsx` |
 | Fitxa: explicació de l’índex (TG-264) | «Índex de visibilitat ara · hh:mm» només per a l’índex de l’hora en curs (si no, «Índex de visibilitat del dia, hh:mm»: refresc fallit i canvi d’hora abans del refresc); millor moment de la nit amb el màxim de la franja; què vol dir l’índex; ajuda per tocar les hores (text i `accessibilityHint`); títol dels factors amb l’hora i el valor («a la 01:00») | `features/point/__tests__/PointDetailScreen.test.tsx`, `features/point/__tests__/usePointDetailViewModel.test.tsx` |
@@ -149,8 +150,8 @@ descrit més amunt; no es poden deduir del nombre de tests.
 ## Abast
 
 Aquest registre correspon a les pantalles mòbils de la TG-260. La web
-`apps/admin` té un entorn propi i no disposa d’script de tests; les validacions
-mòbils no s’hi atribueixen. Aquesta tasca no modifica el seu codi ni els seus
+`apps/admin` té un entorn propi, amb els seus tests (Vitest, `npm test -w apps/admin`,
+ADR-0034); les validacions mòbils no s’hi atribueixen. Aquesta tasca no modifica el seu codi ni els seus
 manifests de dependències.
 ### TG-317 · Correccions de la revisió
 

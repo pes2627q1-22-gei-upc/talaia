@@ -1,6 +1,6 @@
 # ADR-0045: Efectes dels avisos de rutes de Mobilicat
 
-**Estat:** Proposada · **Data:** 2026-12-06 · TG-280 · Substitueix en part l'[ADR-0042](0042-traduccio-contingut-mobilicat.md)
+**Estat:** Acceptada · **Data:** 2026-12-06 · TG-280 · Substitueix en part l'[ADR-0042](0042-traduccio-contingut-mobilicat.md)
 
 ## Context
 

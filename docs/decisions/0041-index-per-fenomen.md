@@ -1,6 +1,6 @@
 # ADR-0041: Índex per fenomen sobre la v2: la fórmula de l'ADR-0027 amb la Lluna amagada i la humitat
 
-**Estat:** Proposada · **Data:** 2026-11-30 · Concreta l'[ADR-0027](0027-index-per-objectiu.md) sobre l'[ADR-0038](0038-index-v2-lluna-humitat.md) · TG-272 (HU47), TG-273, TG-274
+**Estat:** Acceptada · **Data:** 2026-11-30 · Concreta l'[ADR-0027](0027-index-per-objectiu.md) sobre l'[ADR-0038](0038-index-v2-lluna-humitat.md) · TG-272 (HU47), TG-273, TG-274
 
 ## Context
 
