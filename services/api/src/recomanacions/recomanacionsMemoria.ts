@@ -16,19 +16,60 @@ export type RecomanacionsMemoria = RecomanacionsRepository & {
 
 type Punt = { lat: number; lon: number };
 
+const A = 6_378_137;
+const F = 1 / 298.257223563;
+const B = A * (1 - F);
+const RADI_MITJA = 6_371_008.8;
+const RAD = Math.PI / 180;
+
 /**
- * Distància en línia recta sobre l'el·lipsoide, en metres: la fórmula de la FCC (47 CFR 73.208),
- * feta per a distàncies de fins a 475 km. Dins de Catalunya s'aparta com a molt 55 m de la
- * geodèsica que fa servir PostGIS (5 m a 140 km); l'haversine, que suposa una esfera, centenars.
+ * Distància en metres sobre l'el·lipsoide WGS84, el de la `geography` de PostGIS: la fórmula
+ * inversa de Vincenty, que hi coincideix per sota del mil·límetre. Perquè el radi deixi fora o dins
+ * exactament els mateixos punts que `st_dwithin`. Amb dos punts gairebé als antípodes la iteració no
+ * convergeix i es fa servir l'esfera: a 20.000 km cap punt no és a la vora d'un radi de 461 km.
  */
 export function distanciaMetres(a: Punt, b: Punt): number {
-  const mitjana = (((a.lat + b.lat) / 2) * Math.PI) / 180;
-  const kmPerGrauLat = 111.13209 - 0.56605 * Math.cos(2 * mitjana) + 0.0012 * Math.cos(4 * mitjana);
-  const kmPerGrauLon =
-    111.41513 * Math.cos(mitjana) -
-    0.09455 * Math.cos(3 * mitjana) +
-    0.00012 * Math.cos(5 * mitjana);
-  return 1000 * Math.hypot(kmPerGrauLat * (a.lat - b.lat), kmPerGrauLon * (a.lon - b.lon));
+  const L = (b.lon - a.lon) * RAD;
+  const U1 = Math.atan((1 - F) * Math.tan(a.lat * RAD));
+  const U2 = Math.atan((1 - F) * Math.tan(b.lat * RAD));
+  const [sinU1, cosU1, sinU2, cosU2] = [Math.sin(U1), Math.cos(U1), Math.sin(U2), Math.cos(U2)];
+  let lambda = L;
+  for (let i = 0; i < 200; i += 1) {
+    const [sinL, cosL] = [Math.sin(lambda), Math.cos(lambda)];
+    const sinSigma = Math.hypot(cosU2 * sinL, cosU1 * sinU2 - sinU1 * cosU2 * cosL);
+    if (sinSigma === 0) return 0;
+    const cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosL;
+    const sigma = Math.atan2(sinSigma, cosSigma);
+    const sinAlpha = (cosU1 * cosU2 * sinL) / sinSigma;
+    const cos2Alpha = 1 - sinAlpha * sinAlpha;
+    // A l'equador cos²α és 0 i el terme no hi compta.
+    const cos2SigmaM = cos2Alpha === 0 ? 0 : cosSigma - (2 * sinU1 * sinU2) / cos2Alpha;
+    const C = (F / 16) * cos2Alpha * (4 + F * (4 - 3 * cos2Alpha));
+    const anterior = lambda;
+    lambda =
+      L +
+      (1 - C) *
+        F *
+        sinAlpha *
+        (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (2 * cos2SigmaM ** 2 - 1)));
+    if (Math.abs(lambda - anterior) < 1e-12) {
+      const u2 = (cos2Alpha * (A * A - B * B)) / (B * B);
+      const k = 1 + (u2 / 16384) * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
+      const e = (u2 / 1024) * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+      const deltaSigma =
+        e *
+        sinSigma *
+        (cos2SigmaM +
+          (e / 4) *
+            (cosSigma * (2 * cos2SigmaM ** 2 - 1) -
+              (e / 6) * cos2SigmaM * (4 * sinSigma ** 2 - 3) * (4 * cos2SigmaM ** 2 - 3)));
+      return B * k * (sigma - deltaSigma);
+    }
+  }
+  const h =
+    Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 +
+    Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(L / 2) ** 2;
+  return 2 * RADI_MITJA * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /**

@@ -37,13 +37,29 @@ function repositori() {
 }
 
 describe('distanciaMetres', () => {
-  // Valors de la fórmula inversa de Vincenty sobre el WGS84, l'el·lipsoide de PostGIS.
-  it.each([
-    ['Montsec', { lat: 42.02, lon: 0.73 }, 138_829],
-    ['cap de Creus', { lat: 42.3191, lon: 3.3155 }, 140_637],
-    ['delta de l’Ebre', { lat: 40.6436, lon: 0.7433 }, 145_587],
-  ])('de Barcelona a %s, a menys de 25 m del valor exacte', (_nom, desti, esperat) => {
-    expect(Math.abs(distanciaMetres(BARCELONA, desti) - esperat)).toBeLessThan(25);
+  const dms = (graus: number, minuts: number, segons: number) =>
+    Math.sign(graus) * (Math.abs(graus) + minuts / 60 + segons / 3600);
+
+  it('dona el valor de referència de Vincenty (Flinders Peak – Buninyong, WGS84) al mil·límetre', () => {
+    // Geoscience Australia: 54.972,271 m.
+    const flinders = { lat: dms(-37, 57, 3.7203), lon: dms(144, 25, 29.5244) };
+    const buninyong = { lat: dms(-37, 39, 10.1561), lon: dms(143, 55, 35.3839) };
+    expect(distanciaMetres(flinders, buninyong)).toBeCloseTo(54_972.271, 3);
+  });
+
+  it('és simètrica i val 0 per al mateix punt', () => {
+    const montsec = { lat: 42.02, lon: 0.73 };
+    expect(distanciaMetres(BARCELONA, montsec)).toBeCloseTo(distanciaMetres(montsec, BARCELONA), 6);
+    expect(distanciaMetres(BARCELONA, BARCELONA)).toBe(0);
+  });
+
+  it('tampoc no falla amb dos punts sobre l’equador ni gairebé als antípodes', () => {
+    expect(distanciaMetres({ lat: 0, lon: 0 }, { lat: 0, lon: 1 })).toBeCloseTo(111_319.491, 2);
+    const antipoda = { lat: -BARCELONA.lat, lon: BARCELONA.lon - 180 + 0.3 };
+    const d = distanciaMetres(BARCELONA, antipoda);
+    expect(Number.isFinite(d)).toBe(true);
+    expect(d).toBeGreaterThan(19_900_000);
+    expect(d).toBeLessThan(20_040_000);
   });
 });
 

@@ -45,7 +45,7 @@ API de producció a la versió 0.3.0 (`/health`) i `snapshot` a `a4a3860`. Matei
 
 També s'ha provat l'API sencera en local, amb PostGIS i l'índex de 32 punts, 50 peticions alhora sense pausa: el p95 passa de 42 a 9 ms. Allà la base de dades és a la mateixa màquina, i per això les xifres d'abans ja són baixes.
 
-**El rànquing no canvia:** en 600 consultes a l'atzar sobre la mateixa base de dades, 599 són idèntiques a les d'abans, i l'altra torna els mateixos punts en un altre ordre. La distància es calcula amb una altra fórmula i, arrodonida, difereix com a molt 0,1 km.
+**El rànquing no canvia:** en 600 consultes a l'atzar sobre la mateixa base de dades, 599 són idèntiques a les d'abans, i l'altra torna els mateixos punts en un altre ordre. Al principi la distància es calculava amb una fórmula aproximada (fins a 55 m d'error) i podia canviar quins punts quedaven just a la vora del radi. Ara és la fórmula inversa de Vincenty sobre el WGS84, i en 6.000 parells de punts a l'atzar es diferencia de l'`st_distance` de PostGIS com a molt 0,07 mm.
 
 La simulació no inclou la xarxa ni la CPU de la VM: **l'RNF02 no es dona per complert fins a repetir `npm run rnf:api` amb això desplegat.**
 
