@@ -73,8 +73,9 @@ export type ObservacionsService = {
   removeFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
   /**
    * HU24: esborra un registre propi i les seves fotos: primer els fitxers i després la fila. 404
-   * `observation_not_found`; 503 `storage_unavailable` sense esborrar res. Els trofeus i les
-   * insígnies ja guanyats no canvien.
+   * `observation_not_found`; 503 `storage_unavailable` sense esborrar res. Si la base de dades
+   * falla després de Storage, el registre es manté i un nou intent l'acaba d'esborrar. Els trofeus
+   * i les insígnies ja guanyats no canvien.
    */
   remove(perfilId: string, id: string): Promise<void>;
   /** 404 `observation_not_found`; 409 `photo_limit_reached`. */

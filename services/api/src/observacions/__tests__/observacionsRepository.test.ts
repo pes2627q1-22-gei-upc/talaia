@@ -676,6 +676,33 @@ describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
     expect(queries.some((q) => q.sql.startsWith('delete'))).toBe(false);
   });
 
+  it('si la base de dades falla després de Storage, un nou intent ho acaba d’esborrar', async () => {
+    // Un bucket de prova: com Storage, esborrar un camí que ja no hi és no és cap error.
+    const bucket = new Set([FOTO.path, FOTO_2]);
+    const removeFiles = jest.fn(async (paths: string[]) => {
+      for (const path of paths) bucket.delete(path);
+    });
+    const fotos = [{ path: FOTO.path }, { path: FOTO_2 }];
+
+    const primer = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], fotos], {
+      failOn: /^delete from "registres_observacio"/,
+    });
+    await expect(
+      createObservacionsRepository(primer.db).remove(PERFIL, REGISTRE, removeFiles),
+    ).rejects.toThrow('fakeDb');
+    // Els fitxers ja no hi són, però l'observació i les seves files de fotos es mantenen.
+    expect(bucket.size).toBe(0);
+
+    const segon = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], fotos, []]);
+    await expect(
+      createObservacionsRepository(segon.db).remove(PERFIL, REGISTRE, removeFiles),
+    ).resolves.toEqual({ ok: true });
+    expect(removeFiles).toHaveBeenNthCalledWith(2, [FOTO.path, FOTO_2]);
+    expect(segon.queries[3]?.sql).toBe(
+      'delete from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
+    );
+  });
+
   it('sense fotos, no crida Storage', async () => {
     const removeFiles = jest.fn();
     const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [], []]);

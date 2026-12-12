@@ -137,7 +137,8 @@ export type ObservacionsRepository = {
    * Esborra un registre propi i les seves fotos (HU24, TG-205). Bloqueja primer el perfil i després
    * el registre, com `create` i `update`. Els fitxers s'esborren amb `removeFiles` abans de la fila
    * (les files de les fotos se'n van en cascada): si Storage falla, la transacció es desfà i no
-   * s'esborra res. No toca els trofeus ni les insígnies.
+   * s'esborra res. Si falla la base de dades després, el registre es manté i un nou intent l'acaba
+   * d'esborrar. No toca els trofeus ni les insígnies.
    */
   remove(
     perfilId: string,
@@ -503,7 +504,10 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
           .where('registreId', '=', id)
           .orderBy('ordre')
           .execute();
-        // Primer els fitxers: si Storage falla, l'error desfà la transacció i el registre queda sencer.
+        // Primer els fitxers, com a `removeFoto` i les fotos dels punts: si Storage falla, l'error
+        // desfà la transacció i el registre queda sencer. Si després falla la base de dades, el
+        // registre es manté sense alguns fitxers; un nou intent ho acaba, perquè esborrar a Storage
+        // un camí que ja no hi és no és cap error.
         if (fotos.length > 0) await removeFiles(fotos.map((f) => f.path));
         // Les files de `fotos_registre` se'n van en cascada.
         await trx

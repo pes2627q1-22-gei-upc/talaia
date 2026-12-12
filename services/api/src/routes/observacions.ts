@@ -412,7 +412,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Esborra una observació de l’usuari autenticat i les seves fotos (HU24)',
   description:
-    'Primer s’esborren els fitxers de les fotos del bucket i després l’observació, amb les fotos. Si Storage falla, respon 503 i no s’esborra res. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
+    'Primer s’esborren els fitxers de les fotos del bucket i després l’observació, amb les fotos. Si Storage falla, respon 503 i no s’esborra res. Si falla la base de dades després, l’observació es manté i les seves fotos poden no estar disponibles fins que es torni a provar. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
   request: { params: RegistreParamsSchema },
   responses: {
     204: { description: 'L’observació i les seves fotos s’han esborrat' },
