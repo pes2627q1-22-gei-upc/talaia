@@ -69,6 +69,7 @@ export async function fetchPointDetail(
     accessibilitat: fitxa.accessibilitat,
     indexActual: fitxa.index.actual,
     properesHores: fitxa.index.properesHores,
+    valoracio: fitxa.valoracio,
   };
 }
 

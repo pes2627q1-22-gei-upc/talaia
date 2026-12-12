@@ -117,12 +117,20 @@ describe('useRecommendationsViewModel', () => {
   });
 
   it('una altra nit, amb el dia de la setmana i el mes', async () => {
-    mockParams = search({ data: '2026-12-13', tempsMaxim: '120', lloc: 'Vic' });
-    const { result } = await renderHook(() => useRecommendationsViewModel());
-    expect(result.current?.header).toMatchObject({
-      title: 'Cel estrellat, dg. 13 des.',
-      subtitle: 'Des de Vic, fins a 2 h',
+    jest.useFakeTimers({
+      doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     });
+    jest.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    try {
+      mockParams = search({ data: '2026-12-13', tempsMaxim: '120', lloc: 'Vic' });
+      const { result } = await renderHook(() => useRecommendationsViewModel());
+      expect(result.current?.header).toMatchObject({
+        title: 'Cel estrellat, dg. 13 des.',
+        subtitle: 'Des de Vic, fins a 2 h',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it.each([

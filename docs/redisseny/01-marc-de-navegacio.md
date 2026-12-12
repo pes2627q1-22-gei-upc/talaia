@@ -71,7 +71,8 @@ Fes `shared/ui/ListRow.tsx`: una fila amb icona (color `pedra`), títol (`label`
 - **El que has desat:**
   - Els meus plans, amb el detall «{{n}} propers»;
   - Alertes, amb «{{n}} actives»;
-  - Els meus miradors, amb «{{n}}»;
+  - Els meus favorits, amb «{{n}}»;
+  - Els meus miradors, amb «{{n}}» i la icona d’ubicació amb un +;
   - Observacions i trofeus, amb «{{n}} nits».
 - **Compte i preferències:**
   - Dades del compte, amb el nom;
@@ -81,7 +82,7 @@ Fes `shared/ui/ListRow.tsx`: una fila amb icona (color `pedra`), títol (`label`
   - Tanca la sessió, en `perill`.
 
 Algunes files depenen d'altres tasques:
-- «Els meus miradors» porta a `favorits` fins que hi hagi la pantalla de la TG-312.
+- «Els meus favorits» porta a `favorits`. «Els meus miradors» porta a la pantalla pròpia de la TG-312 quan estigui disponible; no són la mateixa llista.
 - «Observacions i trofeus» no surt fins que hi hagi la TG-203 o la TG-207.
 - «Tutorial» no surt fins que hi hagi la TG-300.
 

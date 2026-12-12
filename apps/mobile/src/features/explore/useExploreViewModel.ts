@@ -240,18 +240,29 @@ export function useExploreViewModel() {
       // Com al mockup 06, poques files: la graella d'objectius es veu sense desplaçar-se.
       week: weekItems.slice(0, ASK_WEEK_ROWS),
       goalsTitle: t('explore.sheet.goals'),
-      goals: SEARCH_GOALS.map((id) => ({
-        id,
-        label: t(`explore.goals.${id}`),
-        onPress: () => {
-          if (!place) {
-            origin.onPress?.();
-            return;
-          }
-          setAskOpen(false);
-          showResults(id, settings);
+      goals: [
+        ...SEARCH_GOALS.map((id) => ({
+          id,
+          label: t(`explore.goals.${id}`),
+          onPress: () => {
+            if (!place) {
+              origin.onPress?.();
+              return;
+            }
+            setAskOpen(false);
+            showResults(id, settings);
+          },
+        })),
+        // Les constel·lacions no són una cerca: obren la llista (TG-210), que no necessita la ubicació.
+        {
+          id: 'constellacions' as const,
+          label: t('explore.goals.constellacions'),
+          onPress: () => {
+            setAskOpen(false);
+            router.push('/constellacions');
+          },
         },
-      })),
+      ],
       placesTitle: t('explore.sheet.places'),
       places: (favorites.data ?? []).slice(0, MAX_PLACES).map((point) => ({
         id: point.id,
