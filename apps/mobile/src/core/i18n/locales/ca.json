@@ -1302,10 +1302,14 @@
     "rating": "{{rating}} de 5 estrelles"
   },
   "observation": {
+    "yourViewpoints": "Els teus miradors",
+    "points": "Punts",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hem pogut carregar els llocs",
     "add": "Registra l’observació",
     "addHint": "Tria el lloc i registra la teva experiència",
-    "point": "Punt",
-    "choosePoint": "Tria un punt",
+    "point": "Lloc",
+    "choosePoint": "Tria un lloc",
     "title": "Registra l’observació",
     "close": "Tanca",
     "how": "Com ha anat?",
