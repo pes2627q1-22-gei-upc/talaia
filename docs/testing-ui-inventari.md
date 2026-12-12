@@ -159,4 +159,4 @@ Després de la revisió de la PR #236 es corregeixen el desplaçament a la capç
 
 | Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
 | --- | --- | --- | --- | --- | --- |
-| Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar de nou la capçalera després de la integració amb TG-314, pantalla petita i text ampliat; entrada des del full d’Explora de TG-316 |
+| Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar de nou la capçalera després de la integració amb TG-314, pantalla petita i text ampliat; entrada des de la targeta «Constel·lacions» d’Explora (TG-334) |

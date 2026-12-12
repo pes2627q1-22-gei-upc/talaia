@@ -163,7 +163,7 @@ export function ExploreScreen() {
           </View>
 
           {vm.week.state === 'error' && (
-            <Enter index={3}>
+            <Enter index={4}>
               <View style={styles.section}>
                 <AppText variant="heading" accessibilityRole="header">
                   {vm.week.title}
@@ -177,7 +177,7 @@ export function ExploreScreen() {
           )}
           {(vm.week.state === 'loading' ||
             (vm.week.state === 'ready' && vm.week.items.length > 0)) && (
-            <Enter index={3}>
+            <Enter index={4}>
               <View style={styles.section}>
                 <AppText variant="heading" accessibilityRole="header">
                   {vm.week.title}
