@@ -194,6 +194,7 @@ export function createObservacionsService(
         // La nit de l'hora d'observació, la mateixa que fan servir el desglossament i les alertes.
         nit: defaultNight(dataHora),
         valoracio: registre.valoracio,
+        valoracioLloc: registre.valoracioLloc ?? null,
         notes: registre.notes ?? null,
         fotos,
       });

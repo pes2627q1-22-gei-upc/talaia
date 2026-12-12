@@ -48,6 +48,16 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
+    "pointCard": {
+      "subtitle": "Punto de observación · {{municipality}}",
+      "conditions": "Condiciones actuales",
+      "at": "A las {{time}}",
+      "humidityUnavailable": "Humedad no disponible",
+      "inactive": "Este fenómeno no se puede observar ahora",
+      "unavailable": "Condiciones no disponibles",
+      "open": "Abrir la ficha",
+      "darknessHint": "La oscuridad indica la contaminación lumínica del lugar."
+    },
     "conditions": "Condiciones",
     "phenomenonSheet": {
       "title": "¿Qué quieres ver en el mapa?",
@@ -63,6 +73,13 @@
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
     "legend": "Leyenda",
+    "viewpoints": "Tus miradores",
+    "viewpointsError": "No se han podido cargar los miradores",
+    "listNoMatches": "No hay puntos ni miradores que coincidan con la búsqueda",
+    "favorite": "Punto favorito",
+    "placesTitle": "Lugares del mapa",
+    "viewpointHint": "Toca un mirador para abrirlo en el mapa.",
+    "pointHint": "Toca un punto para ver su ficha.",
     "listTitle": "Puntos del mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
@@ -118,7 +135,11 @@
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
       },
-      "propose": "Proponer este lugar"
+      "propose": "Proponlo como punto",
+      "save": "Guardar como mirador",
+      "saveLogin": "Inicia sesión para guardar miradores.",
+      "viewpoint": "Tu mirador",
+      "viewpointSaved": "Guardado en tus miradores"
     }
   },
   "calendar": {
@@ -1483,6 +1504,24 @@
     "createdAt": "Guardado el",
     "updatedAt": "Última modificación",
     "detailsTitle": "Información del mirador",
-    "detailsHint": "Estos datos no se pueden editar."
+    "detailsHint": "Estos datos no se pueden editar.",
+    "save": {
+      "title": "Guardar como mirador",
+      "description": "Ponle un nombre para encontrarlo en el mapa. Solo lo ves tú.",
+      "name": "Nombre del mirador",
+      "placeholder": "Por ejemplo, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Guardar",
+      "saving": "Guardando…",
+      "close": "Cerrar",
+      "saved": "Mirador guardado: {{name}}",
+      "errors": {
+        "nameTaken": "Ya tienes un mirador con este nombre.",
+        "limit": "Ya tienes {{max}} miradores.",
+        "sameSpot": "Ya tienes un mirador en este lugar.",
+        "outside": "Este lugar está fuera de Cataluña: no se puede guardar.",
+        "network": "No se ha podido guardar. Vuelve a intentarlo."
+      }
+    }
   }
 }

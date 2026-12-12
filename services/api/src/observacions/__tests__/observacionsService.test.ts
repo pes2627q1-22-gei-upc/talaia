@@ -87,6 +87,23 @@ describe('createObservacionsService.create', () => {
     expect(creat.trofeusNous).toEqual([{ familiaCodi: 'observador', nivell: 1 }]);
   });
 
+  it.each([
+    [undefined, null],
+    [3, 3],
+  ])('passa la valoració del lloc (%s → %s)', async (valoracioLloc, desada) => {
+    const { repository, service } = setup();
+    await service.create(PERFIL, {
+      puntId: PUNT,
+      dataHora: '2026-11-28T21:00:00Z',
+      valoracio: 5,
+      valoracioLloc,
+    });
+    expect(repository.create.mock.calls[0]![1]).toMatchObject({
+      valoracio: 5,
+      valoracioLloc: desada,
+    });
+  });
+
   it('no fa servir cap dada del cos per triar el perfil', async () => {
     const { repository, service } = setup();
     const cos = {

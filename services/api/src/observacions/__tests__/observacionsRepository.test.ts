@@ -77,6 +77,7 @@ const NOU: RegistreACrear = {
   dataHora: new Date('2026-11-28T21:00:00.000Z'),
   nit: '2026-11-28',
   valoracio: 4,
+  valoracioLloc: 5,
   notes: 'Cel net',
   fotos: [{ id: 'foto-1', ordre: 0, path: `${PERFIL}/${REGISTRE}/foto-1.jpg` }],
 };
@@ -207,6 +208,8 @@ describe('createObservacionsRepository.create', () => {
     const insert = queries[3]!;
     expect(insert.sql).toMatch(/^insert into "registres_observacio"/);
     expect(insert.sql).toContain('on conflict ("perfil_id", "punt_id", "data_hora") do nothing');
+    expect(insert.sql).toContain('"valoracio", "valoracio_lloc", "notes"');
+    expect(insert.parameters).toEqual(expect.arrayContaining([4, 5, 'Cel net']));
     expect(queries[4]?.sql).toMatch(/^insert into "fotos_registre"/);
     expect(queries[4]?.parameters).toEqual([
       'foto-1',

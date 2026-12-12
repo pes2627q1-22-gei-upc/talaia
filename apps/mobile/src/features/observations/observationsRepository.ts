@@ -1,6 +1,5 @@
 import type {
   EsdevenimentsResponse,
-  MiradorPersonal,
   PujadaFoto,
   RegistreObservacio,
   RegistreObservacioCanvis,
@@ -16,9 +15,6 @@ import { uploadPhoto, type PickedPhoto } from '@/core/photos/photos';
 export type SelectedPhoto = PickedPhoto<TipusFoto>;
 
 export const observationsRepository = {
-  miradors(signal?: AbortSignal): Promise<MiradorPersonal[]> {
-    return apiGet('/perfil/miradors', undefined, { signal });
-  },
   list(signal?: AbortSignal): Promise<ResumRegistreObservacio[]> {
     return apiGet('/observacions', undefined, { signal });
   },

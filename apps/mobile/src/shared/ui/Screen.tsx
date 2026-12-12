@@ -31,6 +31,8 @@ type ScreenProps = PropsWithChildren<{
    * pila arrel (`StackTabBar`, ADR-0043), que ja aparta la seva.
    */
   footer?: ReactNode;
+  /** Deixa que el contingut desplaçable arribi fins al peu de la pantalla. */
+  flushBottom?: boolean;
 }>;
 
 /** Entrada del primer cop que es munta una pantalla: fosa i 6 pt, sense fer esperar. */
@@ -53,6 +55,7 @@ export function Screen({
   footer,
   headerAction,
   stackedHeader,
+  flushBottom,
   children,
 }: ScreenProps) {
   const styles = useStyles();
@@ -81,7 +84,10 @@ export function Screen({
           </AppText>
         ) : null}
       </Animated.View>
-      <Animated.View entering={enter(motion.stagger)} style={styles.body}>
+      <Animated.View
+        entering={enter(motion.stagger)}
+        style={[styles.body, flushBottom && styles.flushBottom]}
+      >
         {children}
       </Animated.View>
       {footer}
@@ -104,4 +110,5 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: spacing.ml,
     gap: spacing.md,
   },
+  flushBottom: { paddingBottom: 0 },
 }));

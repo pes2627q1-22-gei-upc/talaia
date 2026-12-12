@@ -40,6 +40,8 @@ export type RegistreACrear = {
   dataHora: Date;
   nit: string;
   valoracio: number;
+  /** La valoració del lloc (HU53); només amb `puntId` (la ruta ho valida i la taula ho exigeix). */
+  valoracioLloc: number | null;
   notes: string | null;
   fotos: { id: string; ordre: number; path: string }[];
 };
@@ -292,6 +294,7 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
             dataHora: registre.dataHora,
             nit: registre.nit,
             valoracio: registre.valoracio,
+            valoracioLloc: registre.valoracioLloc,
             notes: registre.notes,
           })
           // `registres_observacio_perfil_punt_hora_key` o `…_perfil_mirador_hora_key`: un doble toc

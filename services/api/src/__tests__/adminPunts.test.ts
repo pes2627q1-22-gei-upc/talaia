@@ -111,6 +111,7 @@ const puntsRepository: PuntsRepository = {
   },
   indexHores: async () => [],
   findPublishedMany: async () => [],
+  valoracioLloc: async () => null,
   indexHoresMany: async () => [],
 };
 

@@ -51,7 +51,7 @@ export function Button({
       style={[styles.base, styles[isText ? 'text' : variant], disabled && styles.disabled, style]}
     >
       {icon}
-      <AppText variant={isText ? 'link' : 'label'} color={labelColor[variant]}>
+      <AppText variant={isText ? 'link' : 'label'} color={labelColor[variant]} style={styles.label}>
         {label}
       </AppText>
     </PressableScale>
@@ -69,6 +69,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radii.md,
   },
   primary: { backgroundColor: colors.far },
+  label: { flexShrink: 1, textAlign: 'center' },
   secondary: { backgroundColor: colors.sheet, borderWidth: 1, borderColor: colors.vora },
   light: { backgroundColor: colors.lluna },
   text: { minHeight: 0, paddingHorizontal: 0, alignSelf: 'flex-start' },

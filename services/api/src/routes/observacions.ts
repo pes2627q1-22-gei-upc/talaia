@@ -92,7 +92,17 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
         'Un mirador personal de l’usuari que no s’ha esborrat (`id` de `GET /perfil/miradors`). Exactament un de `puntId` i `miradorId`.',
     }),
     dataHora: DataHoraSchema,
-    valoracio: ValoracioSchema,
+    valoracio: ValoracioSchema.meta({ description: 'La valoració de la nit, privada' }),
+    valoracioLloc: z
+      .number({ error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .int({ error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .min(1, { error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .max(5, { error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .optional()
+      .meta({
+        description:
+          'La valoració del lloc (HU53), només amb `puntId`. Compta per a la mitjana de `GET /punts/{id}`, que és pública i no diu de qui són.',
+      }),
     notes: NotesSchema.optional(),
     esdevenimentId: EsdevenimentIdSchema.optional(),
     fotos: z
@@ -107,6 +117,9 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
   })
   .refine((registre) => (registre.puntId === undefined) !== (registre.miradorId === undefined), {
     error: 'Cal exactament un de puntId i miradorId',
+  })
+  .refine((registre) => registre.valoracioLloc === undefined || registre.miradorId === undefined, {
+    error: 'valoracioLloc només es pot enviar amb puntId',
   })
   .meta({ id: 'RegistreObservacioNou' });
 
@@ -283,7 +296,7 @@ registry.registerPath({
       content: { 'application/json': { schema: RegistreObservacioCreatSchema } },
     },
     400: errorResponse(
-      '`validation_error`: el cos no és vàlid (cap o tots dos de `puntId` i `miradorId`, valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
+      '`validation_error`: el cos no és vàlid (cap o tots dos de `puntId` i `miradorId`, valoració fora de 1–5, `valoracioLloc` amb `miradorId`, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(

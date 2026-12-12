@@ -76,6 +76,7 @@ function fakeRepository({ forats = {}, error }: FakeOptions = {}) {
       repository.crides.punts.push([...ids]);
       return [BONAIGUA, CARO, CREUS, MONTSEC].filter((p) => ids.includes(p.id));
     },
+    valoracioLloc: async () => null,
     async indexHoresMany(ids, desDe, finsA) {
       if (error) throw error;
       repository.crides.index.push([[...ids], desDe, finsA]);
