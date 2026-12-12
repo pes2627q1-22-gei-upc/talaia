@@ -77,6 +77,17 @@ jest.mock('../../recommendations/recommendationsRepository', () => ({
 jest.mock('../useDeviceHeading', () => ({
   useDeviceHeading: () => ({ heading: null, active: true }),
 }));
+jest.mock('../../point/FavoriteButton', () => ({ FavoriteButton: () => null }));
+jest.mock('../../point/usePointDirections', () => ({
+  usePointDirections: () => ({
+    openDirections: jest.fn(),
+    routeOptionsVisible: false,
+    routeAlternatives: [],
+    setRouteDeparture: jest.fn(),
+    closeRouteOptions: jest.fn(),
+    openMaps: jest.fn(),
+  }),
+}));
 
 // Sense permís d'ubicació: «A prop meu» demana triar l'origen al mapa.
 const mockDenied = { status: 'denied' as const, canAskAgain: false };
@@ -282,12 +293,44 @@ describe('MapScreen', () => {
     );
   });
 
-  it('obre la fitxa amb l’ID del marcador seleccionat', async () => {
+  it('obre la targeta del marcador i des d’allà la fitxa', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [1, 41] },
+            properties: {
+              id: 'punt-real',
+              nom: 'Montsec',
+              municipi: 'Àger',
+              condicions: {
+                nuvols: 0.95,
+                foscor: 0.8,
+                lluna: 1,
+                humitat: null,
+                deDia: true,
+                foscorEstimada: false,
+                humitatCorregida: false,
+              },
+            },
+          },
+        ],
+      },
+    };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
     const props = mockNightMap.mock.calls.at(-1)![0] as {
       onPointPress: (id: string) => Promise<void>;
     };
-    await props.onPointPress('punt-real');
+    await act(async () => props.onPointPress('punt-real'));
+    expect(screen.getByText('Montsec')).toBeOnTheScreen();
+    expect(screen.getByText('Humitat no disponible')).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Obre la fitxa' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
       params: { id: 'punt-real', des: 'mapa' },

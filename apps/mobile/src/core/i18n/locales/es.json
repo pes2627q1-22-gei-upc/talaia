@@ -48,6 +48,16 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
+    "pointCard": {
+      "subtitle": "Punto de observación · {{municipality}}",
+      "conditions": "Condiciones actuales",
+      "at": "A las {{time}}",
+      "humidityUnavailable": "Humedad no disponible",
+      "inactive": "Este fenómeno no se puede observar ahora",
+      "unavailable": "Condiciones no disponibles",
+      "open": "Abrir la ficha",
+      "darknessHint": "La oscuridad indica la contaminación lumínica del lugar."
+    },
     "conditions": "Condiciones",
     "phenomenonSheet": {
       "title": "¿Qué quieres ver en el mapa?",

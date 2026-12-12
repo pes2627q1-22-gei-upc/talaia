@@ -42,18 +42,25 @@ describe('mapRepository', () => {
     await cleanup();
     client.clear();
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it('descarrega el GeoJSON complet sense filtre de coordenades', async () => {
     mockedApiGet.mockResolvedValue(points);
     await expect(fetchMapPoints()).resolves.toEqual(points);
-    expect(mockedApiGet).toHaveBeenCalledWith('/punts');
+    expect(mockedApiGet).toHaveBeenCalledWith('/punts', undefined, {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
   });
 
   it('amb un fenomen, demana el seu índex (TG-274)', async () => {
     mockedApiGet.mockResolvedValue(points);
     await fetchMapPoints('via_lactia');
-    expect(mockedApiGet).toHaveBeenCalledWith('/punts', { objectiu: 'via_lactia' });
+    expect(mockedApiGet).toHaveBeenCalledWith(
+      '/punts',
+      { objectiu: 'via_lactia' },
+      { headers: { 'Cache-Control': 'no-cache' } },
+    );
   });
 
   it('les condicions i cada fenomen tenen la seva entrada a la memòria cau', async () => {
@@ -64,7 +71,10 @@ describe('mapRepository', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
     }
-    expect(mockedApiGet.mock.calls).toEqual([['/punts'], ['/punts', { objectiu: 'posta_sol' }]]);
+    expect(mockedApiGet.mock.calls).toEqual([
+      ['/punts', undefined, { headers: { 'Cache-Control': 'no-cache' } }],
+      ['/punts', { objectiu: 'posta_sol' }, { headers: { 'Cache-Control': 'no-cache' } }],
+    ]);
   });
 
   it('reutilitza els punts en tornar al mapa i els renova després del canvi d’hora', async () => {
@@ -89,6 +99,78 @@ describe('mapRepository', () => {
     const third = await renderHook(() => useMapPointsQuery(), { wrapper });
     await waitFor(() => expect(third.result.current.data).toEqual(updated));
     expect(mockedApiGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('amb el mapa obert canvia d’hora i no conserva les dades anteriors si falla la consulta', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-10-16T10:59:58Z'));
+    mockedApiGet.mockResolvedValueOnce(points).mockRejectedValueOnce(new Error('xarxa'));
+    const { result } = await renderHook(() => useMapPointsQuery(), { wrapper: QueryWrapper });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.data).toEqual(points);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2_000);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.hour).toBe(Math.floor(Date.parse('2026-10-16T11:00:00Z') / 3_600_000));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isError).toBe(true);
+    expect(result.current.positions?.features[0]).toMatchObject({
+      geometry: points.features[0]!.geometry,
+      properties: { id: 'montsec', nom: 'Montsec', index: null, condicions: null },
+    });
+    mockedApiGet.mockResolvedValueOnce(points);
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.data).toEqual(points);
+  });
+
+  it('conserva només les posicions en canviar de categoria mentre carrega', async () => {
+    let finish!: (value: PuntsMapaGeoJson) => void;
+    mockedApiGet.mockResolvedValueOnce(points).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result, rerender } = await renderHook(
+      ({ goal }: { goal: 'posta_sol' | null }) => useMapPointsQuery(true, goal),
+      { wrapper: QueryWrapper, initialProps: { goal: null } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(points));
+    await rerender({ goal: 'posta_sol' });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.positions?.features[0]?.properties).toMatchObject({
+      id: 'montsec',
+      index: null,
+      condicions: null,
+    });
+    await act(async () => finish(points));
+  });
+
+  it('revalida després del marge del worker encara que el catàleg no sigui buit', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-10-16T11:05:29Z'));
+    mockedApiGet.mockResolvedValue(points);
+    await renderHook(() => useMapPointsQuery(), { wrapper: QueryWrapper });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
+    expect(mockedApiGet).toHaveBeenCalledTimes(2);
+    expect(mockedApiGet).toHaveBeenLastCalledWith('/punts', undefined, {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
   });
 
   it('accepta un catàleg buit', async () => {

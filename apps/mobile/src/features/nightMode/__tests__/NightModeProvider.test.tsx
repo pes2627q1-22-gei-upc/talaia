@@ -188,7 +188,7 @@ it('fora de la franja no mira la ubicació ni demana el catàleg', async () => {
     expect(get).toHaveBeenCalledWith('/plans', { quan: 'futurs' }, expect.anything()),
   );
   expect(repo.position).not.toHaveBeenCalled();
-  expect(get).not.toHaveBeenCalledWith('/punts');
+  expect(get.mock.calls.some(([path]) => path === '/punts')).toBe(false);
   expect(theme()).toHaveTextContent('normal');
 });
 
@@ -206,7 +206,11 @@ it('en segon pla no mira la ubicació, encara que hi hagi un pla en franja', asy
   setAppState('background');
   serve([enFranja()]);
   await renderProvider();
-  await waitFor(() => expect(get).toHaveBeenCalledWith('/punts'));
+  await waitFor(() =>
+    expect(get).toHaveBeenCalledWith('/punts', undefined, {
+      headers: { 'Cache-Control': 'no-cache' },
+    }),
+  );
   expect(repo.position).not.toHaveBeenCalled();
   expect(theme()).toHaveTextContent('normal');
 });

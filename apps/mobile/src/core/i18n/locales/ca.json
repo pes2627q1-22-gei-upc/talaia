@@ -48,6 +48,16 @@
     "error": "No hem pogut carregar la comparació"
   },
   "map": {
+    "pointCard": {
+      "subtitle": "Punt d'observació · {{municipality}}",
+      "conditions": "Condicions actuals",
+      "at": "A les {{time}}",
+      "humidityUnavailable": "Humitat no disponible",
+      "inactive": "Aquest fenomen no es pot observar ara",
+      "unavailable": "Condicions no disponibles",
+      "open": "Obre la fitxa",
+      "darknessHint": "La foscor indica la contaminació lumínica del lloc."
+    },
     "conditions": "Condicions",
     "phenomenonSheet": {
       "title": "Què vols veure al mapa?",

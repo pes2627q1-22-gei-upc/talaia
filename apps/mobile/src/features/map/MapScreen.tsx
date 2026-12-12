@@ -26,6 +26,7 @@ import { SaveViewpointSheet } from '../viewpoints/SaveViewpointSheet';
 
 import NightMap from './NightMap';
 import { PhenomenonSheet } from './PhenomenonSheet';
+import { PointCard } from './PointCard';
 import { SpotCard } from './SpotCard';
 import { useMapViewModel } from './useMapViewModel';
 
@@ -155,7 +156,8 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
-  const showMapActions = !recommendations && !vm.spot && !vm.picker && !vm.viewpointMode;
+  const showMapActions =
+    !recommendations && !vm.spot && !vm.picker && !vm.selectedPoint && !vm.viewpointMode;
   const bounds = recommendations?.bounds ?? null;
   const collapsed = recommendations?.sheet.collapsed ?? false;
   // Amb un rànquing, la càmera s'enquadra als punts i a l'origen, sense que els tapin la capçalera
@@ -478,6 +480,15 @@ export function MapScreen() {
         </View>
       )}
       <PhenomenonSheet sheet={vm.phenomenonSheet} />
+      {vm.selectedPoint && (
+        <Animated.View
+          entering={enterUp}
+          exiting={exitDown}
+          style={[styles.spot, { bottom: spacing.md }]}
+        >
+          <PointCard key={vm.selectedPoint.point.properties.id} card={vm.selectedPoint} />
+        </Animated.View>
+      )}
       {vm.spot && (
         <Animated.View
           entering={enterUp}
