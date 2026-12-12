@@ -32,6 +32,34 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 describe('Formulari de punts', () => {
+  it('associa l’error al nom i li retorna el focus sense desar', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.fn(async () => jsonResponse(PUNT));
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <PuntForm
+        accessToken={TOKEN}
+        puntId={PUNT.id}
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        onAccessDenied={vi.fn()}
+      />,
+    );
+
+    const name = await screen.findByLabelText('Nom');
+    await user.clear(name);
+    await user.type(name, '   ');
+    await user.click(screen.getByRole('button', { name: 'Desa els canvis' }));
+
+    expect(name).toHaveFocus();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveAccessibleDescription('Indica el nom.');
+    expect(fetch).toHaveBeenCalledOnce();
+    await user.type(name, 'Nou nom');
+    expect(name).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('mostra els camps, les vuit direccions, l’estat inicial i les accions de creació', () => {
     render(
       <PuntForm

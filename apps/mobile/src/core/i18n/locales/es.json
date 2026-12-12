@@ -1311,10 +1311,14 @@
     }
   },
   "observation": {
+    "yourViewpoints": "Tus miradores",
+    "points": "Puntos",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hemos podido cargar los lugares",
     "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
-    "point": "Punto",
-    "choosePoint": "Elige un punto",
+    "point": "Lugar",
+    "choosePoint": "Elige un lugar",
     "title": "Registra la observación",
     "close": "Cerrar",
     "how": "¿Cómo ha ido?",
@@ -1461,5 +1465,32 @@
       "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
       "ok": "De acuerdo"
     }
+  },
+  "viewpoints": {
+    "title": "Mis miradores",
+    "count_one": "{{count}} mirador",
+    "count_other": "{{count}} miradores",
+    "help": "Ordenados alfabéticamente · Toca un mirador para abrirlo en el mapa. Desliza hacia la izquierda para gestionarlo.",
+    "loadError": "No se han podido cargar los miradores",
+    "empty": "Aún no tienes miradores",
+    "emptyMessage": "Guarda un lugar del mapa para encontrarlo aquí.",
+    "openMap": "Abre el mapa",
+    "mapNamed": "Abre {{name}} en el mapa",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "editTitle": "Edita el mirador",
+    "name": "Nombre del mirador",
+    "delete": "Elimina el mirador",
+    "deleteTitle": "¿Eliminar el mirador?",
+    "deleteMessage": "¿Quieres eliminar «{{name}}»?",
+    "deleteError": "No se ha podido eliminar el mirador. Inténtalo de nuevo.",
+    "saveError": "No se ha podido guardar el nombre. Comprueba que no esté repetido e inténtalo de nuevo.",
+    "notFound": "Este mirador ya no existe",
+    "swipeHint": "Desliza hacia la izquierda para editar o eliminar.",
+    "coordinates": "Coordenadas (latitud, longitud)",
+    "createdAt": "Guardado el",
+    "updatedAt": "Última modificación",
+    "detailsTitle": "Información del mirador",
+    "detailsHint": "Estos datos no se pueden editar."
   }
 }

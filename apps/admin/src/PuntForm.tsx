@@ -53,6 +53,8 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadError, setLoadError] = useState('');
   const [formError, setFormError] = useState('');
+  const [nameError, setNameError] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [formStatus, setFormStatus] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -85,6 +87,7 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
   function updateValue<Key extends keyof PuntFormValues>(key: Key, value: PuntFormValues[Key]) {
     setValues((current) => ({ ...current, [key]: value }));
     setFormError('');
+    setNameError(false);
     setFormStatus('');
   }
 
@@ -98,6 +101,8 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
       const parsed = createPuntChanges(values, original);
       if (!parsed.ok) {
         setFormError(parsed.error);
+        setNameError(parsed.field === 'nom');
+        if (parsed.field === 'nom') nameRef.current?.focus();
         return;
       }
       if (Object.keys(parsed.value).length === 0) {
@@ -124,6 +129,8 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
     const parsed = createPuntPayload(values);
     if (!parsed.ok) {
       setFormError(parsed.error);
+      setNameError(parsed.field === 'nom');
+      if (parsed.field === 'nom') nameRef.current?.focus();
       return;
     }
 
@@ -204,6 +211,9 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
             Nom
             <input
               type="text"
+              ref={nameRef}
+              aria-invalid={nameError || undefined}
+              aria-describedby={nameError ? 'punt-form-error' : undefined}
               value={values.nom}
               onChange={(event) => updateValue('nom', event.target.value)}
               maxLength={100}
@@ -343,7 +353,7 @@ export function PuntForm({ accessToken, puntId, onCancel, onSaved, onAccessDenie
         </fieldset>
 
         {formError ? (
-          <p className="admin-message" role="alert">
+          <p id="punt-form-error" className="admin-message" role="alert">
             {formError}
           </p>
         ) : null}
