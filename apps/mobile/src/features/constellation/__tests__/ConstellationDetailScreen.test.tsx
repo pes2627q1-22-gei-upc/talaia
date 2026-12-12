@@ -231,7 +231,7 @@ describe('«Apunta al cel» i «On veure-la» a sota (TG-247, TG-213)', () => {
     expect(screen.getByRole('button', { name: sky })).toBeOnTheScreen();
   });
 
-  it('«Apunta al cel» obre la vista amb la constel·lació i «On veure-la», el mapa', async () => {
+  it('«On veure-la» obre el mapa amb les constel·lacions de la nit', async () => {
     await renderScreen();
     fireEvent.press(await screen.findByRole('button', { name: 'On veure-la' }));
     expect(router.push).toHaveBeenLastCalledWith(
@@ -240,7 +240,11 @@ describe('«Apunta al cel» i «On veure-la» a sota (TG-247, TG-213)', () => {
         params: expect.objectContaining({ objectiu: 'constellacions', data: visibles.nit }),
       }),
     );
-    fireEvent.press(screen.getByRole('button', { name: 'Apunta al cel' }));
+  });
+
+  it('«Apunta al cel» obre la vista amb la constel·lació', async () => {
+    await renderScreen();
+    fireEvent.press(await screen.findByRole('button', { name: 'Apunta al cel' }));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/apunta-al-cel',
       params: { objectiu: 'Ori' },
