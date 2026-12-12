@@ -174,7 +174,7 @@ export function useConstellationDetailViewModel(code: string) {
     }
   }
 
-  // «On veure-la» (TG-213): el rànquing de les constel·lacions de la mateixa nit que la fitxa, des
+  // «On veure-la» (TG-213): el rànquing per a aquesta constel·lació la mateixa nit que la fitxa, des
   // d'on és l'usuari. Sense la seva ubicació (la fitxa surt del centre de Catalunya) o si aquesta
   // nit no es veu, no hi ha cap lloc a recomanar.
   const night = visible.data?.nit;
@@ -183,17 +183,22 @@ export function useConstellationDetailViewModel(code: string) {
       ? {
           label: t('constellation.whereToSee'),
           variant: 'primary' as const,
+          // El codi va a `/recomanacions` (TG-212); el nom, a la capçalera i a l'enrere.
           onPress: () =>
             router.push({
               pathname: '/recomanacions',
-              params: recommendationsParams(
-                buildRecommendationsQuery('constellacions', {
-                  ...defaultSettings(new Date(now)),
-                  night,
-                  origin: gps,
-                }),
-                gps.name || undefined,
-              ),
+              params: {
+                ...recommendationsParams(
+                  buildRecommendationsQuery('constellacions', {
+                    ...defaultSettings(new Date(now)),
+                    night,
+                    origin: gps,
+                  }),
+                  gps.name || undefined,
+                ),
+                constellacio: constellation.codi,
+                constellationName: constellation.nom,
+              },
             }),
         }
       : null;

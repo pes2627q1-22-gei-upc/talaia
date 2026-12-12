@@ -287,7 +287,7 @@ describe('«Apunta al cel» i «On veure-la» (TG-247, TG-213)', () => {
     });
   });
 
-  it('«On veure-la» obre el mapa amb les constel·lacions, la nit de la fitxa i l’origen', async () => {
+  it('«On veure-la» obre el mapa amb aquesta constel·lació, la nit de la fitxa i l’origen', async () => {
     const { result } = await renderVm();
     await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
     if (result.current.status !== 'ok') throw new Error('sense fitxa');
@@ -304,6 +304,9 @@ describe('«Apunta al cel» i «On veure-la» (TG-247, TG-213)', () => {
         finsA: '6',
         tempsMaxim: '150',
         lloc: 'Barcelona',
+        // El codi va a `/recomanacions` (TG-212) i el nom, a la capçalera i a l'enrere.
+        constellacio: 'Ori',
+        constellationName: 'Orió',
       },
     });
   });

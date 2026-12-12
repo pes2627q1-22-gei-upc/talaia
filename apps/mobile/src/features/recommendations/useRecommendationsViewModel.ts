@@ -71,6 +71,11 @@ export function useRecommendationsViewModel() {
     return t('explore.when.picked', { weekday: weekdays[weekday], day, month });
   })();
   const travel = minutes == null ? null : duration(minutes);
+  // «On veure-la» (TG-213): «Orió, aquesta nit». El nom ve de la fitxa; si la ruta no el porta, el
+  // llatí que torna l'API.
+  const constellationName = query.constellacio
+    ? (params.constellationName ?? data?.constellacio?.nomLlati ?? query.constellacio)
+    : null;
   const title = eventSearch
     ? (params.eventName ?? t('event.title'))
     : nearby
@@ -78,7 +83,7 @@ export function useRecommendationsViewModel() {
         ? t('recommendations.nearby.title', { when })
         : t('recommendations.nearby.label')
       : t('recommendations.title', {
-          goal: t(`explore.goals.${query.objectiu ?? 'cel_estrellat'}`),
+          goal: constellationName ?? t(`explore.goals.${query.objectiu ?? 'cel_estrellat'}`),
           when,
         });
   const subtitle = (() => {
@@ -138,7 +143,8 @@ export function useRecommendationsViewModel() {
       travel: time,
       distance,
       rank,
-      highlighted: position === 0 && data?.avis !== 'sense_previsio',
+      // Sense previsió o amb la constel·lació baixa, cap punt no és el millor (tots surten igual).
+      highlighted: position === 0 && !data?.avis,
       accessibilityLabel: [
         `${rank}: ${punt.nom}`,
         index,
@@ -181,9 +187,11 @@ export function useRecommendationsViewModel() {
       notice:
         data?.avis === 'sense_previsio'
           ? t('recommendations.noEventForecast')
-          : eventSearch
-            ? t('recommendations.qualityDistanceHint')
-            : null,
+          : data?.avis === 'constellacio_no_visible'
+            ? t('recommendations.constellationNotVisible', { name: constellationName })
+            : eventSearch
+              ? t('recommendations.qualityDistanceHint')
+              : null,
       state,
       rows,
       loadingLabel: t('recommendations.loading'),

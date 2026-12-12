@@ -942,6 +942,7 @@
     "collapseSheet": "Plegar la lista",
     "expandSheet": "Desplegar la lista",
     "noEventForecast": "Todavía no hay previsión para este fenómeno. Los puntos se muestran por distancia; consulta el índice cuando se acerque la fecha.",
+    "constellationNotVisible": "{{name}} no sube lo suficiente de noche desde ninguno de estos puntos. Elige otra noche.",
     "emptyEventHint": "Vuelve a intentarlo más adelante.",
     "eventRanking": "Ranking de mejores puntos",
     "qualityDistanceHint": "Priorizamos los niveles de visibilidad: cielo despejado, justo y cubierto. Dentro de cada nivel, combinamos el índice y la proximidad.",

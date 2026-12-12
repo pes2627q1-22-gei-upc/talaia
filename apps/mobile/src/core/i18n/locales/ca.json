@@ -942,6 +942,7 @@
     "collapseSheet": "Plega la llista",
     "expandSheet": "Desplega la llista",
     "noEventForecast": "Encara no hi ha previsió per a aquest fenomen. Els punts es mostren per distància; consulta l'índex quan s'acosti la data.",
+    "constellationNotVisible": "{{name}} no s'aixeca prou de nit des de cap d'aquests punts. Tria una altra nit.",
     "emptyEventHint": "Torna-ho a provar més endavant.",
     "eventRanking": "Rànquing de millors punts",
     "qualityDistanceHint": "Prioritzem els nivells de visibilitat: cel ras, just i tapat. Dins de cada nivell, combinem l'índex i la proximitat.",
