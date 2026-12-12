@@ -1,6 +1,6 @@
 # Mesura dels requisits no funcionals (TG-182 i TG-224)
 
-> **Última mesura: 11/12/2026** (TG-224), amb els vuit RNF i el que s'ha corregit: [Segona mesura](#segona-mesura-11122026-tg-224). La resta del document és la primera, de l'11/11, i el mètode.
+> **Última mesura: 11/12/2026** (TG-224), amb els vuit RNF i el que s'ha corregit: [Segona mesura](#segona-mesura-11122026-tg-224). L'RNF08 i el monitor de l'RNF04 són del 12/12. La resta del document és la primera, de l'11/11, i el mètode.
 
 Primera mesura dels quatre RNF de Taiga que demana la TG-182 ([TEC] TG-117): RNF01 (mapa), RNF02 (API), RNF03 (qualitat) i RNF05 (accessibilitat). L'RNF04 (disponibilitat), el 06 (privadesa), el 07 (multiidioma) i el 08 (frescor de l'índex) encara no tenen cap mesura: van a la TG-224 del Sprint 3, «Mesurar els RNF i corregir els que no es compleixin» (vegeu [Següents passos](#següents-passos)). Els RNF i com es mesura cadascun són a [backlog.md](backlog.md#requisits-no-funcionals) i a Taiga. Aquesta mesura es repeteix al final del sprint, després de la `release/0.2.0` del 20/11: vegeu [Com repetir la mesura](#com-repetir-la-mesura).
 
@@ -13,11 +13,11 @@ API de producció a la versió 0.3.0 (`/health`) i `snapshot` a `a4a3860`. Matei
 | [RNF01](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/122) · Mapa | < 2 s (p95) en 4G | Sense mesurar: calen un iPhone i un Android ([procediment](#procediment-al-dispositiu)) | Pendent |
 | [RNF02](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/123) · API | p95 < 500 ms, 50 alhora | `/punts` 123 i 145 ms · `/recomanacions` **898 i 922 ms** · `/esdeveniments` sense mesurar | **No compleix** · corregit al codi, cal tornar-ho a mesurar un cop desplegat |
 | [RNF03](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/124) · Qualitat | Gate en verd, ≥ 70 % al codi nou | Gate **Passed**, 92,8 % al codi nou, 0 bugs, 0 vulnerabilitats | Compleix |
-| [RNF04](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/125) · Disponibilitat | ≥ 99 % a les setmanes de la demo | **Sense dades:** no hi ha cap monitor extern | No es pot afirmar |
+| [RNF04](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/125) · Disponibilitat | ≥ 99 % a les setmanes de la demo | **Sense dades fins ara:** monitor des de GitHub cada 5 min, a punt quan hi hagi la variable `API_PUBLIC_URL` ([com](#rnf04--disponibilitat)) | No es pot afirmar |
 | [RNF05](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/126) · Accessibilitat | ≥ 44 pt, AA, tot etiquetat | Els elements que feien menys de 44 pt, corregits; revisió amb VoiceOver i TalkBack pendent | Test automàtic: compleix · dispositiu: pendent |
 | [RNF06](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/127) · Privadesa | Cap usuari veu dades d'un altre | 82 de 82 tests de RLS i d'eliminació del compte; `anon` i `authenticated`, sense cap permís a les 28 taules | Compleix |
-| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.203 textos en els tres idiomes. Punts oficials: 32 de 32. Punts de la comunitat: **0 de 2** | **No compleix** per 2 punts |
-| [RNF08](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/129) · Frescor de l'índex | < 1 h 15 min | Sense mesurar: cal la base de dades de producció ([consulta](#rnf08--frescor-de-líndex)) | Pendent |
+| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.203 textos en els tres idiomes. Punts: 34 de 34 (els 2 de la comunitat, traduïts el 12/12) | Compleix · els punts nous de la comunitat arriben només en un idioma |
+| [RNF08](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/129) · Frescor de l'índex | < 1 h 15 min | Ara 15 min com a molt als 34 punts. Del 27/11 al 12/12, **13 vegades** més d'1 h 15 min (fins a 3 h): 10 h 45 min de 382 h | **No compleix** · corregit al codi, cal comprovar-ho un cop desplegat |
 
 ### RNF02 · `/recomanacions`
 
@@ -55,7 +55,18 @@ Anàlisi de l'11/12 a les 10:43 (`a4a3860`), a [`rnf/`](rnf/): cobertura del cod
 
 ### RNF04 · Disponibilitat
 
-No hi ha cap monitor que consulti `/health` des de fora de la VM, i la [ADR-0035](decisions/0035-avis-deploy.md) ja avisa que una caiguda entre deploys no la veu ningú. Sense dades no es pot donar cap percentatge, i el temps passat no es pot recuperar. Cal un monitor extern cada 5 minuts (per exemple UptimeRobot, amb un compte de l'equip) com més aviat millor: cada dia que passa abans de la presentació és un dia sense mesura.
+No hi ha cap monitor que consulti `/health` des de fora de la VM, i la [ADR-0035](decisions/0035-avis-deploy.md) ja avisa que una caiguda entre deploys no la veu ningú. Sense dades no es pot donar cap percentatge, i el temps passat no es pot recuperar.
+
+**Monitor (12/12):** [`rnf04-disponibilitat.yml`](../.github/workflows/rnf04-disponibilitat.yml) demana `/health` de producció des de GitHub cada 5 minuts, amb un segon intent als 20 s. Cada execució és una mostra: en verd l'API respon `ok`, en vermell no. El repositori és públic i no gasta minuts, i no cal cap compte nou. GitHub pot endarrerir o saltar-se alguna execució programada, o sigui que és un mostreig, no un monitor al minut.
+
+L'adreça no es desa al codi: és la variable del repositori `API_PUBLIC_URL` (la del `.env`, acabada en `/api/v1`), que ha de crear algú amb permís d'administrador a *Settings → Secrets and variables → Actions → Variables*. Sense la variable el job no s'executa, i el workflow comença a funcionar quan arriba a `snapshot`. El percentatge, des d'una data:
+
+```bash
+gh run list -R pes2627q1-22-gei-upc/talaia --workflow rnf04-disponibilitat.yml -L 5000 \
+  --created '>=2026-12-14' --json conclusion \
+  --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")]
+        | "\(map(select(.conclusion == "success")) | length) de \(length) mostres en verd"'
+```
 
 ### RNF05 · Accessibilitat
 
@@ -87,13 +98,15 @@ La CI no executa els tests de `supabase/tests`. Perquè una taula nova no s'esca
 
 - **App:** `locales.test.ts` compara les claus: 1.203 textos a cada idioma i cap de buit.
 - **Constel·lacions, fenòmens i esdeveniments:** les dades surten dels seeds amb `ca`, `es` i `en` a cada fitxa, i `build-seed-astronomia.test.ts` rebutja les que no en tenen algun.
-- **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», surten en català en els tres.
+- **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», sortien en català en els tres.
 
-En aprovar una proposta, el text només és en l'idioma de qui l'ha escrit. Per complir l'RNF cal traduir aquests dos punts, i decidir si els textos dels usuaris hi entren: si hi entren, la moderació ha de demanar les traduccions abans de publicar.
+**12/12:** s'han traduït aquests dos punts al castellà i a l'anglès directament a `punts_observacio.textos` de producció (una transacció, només si encara no tenien `es` ni `en`). La fitxa de l'API ja els torna en els tres idiomes, i els 34 punts publicats tenen nom i descripció a `ca`, `es` i `en`.
+
+En aprovar una proposta, el text només és en l'idioma de qui l'ha escrit, així que cada punt nou de la comunitat tornarà a incomplir l'RNF fins que algú el tradueixi. Queda per decidir si els textos dels usuaris hi entren: si hi entren, la moderació ha de demanar les traduccions abans de publicar.
 
 ### RNF08 · Frescor de l'índex
 
-El worker recalcula l'índex cada hora i deixa una fila a `execucions_worker`. L'API pública no diu quan s'ha calculat cada punt, i per aquesta tasca no s'ha consultat la base de dades de producció. Es mesura amb dues consultes de només lectura a l'editor SQL de Supabase:
+El worker recalcula l'índex cada hora i deixa una fila a `execucions_worker`. L'API pública no diu quan s'ha calculat cada punt, i es mesura amb dues consultes de només lectura a la base de dades de producció:
 
 ```sql
 -- L'antiguitat de l'índex de cada punt publicat ara mateix. Compleix si cap fila passa d'1 h 15 min.
@@ -115,12 +128,21 @@ group by 1
 order by 1 desc;
 ```
 
+Resultat del 12/12 a les 23:19:
+
+- **Ara mateix:** els 34 punts publicats tenen índex, i el més antic és de fa 15 min. Compleix.
+- **Historial, del 27/11 al 12/12:** 370 execucions. **13 vegades** l'índex va passar d'1 h 15 min sense recalcular: 12 forats de 2 h i un de 3 h (el 6/12). Sumat, 10 h 45 min fora de l'objectiu de 382 h (el 97,2 % del temps dins). En cap d'aquests forats no hi ha cap fila, ni d'error: el recàlcul no es va arribar a executar.
+
+**Causa:** node-cron 4 programa cada execució amb un `setTimeout` fins a l'hora en punt i, quan es dispara, compara l'hora del sistema amb la prevista: si fa més d'1 s que havia de començar, la dona per perduda i espera la següent, només amb un avís al log del contenidor (`missed execution at …`). No s'ha mirat el log de la VM: és l'explicació que encaixa amb hores que falten sense cap fila d'error, i es confirma amb `docker compose logs worker | grep 'missed execution'`.
+
+**Correcció:** [`cron.ts`](../services/worker/src/cron.ts) dona 5 min de marge a totes les tasques del worker (el recàlcul i la XEMA). [`cron.test.ts`](../services/worker/src/__tests__/cron.test.ts) ho prova amb el node-cron de debò i un rellotge que va 2 s avançat: sense el marge l'execució es perd i amb el marge es fa. **L'RNF08 no es dona per complert fins a repetir la segona consulta amb això desplegat**, des del dia del deploy.
+
 ### Què queda
 
 1. **RNF02:** desplegar la correcció i repetir `npm run rnf:api`. `/esdeveniments` continua sense mesurar: cal el JWT d'un compte de prova.
-2. **RNF04:** donar d'alta el monitor extern.
-3. **RNF08:** executar les dues consultes i apuntar-ne el resultat aquí.
-4. **RNF07:** traduir els dos punts i decidir què es fa amb els textos dels usuaris.
+2. **RNF04:** crear la variable `API_PUBLIC_URL` al repositori (cal un administrador) i, el dia de la demo, calcular el percentatge amb l'ordre de dalt.
+3. **RNF08:** un cop desplegat el marge de node-cron, repetir la segona consulta des del dia del deploy.
+4. **RNF07:** decidir què es fa amb els textos dels punts nous de la comunitat (els dos d'ara ja estan traduïts).
 5. **RNF01 i RNF05:** les mesures al dispositiu.
 
 ## Resum de la primera mesura (11/11/2026)
