@@ -91,33 +91,15 @@ describe('capes dels miradors i dels favorits (TG-311)', () => {
         properties: { id: 'm1', nom: 'La Collada' },
       },
     ]);
-    expect(data.favorites.features[0]?.properties).toEqual({ id: 'montsec', pin: false });
+    expect(data.favorites.features[0]?.properties).toEqual({ id: 'montsec' });
   });
 
-  it('el cor només es desplaça damunt de l’anell si el pin del punt es veu', () => {
-    // Dins d'un grup, fora del rànquing o sense punts carregats: el cor va sobre el lloc.
-    expect(personalData(markers).favorites.features[0]?.properties).toMatchObject({ pin: false });
-    expect(
-      personalData(markers, new Set(['montsec'])).favorites.features[0]?.properties,
-    ).toMatchObject({ pin: true });
-    const heart = personalLayers(palette).find(({ id }) => id === FAVORITES_LAYER);
-    expect(heart).toMatchObject({
-      layout: {
-        'icon-offset': ['case', ['get', 'pin'], ['literal', [14, -48]], ['literal', [0, 0]]],
-      },
+  it('amaga el favorit dels punts del catàleg', () => {
+    expect(personalData(markers, new Set(['montsec'])).favorites.features).toEqual([]);
+    expect(personalData(markers, new Set()).favorites.features).toHaveLength(1);
+    expect(personalLayers(palette).find(({ id }) => id === VIEWPOINTS_LAYER)).toMatchObject({
+      layout: { 'icon-offset': [0, 5] },
     });
-  });
-
-  it('quan canvien els pins a la vista, el cor es mou', () => {
-    fakeContext();
-    const { map, sources } = fakeMap();
-    syncPersonalMarkers(map as unknown as Map, markers, palette);
-    syncPersonalMarkers(map as unknown as Map, markers, palette, new Set(['montsec']));
-    expect(sources[FAVORITES_SOURCE]!.setData).toHaveBeenCalledWith(
-      expect.objectContaining({
-        features: [expect.objectContaining({ properties: { id: 'montsec', pin: true } })],
-      }),
-    );
   });
 
   it('les capes no es poden amagar: es veuen encara que es trepitgin', () => {

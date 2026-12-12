@@ -62,12 +62,16 @@ const markerPalette = {
 const personalPalette = {
   background: normal.nit,
   text: normal.lluna,
-  viewpoint: normal.lluna,
+  viewpoint: normal.far,
   favorite: normal.far,
 };
 
 /** En mode nit, en el color més clar, com els pins: el filtre el passa al vermell més viu. */
-const nightPersonalPalette = { ...personalPalette, favorite: normal.lluna };
+const nightPersonalPalette = {
+  ...personalPalette,
+  viewpoint: normal.lluna,
+  favorite: normal.lluna,
+};
 
 const nightMarkerPalette = {
   ...markerPalette,
