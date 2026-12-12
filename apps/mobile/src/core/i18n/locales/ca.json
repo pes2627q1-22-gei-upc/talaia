@@ -240,7 +240,9 @@
     "notFoundMessage": "Torna a la llista i tria'n una altra.",
     "errorTitle": "No hem pogut carregar la constel·lació",
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
-    "retry": "Torna-ho a provar"
+    "retry": "Torna-ho a provar",
+    "pointSky": "Apunta al cel",
+    "whereToSee": "On veure-la"
   },
   "event": {
     "radiant": "Radiant",
@@ -281,7 +283,8 @@
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
     "whereToWatch": "On veure-ho",
-    "alert": "Avisa'm si serà bona nit"
+    "alert": "Avisa'm si serà bona nit",
+    "pointSky": "Apunta al cel"
   },
   "profile": {
     "observations": "Observacions i trofeus",
@@ -939,6 +942,7 @@
     "collapseSheet": "Plega la llista",
     "expandSheet": "Desplega la llista",
     "noEventForecast": "Encara no hi ha previsió per a aquest fenomen. Els punts es mostren per distància; consulta l'índex quan s'acosti la data.",
+    "constellationNotVisible": "{{name}} no s'aixeca prou de nit des de cap d'aquests punts. Tria una altra nit.",
     "emptyEventHint": "Torna-ho a provar més endavant.",
     "eventRanking": "Rànquing de millors punts",
     "qualityDistanceHint": "Prioritzem els nivells de visibilitat: cel ras, just i tapat. Dins de cada nivell, combinem l'índex i la proximitat.",

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
+import { openSky, skyParamsForEvent } from '@/features/arView/skyRoute';
+import { useEventQuery } from '@/features/event/eventRepository';
 import { useEventRecommendations } from '@/features/event/useEventRecommendations';
 
 import type { ColorToken } from '@/core/theme/tokens';
@@ -91,6 +93,17 @@ export function useCalendarViewModel() {
     );
   const featured = featuredEvent(filterSelected(upcoming.data?.data ?? []), now);
   const recommendations = useEventRecommendations(featured);
+  // «Apunta al cel» (TG-247): la llista no porta `objectiuCel`; el detall és el mateix que obrirà
+  // la fitxa (memòria cau compartida). Mentre no arriba, o si falla, el botó no surt.
+  const featuredDetail = useEventQuery(
+    featured?.id ?? '',
+    i18n.resolvedLanguage ?? 'ca',
+    !!featured,
+  );
+  const featuredSky =
+    featured && featuredDetail.data?.id === featured.id
+      ? skyParamsForEvent(featuredDetail.data)
+      : null;
   const previousMonth = shiftMonth(month, -1);
   const nextMonth = shiftMonth(month, 1);
   const visibleByStatus = (items: Esdeveniment[], includePast = showPast) =>
@@ -223,6 +236,14 @@ export function useCalendarViewModel() {
       ...recommendations,
       onPress: () => void recommendations.onPress(featured ? formatDay(eventDate(featured)) : ''),
     },
+    /** «Apunta al cel» (TG-247), secundari al costat d'«On veure-ho»; sense objectiu, no surt. */
+    featuredSky: featuredSky
+      ? {
+          label: t('event.pointSky'),
+          variant: 'secondary' as const,
+          onPress: () => openSky(featuredSky),
+        }
+      : null,
     monthPicker: {
       visible: monthOpen,
       month: draftMonth,

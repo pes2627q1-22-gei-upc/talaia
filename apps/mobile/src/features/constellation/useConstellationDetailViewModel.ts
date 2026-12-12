@@ -1,9 +1,16 @@
 import { defaultNight, upcomingNight } from '@talaia/shared';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
+import { openSky, skyParamsForConstellation } from '@/features/arView/skyRoute';
+import {
+  buildRecommendationsQuery,
+  defaultSettings,
+  recommendationsParams,
+} from '@/features/explore/exploreModel';
 import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
 import { CATALONIA_CENTRE, directionFromAzimuth } from './constellationModel';
@@ -167,6 +174,41 @@ export function useConstellationDetailViewModel(code: string) {
     }
   }
 
+  // «On veure-la» (TG-213): el rànquing per a aquesta constel·lació la mateixa nit que la fitxa, des
+  // d'on és l'usuari. Sense la seva ubicació (la fitxa surt del centre de Catalunya) o si aquesta
+  // nit no es veu, no hi ha cap lloc a recomanar.
+  const night = visible.data?.nit;
+  const whereToSee =
+    tonight.status === 'visible' && !fromCentre && gps && night
+      ? {
+          label: t('constellation.whereToSee'),
+          variant: 'primary' as const,
+          // El codi va a `/recomanacions` (TG-212); el nom, a la capçalera i a l'enrere.
+          onPress: () =>
+            router.push({
+              pathname: '/recomanacions',
+              params: {
+                ...recommendationsParams(
+                  buildRecommendationsQuery('constellacions', {
+                    ...defaultSettings(new Date(now)),
+                    night,
+                    origin: gps,
+                  }),
+                  gps.name || undefined,
+                ),
+                constellacio: constellation.codi,
+                constellationName: constellation.nom,
+              },
+            }),
+        }
+      : null;
+  // «Apunta al cel» (TG-247): la vista busca la constel·lació encara que aquesta nit no es vegi.
+  const pointSky = {
+    label: t('constellation.pointSky'),
+    variant: 'secondary' as const,
+    onPress: () => openSky(skyParamsForConstellation(constellation.codi)),
+  };
+
   const { font } = constellation;
   return {
     ...common,
@@ -177,6 +219,8 @@ export function useConstellationDetailViewModel(code: string) {
     whenTitle: t('constellation.whenTitle'),
     findTitle: t('constellation.findTitle'),
     tonight,
+    /** A sota, fora del scroll: el secundari a l'esquerra i el principal a la dreta. */
+    actions: whereToSee ? [pointSky, whereToSee] : [pointSky],
     mythTitle: t('constellation.myth'),
     myth: constellation.descripcio ?? t('constellation.noMyth'),
     source: font

@@ -42,9 +42,13 @@ const explicacio: EsdevenimentDetall['explicacio'] = {
 };
 
 /** El que respon `GET /esdeveniments/{id}` (TG-138). */
-function detail(event: Esdeveniment, precisio: Precision): EsdevenimentDetall {
+function detail(
+  event: Esdeveniment,
+  precisio: Precision,
+  objectiuCel: EsdevenimentDetall['objectiuCel'] = null,
+): EsdevenimentDetall {
   const { inici, maxim, fi } = event;
-  return { ...event, horari: { inici, maxim, fi, precisio }, explicacio };
+  return { ...event, horari: { inici, maxim, fi, precisio }, explicacio, objectiuCel };
 }
 const perDies: Precision = { inici: 'dia', maxim: 'dia', fi: 'dia' };
 
@@ -255,4 +259,26 @@ it('un fenomen sense objectiu a «Què vols veure?» no porta la campana', async
   ]);
   if (result.current.status !== 'ok') throw new Error('no s’ha carregat');
   expect(result.current.alert).toBeNull();
+});
+
+it('«Apunta al cel» surt quan arriba el detall amb el radiant, no amb el calendari (TG-247)', async () => {
+  let arrive!: (value: EsdevenimentDetall) => void;
+  get.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+  const { result } = await renderVm('orionids-2026', [orionids]);
+  // El calendari no porta `objectiuCel`: no se sap encara què s'ha de buscar.
+  expect(result.current).toMatchObject({ status: 'ok', pointSky: null });
+
+  arrive(detail(orionids, perDies, { tipus: 'radiant', ascensioRecta: 95, declinacio: 16 }));
+  await waitFor(() =>
+    expect(result.current).toMatchObject({
+      pointSky: { label: 'Apunta al cel', variant: 'secondary' },
+    }),
+  );
+});
+
+it('sense res a buscar al cel, cap «Apunta al cel» (TG-247)', async () => {
+  get.mockResolvedValue(detail({ ...orionids, tipus: 'eclipsi_solar' }, perDies, null));
+  const { result } = await renderVm('orionids-2026');
+  await waitFor(() => expect(result.current).toHaveProperty('description', explicacio.fenomen));
+  expect(result.current).toHaveProperty('pointSky', null);
 });

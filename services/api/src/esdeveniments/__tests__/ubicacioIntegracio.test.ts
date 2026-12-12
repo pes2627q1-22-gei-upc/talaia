@@ -10,6 +10,7 @@ const ara = new Date('2026-12-07T10:00:00Z');
 const event: FilaEsdeveniment = {
   codi: 'pluja',
   tipus: 'pluja_estels',
+  fenomen: 'pluja',
   inici: new Date('2026-12-04T00:00:00Z'),
   fi: new Date('2026-12-20T23:59:59Z'),
   maxim: new Date('2026-12-14T14:00:00Z'),
@@ -18,6 +19,7 @@ const event: FilaEsdeveniment = {
   textosEsdeveniment: {},
   organitzacio: 'IMO',
   metodeCalcul: null,
+  radiantMaxim: null,
 };
 const referencia = { nom: 'Àger', latitud: 42, longitud: 1 };
 const fila = {

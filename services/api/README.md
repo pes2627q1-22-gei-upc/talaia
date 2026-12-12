@@ -263,9 +263,17 @@ Exemple de resposta resumit:
     "particularitat": "El màxim és prou ample perquè també siguin útils les nits pròximes.",
     "observacioGeneral": "Busqueu un cel fosc durant la segona meitat de la nit.",
     "observacioEsdeveniment": "Observeu la matinada del màxim, quan Orió sigui més alt."
-  }
+  },
+  "objectiuCel": { "tipus": "radiant", "ascensioRecta": 95, "declinacio": 16 }
 }
 ```
+
+`objectiuCel` (TG-247) diu què s'ha de buscar al cel per veure'l, per a «Apunta al cel» de l'app:
+`{ tipus: 'lluna' }` a les fases, les superllunes i els eclipsis de Lluna; `{ tipus: 'planeta',
+planeta }` a les conjuncions, amb el primer planeta del codi del fenomen
+(`conjuncio-lluna-jupiter` → `jupiter`, `conjuncio-mart-jupiter` → `mart`); i el radiant (J2000,
+en graus, de `radiant_maxim`) a les pluges d'estels. Un eclipsi de Sol, o una pluja sense radiant,
+porta `null`.
 
 Respon 404 si l'identificador no correspon a cap esdeveniment publicable; manté 401 per
 credencial absent o invàlida i 503 quan no es pot consultar la base de dades o el punt oficial.

@@ -6,9 +6,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
+import { ActionBar } from '@/shared/ui/ActionBar';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
-import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
@@ -20,7 +20,10 @@ const appear = FadeIn.duration(motion.base).reduceMotion(ReduceMotion.System);
 const infoIcon = require('@/assets/images/point/info.svg');
 const alertIcon = require('@/assets/images/profile/alerts.svg');
 
-/** Fitxa d'un esdeveniment del calendari (HU10, mockup 09). El mite, el millor lloc i els plans són d'altres històries. */
+/**
+ * Fitxa d'un esdeveniment del calendari (HU10, mockup 09). A sota, fora del scroll, «Apunta al
+ * cel» (TG-247) i «On veure-ho» (TG-141), o l'avís si ja ha passat.
+ */
 export function EventDetailScreen({ eventId }: { eventId: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -130,22 +133,20 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
               </View>
             </Animated.View>
           </ScrollView>
-          <View style={styles.action}>
+          <ActionBar actions={vm.actions}>
             {vm.past ? (
               <View style={styles.pastNotice} accessibilityRole="text">
                 <AppText variant="label" color="boira">
                   {vm.pastLabel}
                 </AppText>
               </View>
-            ) : (
-              <Button {...vm.recommendations} haptic />
-            )}
-            {!vm.past && vm.recommendations.message ? (
+            ) : null}
+            {vm.whereMessage ? (
               <AppText variant="small" color="boira" accessibilityLiveRegion="polite">
-                {vm.recommendations.message}
+                {vm.whereMessage}
               </AppText>
             ) : null}
-          </View>
+          </ActionBar>
         </>
       )}
       <LinearGradient
@@ -222,10 +223,4 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.xxs,
   },
   observation: { gap: spacing.sm },
-  action: {
-    backgroundColor: colors.nit,
-    paddingHorizontal: spacing.ml,
-    paddingVertical: spacing.ms,
-    gap: spacing.sm,
-  },
 }));

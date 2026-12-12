@@ -11,6 +11,8 @@ import {
 } from '../calendarRepository';
 import { useCalendarViewModel } from '../useCalendarViewModel';
 
+import { useEventQuery } from '@/features/event/eventRepository';
+
 jest.mock('../calendarRepository', () => ({
   useCalendarEventsQuery: jest.fn(),
   useCalendarPreviewEventsQuery: jest.fn(() => ({ data: { data: [] } })),
@@ -25,6 +27,9 @@ jest.mock('@/features/event/useEventRecommendations', () => ({
   }),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/features/event/eventRepository', () => ({
+  useEventQuery: jest.fn(() => ({ data: undefined })),
+}));
 
 const query = jest.mocked(useCalendarEventsQuery);
 const event = (id: string, date: string): Esdeveniment => ({
@@ -145,6 +150,56 @@ describe('useCalendarViewModel', () => {
     await act(() => result.current.selectFilter('sun'));
     await act(() => result.current.selectFilter('meteor'));
     expect(result.current.featured).toBeUndefined();
+  });
+
+  describe('«Apunta al cel» del destacat (TG-247)', () => {
+    const detail = jest.mocked(useEventQuery);
+    const withFeatured = () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-10-22T12:00:00Z'));
+      jest
+        .mocked(useUpcomingEventsQuery)
+        .mockReturnValue({ data: { data: [event('lluna', '2026-10-23')] } } as ReturnType<
+          typeof useUpcomingEventsQuery
+        >);
+    };
+    const detailReturns = (data: unknown) =>
+      detail.mockReturnValue({ data } as ReturnType<typeof useEventQuery>);
+    afterEach(() =>
+      detail.mockReturnValue({ data: undefined } as ReturnType<typeof useEventQuery>),
+    );
+
+    it('obre la vista amb l’objectiu del detall del destacat', async () => {
+      withFeatured();
+      detailReturns({ ...event('lluna', '2026-10-23'), objectiuCel: { tipus: 'lluna' } });
+      const { result } = await renderHook(() => useCalendarViewModel());
+      expect(detail).toHaveBeenLastCalledWith('lluna', 'ca', true);
+      expect(result.current.featuredSky).toMatchObject({
+        label: 'Apunta al cel',
+        variant: 'secondary',
+      });
+      result.current.featuredSky!.onPress();
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/apunta-al-cel',
+        params: { objectiu: 'moon' },
+      });
+    });
+
+    it('no surt mentre el detall no ha arribat, sense objectiu o amb el detall d’un altre', async () => {
+      withFeatured();
+      const { result, rerender } = await renderHook(() => useCalendarViewModel());
+      expect(result.current.featuredSky).toBeNull();
+      detailReturns({ ...event('lluna', '2026-10-23'), objectiuCel: null });
+      await rerender({});
+      expect(result.current.featuredSky).toBeNull();
+      detailReturns({ ...event('altre', '2026-10-23'), objectiuCel: { tipus: 'lluna' } });
+      await rerender({});
+      expect(result.current.featuredSky).toBeNull();
+    });
+
+    it('sense destacat, no demana cap detall', async () => {
+      await renderHook(() => useCalendarViewModel());
+      expect(detail).toHaveBeenLastCalledWith('', 'ca', false);
+    });
   });
 
   it('només deixa retrocedir fins al mes anterior, també en canviar d’any', async () => {

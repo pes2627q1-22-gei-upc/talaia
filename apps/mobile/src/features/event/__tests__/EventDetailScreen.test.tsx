@@ -23,6 +23,15 @@ jest.mock('expo-router', () => ({
 jest.mock('../../explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(() => ({ isFetching: false, isError: false, refetch: jest.fn() })),
 }));
+/**
+ * La mida de la lletra del sistema (`fontScale`). El mock de React Native la deixa al 200 % i
+ * `jest.spyOn` sobre `import * as` de `react-native` no arriba als components: es canvia el mòdul.
+ */
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 393, height: 852, scale: 3, fontScale: mockFontScale }),
+}));
 const get = jest.mocked(apiGet);
 
 const instants = {
@@ -46,6 +55,7 @@ const eclipsi: EsdevenimentDetall = {
     observacioEsdeveniment: 'Mireu la vora sud de la Lluna al voltant de les 00:13.',
     observacioGeneral: 'Observable a ull nu des de qualsevol lloc amb l’horitzó est obert.',
   },
+  objectiuCel: { tipus: 'lluna' },
 };
 const howToWatch = `${eclipsi.explicacio.observacioEsdeveniment} ${eclipsi.explicacio.observacioGeneral}`;
 
@@ -240,5 +250,124 @@ it('un eclipsi no porta la campana; una pluja d’estels sí, a dalt, i obre la 
   expect(router.push).toHaveBeenLastCalledWith({
     pathname: '/nova-alerta',
     params: { objectiu: 'pluja_estels' },
+  });
+});
+
+describe('«Apunta al cel» al costat d’«On veure-ho» (TG-247)', () => {
+  type Node = { type: unknown; parent: Node | null };
+  const insideScroll = (node: Node | null): boolean =>
+    !!node && (node.type === 'RCTScrollView' || insideScroll(node.parent));
+  const actionLabels = /^(Apunta al cel|On veure-ho)$/;
+  const textScale = (fontScale: number) => {
+    mockFontScale = fontScale;
+  };
+
+  beforeEach(() => {
+    textScale(1);
+    jest.mocked(router.push).mockClear();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('són fixos fora del scroll, «Apunta al cel» a l’esquerra i a parts iguals', async () => {
+    await renderScreen();
+    const sky = await screen.findByRole('button', { name: 'Apunta al cel' });
+    const where = screen.getByRole('button', { name: 'On veure-ho' });
+    for (const button of [sky, where]) {
+      expect(insideScroll(button as unknown as Node)).toBe(false);
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+        flex: 1,
+        minWidth: 0,
+        minHeight: sizes.button,
+      });
+    }
+    expect(StyleSheet.flatten(screen.getByTestId('action-bar-row').props.style)).toMatchObject({
+      flexDirection: 'row',
+    });
+    expect(screen.getAllByText(actionLabels).map((text) => text.props.children as string)).toEqual([
+      'Apunta al cel',
+      'On veure-ho',
+    ]);
+    for (const label of ['Apunta al cel', 'On veure-ho']) {
+      expect(screen.getByText(label).props.numberOfLines).toBeUndefined();
+    }
+  });
+
+  it('amb el text del sistema gran, un sota l’altre perquè no se superposin', async () => {
+    textScale(2);
+    await renderScreen();
+    await screen.findByRole('button', { name: 'Apunta al cel' });
+    expect(StyleSheet.flatten(screen.getByTestId('action-bar-row').props.style)).toMatchObject({
+      flexDirection: 'column',
+    });
+    for (const label of ['Apunta al cel', 'On veure-ho']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(StyleSheet.flatten(button.props.style).flex).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['ca', 'Apunta al cel', 'On veure-ho'],
+    ['es', 'Apunta al cielo', 'Dónde verlo'],
+    ['en', 'Point at the sky', 'Where to watch'],
+  ])('en %s, «%s» i «%s»', async (language, sky, where) => {
+    await i18n.changeLanguage(language);
+    await renderScreen();
+    expect(await screen.findByRole('button', { name: sky })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: where })).toBeOnTheScreen();
+  });
+
+  it('una fase, una superlluna o un eclipsi de Lluna busquen la Lluna', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Apunta al cel' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'moon' },
+    });
+  });
+
+  it('una conjunció busca el planeta, amb la clau de la vista', async () => {
+    get.mockResolvedValue({
+      ...eclipsi,
+      tipus: 'conjuncio',
+      objectiuCel: { tipus: 'planeta', planeta: 'mart' },
+    });
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Apunta al cel' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'mars' },
+    });
+  });
+
+  it('una pluja d’estels busca el radiant: l’id, les coordenades i el nom', async () => {
+    get.mockResolvedValue({
+      ...eclipsi,
+      id: 'orionids-2026',
+      nom: 'Oriònids',
+      tipus: 'pluja_estels',
+      objectiuCel: { tipus: 'radiant', ascensioRecta: 95, declinacio: 16 },
+    });
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Apunta al cel' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'orionids-2026', ra: '95', dec: '16', nom: 'Oriònids' },
+    });
+  });
+
+  it('sense res a buscar al cel (un eclipsi de Sol), «On veure-ho» sol ocupa tota l’amplada', async () => {
+    get.mockResolvedValue({ ...eclipsi, tipus: 'eclipsi_solar', objectiuCel: null });
+    await renderScreen();
+    const where = await screen.findByRole('button', { name: 'On veure-ho' });
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+    expect(StyleSheet.flatten(where.props.style)).toMatchObject({ flex: 1 });
+  });
+
+  it('un esdeveniment passat només porta l’avís', async () => {
+    get.mockResolvedValue({ ...eclipsi, fi: '2020-02-21T01:13:00Z' });
+    await renderScreen();
+    expect(await screen.findByText('Ja ha passat')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+    expect(screen.queryByTestId('action-bar-row')).toBeNull();
   });
 });

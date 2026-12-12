@@ -240,7 +240,9 @@
     "notFoundMessage": "Go back to the list and choose another one.",
     "errorTitle": "We couldn't load the constellation",
     "errorMessage": "Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "pointSky": "Point at the sky",
+    "whereToSee": "Where to see it"
   },
   "event": {
     "radiant": "Radiant",
@@ -281,7 +283,8 @@
     "errorMessage": "Check your connection and try again.",
     "retry": "Try again",
     "whereToWatch": "Where to watch",
-    "alert": "Notify me if it's a good night"
+    "alert": "Notify me if it's a good night",
+    "pointSky": "Point at the sky"
   },
   "profile": {
     "observations": "Observations and trophies",
@@ -939,6 +942,7 @@
     "collapseSheet": "Collapse the list",
     "expandSheet": "Expand the list",
     "noEventForecast": "There is no forecast for this event yet. Spots are shown by distance; check the index closer to the date.",
+    "constellationNotVisible": "{{name}} doesn't rise high enough at night from any of these spots. Pick another night.",
     "emptyEventHint": "Try again later.",
     "eventRanking": "Best spots ranking",
     "qualityDistanceHint": "We prioritise visibility levels: clear, fair and overcast. Within each level, we combine the index and proximity.",

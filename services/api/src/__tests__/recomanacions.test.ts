@@ -386,6 +386,7 @@ describe('GET /api/v1/recomanacions?esdevenimentId= (TG-140)', () => {
   const ECLIPSI: FilaEsdeveniment = {
     codi: 'eclipsi-lunar-2099-12-15',
     tipus: 'eclipsi_llunar',
+    fenomen: 'eclipsi-lunar-penumbral',
     inici: new Date('2099-12-15T22:12:00Z'),
     fi: new Date('2099-12-16T01:13:00Z'),
     maxim: new Date('2099-12-15T23:13:00Z'),
@@ -394,6 +395,7 @@ describe('GET /api/v1/recomanacions?esdevenimentId= (TG-140)', () => {
     textosEsdeveniment: {},
     organitzacio: 'NASA',
     metodeCalcul: null,
+    radiantMaxim: null,
   };
   const esdeveniments: EsdevenimentsFont = {
     findPublicById: async (id) => (id === ECLIPSI.codi ? ECLIPSI : undefined),

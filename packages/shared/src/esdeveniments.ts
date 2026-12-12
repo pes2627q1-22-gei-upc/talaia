@@ -31,6 +31,18 @@ export type EsdevenimentsResponse = {
   data: Esdeveniment[];
 };
 
+/** Els planetes que es veuen a ull nu (els de les conjuncions). */
+export type PlanetaVisible = 'mercuri' | 'venus' | 'mart' | 'jupiter' | 'saturn';
+
+/**
+ * Què cal buscar al cel per veure l'esdeveniment (TG-247, «Apunta al cel»): la Lluna, un planeta
+ * de la conjunció o el radiant d'una pluja d'estels (J2000, en graus).
+ */
+export type ObjectiuCel =
+  | { tipus: 'lluna' }
+  | { tipus: 'planeta'; planeta: PlanetaVisible }
+  | { tipus: 'radiant'; ascensioRecta: number; declinacio: number };
+
 export type PrecisioTemporal = 'dia' | 'hora' | 'minut' | 'segon';
 
 /** Fitxa de l'ocurrència; els instants són UTC i la precisió evita mostrar hores fictícies. */
@@ -51,4 +63,6 @@ export type EsdevenimentDetall = Esdeveniment & {
     observacioGeneral: string;
     observacioEsdeveniment: string;
   };
+  /** `null` si no hi ha res a buscar al cel de nit (un eclipsi solar, una pluja sense radiant). */
+  objectiuCel: ObjectiuCel | null;
 };
