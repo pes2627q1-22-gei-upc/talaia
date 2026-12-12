@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/pes2627q1-22-gei-upc/talaia/actions/workflows/ci.yml"><img src="https://github.com/pes2627q1-22-gei-upc/talaia/actions/workflows/ci.yml/badge.svg?branch=snapshot" alt="CI"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=pes2627q1-22-gei-upc_talaia&branch=snapshot"><img src="https://sonarcloud.io/api/project_badges/measure?project=pes2627q1-22-gei-upc_talaia&metric=alert_status&branch=snapshot" alt="Quality Gate de SonarCloud"></a>
-  <img src="https://img.shields.io/badge/Expo_SDK-57-0E1433?logo=expo&logoColor=white" alt="Expo SDK 57">
+  <img src="https://img.shields.io/badge/Expo_SDK-58-0E1433?logo=expo&logoColor=white" alt="Expo SDK 58">
   <img src="https://img.shields.io/badge/TypeScript-strict-28316B?logo=typescript&logoColor=white" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/idiomes-ca_·_es_·_en-FFB547" alt="Idiomes: català, castellà i anglès">
 </p>
@@ -72,12 +72,13 @@ npm run mobile                  # app: escaneja el QR amb Expo Go
 
 | | Peça | On |
 |:-:|---|---|
-| 📱 | App amb Expo Go: MVVM, i18n, design system, mapa nocturn 3D i pantalla d'accés | [`apps/mobile`](apps/mobile) |
-| 🔌 | API REST amb errors uniformes i documentació OpenAPI a `/api/v1/docs` | [`services/api`](services/api) |
-| ⚙️ | Worker: previsió d'Open-Meteo per punt, amb núvols per capes, humitat, visibilitat, temperatura i vent | [`services/worker`](services/worker) |
+| 📱 | App amb Expo Go (ca, es, en; mode nit): Explora amb «Què vols veure?», mapa nocturn 3D amb l'índex per fenomen i qualsevol lloc, fitxa del punt amb fotos i valoració, calendari de fenòmens, constel·lacions, plans compartits amb xat, alertes push, favorits i miradors, registre d'observacions amb trofeus | [`apps/mobile`](apps/mobile) |
+| 🔌 | API REST (67 operacions) amb errors uniformes i documentació OpenAPI a `/api/v1/docs`, i el servei d'esdeveniments per a Aprop | [`services/api`](services/api) |
+| ⚙️ | Worker horari: índex de cada punt per fenomen (Open-Meteo, XEMA de Meteocat, horitzó i foscor) i avisos de les alertes | [`services/worker`](services/worker) |
 | 🗄️ | Base de dades: 32 punts d'observació i el calendari astronòmic fins al 2027, amb PostGIS | [`supabase`](supabase) · [`packages/db`](packages/db) |
 | 🧩 | Tipus de domini compartits per l'app, l'API i el worker | [`packages/shared`](packages/shared) |
 | 🧮 | Càlcul de l'índex de visibilitat (Open-Meteo, Astronomy Engine i fórmula) compartit pel worker i l'API | [`packages/index`](packages/index) |
+| 🛠️ | Web d'administració: punts, moderació de propostes i fotos, calendari i usuaris | [`apps/admin`](apps/admin) |
 | ✅ | CI a cada PR: lint, typecheck, tests i SonarCloud | [`docs/ci.md`](docs/ci.md) |
 
 El que ve ara, tasca a tasca: [Sprint 1](docs/sprint-1.md), [Sprint 2](docs/sprint-2.md), [Sprint 3](docs/sprint-3.md) i [Taiga](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia).
@@ -109,7 +110,8 @@ talaia/
 │   └── worker/        Recàlcul horari de l'índex de visibilitat
 ├── packages/
 │   ├── shared/        Tipus de domini compartits
-│   └── db/            Kysely, tipus generats i helpers de PostGIS
+│   ├── db/            Kysely, tipus generats i helpers de PostGIS
+│   └── index/         Càlcul de l'índex (compartit pel worker i l'API)
 ├── supabase/          Migracions i seeds
 ├── data/              Dades obertes i scripts de preprocés
 └── docs/              Producte, arquitectura, decisions, sprint i guies
@@ -155,7 +157,7 @@ Tot el detall: [flux de Git](docs/git-workflow.md) i [com contribuir](CONTRIBUTI
   </tr>
   <tr>
     <td width="33%">📜 <a href="docs/decisions/README.md"><b>Decisions (ADR)</b></a><br><sub>I les <a href="docs/decisions/pendents.md">pendents</a></sub></td>
-    <td width="33%">🏃 <a href="docs/sprint-1.md"><b>Sprint 1</b></a><br><sub>Tasques, dates i dependències</sub></td>
+    <td width="33%">🏃 <a href="docs/sprint-3.md"><b>Sprint 3</b></a><br><sub>Tasques, dates i dependències (<a href="docs/sprint-1.md">S1</a>, <a href="docs/sprint-2.md">S2</a>)</sub></td>
     <td width="33%">📋 <a href="docs/backlog.md"><b>Backlog</b></a><br><sub>Històries d'usuari</sub></td>
   </tr>
   <tr>

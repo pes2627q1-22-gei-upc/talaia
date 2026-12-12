@@ -362,7 +362,7 @@ Obre el repo amb Claude Code i escriu:
 /tasca TG-88
 ```
 
-Llegeix el `CLAUDE.md`, la teva tasca a `sprint-1.md` i les decisions pendents; crea la branca; et proposa un pla i espera el teu d'acord abans de programar. La comanda és a `.claude/commands/tasca.md`.
+Llegeix el `CLAUDE.md`, la teva tasca a `docs/sprint-<N>.md` i les decisions pendents; crea la branca; et proposa un pla i espera el teu d'acord abans de programar. És la skill `.claude/skills/tasca/`.
 
 Recorda: **ets responsable de tot el que generi.** Revisa-ho abans de la PR, i si et proposa prendre una decisió que és a `pendents.md`, no l'acceptis sense parlar-ne amb l'equip.
 
@@ -389,7 +389,7 @@ L'API no està engegada o l'adreça no és la bona: al mòbil cal la IP de l'ord
 Mateix motiu (eduroam). Engega Metro amb túnel: `cd apps/mobile && npx expo start --tunnel`. L'app carregarà; l'API, però, només hi arribarà si sou a la mateixa xarxa.
 
 **Expo Go diu que el projecte és d'una altra versió de l'SDK.**
-Actualitza Expo Go des de la botiga. El projecte fa servir l'**SDK 57**.
+Actualitza Expo Go des de la botiga. El projecte fa servir l'**SDK 58**.
 
 **Coses estranyes a l'app després de canviar de branca.**
 Neteja la memòria cau de Metro: `cd apps/mobile && npx expo start -c`.
@@ -407,6 +407,8 @@ Comprova la contrasenya. Si fas servir `DATABASE_URL` a mà, ha de ser la del *S
 
 ## 9. Guió del kick-off tècnic (09/10)
 
+> Registre de la reunió d'inici del Sprint 1: les tasques i les dates són d'aquell moment. L'estat actual és a `docs/sprint-3.md` i a Taiga.
+
 25 minuts. Objectiu: que tothom surti amb el projecte funcionant i sabent entregar.
 
 ### 1. On som (3 min)
@@ -414,7 +416,7 @@ Comprova la contrasenya. Si fas servir `DATABASE_URL` a mà, ha de ser la del *S
 Fet i a `snapshot`:
 
 - Repo, Gitflow i protecció de branques (TG-65)
-- App: Expo SDK 57, Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
+- App: Expo SDK 57 (ara 58), Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
 - ESLint, Prettier, TypeScript strict i hooks de commit (TG-67)
 - API: Express, `/health`, errors uniformes i OpenAPI amb zod (TG-68, ADR-0011)
 - `packages/shared` amb els tipus de domini (TG-112)

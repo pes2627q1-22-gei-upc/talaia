@@ -1,6 +1,6 @@
 # ADR-0033: Avaluació de les alertes al worker: una consulta, una decisió pura i una notificació per alerta i nit
 
-**Estat:** Proposada · **Data:** 2026-11-11 (revisada el 2026-11-16 amb el «quan avisa» de la TG-146) · TG-153, TG-155 · Concreta l'[ADR-0028](0028-notificacions-push.md)
+**Estat:** Acceptada · **Data:** 2026-11-11 (revisada el 2026-11-16 amb el «quan avisa» de la TG-146) · TG-153, TG-155 · Concreta l'[ADR-0028](0028-notificacions-push.md)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Product backlog
 
-46 històries d'usuari en 12 èpiques · 172 story points (repartits entre rol Back i Front a Taiga). Ordre = prioritat.
+53 històries d'usuari en 12 èpiques · 229 story points (repartits entre rol Back i Front a Taiga). Ordre = prioritat. Els SP de les HU01–HU46 són l'estimació inicial de la Incepció; les HU47–HU53 es van afegir al Sprint 3 (30/11–09/12) i porten els SP del sprint. Taiga té els SP recalculats a cada sprint (suma de les hores de les tasques), per això no coincideixen.
 
 Planificació: [Sprint 1](sprint-1.md) · [Sprint 2](sprint-2.md) · [Sprint 3](sprint-3.md). Als sprints, els story points es recalculen com la suma de les hores de les tasques. HU29 queda fora de tots dos: publicar valoracions contradiu la decisió que siguin privades.
 
@@ -18,6 +18,10 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull tocar qualsevol lloc del mapa i obtenir-ne l'índex, de manera que pugui avaluar llocs que no són a la llista.*
 - **HU03** Comparar punts d'observació segons l'índex de visibilitat — 3 SP · [TG-32](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/32)  
   *Com a usuari, vull comparar diversos punts pel seu índex, de manera que triï el millor lloc.*
+- **HU47** Veure al mapa l'índex del fenomen que vull observar — 14 SP · [TG-270](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/270) · Sprint 3  
+  *Com a usuari, vull triar el fenomen que vull observar en obrir el mapa, de manera que l'índex de cada punt correspongui a aquell fenomen.*
+- **HU52** Veure la previsió i l'explicació de l'índex d'un lloc qualsevol — 5 SP · [TG-307](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/307) · Sprint 3  
+  *Com a usuari, quan calculo l'índex en un lloc del mapa, vull veure'n la previsió de les pròximes hores i l'explicació, de manera que el pugui valorar igual que un mirador del catàleg.*
 
 ## E02 · Exploració de punts d'observació
 
@@ -51,6 +55,8 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull eliminar un pla, de manera que mantingui la llista neta.*
 - **HU45** Activar el mode nit en arribar al punt d'observació — 9 SP · [TG-237](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/237)  
   *Com a usuari, vull que l'app passi a un mode nit vermell sobre negre quan arribo al punt d'un pla, de manera que la pantalla no m'enlluerni mentre observo.*
+- **HU50** Xatejar amb els participants d'un pla — 11 SP · [TG-294](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/294) · Sprint 3  
+  *Com a usuari, vull convidar altres persones a un pla i xatejar-hi, de manera que puguem organitzar la sortida junts.*
 
 ## E05 · Alertes personalitzades
 
@@ -64,6 +70,8 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull activar o desactivar una alerta, de manera que controli les notificacions.*
 - **HU20** Eliminar una alerta — 1 SP · [TG-41](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/41)  
   *Com a usuari, vull eliminar una alerta, de manera que deixi de rebre-la.*
+- **HU48** Saber, en crear una alerta, si ja es compleix — 5 SP · [TG-271](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/271) · Sprint 3  
+  *Com a usuari, vull saber en crear una alerta si ja hi ha punts que la compleixen, de manera que no hagi d'esperar l'avís.*
 
 ## E06 · Registre personal d'observacions
 
@@ -77,6 +85,8 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull eliminar una observació, de manera que controli les meves dades.*
 - **HU44** Aconseguir trofeus per les observacions registrades — 6 SP · [TG-119](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/119)  
   *Com a usuari, vull guanyar trofeus pel que observo, de manera que em motivi a sortir a observar més sovint.*
+- **HU53** Valorar un punt d'observació i veure'n la puntuació general — 6 SP · [TG-327](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/327) · Sprint 3  
+  *Com a usuari, vull veure la puntuació general d'un punt d'observació (accés, aparcament, foscor de l'entorn) i poder-lo valorar quan hi registro una observació, de manera que pugui triar un bon lloc a més d'una bona nit.*
 
 ## E07 · Punts favorits
 
@@ -86,6 +96,8 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull veure els meus punts favorits, de manera que accedeixi als llocs que m'agraden.*
 - **HU27** Eliminar un punt dels favorits — 1 SP · [TG-47](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/47)  
   *Com a usuari, vull treure un punt dels favorits, de manera que mantingui la llista útil.*
+- **HU51** Desar miradors personals al mapa — 10 SP · [TG-306](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/306) · Sprint 3  
+  *Com a usuari, vull desar com a mirador personal un lloc on he calculat l'índex, de manera que el tingui sempre al mapa.*
 
 ## E08 · Aportacions de la comunitat
 
@@ -117,6 +129,8 @@ Llegenda: ✅ = compromesa al Sprint 1.
   *Com a usuari, vull veure i editar el meu perfil, de manera que mantingui les dades al dia.*
 - **HU38** Eliminar el compte i les dades personals — 3 SP · [TG-44](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/44)  
   *Com a usuari, vull eliminar el meu compte i totes les dades, de manera que s'exerceixi el meu dret a l'oblit (RGPD).*
+- **HU49** Fer un tutorial guiat la primera vegada que obro l'app — 6 SP · [TG-293](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/293) · Sprint 3  
+  *Com a usuari nou, vull un tutorial curt la primera vegada que obro l'app, de manera que sàpiga on és cada cosa i què vol dir l'índex de visibilitat.*
 
 ## E11 · Administració i moderació
 

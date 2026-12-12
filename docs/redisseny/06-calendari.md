@@ -31,7 +31,7 @@
    - Hi ha el cel d'ara (`EventSky`), el títol i «{{tipus}} · {{nit}}».
    - Fins a tres dades en caselles, només les que dona l'API: la taxa («Fins a {{n}}» / «estels per hora»), el millor moment i la Lluna.
    - «Com observar-ho», en un paràgraf, amb el text que ja hi ha.
-   - L'enllaç «Avisa'm quan es vegi bé» obre `nova-alerta` amb l'objectiu del fenomen. Només surt si el fenomen en té un a «Què vols veure?»: avui, les pluges d'estels (`pluja_estels`), i els eclipsis quan deixin de ser «Aviat». La fase lunar, les conjuncions i la superlluna no en tenen cap. Una alerta no té data: avisa la nit que l'índex d'aquell objectiu hi arribi, sigui aquesta pluja o una altra. Ho prepara la TG-318: fins que no hi sigui, no surt.
+   - L'enllaç «Avisa'm si serà bona nit» obre `nova-alerta` amb l'objectiu del fenomen. Només surt si el fenomen en té un a «Què vols veure?»: avui, les pluges d'estels (`pluja_estels`), i els eclipsis quan deixin de ser «Aviat». La fase lunar, les conjuncions i la superlluna no en tenen cap. Una alerta no té data: avisa la nit que l'índex d'aquell objectiu hi arribi, sigui aquesta pluja o una altra. Ho prepara la TG-318: fins que no hi sigui, no surt.
    - A baix, just a sobre de la barra: «Apunta al cel» (secundari, TG-247) i «On veure-ho» (principal).
    - **Si el fenomen ja ha passat,** els dos botons no surten. Hi surt «Ja ha passat» i, si n'hi ha, «El pròxim: {{data}}», que obre la pròxima vegada (troballa 27).
 

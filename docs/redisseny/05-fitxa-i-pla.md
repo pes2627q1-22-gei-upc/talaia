@@ -116,6 +116,8 @@ No toquis la capçalera ni els botons de baix.
      - Codi per unir-s'hi (TG-303);
      - Al calendari del mòbil.
    - el botó principal: «Com arribar» abans de la nit, i «Registra l'observació» durant la franja del pla (TG-201).
+
+   **Estat a 12/12:** la fitxa del pla (TG-303) no té l'`IndexIndicator`, la fila «Al calendari del mòbil» ni «Registra l'observació»: el registre s'obre des de l'edició d'un pla acabat (en mode lectura), des de la fitxa del punt i des de l'historial. «Apunta al cel» espera la TG-246.
    - la barra inferior, amb Perfil marcat (`StackTabBar`, TG-314).
 
    Les files i els botons de tasques que encara no hi són no surten.

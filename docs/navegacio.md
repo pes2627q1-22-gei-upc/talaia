@@ -83,10 +83,10 @@ Quatre pestanyes, i cadascuna té una sola feina, que es diu al subtítol de la 
 
 | Pestanya | Feina | Hi ha |
 |---|---|---|
-| **Explora** | «Et diem on i quan anar» | «Què vols veure?» amb només els objectius disponibles, «Els teus plans» si en tens (TG-297) |
-| **Mapa** | «Tots els punts, els teus miradors i qualsevol lloc» | Fenomen (HU47), «A prop meu», tocar un punt → fitxa, tocar qualsevol lloc → full del lloc (TG-310) |
-| **Calendari** | «Què passa al cel i quan» | Fenòmens del mes; cada fenomen → «On veure-ho» i «Apunta al cel» (AR) |
-| **Perfil** | «El que has desat i el teu compte» | Dos grups, a la mateixa pila (amb la barra inferior): **El que has desat** (Els meus plans, Alertes, Els meus favorits, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Tanca la sessió) |
+| **Explora** | «On i quan mirar el cel» | «Què vols veure?» amb només els objectius disponibles, «Els teus plans» si en tens (TG-297) |
+| **Mapa** | «Punts, miradors i qualsevol lloc» (encara sense subtítol a l'app, vegeu `redisseny/README.md`) | Fenomen (HU47), «A prop meu», tocar un punt → fitxa, tocar qualsevol lloc → full del lloc (TG-310) |
+| **Calendari** | «Què passa al cel» | Fenòmens del mes; cada fenomen → «On veure-ho» i «Apunta al cel» (AR) |
+| **Perfil** | «El que has desat i el teu compte» | Dos grups; cada fila obre una pantalla de la pila arrel que ensenya la barra inferior (`StackTabBar`): **El que has desat** (Els meus plans, Alertes, Els meus favorits, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Tanca la sessió) |
 
 ```mermaid
 flowchart TB
@@ -138,9 +138,9 @@ flowchart TB
 | Constel·lacions d'aquesta nit (HU32) | Explora → objectiu «Constel·lacions» (avui és «Aviat») | TG-210 |
 | Fitxa d'una constel·lació (HU33, HU34) | Llista de constel·lacions; «On veure-la» → rànquing | TG-211, TG-213 |
 | Vista AR (HU46) | Fitxa del fenomen i de la constel·lació → «Apunta al cel» | TG-246, TG-247 |
-| Registrar una observació (HU21) | Fitxa del punt; i des d'un pla fet | TG-201 |
+| Registrar una observació (HU21) | Fitxa del punt, historial d'observacions («Afegeix una observació») i un pla acabat (des de l'edició en mode lectura) | TG-201, TG-203 |
 | Historial d'observacions i trofeus (HU22, HU44) | Perfil → El que has desat → Observacions i trofeus | TG-203, TG-207 |
-| Comparar punts (HU03) | Rànquing → triar 2–4 punts | TG-197 |
+| Comparar punts (HU03) | Pestanya Mapa, sense rànquing ni cap punt triat al mapa → triar 2–4 punts (`/mapa/comparacio`) | TG-197 |
 | Fotos d'un punt (HU30, HU31) | Fitxa del punt | TG-217, TG-219 |
 | Xat i codi d'un pla (HU50) | El pla (Els meus plans → pla); «Uneix-te amb un codi» a Els meus plans | TG-303, TG-304 |
 | Plans des d'Explora | Explora → «Els teus plans» | TG-297 |
@@ -169,10 +169,10 @@ flowchart TB
 
 | Canvi | Tasca | Qui | Quan |
 |---|---|---|---|
-| Mapa a la barra, Alertes dins del Perfil (el Perfil passa a ser una pila) | TG-278 | Martina | fins al 01/12 |
+| Mapa a la barra, Alertes dins del Perfil | TG-278 | Martina | fins al 01/12 |
 | Favorit visible a la fitxa | TG-296 | Vinyet | 02–03/12 |
 | Tocar el mapa consulta un lloc; punts i llocs es distingeixen | TG-305 | Vinyet | 03–04/12 |
-| Un sol enrere amb el nom del destí, capçaleres iguals, plans, miradors i dades del compte dins de la pila del Perfil, i la barra inferior a les fitxes del punt i del pla | TG-314 | Joan | 03–04/12 |
+| Un sol enrere amb el nom del destí, capçaleres iguals, plans, miradors i dades del compte a la pila arrel amb la barra inferior, i la barra inferior a les fitxes del punt i del pla | TG-314 | Joan | 03–04/12 |
 | El context passa a la fitxa i al pla, sortides després de desar, estats buits amb acció, sense «Aviat», vocabulari a ca/es/en | TG-315 | Joan | 05–07/12 |
 | Full del lloc, sense atzucac al mapa | TG-310 | Joan | 07/12 |
 | Plans des d'Explora | TG-297 | Vinyet | 09–10/12 |
@@ -185,7 +185,7 @@ Les troballes 25 (alertes) i 26 (favorits) no tenien tasca. Amb aquesta estructu
 
 A la prova amb usuaris del Sprint 3 (TG-283), les mateixes accions de la taula de dalt, comptant els tocs i les ajudes que calen. Els objectius són els de [`redisseny/estudi.md`](redisseny/estudi.md#5-les-pantalles), que és on apunta el README del redisseny.
 
-Les alertes deixen de ser una pestanya i el mapa, que es fa servir més, en guanya una. Crear una alerta no costa més: Explora ja té el botó «Crea una alerta» (TG-278), i des del Perfil són 4 tocs.
+Les alertes deixen de ser una pestanya i el mapa, que es fa servir més, en guanya una. Crear una alerta no costa més: la campana de la capçalera d'Explora obre les alertes (TG-316, que va substituir el botó «Crea una alerta» de la TG-278), i des del Perfil són 4 tocs.
 
 ## Fora d'aquest sprint
 

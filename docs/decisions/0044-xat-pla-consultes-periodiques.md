@@ -1,6 +1,6 @@
 # ADR-0044: Xat d'un pla amb codi d'invitació i consultes periòdiques
 
-**Estat:** Proposada · **Data:** 2026-12-02 · TG-302
+**Estat:** Acceptada · **Data:** 2026-12-02 · TG-302
 
 ## Context
 

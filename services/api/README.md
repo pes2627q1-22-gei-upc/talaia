@@ -18,7 +18,7 @@ npm run api                   # = npm run dev -w services/api, amb recàrrega
 - Detall del fenomen: `GET /api/v1/esdeveniments/{id}` (mateixa autenticació; `Accept-Language: ca|es|en`, amb fallback al català)
 - Desglossament de l'índex d'un punt: `http://localhost:3000/api/v1/punts/{id}/index?nit=2026-10-19` (cal `DATABASE_URL`)
 - Perfil: `GET`, `POST`, `PATCH` i `DELETE /api/v1/perfil` (cal el JWT de Supabase a `Authorization: Bearer`)
-- Administració: `/api/v1/admin/usuaris` i `/api/v1/admin/punts` (JWT d'un compte amb `rol = 'admin'`)
+- Administració: `/api/v1/admin/usuaris`, `/api/v1/admin/punts`, `/api/v1/admin/esdeveniments` i `/api/v1/admin/moderacio/{punts,fotos}` (JWT d'un compte amb `rol = 'admin'`)
 - Alertes: `GET` i `POST /api/v1/alertes` i `PATCH` i `DELETE /api/v1/alertes/{id}` (cal el JWT de Supabase)
 - Tokens de push: `PUT /api/v1/perfil/dispositius` i `DELETE /api/v1/perfil/dispositius/{token}` (JWT)
 - Favorits: `GET` i `POST /api/v1/favorits` i `DELETE /api/v1/favorits/{puntId}` (cal el JWT de Supabase)
@@ -80,7 +80,7 @@ src/
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     miradors.ts         POST, GET, PATCH {id} i DELETE {id} /perfil/miradors: els miradors personals de l'usuari del JWT (HU51)
-    plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
+    plans.ts            POST, GET, GET {id}, PATCH {id}, PUT {id}/calendari i DELETE {id} /plans: els plans d'observació de l'usuari del JWT (HU12–HU15)
     xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
     fotosPunt.ts        GET i POST /punts/{id}/fotos: galeria de les aprovades (HU31) i fotos pendents de moderació (HU30)
     observacions.ts     POST i GET /observacions, GET {id} i POST {id}/fotos: registres d'observació amb fotos privades (HU21)

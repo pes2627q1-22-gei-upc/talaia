@@ -27,7 +27,7 @@ Protecció (ruleset de GitHub «Branques permanents (snapshot, stable, prod)»):
 
 ### Versions
 
-[SemVer](https://semver.org/): el sprint *N* es publica com a `0.N.0` (Sprint 1 → `v0.1.0`), els hotfixos pugen el pedaç (`v0.1.1`) i la versió final del curs serà `v1.0.0`. L'etiqueta va sempre sobre `stable`.
+[SemVer](https://semver.org/): el sprint *N* es publica com a `0.N.0` (Sprint 1 → `v0.1.0`), els hotfixos pugen el pedaç (`v0.1.1`) i la versió final del curs serà `v1.0.0`. Excepció: la `v0.3.0` (10/12) es va publicar a mig Sprint 3 per portar a producció el servei d'esdeveniments per a Aprop. L'etiqueta va sempre sobre `stable`.
 
 ## Commits: Conventional Commits 1.0.0
 

@@ -1,6 +1,6 @@
 # ADR-0032: Mode nit vermell sobre negre amb un tema de tokens, un filtre al mapa i la brillantor baixa
 
-**Estat:** Proposada · **Data:** 2026-11-16 · TG-238 (HU45)
+**Estat:** Acceptada · **Data:** 2026-11-16 · TG-238 (HU45)
 
 ## Context
 
