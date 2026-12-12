@@ -21,6 +21,10 @@ jest.mock('expo-file-system', () => ({
     size = 5 * 1024 * 1024 + 1;
   },
 }));
+const mockInvalidate = jest.fn();
+jest.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: mockInvalidate }),
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../observationsRepository', () => ({
   observationsRepository: { create: jest.fn(), upload: jest.fn(), events: jest.fn() },
@@ -300,4 +304,76 @@ test('diferencia un error de xarxa d’un fenomen no disponible', async () => {
   await waitFor(() => expect(result.current.initialEventError).toBe('unavailable'));
   await act(() => result.current.setEvent(null));
   expect(result.current.initialEventError).toBeNull();
+});
+
+test('envia la valoració del lloc només si se n’ha posat una (HU53)', async () => {
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(2);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(jest.mocked(observationsRepository.create).mock.calls[0]![0]).not.toHaveProperty(
+    'valoracioLloc',
+  );
+  const second = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    second.result.current.setRating(2);
+    second.result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await second.result.current.save();
+  });
+  expect(observationsRepository.create).toHaveBeenLastCalledWith(
+    expect.objectContaining({ valoracio: 2, valoracioLloc: 5 }),
+  );
+});
+
+test('amb un mirador personal no envia mai la valoració del lloc (HU53)', async () => {
+  mockInvalidate.mockClear();
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() =>
+    useObservationViewModel('m1', undefined, undefined, 'mirador'),
+  );
+  await act(() => {
+    result.current.setRating(3);
+    result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  const payload = jest.mocked(observationsRepository.create).mock.calls[0]![0];
+  expect(payload).toMatchObject({ miradorId: 'm1', valoracio: 3 });
+  expect(payload).not.toHaveProperty('valoracioLloc');
+  expect(mockInvalidate).not.toHaveBeenCalled();
+});
+
+test('en crear l’observació refresca la fitxa del punt, encara que falli una foto (HU53)', async () => {
+  mockInvalidate.mockClear();
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({
+      pujades: [{ ordre: 0, path: 'path', token: 'token', fotoId: 'photo' }],
+    } as never);
+  jest.mocked(observationsRepository.upload).mockReset().mockRejectedValue(new Error('xarxa'));
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(4);
+    result.current.setPlaceRating(5);
+    result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(result.current.error).toBe('observation.uploadError');
+  expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['punts', 'detail', 'punt'] });
 });

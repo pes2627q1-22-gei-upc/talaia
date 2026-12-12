@@ -521,7 +521,12 @@
     "bestOfNight": "Mejor de la noche · {{time}} h",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer.",
-    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
+    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)",
+    "rating_one": "★ {{value}} · {{count}} valoración",
+    "rating_other": "★ {{value}} · {{count}} valoraciones",
+    "ratingA11y_one": "{{value}} de 5 estrellas, {{count}} valoración",
+    "ratingA11y_other": "{{value}} de 5 estrellas, {{count}} valoraciones",
+    "noRatings": "Aún sin valoraciones"
   },
   "pointPhotos": {
     "title": "Fotos",
@@ -1382,7 +1387,11 @@
     "validationError": "Revisa la fecha y la hora de la observación.",
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
-    "open": "Registra la observación"
+    "open": "Registra la observación",
+    "placeRating": "¿Cómo valorarías el lugar?",
+    "placeRatingHint": "Opcional. Piensa en el acceso, el aparcamiento y la oscuridad.",
+    "placeStars_one": "Lugar, {{count}} estrella",
+    "placeStars_other": "Lugar, {{count}} estrellas"
   },
   "constellations": {
     "showLicense": "Ver la licencia",
