@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { Interest } from '@/features/explore/exploreModel';
+import { deferLocationPrompt, loadLocationDeferral } from '@/features/explore/locationRepository';
 import { INTERESTS_QUERY_KEY, saveInterests } from '@/features/explore/interestsRepository';
 
 import {
@@ -19,7 +20,11 @@ const ONBOARDING_QUERY_KEY = ['primer-cop'] as const;
 
 async function loadOnboarding(): Promise<OnboardingDone> {
   try {
-    return readDone(await AsyncStorage.multiGet(Object.values(ONBOARDING_KEYS)));
+    const [pairs] = await Promise.all([
+      AsyncStorage.multiGet(Object.values(ONBOARDING_KEYS)),
+      loadLocationDeferral(),
+    ]);
+    return readDone(pairs);
   } catch {
     return ALL_DONE;
   }
@@ -57,7 +62,11 @@ export function useOnboardingActions() {
     };
     return {
       finishFirstRun: () => update({ firstRun: true }),
-      skip: () => update(SKIPPED),
+      // Saltar el tutorial també ajorna el permís d'ubicació (HU49).
+      skip: () => {
+        deferLocationPrompt();
+        return update(SKIPPED);
+      },
       dismissTour: () => update({ tour: true }),
       dismissMapHint: () => update({ mapHint: true }),
       replay: () => update(REPLAY),

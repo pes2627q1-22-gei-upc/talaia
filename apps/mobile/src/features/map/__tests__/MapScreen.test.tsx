@@ -93,6 +93,7 @@ jest.mock('../../point/usePointDirections', () => ({
 const mockDenied = { status: 'denied' as const, canAskAgain: false };
 const mockRefetchLocation = jest.fn(async () => ({ data: mockDenied, isError: false }));
 jest.mock('../../explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: () => ({ data: mockDenied, isError: false, refetch: mockRefetchLocation }),
 }));
 

@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type Interest, INTERESTS } from '@/features/explore/exploreModel';
-import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+import {
+  askForLocation,
+  deferLocationPrompt,
+  useCurrentPlaceQuery,
+} from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 
 import { FIRST_RUN_STEPS, toggleInterest } from './onboardingModel';
@@ -74,11 +78,14 @@ export function useFirstRunViewModel() {
       useLocationLabel: t('onboarding.origin.useLocation'),
       onUseLocation: () =>
         void afterAsking(
-          () => place.refetch(),
+          () => askForLocation(place.refetch),
           () => setStep(2),
         ),
       notNowLabel: t('onboarding.origin.notNow'),
-      onNotNow: () => setStep(2),
+      onNotNow: () => {
+        deferLocationPrompt();
+        setStep(2);
+      },
     },
     alerts: {
       title: t('onboarding.alerts.title'),

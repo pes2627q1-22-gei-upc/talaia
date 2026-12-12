@@ -75,6 +75,7 @@ jest.mock('../useDeviceHeading', () => ({
 }));
 
 jest.mock('../../explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: () => mockLocation,
 }));
 

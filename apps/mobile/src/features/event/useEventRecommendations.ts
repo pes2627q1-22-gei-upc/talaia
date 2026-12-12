@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState, Linking } from 'react-native';
 
 import { roundCoord } from '../explore/exploreModel';
-import { useCurrentPlaceQuery } from '../explore/locationRepository';
+import { askForLocation, useCurrentPlaceQuery } from '../explore/locationRepository';
 
 /** TG-141: demana la ubicació només quan es prem «On veure-ho». */
 export function useEventRecommendations(event: Esdeveniment | undefined) {
@@ -67,7 +67,7 @@ export function useEventRecommendations(event: Esdeveniment | undefined) {
       }
       opening.current = true;
       try {
-        const result = await location.refetch();
+        const result = await askForLocation(location.refetch);
         if (!mounted.current || hasEnded() || result.isError || result.data?.status !== 'ready')
           return;
         const { place } = result.data;

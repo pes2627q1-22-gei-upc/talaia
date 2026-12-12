@@ -6,14 +6,18 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { colors } from '@/core/theme/tokens';
-import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+import { deferLocationPrompt, useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
 import { FirstRunScreen } from '../FirstRunScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
-jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+  deferLocationPrompt: jest.fn(),
+}));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
   usePushPermission: jest.fn(),
 }));
@@ -85,6 +89,8 @@ it('pas 2: «Ara no» continua sense demanar la ubicació', async () => {
   await press('Ara no');
 
   expect(refetchPlace).not.toHaveBeenCalled();
+  // Explora, en muntar-se, tampoc no la demanarà fins que l'usuari toqui un botó.
+  expect(deferLocationPrompt).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('progressbar', { name: '3 de 3' })).toBeOnTheScreen();
 });
 
