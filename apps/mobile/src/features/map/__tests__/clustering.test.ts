@@ -8,7 +8,6 @@ import {
   EMPTY_MAP_POINTS,
   POINTS_SOURCE,
   syncMapPoints,
-  visiblePinIds,
 } from '../pointMarkers';
 
 const disposers: (() => void)[] = [];
@@ -165,6 +164,18 @@ describe('clustering', () => {
     expect(removeLoading).toHaveBeenCalledTimes(1);
   });
 
+  it('recupera el grup quan l’usuari interromp l’ampliació', async () => {
+    const { map, click, event, removeLoading } = setup();
+    await click(event);
+    const drag = map.on.mock.calls.find(([name]) => name === 'dragstart')?.[1] as () => void;
+    drag();
+    expect(removeLoading).toHaveBeenCalledTimes(1);
+    expect(map.removeFeatureState).toHaveBeenCalledWith(
+      { source: POINTS_SOURCE, id: 12 },
+      'expanding',
+    );
+  });
+
   it('retira la càrrega quan apareix un punt del grup, sense esperar tot el mapa', async () => {
     const { map, click, event, removeLoading } = setup();
     await click(event);
@@ -261,21 +272,5 @@ describe('clustering', () => {
     await pending;
     expect(map.easeTo).not.toHaveBeenCalled();
     expect(map.off).toHaveBeenCalledWith('click', CLUSTERS_LAYER, click);
-  });
-
-  it('els pins a la vista són els punts sense grup de la font; sense font, cap (TG-311)', () => {
-    const map = {
-      getSource: jest.fn((): object | undefined => ({})),
-      querySourceFeatures: jest.fn(() => [
-        { properties: { id: 'montsec' } },
-        { properties: { cluster_id: 3, point_count: 4 } },
-      ]),
-    };
-    expect(visiblePinIds(map as unknown as MapLibreMap)).toEqual(new Set(['montsec']));
-    expect(map.querySourceFeatures).toHaveBeenCalledWith(POINTS_SOURCE, {
-      filter: ['!', ['has', 'point_count']],
-    });
-    map.getSource.mockReturnValue(undefined);
-    expect(visiblePinIds(map as unknown as MapLibreMap)).toEqual(new Set());
   });
 });

@@ -29,14 +29,7 @@ const FAVORITE_IMAGE = 'talaia-favorite-heart';
 const VIEWPOINT_WIDTH = 44;
 const VIEWPOINT_HEIGHT = 60;
 const HEART_SIZE = 18;
-/**
- * On cau el cor, damunt de l'anell del pin del catàleg (`pointMarkers.ts`: el centre de l'anell és
- * 33 px per sobre del punt i el radi és de 17): a dalt a la dreta. Només si el pin es veu: si el
- * punt no és al rànquing o encara no ha carregat, el cor va sobre el lloc.
- */
-const HEART_OFFSET: [number, number] = [14, -48];
-const NO_OFFSET: [number, number] = [0, 0];
-const NO_PINS: ReadonlySet<string> = new Set();
+const NO_POINTS: ReadonlySet<string> = new Set();
 
 const sourceData = new WeakMap<GeoJSONSource, string>();
 const paletteKeys = new WeakMap<Map, string>();
@@ -117,7 +110,7 @@ export function paintFavoriteHeart(ctx: CanvasRenderingContext2D, color: string)
 }
 
 function collection(
-  items: { id: string; lat: number; lon: number; nom?: string; pin?: boolean }[],
+  items: { id: string; lat: number; lon: number; nom?: string }[],
 ): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
@@ -132,22 +125,11 @@ function collection(
   };
 }
 
-/**
- * Les dues fonts, planes per al worker de MapLibre. `pins` són els punts que tenen el pin a la vista
- * (`visiblePinIds`): només el cor d'aquests es desplaça damunt de l'anell.
- */
-export function personalData(
-  markers: PersonalMarkers,
-  pins: ReadonlySet<string> = NO_PINS,
-  points: ReadonlySet<string> = NO_PINS,
-) {
+/** Les dues fonts, planes per al worker de MapLibre. */
+export function personalData(markers: PersonalMarkers, points: ReadonlySet<string> = NO_POINTS) {
   return {
     viewpoints: collection(markers.viewpoints),
-    favorites: collection(
-      markers.favorites
-        .filter(({ id }) => !points.has(id))
-        .map((item) => ({ ...item, pin: pins.has(item.id) })),
-    ),
+    favorites: collection(markers.favorites.filter(({ id }) => !points.has(id))),
   };
 }
 
@@ -164,6 +146,7 @@ export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
       layout: {
         'icon-image': VIEWPOINT_IMAGE,
         'icon-anchor': 'bottom',
+        'icon-offset': [0, VIEWPOINT_HEIGHT - 55],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'icon-pitch-alignment': 'viewport',
@@ -190,7 +173,6 @@ export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
       source: FAVORITES_SOURCE,
       layout: {
         'icon-image': FAVORITE_IMAGE,
-        'icon-offset': ['case', ['get', 'pin'], ['literal', HEART_OFFSET], ['literal', NO_OFFSET]],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'icon-pitch-alignment': 'viewport',
@@ -208,10 +190,9 @@ export function syncPersonalMarkers(
   map: Map,
   markers: PersonalMarkers,
   palette: PersonalPalette,
-  pins: ReadonlySet<string> = NO_PINS,
-  points: ReadonlySet<string> = NO_PINS,
+  points: ReadonlySet<string> = NO_POINTS,
 ) {
-  const data = personalData(markers, pins, points);
+  const data = personalData(markers, points);
   const paletteKey = JSON.stringify(palette);
   const previousKey = paletteKeys.get(map);
   if (previousKey !== undefined && previousKey !== paletteKey) {

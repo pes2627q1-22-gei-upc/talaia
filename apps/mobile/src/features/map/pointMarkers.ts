@@ -359,20 +359,6 @@ export function syncMapPoints(
 }
 
 /**
- * Els punts que tenen el pin dibuixat a les tessel·les d'ara: ni dins d'un grup ni fora del
- * rànquing. El cor d'un favorit només es desplaça damunt d'aquests (TG-311).
- */
-export function visiblePinIds(map: Map): Set<string> {
-  if (!map.getSource(POINTS_SOURCE)) return new Set();
-  const features = map.querySourceFeatures(POINTS_SOURCE, {
-    filter: ['!', ['has', 'point_count']],
-  });
-  return new Set(
-    features.map(({ properties }) => properties?.id).filter((id) => typeof id === 'string'),
-  );
-}
-
-/**
  * Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. Si a sota hi ha
  * una capa de `above` (un mirador o un cor, que ja tenen la seva acció), el toc no amplia el mapa.
  */
@@ -506,6 +492,17 @@ export function bindClusterInteraction(
       clearLoading();
     }
   };
+  const interrupt = () => {
+    request++;
+    clearLoading();
+  };
+  const interruptZoom = (event: { originalEvent?: Event }) => {
+    if (event.originalEvent) interrupt();
+  };
+  map.on('touchstart', interrupt);
+  map.on('wheel', interrupt);
+  map.on('dragstart', interrupt);
+  map.on('zoomstart', interruptZoom);
   map.on('click', CLUSTERS_LAYER, click);
   map.on('mouseenter', CLUSTERS_LAYER, enter);
   map.on('mouseleave', CLUSTERS_LAYER, leave);
@@ -513,6 +510,10 @@ export function bindClusterInteraction(
   return () => {
     active = false;
     clearLoading();
+    map.off('touchstart', interrupt);
+    map.off('wheel', interrupt);
+    map.off('dragstart', interrupt);
+    map.off('zoomstart', interruptZoom);
     map.off('click', CLUSTERS_LAYER, click);
     map.off('mouseenter', CLUSTERS_LAYER, enter);
     map.off('mouseleave', CLUSTERS_LAYER, leave);

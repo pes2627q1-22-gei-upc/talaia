@@ -5,7 +5,7 @@ import * as maplibregl from 'maplibre-gl';
 
 import NightMap from '../NightMap';
 import { syncPersonalMarkers } from '../personalMarkers';
-import { bindClusterInteraction, syncMapPoints, visiblePinIds } from '../pointMarkers';
+import { bindClusterInteraction, syncMapPoints } from '../pointMarkers';
 
 jest.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 // MapLibre 6 només s'exporta com a ESM (`import`): Jest no el resol, i aquí sempre és un mock.
@@ -16,7 +16,6 @@ jest.mock('../pointMarkers', () => ({
   CLUSTERS_LAYER: 'talaia-point-clusters',
   MARKERS_LAYER: 'talaia-point-markers',
   syncMapPoints: jest.fn(),
-  visiblePinIds: jest.fn(() => new Set()),
 }));
 // Les capes dels miradors i dels favorits es proven a personalMarkers.test.ts.
 jest.mock('../personalMarkers', () => ({
@@ -94,7 +93,6 @@ beforeEach(() => {
   root = createRoot(host);
   unbind = jest.fn();
   jest.mocked(bindClusterInteraction).mockReturnValue(unbind);
-  jest.mocked(visiblePinIds).mockReturnValue(new Set());
   map = {
     on: jest.fn((event, layerOrCallback) => {
       if (event === 'load') load = layerOrCallback;
@@ -310,6 +308,19 @@ it('marca el punt de sortida triat i el treu quan ja no n’hi ha', async () => 
   expect(marker!.remove).toHaveBeenCalledTimes(1);
 });
 
+it('manté el marcador de sortida quan les dades personals no canvien', async () => {
+  const origin = { lat: 41.5, lon: 1.9, label: 'Sortida', color: '#fff' };
+  for (let i = 0; i < 3; i++) {
+    await act(async () =>
+      root.render(
+        <NightMap {...props} origin={origin} personal={{ viewpoints: [], favorites: [] }} />,
+      ),
+    );
+  }
+  expect(markers).toHaveLength(1);
+  expect(markers[0]!.remove).not.toHaveBeenCalled();
+});
+
 it('no posa un marcador de lloc damunt d’un mirador personal', async () => {
   const origin = {
     lat: 42,
@@ -365,7 +376,6 @@ it('miradors i favorits (TG-311): es dibuixen després dels punts i es tornen a 
     personal,
     props.personalPalette,
     new Set(),
-    new Set(),
   );
   // Els punts nous poden tornar a crear les seves capes: les personals hi tornen a sobre.
   jest.mocked(syncPersonalMarkers).mockClear();
@@ -381,7 +391,6 @@ it('miradors i favorits (TG-311): es dibuixen després dels punts i es tornen a 
     map,
     changed,
     props.personalPalette,
-    new Set(),
     new Set(),
   );
 });

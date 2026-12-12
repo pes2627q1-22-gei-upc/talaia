@@ -139,8 +139,6 @@ export default function NightMap({
   const headingMarker = useRef<maplibregl.Marker | null>(null);
   const latestPoints = useRef({ points, markerPalette, markers });
   const latestPersonal = useRef({ personal, personalPalette });
-  /** Els punts amb el pin a la vista, on el cor d'un favorit es desplaça damunt de l'anell. */
-  const pins = useRef<ReadonlySet<string>>(new Set());
   const onPointPressRef = useRef(onPointPress);
   const onViewpointPressRef = useRef(onViewpointPress);
   const onMapPressRef = useRef(onMapPress);
@@ -170,7 +168,7 @@ export default function NightMap({
       );
       // Els punts poden haver tornat a crear les seves capes: les personals hi tornen a sobre.
       const { personal: current, personalPalette: palette } = latestPersonal.current;
-      syncPersonalMarkers(map, current, palette, pins.current, pointIds(points));
+      syncPersonalMarkers(map, current, palette, pointIds(points));
     }
   }, [points, markerPalette, markers]);
 
@@ -188,13 +186,7 @@ export default function NightMap({
         new Set(personal.favorites.map(({ id }) => id)),
         personalPalette.favorite,
       );
-      syncPersonalMarkers(
-        map,
-        personal,
-        personalPalette,
-        pins.current,
-        pointIds(latestPoints.current.points),
-      );
+      syncPersonalMarkers(map, personal, personalPalette, pointIds(latestPoints.current.points));
     }
   }, [personal, personalPalette]);
 
@@ -325,7 +317,6 @@ export default function NightMap({
         map,
         latestPersonal.current.personal,
         latestPersonal.current.personalPalette,
-        pins.current,
         pointIds(latestPoints.current.points),
       );
       applyFit(map, latestFit.current, appliedFit);
@@ -351,11 +342,11 @@ export default function NightMap({
   const originLabel = origin?.label;
   const originColor = origin?.color;
   const originKind = origin?.kind;
+  const savedViewpoint =
+    originKind === 'spot' &&
+    personal.viewpoints.some(({ lat, lon }) => lat === originLat && lon === originLon);
   useEffect(() => {
     const map = mapRef.current;
-    const savedViewpoint =
-      originKind === 'spot' &&
-      personal.viewpoints.some(({ lat, lon }) => lat === originLat && lon === originLon);
     if (
       !map ||
       savedViewpoint ||
@@ -421,7 +412,7 @@ export default function NightMap({
     originColor,
     originKind,
     markerPalette.background,
-    personal,
+    savedViewpoint,
   ]);
 
   const lat = userLocation?.lat;
