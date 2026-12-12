@@ -19,6 +19,7 @@ let mockLocation: {
   refetch?: jest.Mock;
 };
 let mockParams: RecommendationParams & {
+  idMirador?: string;
   latMirador?: string;
   lonMirador?: string;
   nomMirador?: string;
@@ -26,6 +27,30 @@ let mockParams: RecommendationParams & {
 /** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
 const mockRefocus = new Set<() => void>();
 const refocus = () => [...mockRefocus].forEach((focus) => focus());
+// Miradors i favorits (TG-311): sense sessió per defecte; cada test que en necessita en posa.
+let mockUser: { id: string } | null = null;
+let mockViewpoints: import('@talaia/shared').MiradorPersonal[] | undefined;
+let mockFavorites: import('@talaia/shared').Favorit[] | undefined;
+const mockQueriesEnabled: boolean[] = [];
+const mockOpenSave = jest.fn();
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuthState: () => ({ user: mockUser }) }));
+jest.mock('@/features/viewpoints/viewpointsRepository', () => ({
+  useViewpointsQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockViewpoints : undefined };
+  },
+}));
+jest.mock('@/features/point/favoritesRepository', () => ({
+  useFavoritesQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockFavorites : undefined };
+  },
+}));
+jest.mock('@/features/viewpoints/useSaveViewpointViewModel', () => ({
+  useSaveViewpointViewModel: () =>
+    jest.requireActual('@/test-utils/viewpointsMocks').fakeSaveViewpoint(mockOpenSave),
+}));
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -81,6 +106,117 @@ jest.mock('../mapRepository', () => ({
     }
   ),
 }));
+
+const mirador: import('@talaia/shared').MiradorPersonal = {
+  id: 'm1',
+  nom: 'La Collada',
+  lat: 42.0112,
+  lon: 1.3089,
+  dataCreacio: '2026-12-09T18:00:00Z',
+  dataActualitzacio: '2026-12-09T18:00:00Z',
+};
+const favorit: import('@talaia/shared').Favorit = {
+  id: 'montsec',
+  nom: 'Serra del Montsec',
+  municipi: 'Àger',
+  lat: 42.05,
+  lon: 0.75,
+  index: null,
+  dataCreacio: '2026-12-01T18:00:00Z',
+};
+
+describe('miradors i favorits al mapa (TG-311, HU51)', () => {
+  beforeEach(async () => {
+    mockLocation = { data: undefined, isError: false };
+    mockParams = {};
+    mockPoints = [];
+    mockUser = null;
+    mockViewpoints = [mirador];
+    mockFavorites = [favorit];
+    mockQueriesEnabled.length = 0;
+    await i18n.changeLanguage('ca');
+  });
+
+  it('sense sessió no demana cap capa ni en dibuixa', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(mockQueriesEnabled.length).toBeGreaterThan(0);
+    expect(mockQueriesEnabled.every((enabled) => !enabled)).toBe(true);
+    expect(result.current.personal).toEqual({ viewpoints: [], favorites: [] });
+  });
+
+  it('amb sessió, passa els miradors i els favorits (només on són) al mapa', async () => {
+    mockUser = { id: 'u1' };
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(mockQueriesEnabled.at(-1)).toBe(true);
+    expect(result.current.personal).toEqual({
+      viewpoints: [mirador],
+      favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
+    });
+  });
+
+  it('les capes es veuen igual amb «Condicions» i amb un fenomen (#262)', async () => {
+    mockUser = { id: 'u1' };
+    const { result } = await renderHook(() => useMapViewModel());
+    const expected = {
+      viewpoints: [mirador],
+      favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
+    };
+    expect(result.current.markers).toBe('conditions');
+    expect(result.current.personal).toEqual(expected);
+    const eclipse = result.current.phenomenonSheet.options.find((o) => o.id === 'eclipsi')!;
+    await act(async () => eclipse.onPress());
+    expect(result.current.markers).toBe('index');
+    expect(result.current.personal).toEqual(expected);
+  });
+
+  it('tocar un mirador obre el full del lloc amb el seu nom, sense desar-lo de nou', async () => {
+    mockUser = { id: 'u1' };
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.onViewpointPress?.('m1'));
+    expect(result.current.spot).toMatchObject({
+      title: 'La Collada',
+      notCatalog: 'El teu mirador',
+      save: null,
+    });
+    expect(result.current.origin).toMatchObject({ lat: 42.0112, lon: 1.3089, kind: 'spot' });
+  });
+
+  it('un mirador obert des d’«Els meus miradors» és el seu: amb el nom i sense desar-lo de nou', async () => {
+    mockUser = { id: 'u1' };
+    mockParams = {
+      idMirador: 'm1',
+      latMirador: '42.0112',
+      lonMirador: '1.3089',
+      nomMirador: 'La Collada',
+    };
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.spot).toMatchObject({
+      title: 'La Collada',
+      notCatalog: 'El teu mirador',
+      save: null,
+    });
+    expect(result.current.origin).toEqual({
+      lat: 42.0112,
+      lon: 1.3089,
+      label: 'La Collada',
+      kind: 'spot',
+    });
+  });
+
+  it('«Desa com a mirador» obre el full de desar amb el lloc tocat', async () => {
+    mockUser = { id: 'u1' };
+    mockOpenSave.mockClear();
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.onMapPress?.(42.2, 1.9));
+    expect(result.current.spot?.save).toMatchObject({
+      label: 'Desa com a mirador',
+      primary: false,
+    });
+    result.current.spot?.save?.onPress();
+    expect(mockOpenSave).toHaveBeenCalledWith({ lat: 42.2, lon: 1.9 });
+    expect(result.current.saveViewpoint.visible).toBe(false);
+  });
+});
 
 const point = (
   index: NonNullable<
@@ -568,7 +704,7 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     const os = Platform.OS;
     Platform.OS = 'ios';
     const { result } = await renderHook(() => useMapViewModel());
-    // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa aquest lloc».
+    // La targeta del lloc tocat és oberta quan l'usuari prem «Proposa'l com a punt».
     await act(async () => result.current.onMapPress?.(42.01, 1.31));
     expect(result.current.spot).toMatchObject({ title: 'Lloc triat' });
 

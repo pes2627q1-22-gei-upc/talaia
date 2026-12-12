@@ -1,11 +1,12 @@
 import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 
+import { useAuthState } from '../auth/AuthProvider';
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
@@ -15,9 +16,12 @@ import {
   type RecommendationParams,
 } from '../recommendations/recommendationsModel';
 import { useRecommendationsViewModel } from '../recommendations/useRecommendationsViewModel';
+import { useFavoritesQuery } from '../point/favoritesRepository';
+import { useViewpointsQuery } from '../viewpoints/viewpointsRepository';
 
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
+import type { PersonalMarkers } from './personalMarkers';
 import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
@@ -104,7 +108,12 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 export function useMapViewModel() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<
-    RecommendationParams & { latMirador?: string; lonMirador?: string; nomMirador?: string }
+    RecommendationParams & {
+      idMirador?: string;
+      latMirador?: string;
+      lonMirador?: string;
+      nomMirador?: string;
+    }
   >();
   const latMirador = Number(params.latMirador);
   const lonMirador = Number(params.lonMirador);
@@ -173,8 +182,28 @@ export function useMapViewModel() {
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
   const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
+  // Els miradors i els favorits surten sempre, també amb un rànquing (HU51). Sense sessió, cap.
+  const { user } = useAuthState();
+  const signedIn = user !== null;
+  const viewpoints = useViewpointsQuery(signedIn).data;
+  const favorites = useFavoritesQuery(signedIn).data;
+  const personal = useMemo<PersonalMarkers>(
+    () => ({
+      viewpoints: signedIn ? (viewpoints ?? []) : [],
+      favorites: signedIn ? (favorites ?? []).map(({ id, lat, lon }) => ({ id, lat, lon })) : [],
+    }),
+    [signedIn, viewpoints, favorites],
+  );
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place, points, viewpoint);
+  const spot = useMapSpot(place, points, {
+    signedIn,
+    viewpoints,
+    initialSpot: viewpoint && {
+      lat: viewpoint.lat,
+      lon: viewpoint.lon,
+      ...(params.idMirador ? { viewpointId: params.idMirador } : {}),
+    },
+  });
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -308,7 +337,8 @@ export function useMapViewModel() {
         ? { ...pickedOrigin, label: t('map.origin'), kind: 'spot' as const }
         : spotCard && spot.spot
           ? {
-              ...spot.spot,
+              lat: spot.spot.lat,
+              lon: spot.spot.lon,
               label: selectedViewpoint ? viewpoint.label : t('map.spot.marker'),
               kind: 'spot' as const,
             }
@@ -366,6 +396,23 @@ export function useMapViewModel() {
             },
           }
         : null,
+    personal,
+    saveViewpoint: spot.saveSheet,
+    // Un mirador obre el full del lloc amb el seu nom; triant d'on surts, és un origen com un altre.
+    onViewpointPress: recommendations
+      ? undefined
+      : async (id: string) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const mirador = viewpoints?.find((item) => item.id === id);
+          if (mode === 'picking') {
+            if (mirador) setPickedOrigin({ lat: mirador.lat, lon: mirador.lon });
+            return;
+          }
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
+          spot.pickViewpoint(id);
+        },
     onMapPress:
       mode === 'picking'
         ? async (lat: number, lon: number) => {

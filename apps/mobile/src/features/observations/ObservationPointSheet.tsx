@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,8 +5,7 @@ import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useMapPointsQuery } from '@/features/map/mapRepository';
 import { PointSheet } from '@/features/plans/PointSheet';
 import { searchPoints, type PointOption } from '@/features/plans/planModel';
-
-import { observationsRepository } from './observationsRepository';
+import { useViewpointsQuery } from '@/features/viewpoints/viewpointsRepository';
 
 export type ObservationPlace = PointOption & { kind: 'punt' | 'mirador' };
 
@@ -24,11 +22,7 @@ export function ObservationPointSheet({
   const [query, setQuery] = useState('');
   const points = useMapPointsQuery();
   const { user } = useAuthViewModel();
-  const miradors = useQuery({
-    queryKey: ['miradors', user?.id],
-    queryFn: ({ signal }) => observationsRepository.miradors(signal),
-    enabled: !!user,
-  });
+  const miradors = useViewpointsQuery(user !== null);
   const options: ObservationPlace[] = [
     ...searchPoints(
       (miradors.data ?? []).map(({ id, nom }) => ({
