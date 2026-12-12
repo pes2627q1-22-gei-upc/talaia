@@ -64,9 +64,13 @@ export type SpotState =
  * fins que l'usuari prem «Calcula l'índex aquí»: cada consulta nova compta per al límit horari de
  * l'API (20 per client), i totes les hores en són una de sola.
  */
-export function useMapSpot(place: Place | null, points?: MapPoints) {
+export function useMapSpot(
+  place: Place | null,
+  points?: MapPoints,
+  initialSpot: Spot | null = null,
+) {
   const { t, i18n } = useTranslation();
-  const [spot, setSpot] = useState<Spot | null>(null);
+  const [spot, setSpot] = useState<Spot | null>(initialSpot);
   const [requested, setRequested] = useState(false);
   const query = useVisibilityQuery(requested ? spot : null);
   const currentHour = useCurrentHour();

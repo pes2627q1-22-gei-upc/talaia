@@ -134,7 +134,7 @@ it('el formulari d’edició espera el registre i el nom del fenomen', async () 
     data: { nom: 'Gemínides', tipus: 'pluja_estels' },
   } as never);
   await show(<EditObservationScreen id="one" />);
-  expect(await screen.findByLabelText('Punt: Montsec')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Lloc: Montsec')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Fenomen (opcional): Gemínides' })).toBeOnTheScreen();
   expect(useEventQuery).toHaveBeenLastCalledWith('geminides', 'ca', true);
 });
@@ -183,9 +183,9 @@ it('un cop ensenyat, el formulari no torna a l’esquelet si el fenomen nou enca
     data: { nom: 'Gemínides', tipus: 'pluja_estels' },
   } as never);
   const view = await show(<EditObservationScreen id="one" />);
-  expect(await screen.findByLabelText('Punt: Montsec')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Lloc: Montsec')).toBeOnTheScreen();
   // Després d'un desat, el detall nou porta un altre fenomen, que encara es carrega.
   jest.mocked(useEventQuery).mockReturnValue({ isPending: true, data: undefined } as never);
   await view.rerenderIn(<EditObservationScreen id="one" />);
-  expect(screen.getByLabelText('Punt: Montsec')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Lloc: Montsec')).toBeOnTheScreen();
 });

@@ -50,6 +50,8 @@ export function useObservationViewModel(
   initialDate?: string,
   initialEventId?: string,
   existing?: RegistreObservacio,
+  /** El lloc triat en registrar-ne una de nova (TG-322); en editar, el lloc no canvia. */
+  kind: 'punt' | 'mirador' = 'punt',
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -231,7 +233,7 @@ export function useObservationViewModel(
       }
       if (!created.current) {
         const result = await observationsRepository.create({
-          puntId,
+          ...(kind === 'mirador' ? { miradorId: puntId } : { puntId }),
           dataHora: date.toISOString(),
           ...(event ? { esdevenimentId: event.id } : {}),
           valoracio: rating,

@@ -26,7 +26,7 @@ import { StateMessage } from '@/shared/ui/StateMessage';
 import { TextField } from '@/shared/ui/TextField';
 import { WheelPicker } from '@/shared/ui/WheelPicker';
 
-import { ObservationPointSheet } from './ObservationPointSheet';
+import { ObservationPointSheet, type ObservationPlace } from './ObservationPointSheet';
 import { observationPlace } from './observationPlace';
 import { useObservationQuery } from './useObservationQuery';
 import { useObservationViewModel } from './useObservationViewModel';
@@ -97,15 +97,20 @@ export function ObservationScreen({
   /** Mode edició (TG-204): el lloc és fix i el fenomen desat es diu `nomFenomen`. */
   observation?: RegistreObservacio;
 }) {
-  const [point, setPoint] = useState(() =>
-    observation ? observationPlace(observation) : puntId ? { id: puntId, nom, municipi: '' } : null,
-  );
+  const [point, setPoint] = useState<ObservationPlace | null>(() => {
+    if (observation) {
+      const { municipi, ...place } = observationPlace(observation);
+      return { ...place, municipi: municipi ?? '', kind: observation.punt ? 'punt' : 'mirador' };
+    }
+    return puntId ? { id: puntId, nom, municipi: '', kind: 'punt' } : null;
+  });
   const [pointOpen, setPointOpen] = useState(false);
   const vm = useObservationViewModel(
     point?.id ?? '',
     dataHora,
     observation ? undefined : esdevenimentId,
     observation,
+    point?.kind,
   );
   const [photoToRemove, setPhotoToRemove] = useState<FotoRegistre | null>(null);
   const styles = useStyles();
@@ -407,7 +412,7 @@ export function ObservationScreen({
       </Modal>
       {pointOpen ? (
         <ObservationPointSheet
-          selectedId={point?.id ?? ''}
+          selected={point}
           onClose={() => setPointOpen(false)}
           onSelect={(selected) => {
             setPoint(selected);

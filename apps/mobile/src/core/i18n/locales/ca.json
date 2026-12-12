@@ -1303,10 +1303,14 @@
     "edit": "Edita"
   },
   "observation": {
+    "yourViewpoints": "Els teus miradors",
+    "points": "Punts",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hem pogut carregar els llocs",
     "add": "Registra l’observació",
     "addHint": "Tria el lloc i registra la teva experiència",
-    "point": "Punt",
-    "choosePoint": "Tria un punt",
+    "point": "Lloc",
+    "choosePoint": "Tria un lloc",
     "title": "Registra l’observació",
     "close": "Tanca",
     "how": "Com ha anat?",
@@ -1453,5 +1457,32 @@
       "message": "Et diem com es veurà el cel des d'allà, encara que no sigui un punt.",
       "ok": "D'acord"
     }
+  },
+  "viewpoints": {
+    "title": "Els meus miradors",
+    "count_one": "{{count}} mirador",
+    "count_other": "{{count}} miradors",
+    "help": "Ordenats alfabèticament · Toca un mirador per obrir-lo al mapa. Llisca cap a l’esquerra per gestionar-lo.",
+    "loadError": "No s’han pogut carregar els miradors",
+    "empty": "Encara no tens miradors",
+    "emptyMessage": "Desa un lloc del mapa per trobar-lo aquí.",
+    "openMap": "Obre el mapa",
+    "mapNamed": "Obre {{name}} al mapa",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "editTitle": "Edita el mirador",
+    "name": "Nom del mirador",
+    "delete": "Elimina el mirador",
+    "deleteTitle": "Elimina el mirador?",
+    "deleteMessage": "Vols eliminar «{{name}}»?",
+    "deleteError": "No s’ha pogut eliminar el mirador. Torna-ho a provar.",
+    "saveError": "No s’ha pogut desar el nom. Comprova que no estigui repetit i torna-ho a provar.",
+    "notFound": "Aquest mirador ja no existeix",
+    "swipeHint": "Llisca cap a l’esquerra per editar o eliminar.",
+    "coordinates": "Coordenades (latitud, longitud)",
+    "createdAt": "Desat el",
+    "updatedAt": "Última modificació",
+    "detailsTitle": "Informació del mirador",
+    "detailsHint": "Aquestes dades no es poden editar."
   }
 }
