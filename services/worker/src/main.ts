@@ -72,8 +72,9 @@ void executor.executa('arrencada');
 console.log(`[worker] en marxa: recàlcul de l'índex a «${PLANIFICACIO}» (UTC)`);
 
 // Una alerta nova que ja es compleix avisa en un minut com a molt, no a l'execució horària
-// (TG-277). `noOverlap`: si un tic encara envia, el següent se salta. Un error només va al log:
-// l'execució horària tornarà a avaluar l'alerta.
+// (TG-277). `noOverlap`: si un tic encara envia, el següent se salta (amb el marge d'`opcionsCron`,
+// un tic que arriba tard es fa igualment). Un error només va al log: l'execució horària tornarà a
+// avaluar l'alerta.
 const alertesNoves = createNewAlertsStep(createKyselyAlertesRepository(db), enviament);
 const ticAlertesNoves = cron.schedule(
   PLANIFICACIO_ALERTES_NOVES,
@@ -81,7 +82,7 @@ const ticAlertesNoves = cron.schedule(
     alertesNoves(new Date()).catch((error: unknown) =>
       console.error('[worker] el tic de les alertes noves ha fallat', error),
     ),
-  { name: 'alertes-noves', timezone: 'UTC', noOverlap: true },
+  { ...opcionsCron('alertes-noves'), noOverlap: true },
 );
 
 // Open-Meteo dels dies passats, per mesurar el biaix de la humitat a les estacions (TG-184,
