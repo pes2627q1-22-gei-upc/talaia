@@ -139,7 +139,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-211 | Fitxa de la constel·lació (mockup 16) | Martina | 09/12 | 10/12 | 2 |
+| TG-211 | Fitxa de la constel·lació (mockup 16) | Martina | 07/12 | 10/12 | 2 |
 
 ## HU34 · Cercar els millors punts per observar una constel·lació · [TG-62](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/62)
 Èpica E09 · Constel·lacions i mitologia · **3 SP**  
@@ -196,7 +196,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-216 | Pujar fotos a un punt (Storage privat amb URL signades, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
-| TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 09/12 | 2 |
+| TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 08/12 | 2 |
 
 ## HU31 · Consultar les fotografies d'un punt d'observació · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
 Èpica E08 · Aportacions de la comunitat · **3 SP**  
@@ -204,12 +204,12 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 **Criteris d'acceptació**
 - [ ] La fitxa del punt mostra una galeria amb les fotos aprovades.
-- [ ] Les valoracions són privades (decisió de producte): aquí només hi ha fotos.
+- [ ] Les valoracions de les observacions (la nit) són privades (decisió de producte): aquí només hi ha fotos. La puntuació del lloc, una mitjana agregada, és de la HU53.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-218 | Endpoint de les fotos aprovades d'un punt | Martina | 07/12 | 08/12 | 1 |
-| TG-219 | Galeria de fotos aprovades a la fitxa del punt | Martina | 10/12 | 11/12 | 2 |
+| TG-218 | Endpoint de les fotos aprovades d'un punt | Martina | 07/12 | 07/12 | 1 |
+| TG-219 | Galeria de fotos aprovades a la fitxa del punt | Martina | 07/12 | 10/12 | 2 |
 
 ## HU40 · Moderar el contingut aportat pels usuaris · [TG-53](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/53)
 Èpica E11 · Administració i moderació · **5 SP**  
@@ -339,7 +339,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 4 |
 | TG-316 | Explora en una sola pregunta: «Què vols veure?», el millor lloc d'aquesta nit i «Ajusta la cerca» (redisseny 05A, 06 i 07B) | Martina | 07/12 | 08/12 | 5 |
 | TG-317 | Calendari en llista i fitxa del fenomen amb «On veure-ho» i «Apunta al cel» (redisseny 16 i 17) | Vinyet | 04/12 | 08/12 | 3 |
-| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 09/12 | 09/12 | 3 |
+| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 07/12 | 09/12 | 3 |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
@@ -363,7 +363,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 
 Acord amb la sprint master: al mapa, «Llista» queda agrupada amb «Llegenda» a baix a l'esquerra. El control d'informació queda a la dreta i, quan s'obre, el text apareix per damunt dels controls. «Llegenda» es pot plegar.
 
-En tocar un punt del catàleg, s'obre directament la fitxa, tal com permet l'especificació. En tocar un altre lloc, l'agulla amb anell discontinu i la targeta «Lloc triat» el distingeixen del catàleg. Es manté la targeta provisional `SpotCard` fins al full de la TG-310. Els tres criteris funcionals de la TG-305 es mantenen.
+En tocar un punt del catàleg, s'obre directament la fitxa, tal com permet l'especificació. En tocar un altre lloc, l'agulla amb anell discontinu i la targeta «Lloc triat» el distingeixen del catàleg. La targeta provisional `SpotCard` va passar a ser el full de la TG-310 (#249, fusionada el 09/12). Els tres criteris funcionals de la TG-305 es mantenen.
 
 Vinyet ha verificat el flux a Expo Go en un iPhone 14 amb iOS 27.2.1.
 

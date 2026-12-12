@@ -1,6 +1,6 @@
 # ADR-0028: Notificacions push amb Expo Push Service, enviades pel worker; development build per provar-les a Android
 
-**Estat:** Proposada · **Data:** 2026-11-10 · TG-151
+**Estat:** Acceptada · **Data:** 2026-11-10 · TG-151
 
 ## Context
 

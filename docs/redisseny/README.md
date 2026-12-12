@@ -16,7 +16,7 @@ Aquesta carpeta diu com s'implementa el redisseny de la TG-313, tasca per tasca.
 
 Valen per a qualsevol pantalla que toquis. Són les regles de [`../navegacio.md`](../navegacio.md#regles-de-navegació), dites com es programen.
 
-1. **Una feina per pestanya**, dita al subtítol de `Screen`: Explora «On i quan mirar el cel», Mapa «Punts, miradors i qualsevol lloc», Calendari «Què passa al cel» i Perfil «El que has desat i el teu compte».
+1. **Una feina per pestanya**, dita al subtítol de `Screen`: Explora «On i quan mirar el cel», Mapa «Punts, miradors i qualsevol lloc» (pendent: la pestanya Mapa encara no té subtítol), Calendari «Què passa al cel» i Perfil «El que has desat i el teu compte».
 2. **Tornar.** Sempre amb `BackButton` i la prop `to`, que és el títol de la pantalla d'on vens: «‹ Resultats». No facis botons d'enrere propis. El `BackButton` amb `to` el fa la TG-314; mentre no estigui fusionada, fes servir el d'ara i deixa-hi `// TODO(TG-314): to="…"`.
 3. **La barra inferior hi és a totes les pantalles de consulta**, també a les de la pila arrel (`punt/[id]`, `pla/[id]`, `plans`, `alertes`, miradors). No hi és a les tasques. Fes servir `StackTabBar` (TG-314).
 4. **Les tasques pugen des de baix.** Ho són fer o editar un pla, una alerta o una observació, Apunta al cel i el primer cop. Es tanquen amb ✕ a dalt a la dreta, el títol va a l'esquerra i s'acaben amb el botó principal. Les rutes es declaren com a modal a `app/_layout.tsx` (TG-314).
@@ -61,7 +61,7 @@ L'ordre importa: la TG-314 posa el marc i la resta s'hi recolza. El tutorial (TG
 | 5 | TG-299, TG-300, TG-301 El primer cop: tres preguntes, les quatre pestanyes, pistes i permís d'avisos (02–04, 04B) | Joan | 10–14/12 | — | [02-primer-cop.md](02-primer-cop.md) |
 | 6 | TG-283 Guerrilla final, amb les sis accions de [`estudi.md`](estudi.md#5-les-pantalles) | Vinyet | 11–14/12 | — | Aquest fitxer |
 
-En negreta, les tres tasques noves de l'01/12. Les dates i les hores són les del Taiga: la TG-317 en té 3 d'estimades, i la TG-316 i la TG-318 encara no en tenen. Les hores de les altres no canvien, tret de la TG-314 (de 3 a 4 h) i la TG-315 (de 2 a 4 h). La US120 [TEC] passa de 53 a 67 punts.
+En negreta, les tres tasques noves de l'01/12. Les dates i les hores són les del Taiga: la TG-317 en té 3 d'estimades, la TG-316 5 i la TG-318 3. Les hores de les altres no canvien, tret de la TG-314 (de 3 a 4 h) i la TG-315 (de 2 a 4 h). La US120 [TEC] passa de 53 a 67 punts.
 
 ## Pantalles
 
@@ -92,7 +92,7 @@ En negreta, les tres tasques noves de l'01/12. Les dates i les hores són les de
 | 19B | Els meus plans, buit | `128:2789` | [19B](pantalles/19B-els-meus-plans-buit.jpg) | `plans` | TG-315 |
 | 20 | Alertes | `119:2245` | [20](pantalles/20-alertes.jpg) | `alertes` | TG-318, TG-314 |
 | 21A | Nova alerta (descartada: es fa com el 21B, vegeu la TG-318) | `119:2335` | [21A](pantalles/21A-nova-alerta.jpg) | `nova-alerta` (modal) | TG-318 |
-| 22 | Observacions i trofeus | `119:2490` | [22](pantalles/22-observacions-i-trofeus.jpg) | nova, a la pila del Perfil | TG-203, TG-207 |
+| 22 | Observacions i trofeus | `119:2490` | [22](pantalles/22-observacions-i-trofeus.jpg) | noves, a la pila arrel amb la barra (`observacions`, `historial-observacions`, `trofeus`, `insignies`, `observacio-detall/[id]`) | TG-203, TG-207 |
 | 23 | Registra l'observació | `120:2525` | [23](pantalles/23-registra-l-observacio.jpg) | modal | TG-201 |
 | 24 | Apunta al cel | `120:2594` | [24](pantalles/24-apunta-al-cel.jpg) | modal | TG-246, TG-247 |
 | 25 | Mode nit | `128:2864` | [25](pantalles/25-mode-nit.jpg) | qualsevol | (surt sol) |

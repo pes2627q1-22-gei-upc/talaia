@@ -362,7 +362,7 @@ Obre el repo amb Claude Code i escriu:
 /tasca TG-88
 ```
 
-Llegeix el `CLAUDE.md`, la teva tasca a `sprint-1.md` i les decisions pendents; crea la branca; et proposa un pla i espera el teu d'acord abans de programar. La comanda és a `.claude/commands/tasca.md`.
+Llegeix el `CLAUDE.md`, la teva tasca a `docs/sprint-<N>.md` i les decisions pendents; crea la branca; et proposa un pla i espera el teu d'acord abans de programar. És la skill `.claude/skills/tasca/`.
 
 Recorda: **ets responsable de tot el que generi.** Revisa-ho abans de la PR, i si et proposa prendre una decisió que és a `pendents.md`, no l'acceptis sense parlar-ne amb l'equip.
 
@@ -406,6 +406,8 @@ Comprova la contrasenya. Si fas servir `DATABASE_URL` a mà, ha de ser la del *S
 ---
 
 ## 9. Guió del kick-off tècnic (09/10)
+
+> Registre de la reunió d'inici del Sprint 1: les tasques i les dates són d'aquell moment. L'estat actual és a `docs/sprint-3.md` i a Taiga.
 
 25 minuts. Objectiu: que tothom surti amb el projecte funcionant i sabent entregar.
 

@@ -125,7 +125,7 @@ l'historial de Git. L'escàner llegeix
 Jest genera `<workspace>/coverage/lcov.info`. El script
 [`prepare-sonar-coverage.mjs`](../scripts/ci/prepare-sonar-coverage.mjs) crea
 `lcov-sonar.info` a cada workspace amb rutes relatives a l'arrel del repositori:
-per exemple, `src/index.ts` passa a `services/api/src/index.ts` a l'informe de
+per exemple, `src/app.ts` passa a `services/api/src/app.ts` a l'informe de
 l'API. També resol rutes absolutes i imports relatius a altres workspaces.
 Comprova que els informes continguin fitxers i que les rutes existeixin dins del
 repositori; si falta un informe o una ruta no es pot resoldre, falla el check.

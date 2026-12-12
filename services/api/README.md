@@ -80,7 +80,7 @@ src/
     admin.ts            GET /admin/me, GET /admin/usuaris i PATCH /admin/usuaris/{id} (ADR-0029)
     favorits.ts         POST, GET i DELETE /favorits: els punts favorits de l'usuari del JWT (HU25–HU27)
     miradors.ts         POST, GET, PATCH {id} i DELETE {id} /perfil/miradors: els miradors personals de l'usuari del JWT (HU51)
-    plans.ts            POST, GET, GET {id} i PATCH {id} /plans: els plans d'observació de l'usuari del JWT (HU12, HU14)
+    plans.ts            POST, GET, GET {id}, PATCH {id}, PUT {id}/calendari i DELETE {id} /plans: els plans d'observació de l'usuari del JWT (HU12–HU15)
     xatPla.ts           Xat d'un pla (HU50): codi, unir-se, participants i missatges; muntat a /plans abans de plans.ts
     fotosPunt.ts        GET i POST /punts/{id}/fotos: galeria de les aprovades (HU31) i fotos pendents de moderació (HU30)
     observacions.ts     POST i GET /observacions, GET {id} i POST {id}/fotos: registres d'observació amb fotos privades (HU21)
