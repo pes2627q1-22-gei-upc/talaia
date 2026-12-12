@@ -69,7 +69,9 @@ export function TabsTour({ bottom, onStart }: { bottom: number; onStart: () => v
               </View>
             </View>
           ))}
-          <AppText variant="small">{t('onboarding.tabs.index')}</AppText>
+          <AppText variant="small" color="boira">
+            {t('onboarding.tabs.index')}
+          </AppText>
           <Button label={t('onboarding.tabs.start')} onPress={onStart} />
           <AppText variant="caption" color="boira">
             {t('onboarding.tabs.footer')}
@@ -97,7 +99,8 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.far,
     backgroundColor: colors.sheet,
   },
-  content: { gap: spacing.ms, padding: spacing.ml },
+  // Compacta com al Figma (04B): la capa no ha de tapar tota la pantalla.
+  content: { gap: spacing.sm, padding: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   iconBox: {
     width: sizes.touch,

@@ -137,7 +137,13 @@ function OriginStep({ vm, busy }: { vm: FirstRunViewModel['origin']; busy: boole
       </ScrollView>
       <View style={styles.actions}>
         <Button label={vm.useLocationLabel} onPress={vm.onUseLocation} disabled={busy} />
-        <Button variant="text" label={vm.notNowLabel} onPress={vm.onNotNow} disabled={busy} />
+        <Button
+          variant="text"
+          label={vm.notNowLabel}
+          onPress={vm.onNotNow}
+          disabled={busy}
+          style={styles.secondary}
+        />
       </View>
     </>
   );
@@ -178,7 +184,13 @@ function AlertsStep({ vm, busy }: { vm: FirstRunViewModel['alerts']; busy: boole
       </ScrollView>
       <View style={styles.actions}>
         <Button label={vm.allowLabel} onPress={vm.onAllow} disabled={busy} />
-        <Button variant="text" label={vm.notNowLabel} onPress={vm.onNotNow} disabled={busy} />
+        <Button
+          variant="text"
+          label={vm.notNowLabel}
+          onPress={vm.onNotNow}
+          disabled={busy}
+          style={styles.secondary}
+        />
       </View>
     </>
   );
@@ -218,6 +230,8 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { gap: spacing.md, paddingHorizontal: spacing.ml, paddingTop: spacing.lg },
   intro: { gap: spacing.sm },
   actions: { gap: spacing.sm, paddingHorizontal: spacing.ml, paddingVertical: spacing.md },
+  // L'acció secundària, centrada sota la principal com al Figma (03 i 04).
+  secondary: { alignSelf: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.ms },
   interest: {
     width: '47%',
