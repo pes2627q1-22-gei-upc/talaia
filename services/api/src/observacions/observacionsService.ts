@@ -22,6 +22,25 @@ import {
 } from './observacionsRepository';
 import { UPLOAD_URL_MS, type StorageGateway } from './storageGateway';
 
+/**
+ * El temps que l'esborrat d'una observació espera Storage, ja fet el commit (TG-205). Passat aquest
+ * temps, respon igualment i els camins van al log.
+ */
+export const STORAGE_REMOVE_TIMEOUT_MS = 5_000;
+
+/** `promise` o, si triga més de `ms`, un error. No l'atura: només se'n deixa d'esperar el resultat. */
+async function ambTempsLimit<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Storage no ha respost en ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([promise, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Una observació pot ser com a molt d'1 h en el futur (un rellotge desajustat, una zona horària). */
 export const MARGE_FUTUR_MS = 60 * 60 * 1000;
 
@@ -72,10 +91,11 @@ export type ObservacionsService = {
    */
   removeFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
   /**
-   * HU24: esborra un registre propi i les seves fotos: primer els fitxers i després la fila. 404
-   * `observation_not_found`; 503 `storage_unavailable` sense esborrar res. Si la base de dades
-   * falla després de Storage, el registre es manté i un nou intent l'acaba d'esborrar. Els trofeus
-   * i les insígnies ja guanyats no canvien.
+   * HU24: esborra un registre propi i les seves fotos. Primer la fila, amb el commit (si la base de
+   * dades falla, no s'esborra res, ni a Storage); després, ja sense bloquejos, els fitxers, amb un
+   * temps límit de `STORAGE_REMOVE_TIMEOUT_MS`. Si Storage falla o no respon a temps, els camins
+   * que poden haver quedat orfes van al log i l'esborrat es dona per bo igualment. 404
+   * `observation_not_found`. Els trofeus i les insígnies ja guanyats no canvien.
    */
   remove(perfilId: string, id: string): Promise<void>;
   /**
@@ -288,8 +308,20 @@ export function createObservacionsService(
     },
 
     async remove(perfilId, id) {
-      const result = await repository.remove(perfilId, id, (paths) => storage.remove(paths));
+      // La fila ja és fora i el commit, fet: Storage va després, fora de la transacció.
+      const result = await repository.remove(perfilId, id);
       if (!result.ok) throw notFound();
+      if (result.paths.length === 0) return;
+      try {
+        await ambTempsLimit(storage.remove(result.paths), STORAGE_REMOVE_TIMEOUT_MS);
+      } catch (error) {
+        // L'observació ja no hi és: un 503 faria creure que no s'ha esborrat, i un nou intent seria
+        // un 404. Els fitxers que hi puguin quedar s'han d'esborrar a mà amb aquests camins.
+        console.error(
+          `[observacions] fitxers orfes de l'observació esborrada ${id}: ${result.paths.join(', ')}`,
+          error,
+        );
+      }
     },
 
     async addFoto(perfilId, registreId, foto) {

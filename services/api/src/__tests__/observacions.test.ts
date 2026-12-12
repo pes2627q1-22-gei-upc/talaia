@@ -176,14 +176,12 @@ function memoryRepository(objectes: Set<string>) {
       fila.registre.fotos = fila.registre.fotos.filter((f) => f.id !== fotoId);
       return { ok: true } as const;
     }),
-    // Igual: primer els fitxers i, només si va bé, fora el registre (i les fotos, en cascada).
-    remove: jest.fn(async (perfilId, id, removeFiles) => {
+    // Com el real: fora el registre (i les fotos, en cascada) i els camins per a Storage.
+    remove: jest.fn(async (perfilId, id) => {
       const fila = delPerfil(perfilId, id);
       if (!fila) return { ok: false, reason: 'not_found' } as const;
-      const paths = fila.registre.fotos.map((f) => f.path);
-      if (paths.length > 0) await removeFiles(paths);
       files.splice(files.indexOf(fila), 1);
-      return { ok: true } as const;
+      return { ok: true, paths: fila.registre.fotos.map((f) => f.path) } as const;
     }),
   };
   return { repo, files };
@@ -956,17 +954,17 @@ describe('DELETE /api/v1/observacions/{id} (HU24, TG-205)', () => {
     expect(storage.remove).not.toHaveBeenCalled();
   });
 
-  it('503 storage_unavailable si Storage falla: l’observació i les fotos continuen', async () => {
+  it('204 encara que Storage falli: l’observació ja no hi és i els camins van al log', async () => {
     const { id, pujades } = await ambFotos(1);
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     storage.remove.mockRejectedValueOnce(
       new ApiError(503, 'storage_unavailable', 'Storage no respon'),
     );
     const res = await esborra(MARIA.auth, id);
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('storage_unavailable');
-    const llegit = await llegeix(MARIA.auth, `/${id}`);
-    expect(llegit.status).toBe(200);
-    expect(llegit.body.fotos.map((f: { id: string }) => f.id)).toEqual([pujades[0]!.fotoId]);
+    expect(res.status).toBe(204);
+    expect((await llegeix(MARIA.auth, `/${id}`)).status).toBe(404);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(pujades[0]!.path), expect.anything());
+    log.mockRestore();
   });
 
   it('404 observation_not_found si és d’un altre usuari o no existeix, sense tocar Storage', async () => {
@@ -1152,10 +1150,10 @@ describe('/observacions a l’OpenAPI', () => {
     );
     expect(del.description).toContain('no treu cap trofeu ni insígnia');
     expect(del.responses['404'].description).toContain('observation_not_found');
-    expect(del.responses['503'].description).toContain('storage_unavailable');
-    expect(del.description).toContain(
-      'Si falla la base de dades després, l’observació es manté i les seves fotos poden no estar disponibles fins que es torni a provar.',
-    );
+    // El 503 només ve de la base de dades: si Storage falla després del commit, és un 204.
+    expect(del.responses['503'].description).not.toContain('storage_unavailable');
+    expect(del.description).toContain('respon 204 igualment');
+    expect(del.description).toContain('s’escriuen al log');
   });
 
   it('la confirmació de la pujada (TG-205)', async () => {

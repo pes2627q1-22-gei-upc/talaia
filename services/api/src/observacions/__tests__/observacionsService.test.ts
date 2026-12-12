@@ -1,7 +1,11 @@
 import { defaultNight } from '@talaia/shared';
 
 import type { ObservacionsRepository } from '../observacionsRepository';
-import { createObservacionsService, fotoPath } from '../observacionsService';
+import {
+  STORAGE_REMOVE_TIMEOUT_MS,
+  createObservacionsService,
+  fotoPath,
+} from '../observacionsService';
 import { storageUnavailable, type StorageGateway } from '../storageGateway';
 
 const PERFIL = '5e2d7c41-8b3a-4f6e-9d1c-0a2b3c4d5e6f';
@@ -409,36 +413,91 @@ describe('createObservacionsService.confirmFoto (TG-205)', () => {
 });
 
 describe('createObservacionsService.remove (HU24, TG-205)', () => {
-  it('passa al repositori l’esborrat dels fitxers a Storage', async () => {
-    const { repository, storage, service } = setup();
-    repository.remove.mockImplementation(async (_p, _id, removeFiles) => {
-      await removeFiles(['p/r/a.jpg', 'p/r/b.png']);
-      return { ok: true };
-    });
-    await expect(service.remove(PERFIL, 'r-1')).resolves.toBeUndefined();
-    expect(repository.remove).toHaveBeenCalledWith(PERFIL, 'r-1', expect.any(Function));
-    expect(storage.remove).toHaveBeenCalledWith(['p/r/a.jpg', 'p/r/b.png']);
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
-  it('not_found → 404 observation_not_found', async () => {
-    const { repository, service } = setup();
+  it('primer esborra la fila (amb el commit) i després els fitxers de Storage', async () => {
+    const { repository, storage, service } = setup();
+    const ordre: string[] = [];
+    repository.remove.mockImplementation(async () => {
+      ordre.push('commit');
+      return { ok: true, paths: ['p/r/a.jpg', 'p/r/b.png'] };
+    });
+    storage.remove.mockImplementation(async () => {
+      ordre.push('storage');
+    });
+    await expect(service.remove(PERFIL, 'r-1')).resolves.toBeUndefined();
+    expect(repository.remove).toHaveBeenCalledWith(PERFIL, 'r-1');
+    expect(storage.remove).toHaveBeenCalledWith(['p/r/a.jpg', 'p/r/b.png']);
+    expect(ordre).toEqual(['commit', 'storage']);
+  });
+
+  it('sense fotos, no crida Storage', async () => {
+    const { repository, storage, service } = setup();
+    repository.remove.mockResolvedValue({ ok: true, paths: [] });
+    await expect(service.remove(PERFIL, 'r-1')).resolves.toBeUndefined();
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('not_found → 404 observation_not_found, sense tocar Storage', async () => {
+    const { repository, storage, service } = setup();
     repository.remove.mockResolvedValue({ ok: false, reason: 'not_found' });
     await expect(service.remove(PERFIL, 'r-1')).rejects.toMatchObject({
       status: 404,
       code: 'observation_not_found',
     });
+    expect(storage.remove).not.toHaveBeenCalled();
   });
 
-  it('si Storage falla, propaga el 503 storage_unavailable', async () => {
+  it('si la base de dades falla, l’error es propaga i no toca Storage', async () => {
     const { repository, storage, service } = setup();
+    repository.remove.mockRejectedValue(new Error('db'));
+    await expect(service.remove(PERFIL, 'r-1')).rejects.toThrow('db');
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('si Storage falla després del commit, respon igualment i deixa els camins orfes al log', async () => {
+    const { repository, storage, service } = setup();
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    repository.remove.mockResolvedValue({ ok: true, paths: ['p/r/a.jpg', 'p/r/b.png'] });
     storage.remove.mockRejectedValue(storageUnavailable());
-    repository.remove.mockImplementation(async (_p, _id, removeFiles) => {
-      await removeFiles(['p/r/a.jpg']);
-      return { ok: true };
+    await expect(service.remove(PERFIL, 'r-1')).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('p/r/a.jpg, p/r/b.png'),
+      expect.objectContaining({ code: 'storage_unavailable' }),
+    );
+  });
+
+  it(`si Storage no respon en ${STORAGE_REMOVE_TIMEOUT_MS} ms, deixa d'esperar-lo i ho apunta al log`, async () => {
+    jest.useFakeTimers();
+    const { repository, storage, service } = setup();
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    repository.remove.mockResolvedValue({ ok: true, paths: ['p/r/a.jpg'] });
+    storage.remove.mockReturnValue(new Promise<void>(() => {}));
+    let acabat = false;
+    const esborrat = service.remove(PERFIL, 'r-1').then(() => {
+      acabat = true;
     });
-    await expect(service.remove(PERFIL, 'r-1')).rejects.toMatchObject({
-      status: 503,
-      code: 'storage_unavailable',
-    });
+    await jest.advanceTimersByTimeAsync(STORAGE_REMOVE_TIMEOUT_MS - 1);
+    expect(acabat).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+    await esborrat;
+    expect(acabat).toBe(true);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('p/r/a.jpg'),
+      expect.objectContaining({ message: expect.stringContaining('no ha respost') }),
+    );
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('si Storage acaba a temps, no queda cap temporitzador pendent', async () => {
+    jest.useFakeTimers();
+    const { repository, storage, service } = setup();
+    repository.remove.mockResolvedValue({ ok: true, paths: ['p/r/a.jpg'] });
+    storage.remove.mockResolvedValue();
+    await service.remove(PERFIL, 'r-1');
+    expect(jest.getTimerCount()).toBe(0);
   });
 });

@@ -81,7 +81,9 @@ export type UpdateRegistreResult =
 export type RemoveFotoResult =
   { ok: true } | { ok: false; reason: 'not_found' | 'photo_not_found' };
 
-export type RemoveRegistreResult = { ok: true } | { ok: false; reason: 'not_found' };
+/** Amb `ok`, els camins de Storage de totes les fotos esborrades, que encara cal treure del bucket. */
+export type RemoveRegistreResult =
+  { ok: true; paths: string[] } | { ok: false; reason: 'not_found' };
 
 export type AddFotoResult =
   | { ok: true; foto: { id: string; ordre: number; path: string } }
@@ -145,17 +147,12 @@ export type ObservacionsRepository = {
     removeFile: (path: string) => Promise<void>,
   ): Promise<RemoveFotoResult>;
   /**
-   * Esborra un registre propi i les seves fotos (HU24, TG-205). Bloqueja primer el perfil i després
-   * el registre, com `create` i `update`. Els fitxers s'esborren amb `removeFiles` abans de la fila
-   * (les files de les fotos se'n van en cascada): si Storage falla, la transacció es desfà i no
-   * s'esborra res. Si falla la base de dades després, el registre es manté i un nou intent l'acaba
-   * d'esborrar. No toca els trofeus ni les insígnies.
+   * Esborra un registre propi i les seves fotos (HU24, TG-205), només a la base de dades: bloqueja
+   * primer el perfil i després el registre, com `create` i `update`, esborra la fila (les de les
+   * fotos se'n van en cascada) i fa el commit. Retorna els camins de les fotos perquè qui la crida
+   * els tregui de Storage un cop alliberats els bloquejos. No toca els trofeus ni les insígnies.
    */
-  remove(
-    perfilId: string,
-    id: string,
-    removeFiles: (paths: string[]) => Promise<void>,
-  ): Promise<RemoveRegistreResult>;
+  remove(perfilId: string, id: string): Promise<RemoveRegistreResult>;
   /** Els registres del perfil, del més recent al més antic, amb les fotos. */
   list(perfilId: string): Promise<RegistreDesat[]>;
   /**
@@ -505,7 +502,7 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
       });
     },
 
-    async remove(perfilId, id, removeFiles) {
+    async remove(perfilId, id) {
       return db.transaction().execute(async (trx) => {
         // Primer el perfil i després el registre, el mateix ordre que `create` i `update`.
         await trx
@@ -530,18 +527,15 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
           .where('registreId', '=', id)
           .orderBy('ordre')
           .execute();
-        // Primer els fitxers, com a `removeFoto` i les fotos dels punts: si Storage falla, l'error
-        // desfà la transacció i el registre queda sencer. Si després falla la base de dades, el
-        // registre es manté sense alguns fitxers; un nou intent ho acaba, perquè esborrar a Storage
-        // un camí que ja no hi és no és cap error.
-        if (fotos.length > 0) await removeFiles(fotos.map((f) => f.path));
-        // Les files de `fotos_registre` se'n van en cascada.
+        // Les files de `fotos_registre` se'n van en cascada. Storage no es toca aquí: mentre durés,
+        // els bloquejos del perfil aturarien els `POST` i `PATCH` de l'usuari i ocuparien una
+        // connexió del pool (TG-205).
         await trx
           .deleteFrom('registresObservacio')
           .where('id', '=', id)
           .where('perfilId', '=', perfilId)
           .execute();
-        return { ok: true } as const;
+        return { ok: true, paths: fotos.map((f) => f.path) } as const;
       });
     },
 

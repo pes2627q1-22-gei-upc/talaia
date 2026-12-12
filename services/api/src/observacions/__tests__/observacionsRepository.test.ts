@@ -1,3 +1,5 @@
+import { DummyDriver } from 'kysely';
+
 import { fakeDb } from '../../testing/fakeDb';
 import {
   MAX_REGISTRES,
@@ -639,23 +641,20 @@ describe('createObservacionsRepository.removeFoto (TG-204)', () => {
 describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
   const FOTO_2 = `${PERFIL}/${REGISTRE}/foto-2.png`;
 
-  it('bloqueja el perfil i el registre, esborra els fitxers i després la fila', async () => {
-    const ordre: string[] = [];
-    const removeFiles = jest.fn(async (_paths: string[]) => {
-      ordre.push('storage');
-    });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('bloqueja el perfil i el registre, esborra la fila, fa el commit i retorna els camins', async () => {
+    const commit = jest.spyOn(DummyDriver.prototype, 'commitTransaction');
     const { db, queries } = fakeDb([
       [{ id: PERFIL }],
       [{ id: REGISTRE }],
       [{ path: FOTO.path }, { path: FOTO_2 }],
       [],
     ]);
-    await expect(
-      createObservacionsRepository(db).remove(PERFIL, REGISTRE, async (paths) => {
-        ordre.push(`queries:${queries.length}`);
-        await removeFiles(paths);
-      }),
-    ).resolves.toEqual({ ok: true });
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
+      ok: true,
+      paths: [FOTO.path, FOTO_2],
+    });
     expect(queries[0]?.sql).toBe('select "id" from "perfils" where "id" = $1 for update');
     expect(queries[1]?.sql).toContain('from "registres_observacio"');
     expect(queries[1]?.sql).toContain('"perfil_id" = $2 for update');
@@ -664,70 +663,38 @@ describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
       'delete from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
     );
     expect(queries).toHaveLength(4);
-    expect(removeFiles).toHaveBeenCalledWith([FOTO.path, FOTO_2]);
-    // Storage, quan només s'han fet les tres lectures: abans de l'esborrat de la fila.
-    expect(ordre).toEqual(['queries:3', 'storage']);
+    // Tot dins d'una transacció que ja s'ha confirmat quan torna: Storage va després.
+    expect(commit).toHaveBeenCalledTimes(1);
   });
 
-  it('si Storage falla, no esborra la fila i l’error es propaga (la transacció es desfà)', async () => {
-    const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [{ path: FOTO.path }]]);
-    await expect(
-      createObservacionsRepository(db).remove(PERFIL, REGISTRE, async () => {
-        throw new Error('storage');
-      }),
-    ).rejects.toThrow('storage');
-    expect(queries.some((q) => q.sql.startsWith('delete'))).toBe(false);
-  });
-
-  it('si la base de dades falla després de Storage, un nou intent ho acaba d’esborrar', async () => {
-    // Un bucket de prova: com Storage, esborrar un camí que ja no hi és no és cap error.
-    const bucket = new Set([FOTO.path, FOTO_2]);
-    const removeFiles = jest.fn(async (paths: string[]) => {
-      for (const path of paths) bucket.delete(path);
-    });
-    const fotos = [{ path: FOTO.path }, { path: FOTO_2 }];
-
-    const primer = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], fotos], {
+  it('si la base de dades falla, desfà la transacció i no retorna cap camí', async () => {
+    const commit = jest.spyOn(DummyDriver.prototype, 'commitTransaction');
+    const rollback = jest.spyOn(DummyDriver.prototype, 'rollbackTransaction');
+    const { db } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [{ path: FOTO.path }]], {
       failOn: /^delete from "registres_observacio"/,
     });
-    await expect(
-      createObservacionsRepository(primer.db).remove(PERFIL, REGISTRE, removeFiles),
-    ).rejects.toThrow('fakeDb');
-    // Els fitxers ja no hi són, però l'observació i les seves files de fotos es mantenen.
-    expect(bucket.size).toBe(0);
-
-    const segon = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], fotos, []]);
-    await expect(
-      createObservacionsRepository(segon.db).remove(PERFIL, REGISTRE, removeFiles),
-    ).resolves.toEqual({ ok: true });
-    expect(removeFiles).toHaveBeenNthCalledWith(2, [FOTO.path, FOTO_2]);
-    expect(segon.queries[3]?.sql).toBe(
-      'delete from "registres_observacio" where "id" = $1 and "perfil_id" = $2',
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).rejects.toThrow(
+      'fakeDb',
     );
+    expect(commit).not.toHaveBeenCalled();
+    expect(rollback).toHaveBeenCalledTimes(1);
   });
 
-  it('sense fotos, no crida Storage', async () => {
-    const removeFiles = jest.fn();
+  it('sense fotos, cap camí', async () => {
     const { db, queries } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [], []]);
-    await expect(
-      createObservacionsRepository(db).remove(PERFIL, REGISTRE, removeFiles),
-    ).resolves.toEqual({
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
       ok: true,
+      paths: [],
     });
-    expect(removeFiles).not.toHaveBeenCalled();
     expect(queries[3]?.sql).toMatch(/^delete from "registres_observacio"/);
   });
 
-  it('not_found (no existeix o és d’un altre perfil) sense tocar Storage ni esborrar', async () => {
-    const removeFiles = jest.fn();
+  it('not_found (no existeix o és d’un altre perfil) sense esborrar res', async () => {
     const { db, queries } = fakeDb([[{ id: PERFIL }], []]);
-    await expect(
-      createObservacionsRepository(db).remove(PERFIL, REGISTRE, removeFiles),
-    ).resolves.toEqual({
+    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).resolves.toEqual({
       ok: false,
       reason: 'not_found',
     });
-    expect(removeFiles).not.toHaveBeenCalled();
     expect(queries).toHaveLength(2);
   });
 });
