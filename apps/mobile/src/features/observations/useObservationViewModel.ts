@@ -5,6 +5,7 @@ import {
   type PujadaFoto,
   type RegistreObservacioCreat,
 } from '@talaia/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -22,6 +23,7 @@ export function useObservationViewModel(
   kind: 'punt' | 'mirador' = 'punt',
 ) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [rating, setRating] = useState(0);
   const [placeRating, setPlaceRating] = useState(0);
   const [notes, setNotes] = useState('');
@@ -154,6 +156,11 @@ export function useObservationViewModel(
         });
         created.current = result;
         setIsCreated(true);
+        // La fitxa (`pointKeys.detail`, en tots els idiomes) ha de mostrar la nova mitjana del lloc
+        // (HU53), encara que després falli una foto.
+        if (kind === 'punt') {
+          void queryClient.invalidateQueries({ queryKey: ['punts', 'detail', puntId] });
+        }
         remaining.current = result.pujades;
       }
       while (remaining.current.length) {

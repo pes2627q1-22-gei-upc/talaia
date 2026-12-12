@@ -13,7 +13,10 @@ const mockMiradorsQuery = jest.fn(() => ({
   refetch: jest.fn(),
   data: [{ id: 'm1', nom: 'Casa', lat: 41, lon: 2 }],
 }));
-jest.mock('@tanstack/react-query', () => ({ useQuery: () => mockMiradorsQuery() }));
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: () => mockMiradorsQuery(),
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
+}));
 jest.mock('@/features/auth/useAuthViewModel', () => ({
   useAuthViewModel: () => ({ user: { id: 'user' } }),
 }));
