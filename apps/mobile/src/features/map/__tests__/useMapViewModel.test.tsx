@@ -18,7 +18,11 @@ let mockLocation: {
   isStale?: boolean;
   refetch?: jest.Mock;
 };
-let mockParams: RecommendationParams = {};
+let mockParams: RecommendationParams & {
+  latMirador?: string;
+  lonMirador?: string;
+  nomMirador?: string;
+} = {};
 /** Torna a donar el focus a la pantalla muntada, com en tornar d'una altra: perd i recupera el focus. */
 const mockRefocus = new Set<() => void>();
 const refocus = () => [...mockRefocus].forEach((focus) => focus());
@@ -596,4 +600,16 @@ describe('confirmació d’una proposta enviada (TG-215)', () => {
     const { result } = await renderHook(() => useMapViewModel());
     expect(result.current.notice).toBeNull();
   });
+});
+
+it('centra el mapa del mirador i ofereix tornar a la llista', async () => {
+  mockParams = { latMirador: '41.5', lonMirador: '2.1', nomMirador: 'Bosc' };
+  const { result } = await renderHook(() => useMapViewModel());
+  expect(result.current.camera.center).toEqual([2.1, 41.5]);
+  expect(result.current.origin).toMatchObject({ lat: 41.5, lon: 2.1, label: 'Bosc' });
+  expect(result.current.back).toMatchObject({ fallback: '/miradors' });
+  await act(async () => {
+    await result.current.onMapPress?.(41.6, 2.2);
+  });
+  expect(result.current.origin).toMatchObject({ lat: 41.6, lon: 2.2 });
 });

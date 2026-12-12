@@ -18,7 +18,11 @@ import type { MapPoints } from '../pointMarkers';
 import { nightStyle } from '../style/nightStyle';
 import { camera } from '../useMapViewModel';
 
-let mockParams: RecommendationParams = {};
+let mockParams: RecommendationParams & {
+  latMirador?: string;
+  lonMirador?: string;
+  nomMirador?: string;
+} = {};
 jest.mock('expo-brightness', () => ({
   getBrightnessAsync: jest.fn().mockResolvedValue(0.5),
   setBrightnessAsync: jest.fn().mockResolvedValue(undefined),
@@ -111,6 +115,23 @@ describe('MapScreen', () => {
       isFetching: true,
       refetch: mockRefetch,
     };
+  });
+
+  it('en obrir un mirador mostra el mapa i el retorn sense controls de cerca', async () => {
+    mockParams = { latMirador: '41.5', lonMirador: '2.1', nomMirador: 'Bosc' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByRole('button', { name: 'Enrere, Els meus miradors' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'A prop meu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Condicions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Llista' })).toBeNull();
+    expect(screen.getByText('Bosc')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: i18n.t('map.spot.calculate') })).toBeOnTheScreen();
+    expect(mockNightMap).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        camera: expect.objectContaining({ center: [2.1, 41.5] }),
+        origin: expect.objectContaining({ lat: 41.5, lon: 2.1, label: 'Bosc' }),
+      }),
+    );
   });
 
   it('obre la comparació des de la llista del mapa', async () => {
