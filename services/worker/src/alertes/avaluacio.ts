@@ -60,7 +60,12 @@ export type AlertsWindow = { nit: string; from: Date; to: Date };
  * Una finestra i quines alertes s'hi avaluen (TG-146): les que avisen en arribar-hi
  * (`enArribar`) i/o les que avisen a l'hora local `horaAvis`, la de l'execució.
  */
-export type AlertsPlan = AlertsWindow & { enArribar: boolean; horaAvis: number | null };
+export type AlertsPlan = AlertsWindow & {
+  enArribar: boolean;
+  horaAvis: number | null;
+  /** Només les alertes creades a partir d'aquest instant (el tic de les alertes noves, TG-277). */
+  creadesDesDe?: Date;
+};
 
 /** Accés a la base de dades de l'avaluació (ADR-0013): Kysely a `repository.ts`, falsos als tests. */
 export type AlertesRepository = {
@@ -205,26 +210,79 @@ export async function evaluateAlerts(
  * les notificacions pendents: les noves i les que no s'han pogut enviar abans. Un error de
  * l'enviament no amaga les notificacions desades: va a `errorEnviament`.
  */
-export function createAlertsStep(
-  repository: AlertesRepository,
-  enviament?: { repository: EnviamentRepository; push: ExpoPushClient },
-) {
+export function createAlertsStep(repository: AlertesRepository, enviament?: Enviament) {
   return async (now: Date): Promise<ResumAlertes> => {
     const { notificacions } = await evaluateAlerts(repository, now);
     if (!enviament) return { notificacions: notificacions.length };
-    let errors: string[];
-    try {
-      const resum = await sendPendingNotifications(enviament.repository, enviament.push, now);
-      console.log(
-        `[worker] alertes: ${notificacions.length} noves, ${resum.enviades} enviades, ` +
-          `${resum.tokensEsborrats} tokens esborrats`,
-      );
-      errors = resum.errors;
-    } catch (error) {
-      errors = [error instanceof Error ? error.message : String(error)];
-    }
-    if (errors.length === 0) return { notificacions: notificacions.length };
-    console.error("[worker] l'enviament de les alertes ha fallat", errors);
-    return { notificacions: notificacions.length, errorEnviament: errors.join('; ') };
+    return sendAndSummarize(enviament, now, notificacions.length, 'alertes');
   };
+}
+
+/**
+ * Quant enrere mira el tic de les alertes noves (TG-277). Més d'un minut: si se'n perd algun (el
+ * worker reinicia, un tic llarg fa saltar el següent), el següent encara troba l'alerta.
+ */
+export const FINESTRA_ALERTES_NOVES_MS = 5 * 60_000;
+
+/**
+ * El pla del tic de les alertes noves (TG-277, HU48): les que avisen en arribar-hi, creades en
+ * els darrers `FINESTRA_ALERTES_NOVES_MS`, amb les hores que queden de la nit en curs. Les de
+ * `hora_avis` no hi són: avisen a l'hora que s'ha triat.
+ */
+export function newAlertsPlan(now: Date): AlertsPlan {
+  return {
+    ...alertsWindow(now),
+    enArribar: true,
+    horaAvis: null,
+    creadesDesDe: new Date(now.getTime() - FINESTRA_ALERTES_NOVES_MS),
+  };
+}
+
+/**
+ * El tic de les alertes noves (TG-277, HU48): si una alerta acabada de crear ja es compleix, la
+ * notificació arriba en un minut com a molt, sense esperar l'execució horària. És la mateixa
+ * decisió (`pickNotifications`), la mateixa fila de `notificacions_alertes` (una per alerta i
+ * nit) i el mateix enviament, però només per a les alertes que aquest tic acaba de desar. Si
+ * l'enviament falla, la fila queda pendent i la reintenta l'execució horària.
+ */
+export function createNewAlertsStep(repository: AlertesRepository, enviament?: Enviament) {
+  return async (now: Date): Promise<ResumAlertes> => {
+    const plan = newAlertsPlan(now);
+    const notificacions = await repository.saveNotifications(
+      pickNotifications(await repository.candidates(plan), plan),
+    );
+    if (!enviament || notificacions.length === 0) return { notificacions: notificacions.length };
+    const alertaIds = notificacions.map((n) => n.alertaId);
+    return sendAndSummarize(enviament, now, notificacions.length, 'alertes noves', alertaIds);
+  };
+}
+
+type Enviament = { repository: EnviamentRepository; push: ExpoPushClient };
+
+async function sendAndSummarize(
+  enviament: Enviament,
+  now: Date,
+  noves: number,
+  etiqueta: string,
+  alertaIds?: string[],
+): Promise<ResumAlertes> {
+  let errors: string[];
+  try {
+    const resum = await sendPendingNotifications(
+      enviament.repository,
+      enviament.push,
+      now,
+      alertaIds,
+    );
+    console.log(
+      `[worker] ${etiqueta}: ${noves} noves, ${resum.enviades} enviades, ` +
+        `${resum.tokensEsborrats} tokens esborrats`,
+    );
+    errors = resum.errors;
+  } catch (error) {
+    errors = [error instanceof Error ? error.message : String(error)];
+  }
+  if (errors.length === 0) return { notificacions: noves };
+  console.error(`[worker] l'enviament de les ${etiqueta} ha fallat`, errors);
+  return { notificacions: noves, errorEnviament: errors.join('; ') };
 }

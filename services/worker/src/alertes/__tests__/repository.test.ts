@@ -129,6 +129,26 @@ describe('createKyselyAlertesRepository.candidates', () => {
   });
 });
 
+describe('createKyselyAlertesRepository.candidates · alertes noves (TG-277)', () => {
+  it('amb creadesDesDe només demana les alertes creades a partir d’aquell instant', async () => {
+    const { db, queries } = fakeDb();
+    const creadesDesDe = new Date('2026-11-11T19:00:00.000Z');
+
+    await createKyselyAlertesRepository(db).candidates({ ...PLA, horaAvis: null, creadesDesDe });
+
+    expect(queries[0]?.sql).toMatch(/ and "a"\."data_creacio" >= \$\d+$/);
+    expect(queries[0]?.parameters.at(-1)).toBe(creadesDesDe);
+  });
+
+  it('sense creadesDesDe, cap filtre per la data de creació', async () => {
+    const { db, queries } = fakeDb();
+
+    await createKyselyAlertesRepository(db).candidates(PLA);
+
+    expect(queries[0]?.sql).not.toContain('data_creacio');
+  });
+});
+
 describe('createKyselyAlertesRepository.saveNotifications', () => {
   it('insereix totes les notificacions en una consulta i no en repeteix cap (alerta, nit)', async () => {
     const { db, queries } = fakeDb([

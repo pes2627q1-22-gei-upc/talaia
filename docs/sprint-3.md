@@ -235,7 +235,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-276 | En crear una alerta, mostrar quants punts ja la compleixen | Martina | 01/12 | 02/12 | 2 |
-| TG-277 | (Opcional) Enviar la notificació en crear l'alerta si ja es compleix | Mohamed | 11/12 | 12/12 | 3 |
+| TG-277 | (Opcional) Enviar la notificació en crear l'alerta si ja es compleix | Martina | 11/12 | 12/12 | 3 |
 
 ## HU49 · Fer un tutorial guiat la primera vegada que obro l'app · [TG-293](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/293)
 Èpica E10 · Compte i perfil d'usuari · **6 SP**  

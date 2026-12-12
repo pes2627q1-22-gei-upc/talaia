@@ -13,7 +13,7 @@ export function createKyselyEnviamentRepository(db: Kysely<DB>): EnviamentReposi
      * procés que la volgués reservar alhora espera i, en tornar a mirar `enviada_el is null`, la
      * salta. Així, cap fila no es reserva dues vegades.
      */
-    async claim(desDe, reservadaEl) {
+    async claim(desDe, reservadaEl, alertaIds) {
       const files = await db
         .updateTable('notificacionsAlertes as n')
         .from(['alertes as a', 'perfils as pf', 'puntsObservacio as p', 'indexVisibilitat as iv'])
@@ -34,6 +34,8 @@ export function createKyselyEnviamentRepository(db: Kysely<DB>): EnviamentReposi
         .where('p.estat', '=', 'PUBLICAT')
         .where('iv.valor', '>', 0)
         .whereRef('iv.valor', '>=', 'a.indexMinim')
+        // El tic de les alertes noves (TG-277) només reserva les que acaba de desar.
+        .$if(alertaIds !== undefined, (qb) => qb.where('n.alertaId', 'in', alertaIds!))
         .returning([
           'n.alertaId',
           // `pg` llegeix un `date` a la mitjanit local del procés: millor com a text (ADR-0033).
