@@ -30,6 +30,30 @@ jest.mock('expo-brightness', () => ({
   restoreSystemBrightnessAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
+// Miradors i favorits (TG-311): sense sessió per defecte; cada test que en necessita en posa.
+let mockUser: { id: string } | null = null;
+let mockViewpoints: import('@talaia/shared').MiradorPersonal[] | undefined;
+let mockFavorites: import('@talaia/shared').Favorit[] | undefined;
+const mockQueriesEnabled: boolean[] = [];
+const mockOpenSave = jest.fn();
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuthState: () => ({ user: mockUser }) }));
+jest.mock('@/features/viewpoints/viewpointsRepository', () => ({
+  useViewpointsQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockViewpoints : undefined };
+  },
+}));
+jest.mock('@/features/point/favoritesRepository', () => ({
+  useFavoritesQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockFavorites : undefined };
+  },
+}));
+jest.mock('@/features/viewpoints/useSaveViewpointViewModel', () => ({
+  useSaveViewpointViewModel: () =>
+    jest.requireActual('@/test-utils/viewpointsMocks').fakeSaveViewpoint(mockOpenSave),
+}));
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -52,6 +76,17 @@ jest.mock('../../recommendations/recommendationsRepository', () => ({
 
 jest.mock('../useDeviceHeading', () => ({
   useDeviceHeading: () => ({ heading: null, active: true }),
+}));
+jest.mock('../../point/FavoriteButton', () => ({ FavoriteButton: () => null }));
+jest.mock('../../point/usePointDirections', () => ({
+  usePointDirections: () => ({
+    openDirections: jest.fn(),
+    routeOptionsVisible: false,
+    routeAlternatives: [],
+    setRouteDeparture: jest.fn(),
+    closeRouteOptions: jest.fn(),
+    openMaps: jest.fn(),
+  }),
 }));
 
 // Sense permís d'ubicació: «A prop meu» demana triar l'origen al mapa.
@@ -91,8 +126,27 @@ jest.mock('../NightMap', () => ({
   default: (props: unknown) => mockNightMap(props),
 }));
 
+const mirador: import('@talaia/shared').MiradorPersonal = {
+  id: 'm1',
+  nom: 'La Collada',
+  lat: 42.0112,
+  lon: 1.3089,
+  dataCreacio: '2026-12-09T18:00:00Z',
+  dataActualitzacio: '2026-12-09T18:00:00Z',
+};
+const favorit: import('@talaia/shared').Favorit = {
+  id: 'montsec',
+  nom: 'Serra del Montsec',
+  municipi: 'Àger',
+  lat: 42.05,
+  lon: 0.75,
+  index: null,
+  dataCreacio: '2026-12-01T18:00:00Z',
+};
+
 describe('MapScreen', () => {
   beforeEach(async () => {
+    mockViewpoints = [];
     await i18n.changeLanguage('ca');
     mockNightMap.mockClear();
     mockRefetch.mockClear();
@@ -138,7 +192,10 @@ describe('MapScreen', () => {
     mockParams = { catalog: '1' };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('comparison.title') }));
-    expect(router.push).toHaveBeenCalledWith('/mapa/comparacio');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/mapa/comparacio',
+      params: { des: 'llista' },
+    });
   });
 
   it.each(['ca', 'es', 'en'])(
@@ -165,6 +222,25 @@ describe('MapScreen', () => {
       expect(router.back).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('miradors i favorits surten també amb un rànquing (HU51)', async () => {
+    mockUser = { id: 'u1' };
+    mockViewpoints = [mirador];
+    mockFavorites = [favorit];
+    mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(mockNightMap).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        cluster: false,
+        personal: {
+          viewpoints: [mirador],
+          favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
+        },
+        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.lluna }),
+      }),
+    );
+    mockUser = null;
+  });
 
   it('en mode nit, els controls van amb el tema i les capes del canvas amb la paleta normal', async () => {
     // Amb una cerca, perquè hi surti el botó enrere.
@@ -221,12 +297,44 @@ describe('MapScreen', () => {
     );
   });
 
-  it('obre la fitxa amb l’ID del marcador seleccionat', async () => {
+  it('obre la targeta del marcador i des d’allà la fitxa', async () => {
+    mockQuery = {
+      ...mockQuery,
+      isPending: false,
+      isFetching: false,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [1, 41] },
+            properties: {
+              id: 'punt-real',
+              nom: 'Montsec',
+              municipi: 'Àger',
+              condicions: {
+                nuvols: 0.95,
+                foscor: 0.8,
+                lluna: 1,
+                humitat: null,
+                deDia: true,
+                foscorEstimada: false,
+                humitatCorregida: false,
+              },
+            },
+          },
+        ],
+      },
+    };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
     const props = mockNightMap.mock.calls.at(-1)![0] as {
       onPointPress: (id: string) => Promise<void>;
     };
-    await props.onPointPress('punt-real');
+    await act(async () => props.onPointPress('punt-real'));
+    expect(screen.getByText('Montsec')).toBeOnTheScreen();
+    expect(screen.getByText('Humitat no disponible')).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Obre la fitxa' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
       params: { id: 'punt-real', des: 'mapa' },
@@ -290,11 +398,13 @@ describe('MapScreen', () => {
     await fireEvent.press(screen.getByText('1. Alt'));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'alt', des: 'mapa' },
+      params: { id: 'alt', des: 'llista' },
     });
   });
 
   it('amb «Condicions», cada fila de la llista diu com està el cel (TG-319)', async () => {
+    mockUser = { id: 'user' };
+    mockFavorites = [{ ...favorit, id: 'Montsec' }];
     const conditions = (id: string, nuvols: number) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [1, 41] as [number, number] },
@@ -329,10 +439,43 @@ describe('MapScreen', () => {
     };
     mockParams = { catalog: '1' };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByRole('header', { name: 'Llocs del mapa' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
     expect(screen.getByText('Ordenats alfabèticament')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Punt favorit')).toHaveLength(1);
+    expect(screen.getByText('Toca un punt per veure’n la fitxa.')).toBeOnTheScreen();
     expect(screen.getByText('Cel ras')).toBeOnTheScreen();
     expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();
     expect(screen.getByText('Tapat')).toBeOnTheScreen();
+    const search = screen.getByPlaceholderText(i18n.t('comparison.search'));
+    await fireEvent.changeText(search, 'PEDRA');
+    expect(screen.getByText('1. Pedraforca')).toBeOnTheScreen();
+    expect(screen.queryByText('1. Montsec')).toBeNull();
+    await fireEvent.changeText(search, 'inexistent');
+    expect(screen.getByText(i18n.t('map.listNoMatches'))).toBeOnTheScreen();
+    await fireEvent.changeText(search, '');
+    expect(screen.getByText('1. Montsec')).toBeOnTheScreen();
+    expect(screen.queryByText(i18n.t('map.listNoMatches'))).toBeNull();
+  });
+
+  it('cerca els miradors personals i n’obre el full de lloc', async () => {
+    mockParams = { catalog: '1' };
+    mockUser = { id: 'user' };
+    mockViewpoints = [
+      { id: 'm1', nom: 'Turó de casa', lat: 41.5, lon: 2, dataCreacio: '', dataActualitzacio: '' },
+    ];
+    mockQuery = {
+      ...mockQuery,
+      data: { type: 'FeatureCollection', features: [] },
+      isPending: false,
+      isFetching: false,
+    };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByText('Toca un mirador per obrir-lo al mapa.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByPlaceholderText(i18n.t('comparison.search')), 'TURO');
+    expect(screen.queryByText(i18n.t('map.listNoMatches'))).toBeNull();
+    await fireEvent.press(screen.getByText('Turó de casa'));
+    expect(router.push).toHaveBeenCalledWith('/mapa');
   });
 
   it('mostra que està carregant els punts', async () => {

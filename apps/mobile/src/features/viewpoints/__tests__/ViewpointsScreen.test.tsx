@@ -83,7 +83,7 @@ it('ordena els miradors i obre el mapa i l’edició amb el lloc triat', async (
   await fireEvent.press(screen.getByLabelText('Obre Alt al mapa'));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/mirador-mapa',
-    params: { latMirador: '42', lonMirador: '1', nomMirador: 'Alt' },
+    params: { idMirador: 'a', latMirador: '42', lonMirador: '1', nomMirador: 'Alt' },
   });
   await fireEvent.press(screen.getByLabelText('Edita Bosc'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/mirador/[id]', params: { id: 'b' } });

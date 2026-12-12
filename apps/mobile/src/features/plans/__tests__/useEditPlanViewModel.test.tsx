@@ -289,7 +289,9 @@ describe('el punt', () => {
     await act(async () => result.current.point.onPress!());
     expect(result.current.pointSheet?.visible).toBe(true);
     await waitFor(() => expect(result.current.pointSheet?.status).toBe('ok'));
-    expect(get).toHaveBeenCalledWith('/punts');
+    expect(get).toHaveBeenCalledWith('/punts', undefined, {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
     await act(async () => result.current.pointSheet!.search.onChange('prades'));
     expect(result.current.pointSheet!.options.map((option) => option.label)).toEqual([
       'Coll de Prades',
@@ -305,7 +307,7 @@ describe('el punt', () => {
 
   it('el full de punts només demana /punts quan s’obre', async () => {
     const { result } = await renderVm();
-    expect(get).not.toHaveBeenCalledWith('/punts');
+    expect(get.mock.calls.some(([path]) => path === '/punts')).toBe(false);
     await act(async () => result.current.point.onPress!());
     await waitFor(() => expect(result.current.pointSheet?.options).toHaveLength(2));
     expect(result.current.pointSheet!.options.find((o) => o.selected)?.label).toBe(

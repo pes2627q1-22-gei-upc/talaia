@@ -48,6 +48,16 @@
     "error": "Could not load comparison"
   },
   "map": {
+    "pointCard": {
+      "subtitle": "Observation point · {{municipality}}",
+      "conditions": "Current conditions",
+      "at": "At {{time}}",
+      "humidityUnavailable": "Humidity unavailable",
+      "inactive": "This phenomenon cannot be observed now",
+      "unavailable": "Conditions unavailable",
+      "open": "Open details",
+      "darknessHint": "Darkness reflects light pollution at this place."
+    },
     "conditions": "Conditions",
     "phenomenonSheet": {
       "title": "What do you want to see on the map?",
@@ -63,6 +73,13 @@
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
     "legend": "Legend",
+    "viewpoints": "Your viewpoints",
+    "viewpointsError": "Could not load your viewpoints",
+    "listNoMatches": "No points or viewpoints match your search",
+    "favorite": "Favorite point",
+    "placesTitle": "Places on the map",
+    "viewpointHint": "Tap a viewpoint to open it on the map.",
+    "pointHint": "Tap a point to see its details.",
     "listTitle": "Map points",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
@@ -118,7 +135,11 @@
         "title": "We couldn't calculate the index",
         "description": "Try again in a little while."
       },
-      "propose": "Suggest this place"
+      "propose": "Propose it as a point",
+      "save": "Save as viewpoint",
+      "saveLogin": "Sign in to save viewpoints.",
+      "viewpoint": "Your viewpoint",
+      "viewpointSaved": "Saved to your viewpoints"
     }
   },
   "calendar": {
@@ -1475,6 +1496,24 @@
     "createdAt": "Saved on",
     "updatedAt": "Last updated",
     "detailsTitle": "Viewpoint information",
-    "detailsHint": "These details cannot be edited."
+    "detailsHint": "These details cannot be edited.",
+    "save": {
+      "title": "Save as viewpoint",
+      "description": "Give it a name to find it on the map. Only you can see it.",
+      "name": "Viewpoint name",
+      "placeholder": "For example, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Save",
+      "saving": "Saving…",
+      "close": "Close",
+      "saved": "Viewpoint saved: {{name}}",
+      "errors": {
+        "nameTaken": "You already have a viewpoint with this name.",
+        "limit": "You already have {{max}} viewpoints.",
+        "sameSpot": "You already have a viewpoint at this place.",
+        "outside": "This place is outside Catalonia: it cannot be saved.",
+        "network": "Couldn't save it. Try again."
+      }
+    }
   }
 }

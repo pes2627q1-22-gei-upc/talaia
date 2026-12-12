@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
+import { radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
@@ -13,9 +13,9 @@ import { svgIcon } from '@/shared/ui/svgIcon';
 
 import { IndexBreakdown } from '../point/IndexBreakdown';
 
-import type { SpotState } from './useMapSpot';
+import type { SpotSave, SpotState } from './useMapSpot';
 
-/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa aquest lloc»). */
+/** Una acció de segon nivell de la targeta, pintada com a enllaç (p. ex. «Proposa'l com a punt»). */
 export type SpotCardAction = { label: string; onPress: () => void };
 
 export type SpotCardModel = {
@@ -26,7 +26,12 @@ export type SpotCardModel = {
   closeLabel: string;
   onClose: () => void;
   state: SpotState;
-  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa aquest lloc»). */
+  /**
+   * «Desa com a mirador» (TG-311), al costat de l'acció de l'estat. `null` fora de Catalunya i quan
+   * el lloc ja és un mirador.
+   */
+  save: SpotSave | null;
+  /** Sota l'acció principal, en tots els estats (p. ex. «Proposa'l com a punt»). */
   actions: SpotCardAction[];
 };
 
@@ -55,7 +60,10 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
-  const { state } = card;
+  const { state, save } = card;
+  // L'acció de l'estat («Calcula l'índex aquí», «Torna-ho a provar») és la principal; el mirador hi
+  // va al costat, i és el principal quan no n'hi ha cap altre.
+  const stateAction = state.kind === 'idle' || state.kind === 'problem' ? state.action : null;
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
       <View style={styles.header}>
@@ -90,10 +98,6 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
           />
         </PressableScale>
       </View>
-
-      {state.kind === 'idle' && (
-        <Button label={state.action.label} onPress={state.action.onPress} haptic />
-      )}
 
       {state.kind === 'loading' && (
         <View
@@ -136,18 +140,35 @@ export function SpotCard({ card }: { card: SpotCardModel }) {
           <AppText variant="small" color="boira">
             {state.description}
           </AppText>
-          {state.action && (
-            <PressableScale
-              onPress={state.action.onPress}
-              hitSlop={linkHitSlop}
-              style={styles.retry}
-            >
-              <AppText variant="link" color="far">
-                {state.action.label}
-              </AppText>
-            </PressableScale>
+        </View>
+      )}
+
+      {(stateAction || save) && (
+        <View style={styles.buttons}>
+          {stateAction && (
+            <Button
+              label={stateAction.label}
+              onPress={stateAction.onPress}
+              haptic
+              style={styles.button}
+            />
+          )}
+          {save && (
+            <Button
+              label={save.label}
+              onPress={save.onPress}
+              variant={save.primary ? 'primary' : 'secondary'}
+              disabled={save.disabled}
+              haptic
+              style={styles.button}
+            />
           )}
         </View>
+      )}
+      {save?.hint && (
+        <AppText variant="small" color="boira">
+          {save.hint}
+        </AppText>
       )}
 
       {card.actions.length > 0 && (
@@ -198,7 +219,9 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.ms, minHeight: sizes.button },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   forecast: { gap: spacing.lg },
-  retry: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // Amb text gran, els dos botons passen un sota l'altre.
+  button: { flexGrow: 1, flexBasis: '40%' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
   action: { minHeight: sizes.touch, justifyContent: 'center' },
 }));

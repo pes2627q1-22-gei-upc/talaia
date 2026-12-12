@@ -62,7 +62,7 @@ No hi ha cap monitor que consulti `/health` des de fora de la VM, i la [ADR-0035
 | Element | Abans | Ara |
 |---|---|---|
 | `Button` `text` i `danger` | 41 pt | 44 pt |
-| Enllaços de text de `RecommendationsSheet` i `SpotCard` | 41 pt | 44 pt |
+| Enllaços de text de `RecommendationsSheet` i l'error de `SpotCard` (des de la #271 és un botó de 44 pt d'alçada) | 41 pt | 44 pt |
 | Accions per triar l'origen al mapa (`MapScreen`) | 17 i 41 pt, encavalcades | 44 pt d'alçada cadascuna, sense encavalcar-se |
 | Tornar a provar a la llista del mapa, «Veure-ho tot» de l'historial i la llicència de les constel·lacions | 17 pt | 44 pt |
 | Obrir la llista des del rànquing | 33 pt | 44 pt |

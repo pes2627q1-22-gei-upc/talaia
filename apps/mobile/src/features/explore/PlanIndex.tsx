@@ -7,14 +7,16 @@ import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 export function PlanIndex({
   plan,
   layout = 'stacked',
+  size = 'sm',
 }: {
   plan: Pla;
   layout?: 'stacked' | 'side';
+  size?: 'sm' | 'md';
 }) {
   const point = usePointDetailQuery(plan.punt.publicat ? plan.punt.id : '');
   const hour = Math.floor(Date.parse(plan.dataHoraInici) / 3_600_000);
   const index = [point.data?.indexActual, ...(point.data?.properesHores ?? [])].find(
     (value) => value && Math.floor(Date.parse(value.hora) / 3_600_000) === hour,
   );
-  return <IndexIndicator index={index ?? null} size="sm" withScale layout={layout} />;
+  return <IndexIndicator index={index ?? null} size={size} withScale layout={layout} />;
 }

@@ -35,6 +35,7 @@ export function useViewpointsViewModel() {
       router.push({
         pathname: '/mirador-mapa',
         params: {
+          idMirador: point.id,
           latMirador: String(point.lat),
           lonMirador: String(point.lon),
           nomMirador: point.nom,

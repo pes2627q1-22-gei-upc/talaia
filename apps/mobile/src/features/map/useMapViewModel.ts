@@ -1,11 +1,16 @@
 import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
+import { useTheme } from '@/core/theme/theme';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
+import { foldSearch } from '@/shared/utils/foldSearch';
+
+import { useAuthState } from '../auth/AuthProvider';
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
@@ -15,13 +20,18 @@ import {
   type RecommendationParams,
 } from '../recommendations/recommendationsModel';
 import { useRecommendationsViewModel } from '../recommendations/useRecommendationsViewModel';
+import { useFavoritesQuery } from '../point/favoritesRepository';
+import { useViewpointsQuery } from '../viewpoints/viewpointsRepository';
 
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
+import type { PersonalMarkers } from './personalMarkers';
 import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
+import { pointConditions } from './pointConditions';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
+import { openViewpoint } from './openViewpoint';
 
 /**
  * Vista inicial i límits. Tota Catalunya amb la càmera inclinada perquè es vegi el relleu.
@@ -102,9 +112,15 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 }
 
 export function useMapViewModel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<
-    RecommendationParams & { latMirador?: string; lonMirador?: string; nomMirador?: string }
+    RecommendationParams & {
+      idMirador?: string;
+      latMirador?: string;
+      lonMirador?: string;
+      nomMirador?: string;
+    }
   >();
   const latMirador = Number(params.latMirador);
   const lonMirador = Number(params.lonMirador);
@@ -122,11 +138,15 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [hintSeen, setHintSeen] = useState(false);
+  const [listSearch, setListSearch] = useState('');
+  const [viewpointName, setViewpointName] = useState('');
+  const [fromList, setFromList] = useState(false);
   const catalogList = params.catalog === '1';
   // Sense fenomen, el mapa ensenya les condicions (TG-319); la llista rep el del mapa per paràmetre.
   const [chosen, setChosen] = useState<ObjectiuIndex | null>(null);
   const phenomenon = catalogList ? (isPhenomenon(params.fenomen) ? params.fenomen : null) : chosen;
   const [phenomenonOpen, setPhenomenonOpen] = useState(false);
+  const [selectedPoint, setSelectedPoint] = useState<MapPoints['features'][number] | null>(null);
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
@@ -172,9 +192,67 @@ export function useMapViewModel() {
   // Amb una cerca de «Què vols veure?», el mapa ensenya el rànquing i no tot el catàleg (TG-102).
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
-  const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
-  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place, points, viewpoint);
+  const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
+  // Els miradors i els favorits surten sempre, també amb un rànquing (HU51). Sense sessió, cap.
+  const { user } = useAuthState();
+  const signedIn = user !== null;
+  const viewpointsQuery = useViewpointsQuery(signedIn);
+  const viewpoints = viewpointsQuery.data;
+  const favorites = useFavoritesQuery(signedIn).data;
+  const personal = useMemo<PersonalMarkers>(
+    () => ({
+      viewpoints: signedIn ? (viewpoints ?? []) : [],
+      favorites: signedIn ? (favorites ?? []).map(({ id, lat, lon }) => ({ id, lat, lon })) : [],
+    }),
+    [signedIn, viewpoints, favorites],
+  );
+  const spot = useMapSpot(place, points, {
+    signedIn,
+    viewpoints,
+    initialSpot: viewpoint && {
+      lat: viewpoint.lat,
+      lon: viewpoint.lon,
+      ...(params.idMirador ? { viewpointId: params.idMirador } : {}),
+    },
+  });
+  const pickSpot = spot.pick;
+  useFocusEffect(
+    useCallback(() => {
+      if (catalogList) return;
+      const selected = openViewpoint.consume();
+      if (!selected) return;
+      setFromList(true);
+      setViewpointName(selected.name);
+      setSelectedPoint(null);
+      pickSpot(selected.lat, selected.lon, selected.id);
+    }, [catalogList, pickSpot]),
+  );
+  const currentPoint = selectedPoint
+    ? (points.features.find(({ properties }) => properties.id === selectedPoint.properties.id) ??
+      null)
+    : null;
+  const conditions =
+    currentPoint && !phenomenon ? pointConditions(currentPoint.properties.condicions, t) : null;
+  const cardConditions = conditions && {
+    ...conditions,
+    rows: conditions.rows.map((row) => {
+      const circumference = 2 * Math.PI * 29;
+      return {
+        ...row,
+        ring: svgIcon(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="${colors.vora}" stroke-width="4"/><circle cx="32" cy="32" r="29" fill="none" stroke="${colors[row.level]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(row.value / 100) * circumference} ${circumference}" transform="rotate(-90 32 32)"/></svg>`,
+        ),
+      };
+    }),
+  };
+  const cardTime = Number.isFinite(query.hour)
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
+        timeZone: 'Europe/Madrid',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(query.hour * 60 * 60 * 1000)
+    : undefined;
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -238,23 +316,51 @@ export function useMapViewModel() {
     !recommendations && mode !== 'picking' && spot.card
       ? {
           ...spot.card,
-          title: selectedViewpoint && viewpoint.label ? viewpoint.label : spot.card.title,
+          title:
+            viewpointName ||
+            (selectedViewpoint && viewpoint.label ? viewpoint.label : spot.card.title),
         }
       : null;
 
   const entries = catalogList
     ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
         ...entry,
+        cloudBand: clouds,
         clouds: clouds ? t(`map.clouds.${clouds}`) : null,
       }))
     : [];
+  const filteredViewpoints = (viewpoints ?? [])
+    .filter(({ nom }) => foldSearch(nom).includes(foldSearch(listSearch)))
+    .sort((a, b) => a.nom.localeCompare(b.nom));
   const listByIndex = entries.some(({ index }) => index);
+  const filteredEntries = entries.filter(({ properties }) =>
+    foldSearch(properties.nom + ' ' + properties.municipi).includes(foldSearch(listSearch)),
+  );
   const bands = ['ras', 'jus', 'tap'] as const;
 
   return {
     catalogList,
     viewpointMode: viewpoint !== null,
-    catalogEntries: entries,
+    catalogEntries: filteredEntries.map((entry) => ({
+      ...entry,
+      favorite: signedIn && (favorites ?? []).some(({ id }) => id === entry.properties.id),
+    })),
+    favoriteLabel: t('map.favorite'),
+    viewpoints: filteredViewpoints,
+    viewpointsLoading: viewpointsQuery.isLoading,
+    viewpointsError: viewpointsQuery.isError,
+    retryViewpoints: () => void viewpointsQuery.refetch(),
+    viewpointsLabel: t('map.viewpoints'),
+    viewpointsErrorLabel: t('map.viewpointsError'),
+    openViewpoint: (lat: number, lon: number, name: string, id: string) => {
+      openViewpoint.set({ lat, lon, name, id });
+      router.push('/mapa');
+    },
+    listSearch,
+    setListSearch,
+    listSearchLabel: t('comparison.search'),
+    listNoMatches: t('map.listNoMatches'),
+
     // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
     markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
     phenomenonLabel: t(phenomenon ? `explore.goals.${phenomenon}` : 'map.conditions'),
@@ -279,7 +385,10 @@ export function useMapViewModel() {
     listLabel: t('map.list'),
     legendLabel: t('map.legend'),
     attributionCloseLabel: t('map.pick.close'),
-    listTitle: t('map.listTitle'),
+    listTitle: t('map.placesTitle'),
+    pointsTitle: t('map.listTitle'),
+    viewpointHint: t('map.viewpointHint'),
+    pointHint: t('map.pointHint'),
     listOrder: t(listByIndex ? 'map.listOrderIndex' : 'map.listOrderName'),
     // La llista penja del Mapa: sense historial, hi torna (ADR-0043).
     listBack: { to: t('tabs.map'), fallback: '/mapa' as const },
@@ -308,7 +417,8 @@ export function useMapViewModel() {
         ? { ...pickedOrigin, label: t('map.origin'), kind: 'spot' as const }
         : spotCard && spot.spot
           ? {
-              ...spot.spot,
+              lat: spot.spot.lat,
+              lon: spot.spot.lon,
               label: selectedViewpoint ? viewpoint.label : t('map.spot.marker'),
               kind: 'spot' as const,
             }
@@ -318,12 +428,39 @@ export function useMapViewModel() {
         ? null
         : { title: t('map.spot.hint.title'), subtitle: t('map.spot.hint.subtitle') },
     spot: spotCard,
+    selectedPoint:
+      selectedPoint && !recommendations && mode !== 'picking' && !catalogList
+        ? {
+            point: currentPoint ?? selectedPoint,
+            // Les propietats de la selecció anterior no pertanyen a la nova consulta.
+            data: query.data ? (currentPoint?.properties ?? null) : null,
+            phenomenon,
+            loading: query.isPending || query.isFetching,
+            error: query.isError,
+            hour: query.hour,
+            time: cardTime,
+            conditions: cardConditions,
+            retry: () => void query.refetch(),
+            close: () => setSelectedPoint(null),
+            open: () => {
+              setSelectedPoint(null);
+              router.push({
+                pathname: '/punt/[id]',
+                params: { id: selectedPoint.properties.id, des: 'mapa' },
+              });
+            },
+          }
+        : null,
     compare:
       recommendations || mode === 'picking'
         ? null
         : {
             label: t('comparison.title'),
-            onPress: () => router.push('/mapa/comparacio'),
+            onPress: () =>
+              router.push({
+                pathname: '/mapa/comparacio',
+                params: { des: catalogList ? 'llista' : 'mapa' },
+              }),
           },
     nearby:
       recommendations || mode === 'picking' || spotCard
@@ -366,6 +503,25 @@ export function useMapViewModel() {
             },
           }
         : null,
+    personal,
+    saveViewpoint: spot.saveSheet,
+    // Un mirador obre el full del lloc amb el seu nom; triant d'on surts, és un origen com un altre.
+    onViewpointPress: recommendations
+      ? undefined
+      : async (id: string) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const mirador = viewpoints?.find((item) => item.id === id);
+          if (mode === 'picking') {
+            if (mirador) setPickedOrigin({ lat: mirador.lat, lon: mirador.lon });
+            return;
+          }
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
+          setViewpointName('');
+          setSelectedPoint(null);
+          spot.pickViewpoint(id);
+        },
     onMapPress:
       mode === 'picking'
         ? async (lat: number, lon: number) => {
@@ -380,15 +536,19 @@ export function useMapViewModel() {
               search.current++;
               setNearby('idle');
               setHintSeen(true);
+              setViewpointName('');
+              setSelectedPoint(null);
               spot.pick(lat, lon);
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
     // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
-    back: viewpoint
-      ? { to: t('viewpoints.title'), fallback: '/miradors' as const }
-      : recommendations
-        ? resultsBack(params, t)
-        : null,
+    back: fromList
+      ? { to: t('map.list'), fallback: '/mapa' as const }
+      : viewpoint
+        ? { to: t('viewpoints.title'), fallback: '/miradors' as const }
+        : recommendations
+          ? resultsBack(params, t)
+          : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();
@@ -396,8 +556,23 @@ export function useMapViewModel() {
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (recommendations) recommendations.openPoint(id);
-      else router.push({ pathname: '/punt/[id]', params: { id, des: 'mapa' } });
+      else if (catalogList || mode === 'picking') {
+        router.push({
+          pathname: '/punt/[id]',
+          params: { id, des: catalogList ? 'llista' : 'mapa' },
+        });
+      } else {
+        const point = points.features.find(({ properties }) => properties.id === id);
+        if (point) {
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
+          spot.clear();
+          setSelectedPoint(point);
+        }
+      }
     },
+    viewpointLocation: viewpointName ? spot.spot : null,
     mapStyle: nightStyle,
     camera: viewpoint
       ? { ...camera, center: [viewpoint.lon, viewpoint.lat] as [number, number], zoom: 13 }
