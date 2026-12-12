@@ -131,13 +131,14 @@ export function useObservationViewModel(
     return () => controller.abort();
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
-  const changeInstant = (next: Date) => {
+  const changeInstant = (next: Date, keepEvent = false) => {
     // Tornar al minut desat (`changeTime` posa els segons a 0) recupera la data i el fenomen desats:
     // no s'envia ni `dataHora` ni `esdevenimentId: null`.
     const saved = existing ? new Date(existing.dataHora) : null;
     const backToSaved =
       !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
     setDate(backToSaved ? saved : next);
+    if (keepEvent) return;
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
@@ -154,7 +155,9 @@ export function useObservationViewModel(
   const changeTime = (hour: number, minute: number) => {
     const next = new Date(date);
     next.setHours(hour, minute, 0, 0);
-    changeInstant(next);
+    // En editar, corregir l'hora manté el fenomen triat: si ja no hi encaixa, el PATCH respon 422
+    // (`eventWindowError`). En registrar-ne una de nova, es torna a triar com fins ara.
+    changeInstant(next, !!existing);
   };
 
   const pick = async (camera: boolean) => {
