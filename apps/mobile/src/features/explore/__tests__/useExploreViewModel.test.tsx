@@ -254,7 +254,6 @@ describe('useExploreViewModel (TG-316)', () => {
       'Cel estrellat',
       "Pluja d'estels",
       'Via Làctia',
-      'Constel·lacions',
     ]);
     expect(sheet.placesTitle).toBe('Els teus favorits');
     expect(sheet.places.map((place) => place.name)).toEqual(['Punt a', 'Punt b', 'Punt c']);
@@ -265,12 +264,10 @@ describe('useExploreViewModel (TG-316)', () => {
     });
   });
 
-  it('«Constel·lacions» tanca el full i obre la llista, sense cerca ni ubicació', async () => {
+  it('«Constel·lacions» obre la llista sense cerca ni ubicació', async () => {
     mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: true });
     const { result } = await renderViewModel();
-    await act(async () => result.current.ask.onPress());
-    await act(async () => result.current.askSheet.goals.at(-1)!.onPress());
-    expect(result.current.askSheet.visible).toBe(false);
+    await act(async () => result.current.constellations.onPress());
     expect(push).toHaveBeenCalledWith('/constellacions');
   });
 

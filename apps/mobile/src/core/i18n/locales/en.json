@@ -601,6 +601,7 @@
     "subtitle": "Where and when to look at the sky",
     "ask": "What do you want to see?",
     "alerts": "Alerts",
+    "constellationsHint": "Discover tonight’s constellations",
     "tonightNear": "Tonight, near you",
     "openPoint": "Open the spot",
     "bestMoment": "Best time: {{hour}}",

@@ -20,6 +20,7 @@ import { useExploreViewModel } from './useExploreViewModel';
 
 const searchIcon = require('@/assets/images/explora/cerca.svg');
 const alertIcon = require('@/assets/images/profile/alerts.svg');
+const constellationIcon = require('@/assets/images/explora/constellacions.svg');
 const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
 
 /** Entrada en cascada, com `Screen`: fosa i 6 pt, com a molt 6 blocs. */
@@ -122,17 +123,47 @@ export function ExploreScreen() {
             </PressableScale>
           </Enter>
 
-          <Enter index={2}>
-            <View style={styles.section}>
-              <AppText variant="heading" accessibilityRole="header">
-                {vm.tonight.title}
-              </AppText>
-              <TonightCard card={vm.tonight.card} />
-            </View>
-          </Enter>
+          <View style={styles.section}>
+            <Enter index={2}>
+              <View style={styles.section}>
+                <AppText variant="heading" accessibilityRole="header">
+                  {vm.tonight.title}
+                </AppText>
+                <TonightCard card={vm.tonight.card} />
+              </View>
+            </Enter>
+
+            <Enter index={3}>
+              <PressableScale
+                onPress={vm.constellations.onPress}
+                accessibilityLabel={vm.constellations.label}
+                accessibilityHint={vm.constellations.hint}
+                style={styles.constellations}
+              >
+                <Image
+                  source={constellationIcon}
+                  tintColor={colors.far}
+                  style={styles.icon}
+                  accessible={false}
+                />
+                <View style={styles.flex}>
+                  <AppText variant="label">{vm.constellations.label}</AppText>
+                  <AppText variant="small" color="boira">
+                    {vm.constellations.hint}
+                  </AppText>
+                </View>
+                <Image
+                  source={chevronIcon}
+                  tintColor={tint}
+                  style={styles.chevron}
+                  accessible={false}
+                />
+              </PressableScale>
+            </Enter>
+          </View>
 
           {vm.week.state === 'error' && (
-            <Enter index={3}>
+            <Enter index={4}>
               <View style={styles.section}>
                 <AppText variant="heading" accessibilityRole="header">
                   {vm.week.title}
@@ -146,7 +177,7 @@ export function ExploreScreen() {
           )}
           {(vm.week.state === 'loading' ||
             (vm.week.state === 'ready' && vm.week.items.length > 0)) && (
-            <Enter index={3}>
+            <Enter index={4}>
               <View style={styles.section}>
                 <AppText variant="heading" accessibilityRole="header">
                   {vm.week.title}
@@ -249,6 +280,17 @@ const useStyles = makeStyles(({ colors }) => ({
     transform: [{ rotate: '-90deg' }],
   },
   section: { gap: spacing.ms },
+  constellations: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.ms,
+    minHeight: sizes.touch,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.vora,
+    backgroundColor: colors.sheet,
+  },
   // La llista horitzontal arriba fins a les vores de la pantalla.
   weekScroll: { marginHorizontal: -spacing.ml },
   week: { gap: spacing.sm, paddingHorizontal: spacing.ml },
