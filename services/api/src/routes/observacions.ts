@@ -458,6 +458,26 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  method: 'post',
+  path: '/observacions/{id}/fotos/{fotoId}/pujada',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Confirma la pujada d’una foto a Storage (TG-205)',
+  description:
+    'L’app la crida després de pujar el fitxer amb el `token` de `POST /observacions` o `POST /observacions/{id}/fotos`. Si l’observació o la foto ja no existeixen (per exemple, s’han esborrat mentre es pujava), esborra el fitxer de Storage perquè no quedi orfe i respon 404; si Storage falla, el 404 es manté i l’error només s’escriu al log. Una pujada que acaba sense aquesta crida (l’app es tanca) pot deixar el fitxer al bucket.',
+  request: { params: FotoParamsSchema },
+  responses: {
+    204: { description: 'La foto existeix: la pujada queda confirmada' },
+    400: errorResponse('`validation_error`: l’`id` o el `fotoId` no són UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; \`photo_not_found\`: l’observació no té cap foto amb aquest \`fotoId\`.; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(`No es pot validar el JWT de Supabase; ${NO_DB}`),
+  },
+});
+
 /** El perfil de l'usuari del JWT, que `requireUser` ha llegit. Mai no surt de la petició. */
 export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
@@ -518,6 +538,14 @@ export function createObservacionsRouter({
     const perfilId = currentPerfilId(req);
     if (!service) throw databaseUnavailable();
     await service.remove(perfilId, id);
+    res.set(NO_CACHE).status(204).end();
+  });
+
+  router.post('/:id/fotos/:fotoId/pujada', async (req, res) => {
+    const { id, fotoId } = FotoParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.confirmFoto(perfilId, id, fotoId);
     res.set(NO_CACHE).status(204).end();
   });
 

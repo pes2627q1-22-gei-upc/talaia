@@ -731,3 +731,22 @@ describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
     expect(queries).toHaveLength(2);
   });
 });
+
+describe('createObservacionsRepository.findFoto (TG-205)', () => {
+  it.each([
+    ['ok', [{ foto_id: 'foto-1' }]],
+    ['photo_not_found', [{ foto_id: null }]],
+    ['not_found', []],
+  ] as const)('%s', async (estat, files) => {
+    const { db, queries } = fakeDb([[...files]]);
+    await expect(
+      createObservacionsRepository(db).findFoto(PERFIL, REGISTRE, 'foto-1'),
+    ).resolves.toBe(estat);
+    expect(queries).toHaveLength(1);
+    // Només els registres del perfil del JWT, i la foto d'aquell registre.
+    expect(queries[0]?.sql).toContain('left join "fotos_registre" as "f"');
+    expect(queries[0]?.sql).toContain('"f"."registre_id" = "r"."id" and "f"."id" = $1');
+    expect(queries[0]?.sql).toContain('"r"."perfil_id" = $3');
+    expect(queries[0]?.parameters).toEqual(['foto-1', REGISTRE, PERFIL]);
+  });
+});

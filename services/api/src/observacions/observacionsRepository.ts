@@ -103,6 +103,15 @@ export type ObservacionsRepository = {
   /** Si el registre existeix i és del perfil. Només llegeix: no bloqueja ni esborra res. */
   exists(perfilId: string, id: string): Promise<boolean>;
   /**
+   * Si la foto `fotoId` és d'un registre propi (TG-205): `ok`, `not_found` (cap registre propi
+   * amb aquest id) o `photo_not_found` (el registre no té aquesta foto).
+   */
+  findFoto(
+    perfilId: string,
+    registreId: string,
+    fotoId: string,
+  ): Promise<'ok' | 'not_found' | 'photo_not_found'>;
+  /**
    * Afegeix una foto a la primera posició lliure (0–4) d'un registre propi. Abans, allibera les
    * posicions de les fotos que no s'han pujat i són d'abans de `pendentsAbansDe`. El camí el
    * construeix `path` amb la posició que toca.
@@ -366,6 +375,20 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         .where('perfilId', '=', perfilId)
         .executeTakeFirst();
       return fila !== undefined;
+    },
+
+    async findFoto(perfilId, registreId, fotoId) {
+      const fila = await db
+        .selectFrom('registresObservacio as r')
+        .leftJoin('fotosRegistre as f', (join) =>
+          join.onRef('f.registreId', '=', 'r.id').on('f.id', '=', fotoId),
+        )
+        .select('f.id as fotoId')
+        .where('r.id', '=', registreId)
+        .where('r.perfilId', '=', perfilId)
+        .executeTakeFirst();
+      if (!fila) return 'not_found';
+      return fila.fotoId === null ? 'photo_not_found' : 'ok';
     },
 
     async addFoto(perfilId, registreId, foto, pendentsAbansDe) {

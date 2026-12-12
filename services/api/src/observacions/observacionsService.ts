@@ -78,6 +78,12 @@ export type ObservacionsService = {
    * i les insígnies ja guanyats no canvien.
    */
   remove(perfilId: string, id: string): Promise<void>;
+  /**
+   * Confirma que el fitxer d'una pujada ja és a Storage (TG-205). Si l'observació o la foto ja no
+   * hi són (s'han esborrat mentre es pujava), n'esborra el fitxer perquè no quedi orfe, sense que
+   * un error de Storage ho aturi, i respon 404 `observation_not_found` o `photo_not_found`.
+   */
+  confirmFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
   /** 404 `observation_not_found`; 409 `photo_limit_reached`. */
   addFoto(perfilId: string, registreId: string, foto: FotoNova): Promise<PujadaFoto>;
   list(perfilId: string, acceptLanguage?: string): Promise<ResumRegistreObservacio[]>;
@@ -93,6 +99,9 @@ export type ObservacionsServiceOptions = {
 
 const notFound = () =>
   new ApiError(404, 'observation_not_found', 'No tens cap observació amb aquest id');
+
+const photoNotFound = () =>
+  new ApiError(404, 'photo_not_found', 'Aquesta observació no té cap foto amb aquest id');
 
 function createError(
   reason:
@@ -258,12 +267,24 @@ export function createObservacionsService(
       );
       if (!result.ok) {
         if (result.reason === 'not_found') throw notFound();
-        throw new ApiError(
-          404,
-          'photo_not_found',
-          'Aquesta observació no té cap foto amb aquest id',
-        );
+        throw photoNotFound();
       }
+    },
+
+    async confirmFoto(perfilId, registreId, fotoId) {
+      const estat = await repository.findFoto(perfilId, registreId, fotoId);
+      if (estat === 'ok') return;
+      // Sense la fila no sabem l'extensió: tots els camins possibles, sempre dins del prefix del
+      // perfil del JWT. Un camí que no hi és no és cap error a Storage.
+      const paths = Object.values(EXTENSIO).map(
+        (ext) => `${perfilId}/${registreId}/${fotoId}.${ext}`,
+      );
+      try {
+        await storage.remove(paths);
+      } catch (error) {
+        console.error("[observacions] no s'ha pogut esborrar una pujada sense observació", error);
+      }
+      throw estat === 'not_found' ? notFound() : photoNotFound();
     },
 
     async remove(perfilId, id) {

@@ -30,6 +30,9 @@ function setup() {
     })),
     addFoto: jest.fn(),
     exists: jest.fn(async (_perfilId: string, _id: string) => true),
+    findFoto: jest.fn(
+      async (_perfilId: string, _registreId: string, _fotoId: string) => 'ok' as const,
+    ),
     list: jest.fn(),
     findById: jest.fn(async (_perfilId: string, _id: string, _abansDe: Date) => undefined),
     update: jest.fn(),
@@ -362,6 +365,46 @@ describe('createObservacionsService.removeFoto (TG-204)', () => {
       status: 404,
       code,
     });
+  });
+});
+
+describe('createObservacionsService.confirmFoto (TG-205)', () => {
+  const camins = ['jpg', 'png', 'webp', 'heic'].map((ext) => `${PERFIL}/r-1/f.${ext}`);
+
+  it('la foto existeix: no toca Storage', async () => {
+    const { repository, storage, service } = setup();
+    await expect(service.confirmFoto(PERFIL, 'r-1', 'f')).resolves.toBeUndefined();
+    expect(repository.findFoto).toHaveBeenCalledWith(PERFIL, 'r-1', 'f');
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['not_found', 'observation_not_found'],
+    ['photo_not_found', 'photo_not_found'],
+  ] as const)(
+    '%s: esborra el fitxer pujat (tots els camins del perfil) i 404 %s',
+    async (estat, code) => {
+      const { repository, storage, service } = setup();
+      repository.findFoto.mockResolvedValue(estat);
+      await expect(service.confirmFoto(PERFIL, 'r-1', 'f')).rejects.toMatchObject({
+        status: 404,
+        code,
+      });
+      expect(storage.remove).toHaveBeenCalledWith(camins);
+    },
+  );
+
+  it('si Storage falla, respon igualment 404 i l’error només va al log', async () => {
+    const { repository, storage, service } = setup();
+    repository.findFoto.mockResolvedValue('not_found');
+    storage.remove.mockRejectedValue(storageUnavailable());
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(service.confirmFoto(PERFIL, 'r-1', 'f')).rejects.toMatchObject({
+      status: 404,
+      code: 'observation_not_found',
+    });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 
