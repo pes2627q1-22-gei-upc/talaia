@@ -309,7 +309,8 @@
       "plansDetail_one": "1 proper",
       "plansDetail_other": "{{count}} propers",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} actives"
+      "alertsDetail_other": "{{count}} actives",
+      "tutorial": "Tutorial"
     },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
@@ -520,7 +521,12 @@
     "bestOfNight": "Millor de la nit · {{time}} h",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre.",
-    "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)"
+    "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)",
+    "rating_one": "★ {{value}} · {{count}} valoració",
+    "rating_other": "★ {{value}} · {{count}} valoracions",
+    "ratingA11y_one": "{{value}} de 5 estrelles, {{count}} valoració",
+    "ratingA11y_other": "{{value}} de 5 estrelles, {{count}} valoracions",
+    "noRatings": "Encara sense valoracions"
   },
   "pointPhotos": {
     "title": "Fotos",
@@ -1381,7 +1387,11 @@
     "validationError": "Revisa la data i l’hora de l’observació.",
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
-    "open": "Registra l’observació"
+    "open": "Registra l’observació",
+    "placeRating": "Com valoraries el lloc?",
+    "placeRatingHint": "Opcional. Pensa en l’accés, l’aparcament i la foscor.",
+    "placeStars_one": "Lloc, {{count}} estrella",
+    "placeStars_other": "Lloc, {{count}} estrelles"
   },
   "constellations": {
     "showLicense": "Veure la llicència",
@@ -1424,7 +1434,7 @@
     "skip": "Salta",
     "interests": {
       "title": "Què t'agrada mirar?",
-      "message": "Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un.",
+      "message": "Ho farem servir per triar què et surt a l'inici. Pots triar-ne més d'un.",
       "options": {
         "pluges": "Pluges d'estels",
         "cel_estrellat": "Cel estrellat",
@@ -1514,6 +1524,52 @@
         "outside": "Aquest lloc és fora de Catalunya: no es pot desar.",
         "network": "No s'ha pogut desar. Torna-ho a provar."
       }
+    }
+  },
+  "sky": {
+    "title": "Apunta al cel",
+    "lookAt": "Mira {{direction}}, a uns {{altitude}}° d’alçada",
+    "belowHorizon": "Ara és sota l’horitzó",
+    "found": "Ja el tens davant",
+    "turn": {
+      "right": "Gira’t cap a la dreta",
+      "left": "Gira’t cap a l’esquerra",
+      "up": "Aixeca el mòbil",
+      "down": "Abaixa el mòbil"
+    },
+    "targetBelow": "{{name}} ara és sota l’horitzó",
+    "explore": "Mou el mòbil per veure què hi ha al cel",
+    "pointUp": "Apunta el mòbil al cel",
+    "lowAccuracy": "La brúixola no és precisa: mou el mòbil fent un vuit",
+    "noMotion": "Aquest mòbil no té els sensors per seguir on apuntes",
+    "noLocation": "Sense la teva ubicació no podem situar el cel",
+    "enableLocation": "Activa la ubicació",
+    "locationError": "No hem pogut saber on ets. Comprova que la ubicació estigui activada.",
+    "retry": "Torna-ho a provar",
+    "noCamera": "Sense la càmera, el cel es veu sobre fons negre",
+    "enableCamera": "Activa la càmera",
+    "calibrate": "Calibra",
+    "calibrateHintMoon": "Si les etiquetes no quadren, centra la Lluna i toca «Calibra».",
+    "calibrated": "Calibrat amb {{name}}. Si encara no quadra, torna-ho a fer.",
+    "undoCalibration": "Desfés",
+    "radiant": "Radiant",
+    "bodies": {
+      "moon": "Lluna",
+      "mercury": "Mercuri",
+      "venus": "Venus",
+      "mars": "Mart",
+      "jupiter": "Júpiter",
+      "saturn": "Saturn"
+    },
+    "compass": {
+      "n": "cap al nord",
+      "ne": "cap al nord-est",
+      "e": "cap a l’est",
+      "se": "cap al sud-est",
+      "s": "cap al sud",
+      "so": "cap al sud-oest",
+      "o": "cap a l’oest",
+      "no": "cap al nord-oest"
     }
   }
 }

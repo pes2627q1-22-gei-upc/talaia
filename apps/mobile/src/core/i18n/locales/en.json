@@ -309,7 +309,8 @@
       "plansDetail_one": "1 upcoming",
       "plansDetail_other": "{{count}} upcoming",
       "alertsDetail_one": "1 active",
-      "alertsDetail_other": "{{count}} active"
+      "alertsDetail_other": "{{count}} active",
+      "tutorial": "Tutorial"
     },
     "name": "Name",
     "addName": "Add your name",
@@ -520,7 +521,12 @@
     "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
-    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
+    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)",
+    "rating_one": "★ {{value}} · {{count}} rating",
+    "rating_other": "★ {{value}} · {{count}} ratings",
+    "ratingA11y_one": "{{value}} out of 5 stars, {{count}} rating",
+    "ratingA11y_other": "{{value}} out of 5 stars, {{count}} ratings",
+    "noRatings": "No ratings yet"
   },
   "pointPhotos": {
     "title": "Photos",
@@ -1381,7 +1387,11 @@
     "validationError": "Check the observation date and time.",
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
-    "open": "Record observation"
+    "open": "Record observation",
+    "placeRating": "How would you rate the place?",
+    "placeRatingHint": "Optional. Think about access, parking and darkness.",
+    "placeStars_one": "Place, {{count}} star",
+    "placeStars_other": "Place, {{count}} stars"
   },
   "constellations": {
     "showLicense": "View license",
@@ -1424,7 +1434,7 @@
     "skip": "Skip",
     "interests": {
       "title": "What do you like to look at?",
-      "message": "We'll use it to choose what you see first and which alerts we suggest. You can pick more than one.",
+      "message": "We'll use it to choose what you see first. You can pick more than one.",
       "options": {
         "pluges": "Meteor showers",
         "cel_estrellat": "Starry sky",
@@ -1514,6 +1524,52 @@
         "outside": "This place is outside Catalonia: it cannot be saved.",
         "network": "Couldn't save it. Try again."
       }
+    }
+  },
+  "sky": {
+    "title": "Point at the sky",
+    "lookAt": "Look {{direction}}, about {{altitude}}° up",
+    "belowHorizon": "It’s below the horizon now",
+    "found": "It’s right in front of you",
+    "turn": {
+      "right": "Turn to the right",
+      "left": "Turn to the left",
+      "up": "Raise your phone",
+      "down": "Lower your phone"
+    },
+    "targetBelow": "{{name}} is below the horizon now",
+    "explore": "Move your phone to see what’s in the sky",
+    "pointUp": "Point your phone at the sky",
+    "lowAccuracy": "The compass isn’t accurate: move your phone in a figure eight",
+    "noMotion": "This phone doesn’t have the sensors to follow where you point",
+    "noLocation": "We can’t place the sky without your location",
+    "enableLocation": "Turn on location",
+    "locationError": "We couldn’t find where you are. Check that location services are on.",
+    "retry": "Try again",
+    "noCamera": "Without the camera, the sky shows on a black background",
+    "enableCamera": "Turn on camera",
+    "calibrate": "Calibrate",
+    "calibrateHintMoon": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
+    "calibrated": "Calibrated with {{name}}. If it still doesn’t line up, do it again.",
+    "undoCalibration": "Undo",
+    "radiant": "Radiant",
+    "bodies": {
+      "moon": "Moon",
+      "mercury": "Mercury",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    },
+    "compass": {
+      "n": "north",
+      "ne": "northeast",
+      "e": "east",
+      "se": "southeast",
+      "s": "south",
+      "so": "southwest",
+      "o": "west",
+      "no": "northwest"
     }
   }
 }

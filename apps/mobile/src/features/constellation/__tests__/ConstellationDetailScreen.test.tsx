@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
   router: { canDismiss: jest.fn(() => false), back: jest.fn(), replace: jest.fn() },
 }));
 jest.mock('@/features/explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: jest.fn(),
 }));
 const get = jest.mocked(apiGet);
@@ -72,6 +73,7 @@ it('mostra el cel, el nom, quan la veuràs, com trobar-la i el mite', async () =
   ).toBeOnTheScreen();
   // El cel és decoratiu: el lector de pantalla ja llegeix cap on mirar a «Com trobar-la».
   expect(screen.getByText('Sud · 54°', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByTestId('constellation-figure', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByRole('header', { name: 'El mite' })).toBeOnTheScreen();
   expect(screen.getByText(orio.descripcio!)).toBeOnTheScreen();
   expect(screen.getByRole('link', { name: 'Obre la font' })).toBeOnTheScreen();
