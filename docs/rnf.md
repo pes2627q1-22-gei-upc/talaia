@@ -16,7 +16,7 @@ API de producció a la versió 0.3.0 (`/health`) i `snapshot` a `a4a3860`. Matei
 | [RNF04](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/125) · Disponibilitat | ≥ 99 % a les setmanes de la demo | **Sense dades fins ara:** monitor des de GitHub cada 5 min, a punt quan hi hagi la variable `API_PUBLIC_URL` ([com](#rnf04--disponibilitat)) | No es pot afirmar |
 | [RNF05](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/126) · Accessibilitat | ≥ 44 pt, AA, tot etiquetat | Els elements que feien menys de 44 pt, corregits; revisió amb VoiceOver i TalkBack pendent | Test automàtic: compleix · dispositiu: pendent |
 | [RNF06](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/127) · Privadesa | Cap usuari veu dades d'un altre | 82 de 82 tests de RLS i d'eliminació del compte; `anon` i `authenticated`, sense cap permís a les 28 taules | Compleix |
-| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.203 textos en els tres idiomes. Punts oficials: 32 de 32. Punts de la comunitat: **0 de 2** | **No compleix** per 2 punts |
+| [RNF07](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/128) · Multiidioma | 100 % en ca, es i en | App: 1.203 textos en els tres idiomes. Punts: 34 de 34 (els 2 de la comunitat, traduïts el 12/12) | Compleix · els punts nous de la comunitat arriben només en un idioma |
 | [RNF08](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/129) · Frescor de l'índex | < 1 h 15 min | Ara 15 min com a molt als 34 punts. Del 27/11 al 12/12, **13 vegades** més d'1 h 15 min (fins a 3 h): 10 h 45 min de 382 h | **No compleix** · corregit al codi, cal comprovar-ho un cop desplegat |
 
 ### RNF02 · `/recomanacions`
@@ -98,9 +98,11 @@ La CI no executa els tests de `supabase/tests`. Perquè una taula nova no s'esca
 
 - **App:** `locales.test.ts` compara les claus: 1.203 textos a cada idioma i cap de buit.
 - **Constel·lacions, fenòmens i esdeveniments:** les dades surten dels seeds amb `ca`, `es` i `en` a cada fitxa, i `build-seed-astronomia.test.ts` rebutja les que no en tenen algun.
-- **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», surten en català en els tres.
+- **Punts:** s'ha demanat la fitxa dels 34 punts publicats en els tres idiomes. Els 32 oficials estan traduïts. Els 2 proposats per usuaris, «Castell d’Olérdola» i «Ermita de Sant Elm», sortien en català en els tres.
 
-En aprovar una proposta, el text només és en l'idioma de qui l'ha escrit. Per complir l'RNF cal traduir aquests dos punts, i decidir si els textos dels usuaris hi entren: si hi entren, la moderació ha de demanar les traduccions abans de publicar.
+**12/12:** s'han traduït aquests dos punts al castellà i a l'anglès directament a `punts_observacio.textos` de producció (una transacció, només si encara no tenien `es` ni `en`). La fitxa de l'API ja els torna en els tres idiomes, i els 34 punts publicats tenen nom i descripció a `ca`, `es` i `en`.
+
+En aprovar una proposta, el text només és en l'idioma de qui l'ha escrit, així que cada punt nou de la comunitat tornarà a incomplir l'RNF fins que algú el tradueixi. Queda per decidir si els textos dels usuaris hi entren: si hi entren, la moderació ha de demanar les traduccions abans de publicar.
 
 ### RNF08 · Frescor de l'índex
 
@@ -140,7 +142,7 @@ Resultat del 12/12 a les 23:19:
 1. **RNF02:** desplegar la correcció i repetir `npm run rnf:api`. `/esdeveniments` continua sense mesurar: cal el JWT d'un compte de prova.
 2. **RNF04:** crear la variable `API_PUBLIC_URL` al repositori (cal un administrador) i, el dia de la demo, calcular el percentatge amb l'ordre de dalt.
 3. **RNF08:** un cop desplegat el marge de node-cron, repetir la segona consulta des del dia del deploy.
-4. **RNF07:** traduir els dos punts i decidir què es fa amb els textos dels usuaris.
+4. **RNF07:** decidir què es fa amb els textos dels punts nous de la comunitat (els dos d'ara ja estan traduïts).
 5. **RNF01 i RNF05:** les mesures al dispositiu.
 
 ## Resum de la primera mesura (11/11/2026)
