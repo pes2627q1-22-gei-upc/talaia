@@ -23,6 +23,8 @@ import {
 } from '../recommendations/RecommendationsHeader';
 import { RecommendationsSheet } from '../recommendations/RecommendationsSheet';
 
+import { SaveViewpointSheet } from '../viewpoints/SaveViewpointSheet';
+
 import NightMap from './NightMap';
 import { PhenomenonSheet } from './PhenomenonSheet';
 import { SpotCard } from './SpotCard';
@@ -53,6 +55,17 @@ const markerPalette = {
 };
 
 /** En mode nit, cada franja amb una forma, en el color més clar: el filtre la passa al vermell més viu. */
+/** Miradors (agulla amb estrella) i favorits (cor), sempre visibles (HU51, TG-311). */
+const personalPalette = {
+  background: normal.nit,
+  text: normal.lluna,
+  viewpoint: normal.lluna,
+  favorite: normal.far,
+};
+
+/** En mode nit, en el color més clar, com els pins: el filtre el passa al vermell més viu. */
+const nightPersonalPalette = { ...personalPalette, favorite: normal.lluna };
+
 const nightMarkerPalette = {
   ...markerPalette,
   ras: normal.lluna,
@@ -150,7 +163,7 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
-  const showMapActions = !recommendations && !vm.spot && !vm.picker;
+  const showMapActions = !recommendations && !vm.spot && !vm.picker && !vm.viewpointMode;
   const viewpointLat = vm.viewpointLocation?.lat;
   const viewpointLon = vm.viewpointLocation?.lon;
   const bounds = useMemo(() => {
@@ -161,6 +174,7 @@ export function MapScreen() {
       [viewpointLon, viewpointLat],
     ] as [[number, number], [number, number]];
   }, [recommendations?.bounds, viewpointLat, viewpointLon]);
+
   const collapsed = recommendations?.sheet.collapsed ?? false;
   // Amb un rànquing, la càmera s'enquadra als punts i a l'origen, sense que els tapin la capçalera
   // ni el full dels millors punts.
@@ -244,7 +258,9 @@ export function MapScreen() {
           {vm.viewpoints.map((viewpoint) => (
             <PressableScale
               key={viewpoint.id}
-              onPress={() => vm.openViewpoint(viewpoint.lat, viewpoint.lon, viewpoint.nom)}
+              onPress={() =>
+                vm.openViewpoint(viewpoint.lat, viewpoint.lon, viewpoint.nom, viewpoint.id)
+              }
               style={styles.catalogRow}
             >
               <Image
@@ -413,6 +429,9 @@ export function MapScreen() {
         markerPalette={night ? nightMarkerPalette : markerPalette}
         markers={vm.markers}
         onPointPress={vm.openPoint}
+        personal={vm.personal}
+        personalPalette={night ? nightPersonalPalette : personalPalette}
+        onViewpointPress={vm.onViewpointPress}
         cluster={!recommendations}
         fit={fit}
         onMapPress={vm.onMapPress}
@@ -651,6 +670,7 @@ export function MapScreen() {
           </View>
         </Animated.View>
       )}
+      <SaveViewpointSheet sheet={vm.saveViewpoint} />
     </View>
   );
 }

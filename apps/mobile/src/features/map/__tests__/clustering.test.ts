@@ -8,9 +8,10 @@ import {
   EMPTY_MAP_POINTS,
   POINTS_SOURCE,
   syncMapPoints,
+  visiblePinIds,
 } from '../pointMarkers';
 
-function setup() {
+function setup(above: string[] = []) {
   const source = { getClusterExpansionZoom: jest.fn().mockResolvedValue(10) };
   const canvas = { style: { cursor: '' } };
   const map = {
@@ -21,8 +22,10 @@ function setup() {
     easeTo: jest.fn(),
     on: jest.fn(),
     off: jest.fn(),
+    getLayer: jest.fn(() => ({})),
+    queryRenderedFeatures: jest.fn((): unknown[] => []),
   };
-  const dispose = bindClusterInteraction(map as unknown as MapLibreMap);
+  const dispose = bindClusterInteraction(map as unknown as MapLibreMap, above);
   const click = map.on.mock.calls.find(([event]) => event === 'click')?.[2] as (
     event: MapLayerMouseEvent,
   ) => Promise<void>;
@@ -30,6 +33,7 @@ function setup() {
     ([event]) => event === 'sourcedataloading',
   )?.[1] as (event: { sourceId: string }) => void;
   const event = {
+    point: { x: 5, y: 5 },
     features: [
       {
         geometry: { type: 'Point', coordinates: [1.05, 41.31] },
@@ -129,6 +133,18 @@ describe('clustering', () => {
     expect(map.easeTo).toHaveBeenLastCalledWith({ center: [1.05, 41.31], zoom: 12.5 });
   });
 
+  it('un mirador o un cor damunt del grup ja té la seva acció: el toc no amplia el mapa (TG-311)', async () => {
+    const above = ['talaia-viewpoint-markers', 'talaia-favorite-markers'];
+    const { map, click, event } = setup(above);
+    map.queryRenderedFeatures.mockReturnValueOnce([{ properties: { id: 'm1' } }]);
+    await click(event);
+    expect(map.queryRenderedFeatures).toHaveBeenCalledWith(event.point, { layers: above });
+    expect(map.easeTo).not.toHaveBeenCalled();
+    // Sense res a sobre, el grup amplia com sempre.
+    await click(event);
+    expect(map.easeTo).toHaveBeenCalledTimes(1);
+  });
+
   it('continua ampliant si el grup encara es veu per sobre del seu llindar de divisió', async () => {
     const { map, click, event } = setup();
     map.getZoom.mockReturnValue(10.7);
@@ -165,5 +181,21 @@ describe('clustering', () => {
     await pending;
     expect(map.easeTo).not.toHaveBeenCalled();
     expect(map.off).toHaveBeenCalledTimes(4);
+  });
+
+  it('els pins a la vista són els punts sense grup de la font; sense font, cap (TG-311)', () => {
+    const map = {
+      getSource: jest.fn((): object | undefined => ({})),
+      querySourceFeatures: jest.fn(() => [
+        { properties: { id: 'montsec' } },
+        { properties: { cluster_id: 3, point_count: 4 } },
+      ]),
+    };
+    expect(visiblePinIds(map as unknown as MapLibreMap)).toEqual(new Set(['montsec']));
+    expect(map.querySourceFeatures).toHaveBeenCalledWith(POINTS_SOURCE, {
+      filter: ['!', ['has', 'point_count']],
+    });
+    map.getSource.mockReturnValue(undefined);
+    expect(visiblePinIds(map as unknown as MapLibreMap)).toEqual(new Set());
   });
 });

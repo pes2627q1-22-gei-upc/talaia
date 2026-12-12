@@ -1,4 +1,4 @@
-type Viewpoint = { lat: number; lon: number; name: string };
+type Viewpoint = { lat: number; lon: number; name: string; id?: string };
 let pending: Viewpoint | null = null;
 
 export const openViewpoint = {

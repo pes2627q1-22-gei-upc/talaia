@@ -18,22 +18,40 @@ import type { MapPoints } from '../pointMarkers';
 import { nightStyle } from '../style/nightStyle';
 import { camera } from '../useMapViewModel';
 
-jest.mock('../viewpointsRepository', () => ({
-  useViewpointsQuery: () => ({
-    data: mockViewpoints,
-    isLoading: false,
-    isError: false,
-    refetch: jest.fn(),
-  }),
-}));
-
-let mockViewpoints: { id: string; nom: string; lat: number; lon: number }[] = [];
-let mockParams: RecommendationParams = {};
+let mockParams: RecommendationParams & {
+  latMirador?: string;
+  lonMirador?: string;
+  nomMirador?: string;
+} = {};
 jest.mock('expo-brightness', () => ({
   getBrightnessAsync: jest.fn().mockResolvedValue(0.5),
   setBrightnessAsync: jest.fn().mockResolvedValue(undefined),
   isUsingSystemBrightnessAsync: jest.fn().mockResolvedValue(true),
   restoreSystemBrightnessAsync: jest.fn().mockResolvedValue(undefined),
+}));
+
+// Miradors i favorits (TG-311): sense sessió per defecte; cada test que en necessita en posa.
+let mockUser: { id: string } | null = null;
+let mockViewpoints: import('@talaia/shared').MiradorPersonal[] | undefined;
+let mockFavorites: import('@talaia/shared').Favorit[] | undefined;
+const mockQueriesEnabled: boolean[] = [];
+const mockOpenSave = jest.fn();
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuthState: () => ({ user: mockUser }) }));
+jest.mock('@/features/viewpoints/viewpointsRepository', () => ({
+  useViewpointsQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockViewpoints : undefined };
+  },
+}));
+jest.mock('@/features/point/favoritesRepository', () => ({
+  useFavoritesQuery: (enabled: boolean) => {
+    mockQueriesEnabled.push(enabled);
+    return { data: enabled ? mockFavorites : undefined };
+  },
+}));
+jest.mock('@/features/viewpoints/useSaveViewpointViewModel', () => ({
+  useSaveViewpointViewModel: () =>
+    jest.requireActual('@/test-utils/viewpointsMocks').fakeSaveViewpoint(mockOpenSave),
 }));
 
 jest.mock('expo-router', () => ({
@@ -97,6 +115,24 @@ jest.mock('../NightMap', () => ({
   default: (props: unknown) => mockNightMap(props),
 }));
 
+const mirador: import('@talaia/shared').MiradorPersonal = {
+  id: 'm1',
+  nom: 'La Collada',
+  lat: 42.0112,
+  lon: 1.3089,
+  dataCreacio: '2026-12-09T18:00:00Z',
+  dataActualitzacio: '2026-12-09T18:00:00Z',
+};
+const favorit: import('@talaia/shared').Favorit = {
+  id: 'montsec',
+  nom: 'Serra del Montsec',
+  municipi: 'Àger',
+  lat: 42.05,
+  lon: 0.75,
+  index: null,
+  dataCreacio: '2026-12-01T18:00:00Z',
+};
+
 describe('MapScreen', () => {
   beforeEach(async () => {
     mockViewpoints = [];
@@ -122,6 +158,23 @@ describe('MapScreen', () => {
       isFetching: true,
       refetch: mockRefetch,
     };
+  });
+
+  it('en obrir un mirador mostra el mapa i el retorn sense controls de cerca', async () => {
+    mockParams = { latMirador: '41.5', lonMirador: '2.1', nomMirador: 'Bosc' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByRole('button', { name: 'Enrere, Els meus miradors' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'A prop meu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Condicions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Llista' })).toBeNull();
+    expect(screen.getByText('Bosc')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: i18n.t('map.spot.calculate') })).toBeOnTheScreen();
+    expect(mockNightMap).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        camera: expect.objectContaining({ center: [2.1, 41.5] }),
+        origin: expect.objectContaining({ lat: 41.5, lon: 2.1, label: 'Bosc' }),
+      }),
+    );
   });
 
   it('obre la comparació des de la llista del mapa', async () => {
@@ -158,6 +211,25 @@ describe('MapScreen', () => {
       expect(router.back).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('miradors i favorits surten també amb un rànquing (HU51)', async () => {
+    mockUser = { id: 'u1' };
+    mockViewpoints = [mirador];
+    mockFavorites = [favorit];
+    mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(mockNightMap).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        cluster: false,
+        personal: {
+          viewpoints: [mirador],
+          favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
+        },
+        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.lluna }),
+      }),
+    );
+    mockUser = null;
+  });
 
   it('en mode nit, els controls van amb el tema i les capes del canvas amb la paleta normal', async () => {
     // Amb una cerca, perquè hi surti el botó enrere.
@@ -341,7 +413,10 @@ describe('MapScreen', () => {
 
   it('cerca els miradors personals i n’obre el full de lloc', async () => {
     mockParams = { catalog: '1' };
-    mockViewpoints = [{ id: 'm1', nom: 'Turó de casa', lat: 41.5, lon: 2 }];
+    mockUser = { id: 'user' };
+    mockViewpoints = [
+      { id: 'm1', nom: 'Turó de casa', lat: 41.5, lon: 2, dataCreacio: '', dataActualitzacio: '' },
+    ];
     mockQuery = {
       ...mockQuery,
       data: { type: 'FeatureCollection', features: [] },

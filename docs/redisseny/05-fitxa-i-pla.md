@@ -75,7 +75,7 @@ El camí de «vull veure això» fins a tenir un pla. Avui té 8 tocs, perd el f
 
 **Qui:** Vinyet · **Quan:** 02–03/12
 
-El cor de la fitxa va fix a la capçalera, a la dreta i al costat de «Comparteix», i no se'n va en desplaçar la pantalla. És el component d'icona rodó de 44, i quan està desat, el cor és ple i en `far`. Les etiquetes són «Desa com a mirador» i «Treu dels miradors». Quan hi hagi la TG-311 i la TG-312, el que es desa és un mirador. Mentre no hi siguin, és el favorit d'ara.
+El cor de la fitxa va fix a la capçalera, a la dreta i al costat de «Comparteix», i no se'n va en desplaçar la pantalla. És el component d'icona rodó de 44, i quan està desat, el cor és ple i en `far`. Les etiquetes són «Desa als favorits» i «Treu dels favorits». El cor gestiona el favorit del punt; no crea cap mirador personal.
 
 ---
 
