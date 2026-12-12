@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { Trans } from 'react-i18next';
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { Card } from '@/shared/ui/Card';
 import { Chip } from '@/shared/ui/Chip';
@@ -240,6 +240,7 @@ export function ConstellationsScreen() {
             </View>
             <PressableScale
               onPress={vm.toggleLicense}
+              hitSlop={linkHitSlop}
               accessibilityRole="button"
               accessibilityState={{ expanded: vm.licenseOpen }}
             >
