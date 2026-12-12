@@ -108,6 +108,13 @@ describe('capes dels miradors i dels favorits (TG-311)', () => {
     });
   });
 
+  it('amaga el favorit agrupat i el torna a mostrar quan apareix el pin', () => {
+    const points = new Set(['montsec']);
+    expect(personalData(markers, new Set(), points).favorites.features).toEqual([]);
+    expect(personalData(markers, points, points).favorites.features).toEqual([]);
+    expect(personalData(markers, new Set(), new Set()).favorites.features).toHaveLength(1);
+  });
+
   it('quan canvien els pins a la vista, el cor es mou', () => {
     fakeContext();
     const { map, sources } = fakeMap();

@@ -18,7 +18,6 @@ import {
   type MarkerMode,
   type MarkerPalette,
   syncMapPoints,
-  visiblePinIds,
 } from './pointMarkers';
 import {
   EMPTY_PERSONAL_MARKERS,
@@ -60,6 +59,8 @@ const FIT_MAX_ZOOM = 10.5;
  * amb la càmera inclinada els punts del sud quedaven sota el full.
  */
 const FIT_PITCH = 0;
+const pointIds = (points: MapPoints) =>
+  new Set(points.features.map(({ properties }) => properties.id));
 
 type NightMapProps = {
   mapStyle: StyleSpecification;
@@ -158,17 +159,43 @@ export default function NightMap({
     latestPoints.current = { points, markerPalette, markers };
     const map = mapRef.current;
     if (map && ready.current) {
-      syncMapPoints(map, points, markerPalette, initial.current.cluster, markers);
+      syncMapPoints(
+        map,
+        points,
+        markerPalette,
+        initial.current.cluster,
+        markers,
+        new Set(latestPersonal.current.personal.favorites.map(({ id }) => id)),
+        latestPersonal.current.personalPalette.favorite,
+      );
       // Els punts poden haver tornat a crear les seves capes: les personals hi tornen a sobre.
       const { personal: current, personalPalette: palette } = latestPersonal.current;
-      syncPersonalMarkers(map, current, palette, pins.current);
+      syncPersonalMarkers(map, current, palette, pins.current, pointIds(points));
     }
   }, [points, markerPalette, markers]);
 
   useEffect(() => {
     latestPersonal.current = { personal, personalPalette };
     const map = mapRef.current;
-    if (map && ready.current) syncPersonalMarkers(map, personal, personalPalette, pins.current);
+    if (map && ready.current) {
+      const current = latestPoints.current;
+      syncMapPoints(
+        map,
+        current.points,
+        current.markerPalette,
+        initial.current.cluster,
+        current.markers,
+        new Set(personal.favorites.map(({ id }) => id)),
+        personalPalette.favorite,
+      );
+      syncPersonalMarkers(
+        map,
+        personal,
+        personalPalette,
+        pins.current,
+        pointIds(latestPoints.current.points),
+      );
+    }
   }, [personal, personalPalette]);
 
   // El pont torna a enviar les props a cada render: només es mou la càmera si la zona ha canviat.
@@ -258,17 +285,6 @@ export default function NightMap({
     const leavePoint = () => {
       map.getCanvas().style.cursor = '';
     };
-    // Quan el mapa s'atura (zoom, grups, punts nous), el cor es posa sobre el pin o sobre el lloc.
-    const placeHearts = () => {
-      if (!ready.current) return;
-      const next = visiblePinIds(map);
-      const previous = pins.current;
-      if (next.size === previous.size && [...next].every((id) => previous.has(id))) return;
-      pins.current = next;
-      const { personal: current, personalPalette: palette } = latestPersonal.current;
-      syncPersonalMarkers(map, current, palette, next);
-    };
-    map.on('idle', placeHearts);
     map.on('click', MARKERS_LAYER, clickPoint);
     map.on('click', VIEWPOINTS_LAYER, clickViewpoint);
     map.on('click', FAVORITES_LAYER, clickFavorite);
@@ -286,18 +302,20 @@ export default function NightMap({
         latestPoints.current.markerPalette,
         initial.current.cluster,
         latestPoints.current.markers,
+        new Set(latestPersonal.current.personal.favorites.map(({ id }) => id)),
+        latestPersonal.current.personalPalette.favorite,
       );
       syncPersonalMarkers(
         map,
         latestPersonal.current.personal,
         latestPersonal.current.personalPalette,
         pins.current,
+        pointIds(latestPoints.current.points),
       );
       applyFit(map, latestFit.current, appliedFit);
     });
     return () => {
       unbindClusters();
-      map.off('idle', placeHearts);
       map.off('click', MARKERS_LAYER, clickPoint);
       map.off('click', VIEWPOINTS_LAYER, clickViewpoint);
       map.off('click', FAVORITES_LAYER, clickFavorite);
@@ -319,8 +337,12 @@ export default function NightMap({
   const originKind = origin?.kind;
   useEffect(() => {
     const map = mapRef.current;
+    const savedViewpoint =
+      originKind === 'spot' &&
+      personal.viewpoints.some(({ lat, lon }) => lat === originLat && lon === originLon);
     if (
       !map ||
+      savedViewpoint ||
       originLat === undefined ||
       originLon === undefined ||
       !Number.isFinite(originLat) ||
@@ -376,7 +398,15 @@ export default function NightMap({
     return () => {
       marker.remove();
     };
-  }, [originLat, originLon, originLabel, originColor, originKind, markerPalette.background]);
+  }, [
+    originLat,
+    originLon,
+    originLabel,
+    originColor,
+    originKind,
+    markerPalette.background,
+    personal,
+  ]);
 
   const lat = userLocation?.lat;
   const lon = userLocation?.lon;

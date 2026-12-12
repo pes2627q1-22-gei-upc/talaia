@@ -6,6 +6,7 @@ import type {
 } from '@talaia/shared';
 import type { FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, LayerSpecification, Map, MapLayerMouseEvent } from 'maplibre-gl';
+import { paintFavoriteHeart } from './personalMarkers';
 
 /** El mapa també pot representar un punt abans que el worker n'hagi calculat l'índex. */
 export type MapPoints = {
@@ -89,6 +90,7 @@ function drawClusterDisc(palette: MarkerPalette, pixelRatio: number): ImageData 
 export function markerData(
   points: MapPoints,
   mode: MarkerMode = 'index',
+  favorites: ReadonlySet<string> = new Set(),
 ): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
@@ -98,7 +100,12 @@ export function markerData(
         type: 'Feature',
         id: properties.id,
         geometry,
-        properties: { id: properties.id, nom: properties.nom, ...marker },
+        properties: {
+          id: properties.id,
+          nom: properties.nom,
+          ...marker,
+          ...(favorites.has(properties.id) ? { favorite: true } : {}),
+        },
       };
     }),
   };
@@ -144,6 +151,7 @@ export function drawMarkerPin(
   background: string,
   pixelRatio = 2,
   shape: PinShape = 'ring',
+  favoriteColor?: string,
 ): ImageData {
   const canvas = document.createElement('canvas');
   canvas.width = PIN_WIDTH * pixelRatio;
@@ -168,6 +176,12 @@ export function drawMarkerPin(
   ctx.lineWidth = 2;
   if (shape === 'dashed') ctx.setLineDash([4, 3]);
   ctx.stroke();
+  if (favoriteColor) {
+    ctx.save();
+    ctx.translate(26, 0);
+    paintFavoriteHeart(ctx, favoriteColor);
+    ctx.restore();
+  }
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
@@ -230,7 +244,12 @@ export function markerLayers(palette: MarkerPalette, cluster = true): LayerSpeci
       source: POINTS_SOURCE,
       filter: ['!', ['has', 'point_count']],
       layout: {
-        'icon-image': ['concat', 'talaia-pin-', ['get', 'band']],
+        'icon-image': [
+          'concat',
+          'talaia-pin-',
+          ['get', 'band'],
+          ['case', ['==', ['get', 'favorite'], true], '-favorite', ''],
+        ],
         'icon-anchor': 'bottom',
         'icon-offset': [0, PIN_HEIGHT - PIN_FOOT],
         'icon-pitch-alignment': 'viewport',
@@ -277,11 +296,13 @@ export function syncMapPoints(
   palette: MarkerPalette,
   cluster = true,
   mode: MarkerMode = 'index',
+  favorites: ReadonlySet<string> = new Set(),
+  favoriteColor?: string,
 ) {
-  const data = markerData(points, mode);
+  const data = markerData(points, mode, favorites);
   const serialized = JSON.stringify(data);
   let source = map.getSource(POINTS_SOURCE) as GeoJSONSource | undefined;
-  const paletteKey = JSON.stringify(palette);
+  const paletteKey = JSON.stringify([palette, favoriteColor]);
   const previousKey = paletteKeys.get(map);
   if (source && previousKey !== undefined && previousKey !== paletteKey) {
     // La paleta (el mode nit) canvia les imatges i els colors dels marcadors: es tornen a crear.
@@ -289,7 +310,10 @@ export function syncMapPoints(
       if (map.getLayer(layer.id)) map.removeLayer(layer.id);
     }
     map.removeSource(POINTS_SOURCE);
-    for (const id of [CLUSTER_IMAGE, ...PIN_BANDS.map((band) => `talaia-pin-${band}`)]) {
+    for (const id of [
+      CLUSTER_IMAGE,
+      ...PIN_BANDS.flatMap((band) => [`talaia-pin-${band}`, `talaia-pin-${band}-favorite`]),
+    ]) {
       if (map.hasImage(id)) map.removeImage(id);
     }
     source = undefined;
@@ -311,6 +335,14 @@ export function syncMapPoints(
       map.addImage(id, drawMarkerPin(palette[band], palette.background, pixelRatio, shape), {
         pixelRatio,
       });
+    }
+    if (favoriteColor && !map.hasImage(`${id}-favorite`)) {
+      const shape = palette.shapes ? NIGHT_SHAPES[band] : 'ring';
+      map.addImage(
+        `${id}-favorite`,
+        drawMarkerPin(palette[band], palette.background, pixelRatio, shape, favoriteColor),
+        { pixelRatio },
+      );
     }
   }
   paletteKeys.set(map, paletteKey);

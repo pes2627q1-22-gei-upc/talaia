@@ -26,13 +26,13 @@ export const FAVORITES_SOURCE = 'talaia-favorites';
 export const FAVORITES_LAYER = 'talaia-favorite-markers';
 const VIEWPOINT_IMAGE = 'talaia-viewpoint-pin';
 const FAVORITE_IMAGE = 'talaia-favorite-heart';
-const VIEWPOINT_WIDTH = 30;
-const VIEWPOINT_HEIGHT = 40;
+const VIEWPOINT_WIDTH = 44;
+const VIEWPOINT_HEIGHT = 60;
 const HEART_SIZE = 18;
 /**
  * On cau el cor, damunt de l'anell del pin del catàleg (`pointMarkers.ts`: el centre de l'anell és
  * 33 px per sobre del punt i el radi és de 17): a dalt a la dreta. Només si el pin es veu: si el
- * punt és dins d'un grup, no és al rànquing o encara no ha carregat, el cor va sobre el lloc.
+ * punt no és al rànquing o encara no ha carregat, el cor va sobre el lloc.
  */
 const HEART_OFFSET: [number, number] = [14, -48];
 const NO_OFFSET: [number, number] = [0, 0];
@@ -51,50 +51,69 @@ function canvas(width: number, height: number, pixelRatio: number) {
   return { element, ctx };
 }
 
-/** Una agulla plena amb una estrella: no es confon amb l'anell d'un punt ni amb el lloc tocat. */
+/** Anell del mapa amb la icona de mirador personal de la llista. */
 export function drawViewpointPin(color: string, background: string, pixelRatio = 2): ImageData {
   const { element, ctx } = canvas(VIEWPOINT_WIDTH, VIEWPOINT_HEIGHT, pixelRatio);
-  const cx = VIEWPOINT_WIDTH / 2;
-  const cy = 14;
-  ctx.beginPath();
-  ctx.moveTo(cx, VIEWPOINT_HEIGHT - 1);
-  ctx.bezierCurveTo(cx - 4, 30, 2, 22, 2, cy);
-  ctx.arc(cx, cy, cx - 2, Math.PI, 0);
-  ctx.bezierCurveTo(VIEWPOINT_WIDTH - 2, 22, cx + 4, 30, cx, VIEWPOINT_HEIGHT - 1);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
+  ctx.strokeStyle = color;
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = background;
-  ctx.stroke();
   ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const radius = i % 2 === 0 ? 7 : 3;
-    const angle = (Math.PI / 5) * i - Math.PI / 2;
-    ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
-  }
-  ctx.closePath();
+  ctx.moveTo(22, 39);
+  ctx.lineTo(22, 55);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(22, 55, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(22, 22, 17, 0, Math.PI * 2);
   ctx.fillStyle = background;
   ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Mateixa agulla amb + que viewpointIcon (viewBox de 24, escalat a 18).
+  ctx.beginPath();
+  ctx.moveTo(22, 28.75);
+  ctx.bezierCurveTo(22, 28.75, 17.5, 24.775, 17.5, 21.25);
+  ctx.bezierCurveTo(17.5, 15.25, 24.7, 15.25, 26.2, 19.75);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(22, 20.5, 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(26.5, 21.25);
+  ctx.lineTo(26.5, 26.5);
+  ctx.moveTo(23.875, 23.875);
+  ctx.lineTo(29.125, 23.875);
+  ctx.stroke();
   return ctx.getImageData(0, 0, element.width, element.height);
 }
 
-/** Un cor petit, amb contorn del fons perquè es vegi damunt de l'anell. */
-export function drawFavoriteHeart(color: string, background: string, pixelRatio = 2): ImageData {
+/** El cor ple dels favorits, adaptat a la mida del mapa. */
+export function drawFavoriteHeart(color: string, pixelRatio = 2): ImageData {
   const { element, ctx } = canvas(HEART_SIZE, HEART_SIZE, pixelRatio);
+  paintFavoriteHeart(ctx, color);
+  return ctx.getImageData(0, 0, element.width, element.height);
+}
+
+export function paintFavoriteHeart(ctx: CanvasRenderingContext2D, color: string) {
+  // La mateixa silueta que assets/images/point/heart-filled.svg, en un quadre de 18 px.
+  ctx.scale(HEART_SIZE / 24, HEART_SIZE / 24);
   ctx.beginPath();
-  ctx.moveTo(9, 15.5);
-  ctx.bezierCurveTo(2, 11, 1.5, 7, 3, 4.5);
-  ctx.bezierCurveTo(5, 1.5, 8, 2.5, 9, 5);
-  ctx.bezierCurveTo(10, 2.5, 13, 1.5, 15, 4.5);
-  ctx.bezierCurveTo(16.5, 7, 16, 11, 9, 15.5);
+  ctx.moveTo(20.84, 4.61);
+  ctx.bezierCurveTo(18.69, 2.46, 15.21, 2.46, 13.06, 4.61);
+  ctx.lineTo(12, 5.67);
+  ctx.lineTo(10.94, 4.61);
+  ctx.bezierCurveTo(8.79, 2.46, 5.31, 2.46, 3.16, 4.61);
+  ctx.bezierCurveTo(1.01, 6.76, 1.01, 10.24, 3.16, 12.39);
+  ctx.lineTo(12, 21.23);
+  ctx.lineTo(20.84, 12.39);
+  ctx.bezierCurveTo(22.99, 10.24, 22.99, 6.76, 20.84, 4.61);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = background;
-  ctx.stroke();
-  return ctx.getImageData(0, 0, element.width, element.height);
 }
 
 function collection(
@@ -117,16 +136,24 @@ function collection(
  * Les dues fonts, planes per al worker de MapLibre. `pins` són els punts que tenen el pin a la vista
  * (`visiblePinIds`): només el cor d'aquests es desplaça damunt de l'anell.
  */
-export function personalData(markers: PersonalMarkers, pins: ReadonlySet<string> = NO_PINS) {
+export function personalData(
+  markers: PersonalMarkers,
+  pins: ReadonlySet<string> = NO_PINS,
+  points: ReadonlySet<string> = NO_PINS,
+) {
   return {
     viewpoints: collection(markers.viewpoints),
-    favorites: collection(markers.favorites.map((item) => ({ ...item, pin: pins.has(item.id) }))),
+    favorites: collection(
+      markers.favorites
+        .filter(({ id }) => !points.has(id))
+        .map((item) => ({ ...item, pin: pins.has(item.id) })),
+    ),
   };
 }
 
 /**
- * Fonts pròpies i sense grups: un mirador o un favorit no desapareix dins d'un grup en allunyar el
- * mapa. Es veuen sempre (cap símbol els amaga) i van per sobre dels punts del catàleg.
+ * Fonts pròpies sense grups, per sobre dels punts del catàleg. El favorit d'un punt agrupat
+ * s'exclou de la font fins que el seu pin torna a ser visible.
  */
 export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
   return [
@@ -145,7 +172,7 @@ export function personalLayers(palette: PersonalPalette): LayerSpecification[] {
         'text-font': ['FiraSans-Bold'],
         'text-size': 11,
         'text-anchor': 'left',
-        'text-offset': [1.6, -1.8],
+        'text-offset': [2.2, -3.4],
         'text-max-width': 12,
         'text-optional': true,
         'text-pitch-alignment': 'viewport',
@@ -182,8 +209,9 @@ export function syncPersonalMarkers(
   markers: PersonalMarkers,
   palette: PersonalPalette,
   pins: ReadonlySet<string> = NO_PINS,
+  points: ReadonlySet<string> = NO_PINS,
 ) {
-  const data = personalData(markers, pins);
+  const data = personalData(markers, pins, points);
   const paletteKey = JSON.stringify(palette);
   const previousKey = paletteKeys.get(map);
   if (previousKey !== undefined && previousKey !== paletteKey) {
@@ -206,11 +234,7 @@ export function syncPersonalMarkers(
     );
   }
   if (!map.hasImage(FAVORITE_IMAGE)) {
-    map.addImage(
-      FAVORITE_IMAGE,
-      drawFavoriteHeart(palette.favorite, palette.background, pixelRatio),
-      { pixelRatio },
-    );
+    map.addImage(FAVORITE_IMAGE, drawFavoriteHeart(palette.favorite, pixelRatio), { pixelRatio });
   }
   paletteKeys.set(map, paletteKey);
   for (const [id, collectionData] of [

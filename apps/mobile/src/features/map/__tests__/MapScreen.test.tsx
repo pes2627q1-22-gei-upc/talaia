@@ -236,7 +236,7 @@ describe('MapScreen', () => {
           viewpoints: [mirador],
           favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
         },
-        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.lluna }),
+        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.far }),
       }),
     );
     mockUser = null;
