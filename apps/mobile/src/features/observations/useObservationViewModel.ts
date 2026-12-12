@@ -81,6 +81,8 @@ export function useObservationViewModel(
   const [pendingEventId, setPendingEventId] = useState(initialEventId ?? null);
   const [event, setEvent] = useState<Esdeveniment | null>(null);
   const [eventEdited, setEventEdited] = useState(false);
+  // «Cap en concret» triat a mà: tornar al dia i l'hora desats no el desfà.
+  const [noneChosen, setNoneChosen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [initialEventError, setInitialEventError] = useState<'unavailable' | 'network' | null>(
     null,
@@ -134,17 +136,25 @@ export function useObservationViewModel(
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
   const changeInstant = (next: Date, keepEvent = false) => {
-    // Tornar al minut desat (`changeTime` posa els segons a 0) recupera la data i el fenomen desats:
-    // no s'envia ni `dataHora` ni `esdevenimentId: null`.
+    // Tornar al dia i al minut desats (`changeTime` posa els segons a 0) recupera la data i el
+    // fenomen desats, encara que un canvi de dia l'hagi buidat abans: no s'envia ni `dataHora` ni
+    // `esdevenimentId: null`. Si l'usuari ha triat «Cap en concret», es manté.
     const saved = existing ? new Date(existing.dataHora) : null;
     const backToSaved =
       !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
     setDate(backToSaved ? saved : next);
+    if (backToSaved && !noneChosen) {
+      setEvent(null);
+      setPendingEventId(null);
+      setInitialEventError(null);
+      setEventEdited(false);
+      return;
+    }
     if (keepEvent) return;
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
-    setEventEdited(!backToSaved);
+    setEventEdited(true);
   };
 
   const changeDate = (value: string) => {
@@ -317,6 +327,7 @@ export function useObservationViewModel(
     },
     setEvent: (value: Esdeveniment | null) => {
       setEventEdited(true);
+      setNoneChosen(value === null);
       setPendingEventId(null);
       setInitialEventError(null);
       setEvent(value);

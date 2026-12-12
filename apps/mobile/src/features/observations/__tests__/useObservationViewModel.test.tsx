@@ -602,6 +602,45 @@ describe('modificar una observació (TG-204)', () => {
     expect(result.current.error).toBe('observation.eventWindowError');
   });
 
+  test('canviar el dia i l’hora i tornar als desats restaura el fenomen: no s’envia esdevenimentId', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.changeDate('2026-12-10'));
+    await act(() => result.current.changeTime(23, 15));
+    expect(result.current.eventEdited).toBe(true);
+    await act(() => result.current.changeDate(localDate(original)));
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.eventEdited).toBe(false);
+    expect(result.current.date.toISOString()).toBe(saved.dataHora);
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
+  });
+
+  test('amb «Cap en concret», tornar al dia i l’hora desats envia esdevenimentId: null', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.setEvent(null));
+    await act(() => result.current.changeDate('2026-12-10'));
+    await act(() => result.current.changeTime(23, 15));
+    await act(() => result.current.changeDate(localDate(original)));
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.eventEdited).toBe(true);
+    expect(result.current.event).toBeNull();
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { esdevenimentId: null });
+  });
+
   test('en registrar-ne una de nova, canviar l’hora encara treu el fenomen triat', async () => {
     const { result } = await renderHook(() => useObservationViewModel('montsec'));
     await act(() => result.current.setEvent({ id: 'lluna' } as never));

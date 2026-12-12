@@ -425,7 +425,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Treu una foto d’una observació pròpia (HU23)',
   description:
-    'Esborra el fitxer i la foto, i en deixa lliure la posició (`ordre`) per a una foto nova. Primer s’esborra el fitxer: si Storage falla, respon 503 i no s’esborra res.',
+    'Esborra el fitxer i la foto, i en deixa lliure la posició (`ordre`) per a una foto nova. El fitxer s’esborra abans del commit: si Storage falla, respon 503 i la foto es manté sencera. Si el fitxer ja s’ha esborrat però després falla la base de dades, respon 503 i la foto continua a l’observació sense fitxer (`url: null`); tornar-la a treure l’acaba d’esborrar, perquè un camí que ja no hi és no és cap error a Storage.',
   request: { params: FotoParamsSchema },
   responses: {
     204: { description: 'La foto s’ha esborrat' },

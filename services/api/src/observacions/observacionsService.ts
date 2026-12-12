@@ -68,7 +68,8 @@ export type ObservacionsService = {
   ): Promise<RegistreObservacio>;
   /**
    * Treu una foto i n'allibera la posició: primer el fitxer i després el commit. 404
-   * `observation_not_found` o `photo_not_found`; 503 `storage_unavailable` sense esborrar res.
+   * `observation_not_found` o `photo_not_found`; 503 `storage_unavailable` amb la foto sencera. Si
+   * la base de dades falla després de Storage, la foto queda sense fitxer fins a un nou intent.
    */
   removeFoto(perfilId: string, registreId: string, fotoId: string): Promise<void>;
   /** 404 `observation_not_found`; 409 `photo_limit_reached`. */
