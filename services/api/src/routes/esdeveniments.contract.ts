@@ -95,7 +95,7 @@ export const EsdevenimentDetallSchema: z.ZodType<EsdevenimentDetall> = z
     }),
     objectiuCel: ObjectiuCelSchema.nullable().meta({
       description:
-        'Sense res a buscar al cel de nit (un eclipsi de Sol, una pluja sense radiant), null.',
+        'Sense res a buscar al cel de nit (un eclipsi de Sol, la lluna nova, una pluja sense radiant), null.',
     }),
   })
   .meta({ id: 'EsdevenimentDetall' });

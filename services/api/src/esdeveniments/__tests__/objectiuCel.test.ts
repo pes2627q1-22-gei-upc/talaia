@@ -11,6 +11,10 @@ describe('objectiuCel (TG-247)', () => {
     expect(objectiuCel(fila(tipus, 'lluna-plena'))).toEqual({ tipus: 'lluna' });
   });
 
+  it('la lluna nova → res: no es veu i no hi ha «Apunta al cel»', () => {
+    expect(objectiuCel(fila('fase_llunar', 'lluna-nova'))).toBeNull();
+  });
+
   it('una conjunció amb la Lluna → el planeta', () => {
     expect(objectiuCel(fila('conjuncio', 'conjuncio-lluna-jupiter'))).toEqual({
       tipus: 'planeta',

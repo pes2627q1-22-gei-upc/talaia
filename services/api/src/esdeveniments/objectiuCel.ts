@@ -14,13 +14,14 @@ const graus = (value: unknown, min: number, max: number) =>
  * i als eclipsis de Lluna; el primer planeta del codi del fenomen a les conjuncions
  * (`conjuncio-lluna-jupiter` → Júpiter, `conjuncio-mart-jupiter` → Mart: la Lluna es troba sola i
  * l'altre planeta és al costat); el radiant a les pluges d'estels. Un eclipsi de Sol no té res a
- * buscar de nit.
+ * buscar de nit, ni la lluna nova, que no es veu (és de dia al costat del Sol).
  */
 export function objectiuCel(
   fila: Pick<FilaEsdeveniment, 'tipus' | 'fenomen' | 'radiantMaxim'>,
 ): ObjectiuCel | null {
   switch (fila.tipus) {
     case 'fase_llunar':
+      return fila.fenomen === 'lluna-nova' ? null : { tipus: 'lluna' };
     case 'superlluna':
     case 'eclipsi_llunar':
       return { tipus: 'lluna' };
