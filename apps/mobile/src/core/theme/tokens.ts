@@ -176,6 +176,14 @@ export const sizes = {
   eventSky: 106,
   eventHorizon: 28,
   eventRadiant: 34,
+  /**
+   * «Apunta al cel» (pantalla 24): el punt d'un astre, el disc de la Lluna, l'anell de l'objectiu
+   * i l'amplada de l'etiqueta, centrada sota el punt.
+   */
+  skyDot: 8,
+  skyMoon: 16,
+  skyTargetRing: 64,
+  skyLabelWidth: 160,
 } as const;
 
 /** Noms amb què `_layout.tsx` registra les fonts (`useFonts`). Cada pes és una família. */

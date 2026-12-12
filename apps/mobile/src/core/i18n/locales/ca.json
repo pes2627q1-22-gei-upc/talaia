@@ -1525,5 +1525,51 @@
         "network": "No s'ha pogut desar. Torna-ho a provar."
       }
     }
+  },
+  "sky": {
+    "title": "Apunta al cel",
+    "lookAt": "Mira {{direction}}, a uns {{altitude}}° d’alçada",
+    "belowHorizon": "Ara és sota l’horitzó",
+    "found": "Ja el tens davant",
+    "turn": {
+      "right": "Gira’t cap a la dreta",
+      "left": "Gira’t cap a l’esquerra",
+      "up": "Aixeca el mòbil",
+      "down": "Abaixa el mòbil"
+    },
+    "targetBelow": "{{name}} ara és sota l’horitzó",
+    "explore": "Mou el mòbil per veure què hi ha al cel",
+    "pointUp": "Apunta el mòbil al cel",
+    "lowAccuracy": "La brúixola no és precisa: mou el mòbil fent un vuit",
+    "noMotion": "Aquest mòbil no té els sensors per seguir on apuntes",
+    "noLocation": "Sense la teva ubicació no podem situar el cel",
+    "enableLocation": "Activa la ubicació",
+    "locationError": "No hem pogut saber on ets. Comprova que la ubicació estigui activada.",
+    "retry": "Torna-ho a provar",
+    "noCamera": "Sense la càmera, el cel es veu sobre fons negre",
+    "enableCamera": "Activa la càmera",
+    "calibrate": "Calibra",
+    "calibrateHintMoon": "Si les etiquetes no quadren, centra la Lluna i toca «Calibra».",
+    "calibrated": "Calibrat amb {{name}}. Si encara no quadra, torna-ho a fer.",
+    "undoCalibration": "Desfés",
+    "radiant": "Radiant",
+    "bodies": {
+      "moon": "Lluna",
+      "mercury": "Mercuri",
+      "venus": "Venus",
+      "mars": "Mart",
+      "jupiter": "Júpiter",
+      "saturn": "Saturn"
+    },
+    "compass": {
+      "n": "cap al nord",
+      "ne": "cap al nord-est",
+      "e": "cap a l’est",
+      "se": "cap al sud-est",
+      "s": "cap al sud",
+      "so": "cap al sud-oest",
+      "o": "cap a l’oest",
+      "no": "cap al nord-oest"
+    }
   }
 }

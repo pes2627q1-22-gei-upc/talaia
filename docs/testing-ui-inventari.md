@@ -162,6 +162,12 @@ Després de la revisió de la PR #236 es corregeixen el desplaçament a la capç
 | --- | --- | --- | --- | --- | --- |
 | Constel·lacions | Contingut, càrrega, error i reintent, llista buida, filtre, cerca i enrere | `ConstellationsScreen.test.tsx`, `useConstellationsViewModel.test.tsx` | iPhone 14, iOS 27.2.1, mida de text per defecte, ca/es/en (Expo Go) | Revisió visual comunicada per la responsable: aspecte correcte en els tres idiomes | Revisar de nou la capçalera després de la integració amb TG-314, pantalla petita i text ampliat; entrada des del full d’Explora de TG-316. Issue 333: amb «Visibles ara» i cap constel·lació, ja no surten la font ni la llicència de les il·lustracions (pendent de mirar-ho al dispositiu) |
 
+## TG-246 · Apunta al cel
+
+| Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
+| --- | --- | --- | --- | --- | --- |
+| Apunta al cel (`/apunta-al-cel`, pantalla 24) | Càmera de fons o fons de nit sense permís (es demana en obrir; si s'ha denegat, avís a la targeta i «Activa la càmera», que obre la Configuració si ja no es pot demanar); objectiu davant («Ja el tens davant»), fora de la pantalla (fletxa i cap on girar-se) i sota l'horitzó; etiquetes de la Lluna, els planetes, les constel·lacions visibles i el radiant («Radiant» si no té nom); «Calibra» només amb la Lluna (sense, ni botó ni frase); sense ubicació, amb «Activa la ubicació»; ✕, que porta a l'inici si s'ha obert des d'un enllaç | `arView/SkyScreen.test.tsx`, `arView/useSkyViewModel.test.tsx` i `arView/skyProjection.test.ts` (nous); `core/navigation/RootLayout.test.tsx` (ampliat) | Pendent (Expo Go, iOS i Android) | Tests automàtics amb la càmera, els sensors i la ubicació simulats | Al mòbil: l'error després de calibrar (< 10°, amb la Lluna o un planeta), el camp de visió de cada plataforma, el mode nit (capa fosca sobre la càmera), l'avís sense càmera, VoiceOver i text ampliat |
+
 ## TG-300 · El primer cop
 
 | Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
