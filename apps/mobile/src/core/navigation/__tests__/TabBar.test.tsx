@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import * as ReactNative from 'react-native';
 
 import { type ThemeName, ThemeProvider } from '@/core/theme/theme';
-import { colors, colorsVermell } from '@/core/theme/tokens';
+import { colors, colorsVermell, sizes } from '@/core/theme/tokens';
 
 import { TabBar } from '../TabBar';
 
@@ -33,7 +33,11 @@ const routes = [
   { key: 'perfil-1', name: 'perfil', title: 'Perfil' },
 ];
 
-async function renderBar(theme: ThemeName = 'normal', defaultPrevented = false) {
+async function renderBar(
+  theme: ThemeName = 'normal',
+  defaultPrevented = false,
+  highlighted = false,
+) {
   const emit = jest.fn().mockReturnValue({ defaultPrevented });
   const navigateToTab = jest.fn();
   const props = {
@@ -45,7 +49,7 @@ async function renderBar(theme: ThemeName = 'normal', defaultPrevented = false) 
   } as unknown as BottomTabBarProps;
   await render(
     <ThemeProvider name={theme}>
-      <TabBar {...props} />
+      <TabBar {...props} highlighted={highlighted} />
     </ThemeProvider>,
   );
   return { emit, navigateToTab };
@@ -57,6 +61,15 @@ describe('TabBar', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: 'Calendari' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Explora' })).not.toBeSelected();
+  });
+
+  it('mentre el tutorial l’explica (04B), la barra va ressaltada amb una vora `far`', async () => {
+    await renderBar('normal', false, true);
+    // La càpsula (`tablist`) no és un element accessible: es busca per la pestanya.
+    expect(screen.getByRole('tab', { name: 'Explora' }).parent).toHaveStyle({
+      borderColor: colors.far,
+      borderWidth: sizes.emphasisBorder,
+    });
   });
 
   it('cada pestanya té la seva icona, també la del mapa (TG-278)', async () => {

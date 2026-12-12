@@ -309,7 +309,8 @@
       "plansDetail_one": "1 upcoming",
       "plansDetail_other": "{{count}} upcoming",
       "alertsDetail_one": "1 active",
-      "alertsDetail_other": "{{count}} active"
+      "alertsDetail_other": "{{count}} active",
+      "tutorial": "Tutorial"
     },
     "name": "Name",
     "addName": "Add your name",
@@ -1424,7 +1425,7 @@
     "skip": "Skip",
     "interests": {
       "title": "What do you like to look at?",
-      "message": "We'll use it to choose what you see first and which alerts we suggest. You can pick more than one.",
+      "message": "We'll use it to choose what you see first. You can pick more than one.",
       "options": {
         "pluges": "Meteor showers",
         "cel_estrellat": "Starry sky",

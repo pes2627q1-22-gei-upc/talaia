@@ -9,7 +9,10 @@ import { useCurrentPlaceQuery } from '../../explore/locationRepository';
 import { useEventRecommendations } from '../useEventRecommendations';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-jest.mock('../../explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('../../explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+}));
 const location = jest.mocked(useCurrentPlaceQuery);
 const refetch = jest.fn();
 const event = { id: 'leonids-2026', nom: 'Leònids', fi: '2099-11-30T23:59:59Z' } as Esdeveniment;

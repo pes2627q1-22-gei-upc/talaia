@@ -30,6 +30,8 @@ Fet el 09/12: el guió és a la secció «Guió», més avall, i els textos ja s
 
 ### TG-300 · Implementació
 
+Fet el 09/12 (`apps/mobile/src/features/onboarding/`). Els tests de la TG-301 hi són: `onboardingModel.test.ts`, `FirstRunScreen.test.tsx` i els casos del tutorial a `TabsLayout.test.tsx`, `MapScreen.test.tsx` i `ProfileScreen.test.tsx`.
+
 1. **Ruta `primer-cop`**, nova i a pantalla completa, sense barra, que puja des de baix. S'obre un cop, després del primer inici de sessió, si a AsyncStorage no hi ha `talaia:primer-cop`. Té una barra de progrés de tres trossos i «Salta» a dalt a la dreta, que la tanca i marca com a fet tot el tutorial: desa `talaia:primer-cop`, `talaia:tour-pestanyes` i `talaia:pista-mapa`, perquè no surtin ni 04B ni la pista del Mapa. Un pas per pantalla, amb el botó principal a baix.
 2. **Pas 02, Què t'agrada mirar?** Opcions de selecció múltiple, en una graella de 2 × 3, que es marquen amb vora `far` i el ✓:
    - pluges d'estels;
@@ -109,7 +111,7 @@ El català és definitiu. Les claus són a `apps/mobile/src/core/i18n/locales/*.
 | `onboarding.continue` | Continua | Continuar | Continue |
 | `onboarding.skip` | Salta | Saltar | Skip |
 | `onboarding.interests.title` | Què t'agrada mirar? | ¿Qué te gusta mirar? | What do you like to look at? |
-| `onboarding.interests.message` | Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un. | Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno. | We'll use it to choose what you see first and which alerts we suggest. You can pick more than one. |
+| `onboarding.interests.message` | Ho farem servir per triar què et surt a l'inici. Pots triar-ne més d'un. | Lo usaremos para elegir qué te sale al inicio. Puedes elegir más de uno. | We'll use it to choose what you see first. You can pick more than one. |
 | `onboarding.interests.options.pluges` | Pluges d'estels | Lluvias de estrellas | Meteor showers |
 | `onboarding.interests.options.cel_estrellat` | Cel estrellat | Cielo estrellado | Starry sky |
 | `onboarding.interests.options.lluna` | La Lluna | La Luna | The Moon |
