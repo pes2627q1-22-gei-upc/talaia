@@ -111,7 +111,7 @@ export function SkyScreen({ goal }: { goal?: SkyGoal }) {
                 {vm.status.text}
               </AppText>
             </View>
-            {vm.calibration ? (
+            {vm.calibration?.onPress ? (
               <Button
                 label={vm.calibration.label}
                 onPress={vm.calibration.onPress}
@@ -123,10 +123,24 @@ export function SkyScreen({ goal }: { goal?: SkyGoal }) {
           {vm.status.kind === 'message' && 'action' in vm.status && vm.status.action ? (
             <Button label={vm.status.action.label} onPress={vm.status.action.onPress} />
           ) : null}
-          {vm.calibration ? (
-            <AppText variant="caption" color="boira">
-              {vm.calibration.hint}
+          {vm.accuracyWarning ? (
+            <AppText variant="caption" color="lluna" accessibilityLiveRegion="polite">
+              {vm.accuracyWarning}
             </AppText>
+          ) : null}
+          {vm.calibration ? (
+            <View style={styles.camera}>
+              <AppText variant="caption" color="boira">
+                {vm.calibration.hint}
+              </AppText>
+              {vm.calibration.undo ? (
+                <Button
+                  label={vm.calibration.undo.label}
+                  onPress={vm.calibration.undo.onPress}
+                  variant="text"
+                />
+              ) : null}
+            </View>
           ) : null}
           {vm.cameraDenied ? (
             <View style={styles.camera}>

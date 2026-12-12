@@ -169,14 +169,62 @@ it('sense els sensors de rotació, ho diu encara que hi hagi objectiu', async ()
   });
 });
 
-it('amb la brúixola poc precisa, demana el vuit, però les etiquetes continuen', async () => {
+it('amb la brúixola poc precisa, demana el vuit a part i continua guiant', async () => {
   setup({ lowAccuracy: true });
   const result = await render({ key: 'moon' });
-  expect(result.current.status).toEqual({
-    kind: 'message',
-    text: 'La brúixola no és precisa: mou el mòbil fent un vuit',
-  });
+  expect(result.current.accuracyWarning).toBe(
+    'La brúixola no és precisa: mou el mòbil fent un vuit',
+  );
+  expect(result.current.status).toEqual({ kind: 'found', text: 'Ja el tens davant' });
   expect(result.current.labels.map((label) => label.name)).toEqual(['Lluna']);
+});
+
+it('sense ubicació, en tornar a l’app la torna a demanar; amb ubicació, no', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  const refetch = jest.fn();
+  setup();
+  jest
+    .mocked(useCurrentPlaceQuery)
+    .mockReturnValue({ data: { status: 'denied', canAskAgain: false }, refetch } as never);
+  await render();
+  const onChange = listen.mock.calls.at(-1)?.[1] as (state: string) => void;
+  await act(async () => onChange('active'));
+  expect(refetch).toHaveBeenCalledTimes(1);
+  expect(readCamera).toHaveBeenCalled();
+
+  refetch.mockClear();
+  jest
+    .mocked(useCurrentPlaceQuery)
+    .mockReturnValue({ data: { status: 'ready', place: PRADES }, refetch } as never);
+  await render();
+  const again = listen.mock.calls.at(-1)?.[1] as (state: string) => void;
+  await act(async () => again('active'));
+  expect(refetch).not.toHaveBeenCalled();
+});
+
+it('un cop calibrat, «Desfés» treu la correcció, també si la Lluna ja s’ha post', async () => {
+  setup();
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <ThemeProvider name="normal">{children}</ThemeProvider>
+  );
+  const hook = await renderHook(() => useSkyViewModel(), { wrapper });
+  const result = hook.result;
+  await act(() => result.current.onLayout({ width: 390, height: 844 }));
+  await act(async () => result.current.calibration?.onPress?.());
+  expect(result.current.calibration?.hint).toBe(
+    'Calibrat amb Lluna. Si encara no quadra, torna-ho a fer.',
+  );
+  const reset = jest.mocked(useDeviceOrientation).mock.results.at(-1)?.value.resetCalibration;
+
+  jest.mocked(useTargetPositions).mockReturnValue({
+    positions: [{ ...MOON, altitude: -5, aboveHorizon: false }],
+    computedAt: 1,
+  });
+  await act(async () => hook.rerender(undefined));
+  expect(result.current.calibration?.onPress).toBeUndefined();
+  await act(async () => result.current.calibration?.undo?.onPress());
+  expect(reset).toHaveBeenCalledTimes(1);
+  expect(result.current.calibration).toBeUndefined();
 });
 
 describe('un radiant com a objectiu', () => {

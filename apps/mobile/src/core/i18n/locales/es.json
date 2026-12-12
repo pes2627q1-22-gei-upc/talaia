@@ -1541,6 +1541,7 @@
     "calibrate": "Calibrar",
     "calibrateHintMoon": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
     "calibrated": "Calibrado con {{name}}. Si aún no cuadra, vuelve a hacerlo.",
+    "undoCalibration": "Deshacer",
     "radiant": "Radiante",
     "bodies": {
       "moon": "Luna",

@@ -1541,6 +1541,7 @@
     "calibrate": "Calibrate",
     "calibrateHintMoon": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
     "calibrated": "Calibrated with {{name}}. If it still doesn’t line up, do it again.",
+    "undoCalibration": "Undo",
     "radiant": "Radiant",
     "bodies": {
       "moon": "Moon",

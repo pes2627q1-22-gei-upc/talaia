@@ -64,13 +64,18 @@ export function useSkyViewModel(goal?: SkyGoal) {
     if (camera?.status === 'undetermined' && camera.canAskAgain) void requestCamera();
   }, [camera?.status, camera?.canAskAgain, requestCamera]);
 
-  // El permís només es llegeix en muntar: si s'activa a la Configuració, es torna a llegir en tornar.
+  // Els permisos només es llegeixen en muntar: si s'activen a la Configuració, es tornen a llegir en
+  // tornar. La ubicació només si encara no n'hi ha, perquè `getCurrentPlace` la torna a demanar.
+  const placeReady = location !== null;
+  const refetchPlace = place.refetch;
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void readCamera();
+      if (state !== 'active') return;
+      void readCamera();
+      if (!placeReady) void refetchPlace();
     });
     return () => subscription.remove();
-  }, [readCamera]);
+  }, [readCamera, placeReady, refetchPlace]);
 
   const constellationNames = useMemo(
     () => new Map((constellations.data?.items ?? []).map((item) => [item.codi, item.name])),
@@ -148,22 +153,20 @@ export function useSkyViewModel(goal?: SkyGoal) {
           } as const)
         : !current || !location
           ? ({ kind: 'message', text: t('sky.pointUp') } as const)
-          : orientation.lowAccuracy
-            ? ({ kind: 'message', text: t('sky.lowAccuracy') } as const)
-            : !target
-              ? ({ kind: 'message', text: t('sky.explore') } as const)
-              : !target.aboveHorizon
-                ? ({
-                    kind: 'message',
-                    text: t('sky.targetBelow', { name: nameOf(target) }),
-                  } as const)
-                : targetPoint?.onScreen
-                  ? ({ kind: 'found', text: t('sky.found') } as const)
-                  : ({
-                      kind: 'turn',
-                      text: t(`sky.turn.${turnHint(targetPoint?.arrow ?? 90)}`),
-                      arrow: targetPoint?.arrow ?? 90,
-                    } as const);
+          : !target
+            ? ({ kind: 'message', text: t('sky.explore') } as const)
+            : !target.aboveHorizon
+              ? ({
+                  kind: 'message',
+                  text: t('sky.targetBelow', { name: nameOf(target) }),
+                } as const)
+              : targetPoint?.onScreen
+                ? ({ kind: 'found', text: t('sky.found') } as const)
+                : ({
+                    kind: 'turn',
+                    text: t(`sky.turn.${turnHint(targetPoint?.arrow ?? 90)}`),
+                    arrow: targetPoint?.arrow ?? 90,
+                  } as const);
 
   return {
     title: t('sky.title'),
@@ -202,15 +205,32 @@ export function useSkyViewModel(goal?: SkyGoal) {
       : undefined,
     labels,
     status,
-    calibration: moon && {
-      label: t('sky.calibrate'),
-      hint: calibratedWith
-        ? t('sky.calibrated', { name: calibratedWith })
-        : t('sky.calibrateHintMoon'),
-      disabled: !current,
-      onPress: () => {
-        if (orientation.calibrate(moon)) setCalibratedWith(nameOf(moon));
-      },
-    },
+    /** La brúixola imprecisa no amaga la fletxa: és un avís a part, a la línia de sota. */
+    accuracyWarning: orientation.lowAccuracy ? t('sky.lowAccuracy') : undefined,
+    // «Calibra» només amb la Lluna. Un cop calibrat, «Desfés» hi és encara que la Lluna es pongui.
+    calibration:
+      moon || calibratedWith
+        ? {
+            label: t('sky.calibrate'),
+            hint: calibratedWith
+              ? t('sky.calibrated', { name: calibratedWith })
+              : t('sky.calibrateHintMoon'),
+            disabled: !current,
+            onPress: moon
+              ? () => {
+                  if (orientation.calibrate(moon)) setCalibratedWith(nameOf(moon));
+                }
+              : undefined,
+            undo: calibratedWith
+              ? {
+                  label: t('sky.undoCalibration'),
+                  onPress: () => {
+                    orientation.resetCalibration();
+                    setCalibratedWith(null);
+                  },
+                }
+              : undefined,
+          }
+        : undefined,
   };
 }

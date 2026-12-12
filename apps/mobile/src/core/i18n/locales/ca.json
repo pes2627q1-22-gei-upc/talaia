@@ -1541,6 +1541,7 @@
     "calibrate": "Calibra",
     "calibrateHintMoon": "Si les etiquetes no quadren, centra la Lluna i toca «Calibra».",
     "calibrated": "Calibrat amb {{name}}. Si encara no quadra, torna-ho a fer.",
+    "undoCalibration": "Desfés",
     "radiant": "Radiant",
     "bodies": {
       "moon": "Lluna",
