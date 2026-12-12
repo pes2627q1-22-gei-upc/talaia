@@ -18,7 +18,6 @@ import {
   type MarkerMode,
   type MarkerPalette,
   syncMapPoints,
-  visiblePinIds,
 } from './pointMarkers';
 import {
   EMPTY_PERSONAL_MARKERS,
@@ -60,6 +59,8 @@ const FIT_MAX_ZOOM = 10.5;
  * amb la càmera inclinada els punts del sud quedaven sota el full.
  */
 const FIT_PITCH = 0;
+const pointIds = (points: MapPoints) =>
+  new Set(points.features.map(({ properties }) => properties.id));
 
 type NightMapProps = {
   mapStyle: StyleSpecification;
@@ -138,8 +139,6 @@ export default function NightMap({
   const headingMarker = useRef<maplibregl.Marker | null>(null);
   const latestPoints = useRef({ points, markerPalette, markers });
   const latestPersonal = useRef({ personal, personalPalette });
-  /** Els punts amb el pin a la vista, on el cor d'un favorit es desplaça damunt de l'anell. */
-  const pins = useRef<ReadonlySet<string>>(new Set());
   const onPointPressRef = useRef(onPointPress);
   const onViewpointPressRef = useRef(onViewpointPress);
   const onMapPressRef = useRef(onMapPress);
@@ -158,17 +157,37 @@ export default function NightMap({
     latestPoints.current = { points, markerPalette, markers };
     const map = mapRef.current;
     if (map && ready.current) {
-      syncMapPoints(map, points, markerPalette, initial.current.cluster, markers);
+      syncMapPoints(
+        map,
+        points,
+        markerPalette,
+        initial.current.cluster,
+        markers,
+        new Set(latestPersonal.current.personal.favorites.map(({ id }) => id)),
+        latestPersonal.current.personalPalette.favorite,
+      );
       // Els punts poden haver tornat a crear les seves capes: les personals hi tornen a sobre.
       const { personal: current, personalPalette: palette } = latestPersonal.current;
-      syncPersonalMarkers(map, current, palette, pins.current);
+      syncPersonalMarkers(map, current, palette, pointIds(points));
     }
   }, [points, markerPalette, markers]);
 
   useEffect(() => {
     latestPersonal.current = { personal, personalPalette };
     const map = mapRef.current;
-    if (map && ready.current) syncPersonalMarkers(map, personal, personalPalette, pins.current);
+    if (map && ready.current) {
+      const current = latestPoints.current;
+      syncMapPoints(
+        map,
+        current.points,
+        current.markerPalette,
+        initial.current.cluster,
+        current.markers,
+        new Set(personal.favorites.map(({ id }) => id)),
+        personalPalette.favorite,
+      );
+      syncPersonalMarkers(map, personal, personalPalette, pointIds(latestPoints.current.points));
+    }
   }, [personal, personalPalette]);
 
   // El pont torna a enviar les props a cada render: només es mou la càmera si la zona ha canviat.
@@ -220,7 +239,23 @@ export default function NightMap({
     }
     mapRef.current = map;
     // Un mirador o un cor damunt d'un grup ja té la seva acció: el grup no amplia el mapa.
-    const unbindClusters = bindClusterInteraction(map, [VIEWPOINTS_LAYER, FAVORITES_LAYER]);
+    const unbindClusters = bindClusterInteraction(
+      map,
+      [VIEWPOINTS_LAYER, FAVORITES_LAYER],
+      (at) => {
+        const palette = latestPoints.current.markerPalette;
+        const disc = document.createElement('div');
+        disc.className = 'talaia-cluster-loading';
+        disc.style.backgroundColor = palette.clusterBackground;
+        disc.style.borderColor = palette.clusterBorder;
+        disc.style.color = palette.text;
+        const spinner = document.createElement('div');
+        spinner.className = 'talaia-cluster-spinner';
+        disc.append(spinner);
+        const marker = new maplibregl.Marker({ element: disc }).setLngLat(at).addTo(map);
+        return () => marker.remove();
+      },
+    );
     /** Hi ha alguna cosa d'aquestes capes on s'ha tocat. */
     const hit = (event: maplibregl.MapMouseEvent, ids: string[]) => {
       const layers = ids.filter((id) => map.getLayer(id));
@@ -258,17 +293,6 @@ export default function NightMap({
     const leavePoint = () => {
       map.getCanvas().style.cursor = '';
     };
-    // Quan el mapa s'atura (zoom, grups, punts nous), el cor es posa sobre el pin o sobre el lloc.
-    const placeHearts = () => {
-      if (!ready.current) return;
-      const next = visiblePinIds(map);
-      const previous = pins.current;
-      if (next.size === previous.size && [...next].every((id) => previous.has(id))) return;
-      pins.current = next;
-      const { personal: current, personalPalette: palette } = latestPersonal.current;
-      syncPersonalMarkers(map, current, palette, next);
-    };
-    map.on('idle', placeHearts);
     map.on('click', MARKERS_LAYER, clickPoint);
     map.on('click', VIEWPOINTS_LAYER, clickViewpoint);
     map.on('click', FAVORITES_LAYER, clickFavorite);
@@ -286,18 +310,19 @@ export default function NightMap({
         latestPoints.current.markerPalette,
         initial.current.cluster,
         latestPoints.current.markers,
+        new Set(latestPersonal.current.personal.favorites.map(({ id }) => id)),
+        latestPersonal.current.personalPalette.favorite,
       );
       syncPersonalMarkers(
         map,
         latestPersonal.current.personal,
         latestPersonal.current.personalPalette,
-        pins.current,
+        pointIds(latestPoints.current.points),
       );
       applyFit(map, latestFit.current, appliedFit);
     });
     return () => {
       unbindClusters();
-      map.off('idle', placeHearts);
       map.off('click', MARKERS_LAYER, clickPoint);
       map.off('click', VIEWPOINTS_LAYER, clickViewpoint);
       map.off('click', FAVORITES_LAYER, clickFavorite);
@@ -317,10 +342,14 @@ export default function NightMap({
   const originLabel = origin?.label;
   const originColor = origin?.color;
   const originKind = origin?.kind;
+  const savedViewpoint =
+    originKind === 'spot' &&
+    personal.viewpoints.some(({ lat, lon }) => lat === originLat && lon === originLon);
   useEffect(() => {
     const map = mapRef.current;
     if (
       !map ||
+      savedViewpoint ||
       originLat === undefined ||
       originLon === undefined ||
       !Number.isFinite(originLat) ||
@@ -376,7 +405,15 @@ export default function NightMap({
     return () => {
       marker.remove();
     };
-  }, [originLat, originLon, originLabel, originColor, originKind, markerPalette.background]);
+  }, [
+    originLat,
+    originLon,
+    originLabel,
+    originColor,
+    originKind,
+    markerPalette.background,
+    savedViewpoint,
+  ]);
 
   const lat = userLocation?.lat;
   const lon = userLocation?.lon;
@@ -461,6 +498,19 @@ export default function NightMap({
   return (
     <>
       <style>{`
+        .talaia-cluster-loading {
+          width: 46px; height: 46px; box-sizing: border-box; border: 1px solid;
+          border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+        }
+        .talaia-cluster-spinner {
+          width: 19px; height: 19px; box-sizing: border-box; border: 2px solid currentColor;
+          border-right-color: transparent; border-radius: 50%;
+          animation: talaia-cluster-spin 800ms linear infinite;
+        }
+        @keyframes talaia-cluster-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .talaia-cluster-spinner { animation: none; }
+        }
         .talaia-location-pulse {
           position: absolute; inset: -7px; border-radius: 50%;
           background: currentColor; pointer-events: none;

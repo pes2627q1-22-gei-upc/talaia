@@ -309,7 +309,8 @@
       "plansDetail_one": "1 proper",
       "plansDetail_other": "{{count}} propers",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} actives"
+      "alertsDetail_other": "{{count}} actives",
+      "tutorial": "Tutorial"
     },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
@@ -1425,7 +1426,7 @@
     "skip": "Salta",
     "interests": {
       "title": "Què t'agrada mirar?",
-      "message": "Ho farem servir per triar què et surt a l'inici i quines alertes et proposem. Pots triar-ne més d'un.",
+      "message": "Ho farem servir per triar què et surt a l'inici. Pots triar-ne més d'un.",
       "options": {
         "pluges": "Pluges d'estels",
         "cel_estrellat": "Cel estrellat",

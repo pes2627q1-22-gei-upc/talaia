@@ -18,6 +18,7 @@ jest.mock('../locationRepository', () => {
   const getCurrentPlace = jest.fn();
   return {
     getCurrentPlace,
+    askForLocation: (refetch: () => Promise<unknown>) => refetch(),
     useCurrentPlaceQuery: () =>
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
   };

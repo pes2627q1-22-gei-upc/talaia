@@ -142,6 +142,8 @@ export const sizes = {
   button: 54,
   chip: 34,
   touch: 44,
+  /** Vora ressaltada en `far`: l'opció triada del primer cop i la barra mentre el tutorial l'explica. */
+  emphasisBorder: 1.5,
   /** Caixa de les icones (botons, files). */
   icon: 22,
   iconSmall: 16,

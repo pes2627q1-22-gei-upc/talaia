@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
-import { useCurrentPlaceQuery } from './locationRepository';
+import { askForLocation, useCurrentPlaceQuery } from './locationRepository';
 
 /**
  * La fila «Des d'on surts» amb la ubicació actual: l'estat (buscant, error, sense permís, a punt),
@@ -22,7 +22,7 @@ export function useOriginField() {
         state: 'error' as const,
         label: t('explore.origin.error'),
         hint: t('explore.origin.retry'),
-        onPress: () => void refetch(),
+        onPress: () => void askForLocation(refetch),
       };
     }
     if (location.data.status === 'denied') {
@@ -32,7 +32,7 @@ export function useOriginField() {
         label: t('explore.origin.denied'),
         hint: canAskAgain ? t('explore.origin.allow') : t('explore.origin.settings'),
         // Si el sistema encara ho deixa, es torna a demanar el permís; si no, a la configuració.
-        onPress: () => void (canAskAgain ? refetch() : Linking.openSettings()),
+        onPress: () => void (canAskAgain ? askForLocation(refetch) : Linking.openSettings()),
       };
     }
     return {

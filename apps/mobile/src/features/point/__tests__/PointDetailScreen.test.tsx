@@ -18,7 +18,10 @@ jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
   apiGet: jest.fn(),
 }));
-jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+}));
 // El WebView no existeix a Jest; es comprova la pantalla nativa amb el repository real.
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
