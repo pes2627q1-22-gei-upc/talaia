@@ -5,7 +5,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
-import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Screen } from '@/shared/ui/Screen';
@@ -165,7 +165,8 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const canRetry = vm.notice?.kind === 'error' || vm.notice?.kind === 'empty';
   const recommendations = vm.recommendations;
-  const showMapActions = !recommendations && !vm.spot && !vm.picker && !vm.selectedPoint && !vm.viewpointMode;
+  const showMapActions =
+    !recommendations && !vm.spot && !vm.picker && !vm.selectedPoint && !vm.viewpointMode;
   const viewpointLat = vm.viewpointLocation?.lat;
   const viewpointLon = vm.viewpointLocation?.lon;
   const bounds = useMemo(() => {
@@ -203,7 +204,7 @@ export function MapScreen() {
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
             {canRetry && (
-              <PressableScale onPress={vm.retry}>
+              <PressableScale onPress={vm.retry} hitSlop={linkHitSlop}>
                 <AppText variant="link" color="far">
                   {vm.retryLabel}
                 </AppText>
@@ -665,11 +666,7 @@ export function MapScreen() {
                   </AppText>
                 </PressableScale>
               )}
-              <PressableScale
-                onPress={vm.picker.action.onPress}
-                hitSlop={spacing.ms}
-                style={styles.pickerAction}
-              >
+              <PressableScale onPress={vm.picker.action.onPress} style={styles.pickerAction}>
                 <AppText variant="link" color="far">
                   {vm.picker.action.label}
                 </AppText>
@@ -858,7 +855,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.vel,
   },
   pickerIcon: { width: sizes.iconSmall + spacing.xs, height: sizes.iconSmall + spacing.xs },
-  pickerAction: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  // Alçada i no `hitSlop`: n'hi ha dos de seguits i les zones de tacte s'encavalcarien.
+  pickerAction: { alignSelf: 'flex-start', minHeight: sizes.touch, justifyContent: 'center' },
   pickerClose: {
     width: sizes.iconSmall + spacing.sm,
     height: sizes.iconSmall + spacing.sm,

@@ -557,7 +557,10 @@ export function useMapViewModel() {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (recommendations) recommendations.openPoint(id);
       else if (catalogList || mode === 'picking') {
-        router.push({ pathname: '/punt/[id]', params: { id, des: catalogList ? 'llista' : 'mapa' } });
+        router.push({
+          pathname: '/punt/[id]',
+          params: { id, des: catalogList ? 'llista' : 'mapa' },
+        });
       } else {
         const point = points.features.find(({ properties }) => properties.id === id);
         if (point) {
