@@ -45,7 +45,7 @@ export function ProfileScreen() {
   const styles = useStyles();
   const busy = vm.auth.signingOut || vm.auth.loading;
   return (
-    <Screen title={vm.title} subtitle={vm.subtitle}>
+    <Screen title={vm.title} subtitle={vm.subtitle} edges={['top', 'left', 'right']} flushBottom>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
