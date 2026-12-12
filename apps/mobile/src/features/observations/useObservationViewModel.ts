@@ -56,6 +56,8 @@ export function useObservationViewModel(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(existing?.valoracio ?? 0);
+  // Només en registrar-ne una de nova: el PATCH encara no admet `valoracioLloc` (HU53).
+  const [placeRating, setPlaceRating] = useState(0);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<FotoRegistre[]>(existing?.fotos ?? []);
@@ -79,6 +81,8 @@ export function useObservationViewModel(
   const [pendingEventId, setPendingEventId] = useState(initialEventId ?? null);
   const [event, setEvent] = useState<Esdeveniment | null>(null);
   const [eventEdited, setEventEdited] = useState(false);
+  // «Cap en concret» triat a mà: tornar al dia i l'hora desats no el desfà.
+  const [noneChosen, setNoneChosen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [initialEventError, setInitialEventError] = useState<'unavailable' | 'network' | null>(
     null,
@@ -132,17 +136,25 @@ export function useObservationViewModel(
   }, [eventOpen, date, eventAttempt, pendingEventId]);
 
   const changeInstant = (next: Date, keepEvent = false) => {
-    // Tornar al minut desat (`changeTime` posa els segons a 0) recupera la data i el fenomen desats:
-    // no s'envia ni `dataHora` ni `esdevenimentId: null`.
+    // Tornar al dia i al minut desats (`changeTime` posa els segons a 0) recupera la data i el
+    // fenomen desats, encara que un canvi de dia l'hagi buidat abans: no s'envia ni `dataHora` ni
+    // `esdevenimentId: null`. Si l'usuari ha triat «Cap en concret», es manté.
     const saved = existing ? new Date(existing.dataHora) : null;
     const backToSaved =
       !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
     setDate(backToSaved ? saved : next);
+    if (backToSaved && !noneChosen) {
+      setEvent(null);
+      setPendingEventId(null);
+      setInitialEventError(null);
+      setEventEdited(false);
+      return;
+    }
     if (keepEvent) return;
     setEvent(null);
     setPendingEventId(null);
     setInitialEventError(null);
-    setEventEdited(!backToSaved);
+    setEventEdited(true);
   };
 
   const changeDate = (value: string) => {
@@ -240,11 +252,18 @@ export function useObservationViewModel(
           dataHora: date.toISOString(),
           ...(event ? { esdevenimentId: event.id } : {}),
           valoracio: rating,
+          // Un mirador personal no es valora (HU53; l'API respon 400).
+          ...(placeRating && kind === 'punt' ? { valoracioLloc: placeRating } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           fotos: photos.map(({ tipus }) => ({ tipus })),
         });
         created.current = result;
         setIsCreated(true);
+        // La fitxa (`pointKeys.detail`, en tots els idiomes) ha de mostrar la nova mitjana del lloc
+        // (HU53), encara que després falli una foto.
+        if (kind === 'punt') {
+          void queryClient.invalidateQueries({ queryKey: ['punts', 'detail', puntId] });
+        }
         remaining.current = result.pujades;
       }
       while (remaining.current.length) {
@@ -308,6 +327,7 @@ export function useObservationViewModel(
     },
     setEvent: (value: Esdeveniment | null) => {
       setEventEdited(true);
+      setNoneChosen(value === null);
       setPendingEventId(null);
       setInitialEventError(null);
       setEvent(value);
@@ -325,6 +345,8 @@ export function useObservationViewModel(
     },
     rating,
     setRating,
+    placeRating,
+    setPlaceRating,
     notes,
     setNotes,
     photos,

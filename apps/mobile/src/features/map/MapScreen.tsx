@@ -5,7 +5,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, themes, useTheme } from '@/core/theme/theme';
-import { motion, radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, motion, radii, sizes, spacing } from '@/core/theme/tokens';
 import { AppText } from '@/shared/ui/AppText';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Screen } from '@/shared/ui/Screen';
@@ -15,6 +15,7 @@ import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
+import { MapHintCard } from '../onboarding/MapHintCard';
 import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
 import {
   IndexLegend,
@@ -61,12 +62,16 @@ const markerPalette = {
 const personalPalette = {
   background: normal.nit,
   text: normal.lluna,
-  viewpoint: normal.lluna,
+  viewpoint: normal.far,
   favorite: normal.far,
 };
 
 /** En mode nit, en el color més clar, com els pins: el filtre el passa al vermell més viu. */
-const nightPersonalPalette = { ...personalPalette, favorite: normal.lluna };
+const nightPersonalPalette = {
+  ...personalPalette,
+  viewpoint: normal.lluna,
+  favorite: normal.lluna,
+};
 
 const nightMarkerPalette = {
   ...markerPalette,
@@ -204,7 +209,7 @@ export function MapScreen() {
           <View style={styles.noticeRow}>
             <AppText variant="small">{vm.notice.title}</AppText>
             {canRetry && (
-              <PressableScale onPress={vm.retry}>
+              <PressableScale onPress={vm.retry} hitSlop={linkHitSlop}>
                 <AppText variant="link" color="far">
                   {vm.retryLabel}
                 </AppText>
@@ -560,18 +565,23 @@ export function MapScreen() {
               <IndexLegend items={vm.legend} vertical />
             </View>
           )}
-          {vm.hint && (!vm.notice || vm.notice.kind === 'inactive') && (
-            <View style={styles.mapHint} pointerEvents="none">
-              <Image
-                source={tapIcon}
-                tintColor={theme.boira}
-                style={styles.mapHintIcon}
-                accessible={false}
-              />
-              <AppText variant="small" style={styles.mapHintText}>
-                {vm.hint.title}
-              </AppText>
-            </View>
+          {vm.tutorialHint ? (
+            <MapHintCard onDismiss={vm.tutorialHint.onDismiss} />
+          ) : (
+            vm.hint &&
+            (!vm.notice || vm.notice.kind === 'inactive') && (
+              <View style={styles.mapHint} pointerEvents="none">
+                <Image
+                  source={tapIcon}
+                  tintColor={theme.boira}
+                  style={styles.mapHintIcon}
+                  accessible={false}
+                />
+                <AppText variant="small" style={styles.mapHintText}>
+                  {vm.hint.title}
+                </AppText>
+              </View>
+            )
           )}
           <View style={styles.bottomRow} pointerEvents="box-none">
             <PressableScale
@@ -666,11 +676,7 @@ export function MapScreen() {
                   </AppText>
                 </PressableScale>
               )}
-              <PressableScale
-                onPress={vm.picker.action.onPress}
-                hitSlop={spacing.ms}
-                style={styles.pickerAction}
-              >
+              <PressableScale onPress={vm.picker.action.onPress} style={styles.pickerAction}>
                 <AppText variant="link" color="far">
                   {vm.picker.action.label}
                 </AppText>
@@ -859,7 +865,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.vel,
   },
   pickerIcon: { width: sizes.iconSmall + spacing.xs, height: sizes.iconSmall + spacing.xs },
-  pickerAction: { alignSelf: 'flex-start', marginTop: spacing.xs },
+  // Alçada i no `hitSlop`: n'hi ha dos de seguits i les zones de tacte s'encavalcarien.
+  pickerAction: { alignSelf: 'flex-start', minHeight: sizes.touch, justifyContent: 'center' },
   pickerClose: {
     width: sizes.iconSmall + spacing.sm,
     height: sizes.iconSmall + spacing.sm,

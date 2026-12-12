@@ -138,7 +138,8 @@ export type ObservacionsRepository = {
   ): Promise<UpdateRegistreResult>;
   /**
    * Esborra una foto d'un registre propi i n'allibera la posició. El fitxer s'esborra amb
-   * `removeFile` abans del commit: si Storage falla, la transacció es desfà i no s'esborra res.
+   * `removeFile` abans del commit: si Storage falla, la transacció es desfà i la foto es manté. Si
+   * falla la base de dades després, la fila queda sense fitxer i un nou intent l'acaba d'esborrar.
    */
   removeFoto(
     perfilId: string,

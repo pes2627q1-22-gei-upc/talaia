@@ -5,7 +5,7 @@ import * as maplibregl from 'maplibre-gl';
 
 import NightMap from '../NightMap';
 import { syncPersonalMarkers } from '../personalMarkers';
-import { bindClusterInteraction, syncMapPoints, visiblePinIds } from '../pointMarkers';
+import { bindClusterInteraction, syncMapPoints } from '../pointMarkers';
 
 jest.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 // MapLibre 6 només s'exporta com a ESM (`import`): Jest no el resol, i aquí sempre és un mock.
@@ -16,7 +16,6 @@ jest.mock('../pointMarkers', () => ({
   CLUSTERS_LAYER: 'talaia-point-clusters',
   MARKERS_LAYER: 'talaia-point-markers',
   syncMapPoints: jest.fn(),
-  visiblePinIds: jest.fn(() => new Set()),
 }));
 // Les capes dels miradors i dels favorits es proven a personalMarkers.test.ts.
 jest.mock('../personalMarkers', () => ({
@@ -94,7 +93,6 @@ beforeEach(() => {
   root = createRoot(host);
   unbind = jest.fn();
   jest.mocked(bindClusterInteraction).mockReturnValue(unbind);
-  jest.mocked(visiblePinIds).mockReturnValue(new Set());
   map = {
     on: jest.fn((event, layerOrCallback) => {
       if (event === 'load') load = layerOrCallback;
@@ -148,7 +146,15 @@ it('espera l’estil, utilitza les últimes dades i conserva el mapa en actualit
   };
   await act(async () => root.render(<NightMap {...props} points={points} />));
   await act(async () => load());
-  expect(syncMapPoints).toHaveBeenLastCalledWith(map, points, props.markerPalette, true, 'index');
+  expect(syncMapPoints).toHaveBeenLastCalledWith(
+    map,
+    points,
+    props.markerPalette,
+    true,
+    'index',
+    new Set(),
+    props.personalPalette.favorite,
+  );
   // Canviar què diuen els marcadors (TG-319) els torna a pintar amb les mateixes dades.
   await act(async () => root.render(<NightMap {...props} points={points} markers="conditions" />));
   expect(syncMapPoints).toHaveBeenLastCalledWith(
@@ -157,6 +163,8 @@ it('espera l’estil, utilitza les últimes dades i conserva el mapa en actualit
     props.markerPalette,
     true,
     'conditions',
+    new Set(),
+    props.personalPalette.favorite,
   );
   const pointClick = map.on.mock.calls.find(
     ([event, layer]) => event === 'click' && layer === 'talaia-point-markers',
@@ -170,6 +178,8 @@ it('espera l’estil, utilitza les últimes dades i conserva el mapa en actualit
     props.markerPalette,
     true,
     'index',
+    new Set(),
+    props.personalPalette.favorite,
   );
   expect(maplibregl.Map).toHaveBeenCalledTimes(1);
   expect(maplibregl.Marker).not.toHaveBeenCalled();
@@ -237,6 +247,8 @@ it('amb un rànquing, no agrupa els punts i enquadra la càmera un sol cop per z
     props.markerPalette,
     false,
     'index',
+    new Set(),
+    props.personalPalette.favorite,
   );
   expect(map.fitBounds).toHaveBeenCalledTimes(1);
   expect(map.fitBounds).toHaveBeenCalledWith(
@@ -296,6 +308,37 @@ it('marca el punt de sortida triat i el treu quan ja no n’hi ha', async () => 
   expect(marker!.remove).toHaveBeenCalledTimes(1);
 });
 
+it('manté el marcador de sortida quan les dades personals no canvien', async () => {
+  const origin = { lat: 41.5, lon: 1.9, label: 'Sortida', color: '#fff' };
+  for (let i = 0; i < 3; i++) {
+    await act(async () =>
+      root.render(
+        <NightMap {...props} origin={origin} personal={{ viewpoints: [], favorites: [] }} />,
+      ),
+    );
+  }
+  expect(markers).toHaveLength(1);
+  expect(markers[0]!.remove).not.toHaveBeenCalled();
+});
+
+it('no posa un marcador de lloc damunt d’un mirador personal', async () => {
+  const origin = {
+    lat: 42,
+    lon: 1.3,
+    label: 'La Collada',
+    color: '#FFB547',
+    kind: 'spot' as const,
+  };
+  const personal = {
+    viewpoints: [{ id: 'm1', nom: 'La Collada', lat: 42, lon: 1.3 }],
+    favorites: [],
+  };
+  await act(async () => root.render(<NightMap {...props} origin={origin} personal={personal} />));
+  expect(markers).toHaveLength(0);
+  await act(async () => root.render(<NightMap {...props} origin={origin} />));
+  expect(markers).toHaveLength(1);
+});
+
 it('en mode nit, només passa a grisos el canvas i hi posa la capa vermella a sobre', async () => {
   const canvasRule = '.maplibregl-canvas { filter: grayscale(1); }';
   await act(async () => root.render(<NightMap {...props} />));
@@ -352,61 +395,42 @@ it('miradors i favorits (TG-311): es dibuixen després dels punts i es tornen a 
   );
 });
 
-/** El gestor de `map.on(event, …)` sense capa. */
-const mapEvent = (name: string) =>
-  map.on.mock.calls.find(([event]) => event === name)?.[1] as () => void;
-
-it('el cor es desplaça damunt del pin només quan el pin es veu (TG-311)', async () => {
+it('actualitza el marcador en afegir un favorit sense moure el mapa', async () => {
+  await act(async () => root.render(<NightMap {...props} />));
+  await act(async () => load());
   const personal = { viewpoints: [], favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }] };
   await act(async () => root.render(<NightMap {...props} personal={personal} />));
-  // Abans que carregui l'estil, no es toca res.
-  mapEvent('idle')();
-  expect(syncPersonalMarkers).not.toHaveBeenCalled();
-  await act(async () => load());
-  // Els punts encara no hi són (o el punt és dins d'un grup): el cor va sobre el lloc.
-  expect(syncPersonalMarkers).toHaveBeenLastCalledWith(
+  expect(syncMapPoints).toHaveBeenLastCalledWith(
     map,
-    personal,
-    props.personalPalette,
-    new Set(),
-  );
-  jest.mocked(syncPersonalMarkers).mockClear();
-  mapEvent('idle')();
-  expect(syncPersonalMarkers).not.toHaveBeenCalled();
-  // En aturar-se el mapa amb el pin a la vista, el cor hi puja; si torna a un grup, baixa.
-  jest.mocked(visiblePinIds).mockReturnValue(new Set(['montsec']));
-  mapEvent('idle')();
-  expect(syncPersonalMarkers).toHaveBeenLastCalledWith(
-    map,
-    personal,
-    props.personalPalette,
+    props.points,
+    props.markerPalette,
+    true,
+    'index',
     new Set(['montsec']),
-  );
-  // Les dades noves fan servir els pins de l'última parada.
-  const changed = { ...personal, viewpoints: [{ id: 'm1', nom: 'La Collada', lat: 42, lon: 1 }] };
-  await act(async () => root.render(<NightMap {...props} personal={changed} />));
-  expect(syncPersonalMarkers).toHaveBeenLastCalledWith(
-    map,
-    changed,
-    props.personalPalette,
-    new Set(['montsec']),
-  );
-  jest.mocked(visiblePinIds).mockReturnValue(new Set());
-  mapEvent('idle')();
-  expect(syncPersonalMarkers).toHaveBeenLastCalledWith(
-    map,
-    changed,
-    props.personalPalette,
-    new Set(),
+    props.personalPalette.favorite,
   );
 });
 
 it('un mirador o un cor damunt d’un grup no amplia el mapa: ho diu a bindClusterInteraction', async () => {
   await act(async () => root.render(<NightMap {...props} />));
-  expect(bindClusterInteraction).toHaveBeenCalledWith(map, [
-    'talaia-viewpoint-markers',
-    'talaia-favorite-markers',
-  ]);
+  expect(bindClusterInteraction).toHaveBeenCalledWith(
+    map,
+    ['talaia-viewpoint-markers', 'talaia-favorite-markers'],
+    expect.any(Function),
+  );
+});
+
+it('mostra un indicador animat al clúster mentre espera', async () => {
+  await act(async () => root.render(<NightMap {...props} />));
+  const showLoading = jest.mocked(bindClusterInteraction).mock.calls[0]?.[2];
+  expect(showLoading).toBeDefined();
+  const remove = showLoading!([1.05, 41.31]);
+  const marker = markers.at(-1)!;
+  expect(marker.element.className).toBe('talaia-cluster-loading');
+  expect(marker.element.querySelector('.talaia-cluster-spinner')).not.toBeNull();
+  expect(marker.setLngLat).toHaveBeenCalledWith([1.05, 41.31]);
+  remove();
+  expect(marker.remove).toHaveBeenCalled();
 });
 
 it('en un rànquing (sense acció per als miradors), un mirador damunt d’un pin no el tapa', async () => {

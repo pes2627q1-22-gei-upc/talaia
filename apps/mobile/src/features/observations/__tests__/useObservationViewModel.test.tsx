@@ -602,10 +602,121 @@ describe('modificar una observació (TG-204)', () => {
     expect(result.current.error).toBe('observation.eventWindowError');
   });
 
+  test('canviar el dia i l’hora i tornar als desats restaura el fenomen: no s’envia esdevenimentId', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.changeDate('2026-12-10'));
+    await act(() => result.current.changeTime(23, 15));
+    expect(result.current.eventEdited).toBe(true);
+    await act(() => result.current.changeDate(localDate(original)));
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.eventEdited).toBe(false);
+    expect(result.current.date.toISOString()).toBe(saved.dataHora);
+    await act(() => result.current.setRating(5));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
+  });
+
+  test('amb «Cap en concret», tornar al dia i l’hora desats envia esdevenimentId: null', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.setEvent(null));
+    await act(() => result.current.changeDate('2026-12-10'));
+    await act(() => result.current.changeTime(23, 15));
+    await act(() => result.current.changeDate(localDate(original)));
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.eventEdited).toBe(true);
+    expect(result.current.event).toBeNull();
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { esdevenimentId: null });
+  });
+
   test('en registrar-ne una de nova, canviar l’hora encara treu el fenomen triat', async () => {
     const { result } = await renderHook(() => useObservationViewModel('montsec'));
     await act(() => result.current.setEvent({ id: 'lluna' } as never));
     await act(() => result.current.changeTime(1, 0));
     expect(result.current.event).toBeNull();
   });
+});
+
+test('envia la valoració del lloc només si se n’ha posat una (HU53)', async () => {
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(2);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(jest.mocked(observationsRepository.create).mock.calls[0]![0]).not.toHaveProperty(
+    'valoracioLloc',
+  );
+  const second = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    second.result.current.setRating(2);
+    second.result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await second.result.current.save();
+  });
+  expect(observationsRepository.create).toHaveBeenLastCalledWith(
+    expect.objectContaining({ valoracio: 2, valoracioLloc: 5 }),
+  );
+});
+
+test('amb un mirador personal no envia mai la valoració del lloc (HU53)', async () => {
+  mockInvalidateQueries.mockClear();
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() =>
+    useObservationViewModel('m1', undefined, undefined, undefined, 'mirador'),
+  );
+  await act(() => {
+    result.current.setRating(3);
+    result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  const payload = jest.mocked(observationsRepository.create).mock.calls[0]![0];
+  expect(payload).toMatchObject({ miradorId: 'm1', valoracio: 3 });
+  expect(payload).not.toHaveProperty('valoracioLloc');
+  expect(mockInvalidateQueries).not.toHaveBeenCalled();
+});
+
+test('en crear l’observació refresca la fitxa del punt, encara que falli una foto (HU53)', async () => {
+  mockInvalidateQueries.mockClear();
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({
+      pujades: [{ ordre: 0, path: 'path', token: 'token', fotoId: 'photo' }],
+    } as never);
+  jest.mocked(observationsRepository.upload).mockReset().mockRejectedValue(new Error('xarxa'));
+  const { result } = await renderHook(() => useObservationViewModel('punt'));
+  await act(() => {
+    result.current.setRating(4);
+    result.current.setPlaceRating(5);
+    result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  expect(result.current.error).toBe('observation.uploadError');
+  expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['punts', 'detail', 'punt'] });
 });

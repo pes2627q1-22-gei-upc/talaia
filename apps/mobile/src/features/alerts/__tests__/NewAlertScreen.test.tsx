@@ -29,6 +29,7 @@ jest.mock('@/features/explore/locationRepository', () => {
   const getCurrentPlace = jest.fn();
   return {
     getCurrentPlace,
+    askForLocation: (refetch: () => Promise<unknown>) => refetch(),
     placeName: jest.fn(),
     useCurrentPlaceQuery: () =>
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
@@ -104,7 +105,7 @@ describe('NewAlertScreen', () => {
     expect(screen.getByRole('button', { name: 'Tanca' })).toBeOnTheScreen();
     expect(screen.getByText('Què vols veure')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cel estrellat' })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Posta de sol. Aviat' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Posta de sol/ })).toBeNull();
     expect(screen.getByRole('tab', { name: 'La meva ubicació' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Una zona concreta' })).toBeOnTheScreen();
     expect(await ready()).toBeOnTheScreen();

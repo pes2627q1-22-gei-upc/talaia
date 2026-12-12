@@ -78,7 +78,7 @@ function SliderField({
         </AppText>
       </View>
       <Slider {...slider} accessibilityLabel={title} accessibilityValueText={label} />
-      <View style={styles.limits}>
+      <View style={styles.limits} pointerEvents="none">
         <AppText variant="caption" color="boira">
           {minLabel}
         </AppText>
@@ -153,8 +153,6 @@ export function NewAlertScreen({
                       icon={GOAL_ICONS[goal.id]}
                       selected={goal.selected}
                       onPress={goal.onPress}
-                      badge={goal.badge}
-                      disabled={goal.disabled}
                     />
                   ))}
                 </View>

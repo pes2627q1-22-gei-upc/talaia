@@ -231,6 +231,38 @@ test('mentre es desa mostra que està treballant i impedeix tornar a desar', asy
   await waitFor(() => expect(screen.queryByText('Desant l’observació…')).toBeNull());
 });
 
+test('la valoració del lloc surt en triar el punt, és opcional i va a part de la de la nit (HU53)', async () => {
+  await i18n.changeLanguage('ca');
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  await render(<ObservationScreen puntId="" nom="" />);
+  expect(screen.queryByText('Com valoraries el lloc?')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
+  await fireEvent.changeText(screen.getByTestId('point-search'), 'prades');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Coll de Prades, Prades' }));
+  expect(screen.getByText('Com valoraries el lloc?')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
+  // Opcional: amb la de la nit ja es pot desar.
+  expect(
+    screen.getByRole('button', { name: 'Desa l’observació' }).props.accessibilityState.disabled,
+  ).toBe(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lloc, 3 estrelles' }));
+  expect(
+    screen.getByRole('button', { name: 'Lloc, 3 estrelles' }).props.accessibilityState.selected,
+  ).toBe(true);
+  expect(
+    screen.getByRole('button', { name: '4 estrelles' }).props.accessibilityState.selected,
+  ).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
+  await waitFor(() =>
+    expect(observationsRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ puntId: 'prades', valoracio: 4, valoracioLloc: 3 }),
+    ),
+  );
+});
+
 test('tria un mirador personal i envia miradorId', async () => {
   await i18n.changeLanguage('ca');
   jest
@@ -241,6 +273,8 @@ test('tria un mirador personal i envia miradorId', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Lloc: Tria un lloc' }));
   await fireEvent.changeText(screen.getByTestId('point-search'), 'casa');
   await fireEvent.press(screen.getByRole('radio', { name: 'Casa, Mirador personal' }));
+  // Un mirador personal no es valora (HU53).
+  expect(screen.queryByText('Com valoraries el lloc?')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '4 estrelles' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Desa l’observació' }));
   await waitFor(() =>
@@ -318,6 +352,17 @@ describe('mode edició (TG-204)', () => {
     expect(screen.getByRole('button', { name: 'Desa els canvis' })).toBeTruthy();
     // La data i el fenomen desats no es tornen a comprovar en obrir-lo.
     expect(observationsRepository.events).not.toHaveBeenCalled();
+  });
+
+  test('en editar l’observació d’un punt no surt la valoració del lloc (el PATCH no l’admet)', async () => {
+    const delPunt = {
+      ...saved,
+      punt: { id: 'prades', nom: 'Coll de Prades', municipi: 'Prades', publicat: true },
+      mirador: null,
+    } as typeof saved;
+    await render(<ObservationScreen observation={delPunt} nomFenomen="Gemínides" />);
+    expect(screen.getByLabelText('Lloc: Coll de Prades')).toBeTruthy();
+    expect(screen.queryByText('Com valoraries el lloc?')).toBeNull();
   });
 
   test('treure una foto desada demana confirmació abans d’esborrar-la', async () => {

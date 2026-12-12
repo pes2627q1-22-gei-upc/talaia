@@ -16,6 +16,13 @@ export async function loadInterests(): Promise<Interest[]> {
   }
 }
 
+export const INTERESTS_QUERY_KEY = ['interessos'] as const;
+
 export function useInterestsQuery() {
-  return useQuery({ queryKey: ['interessos'], queryFn: loadInterests, staleTime: Infinity });
+  return useQuery({ queryKey: INTERESTS_QUERY_KEY, queryFn: loadInterests, staleTime: Infinity });
+}
+
+/** Desa els interessos del primer cop. Si falla, Explora es queda amb l'ordre per defecte. */
+export async function saveInterests(interests: readonly Interest[]): Promise<void> {
+  await AsyncStorage.setItem(INTERESTS_KEY, JSON.stringify(interests)).catch(() => undefined);
 }

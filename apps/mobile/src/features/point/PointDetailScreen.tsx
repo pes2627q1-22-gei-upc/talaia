@@ -153,6 +153,15 @@ export function PointDetailScreen({
                   <AppText variant="tag" color="pedra" style={styles.tag}>
                     {vm.altitudeTag}
                   </AppText>
+                  {/* Puntuació del lloc (HU53), com al Figma (11). */}
+                  <AppText
+                    variant="tag"
+                    color="pedra"
+                    style={styles.tag}
+                    accessibilityLabel={vm.rating.accessibilityLabel}
+                  >
+                    {vm.rating.label}
+                  </AppText>
                 </View>
               </View>
               <PressableScale

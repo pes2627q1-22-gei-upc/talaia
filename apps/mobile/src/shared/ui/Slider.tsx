@@ -11,7 +11,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { type ColorToken, motion, radii } from '@/core/theme/tokens';
+import { type ColorToken, motion, radii, sizes } from '@/core/theme/tokens';
 
 type SliderProps = {
   value: number;
@@ -33,6 +33,8 @@ type SliderProps = {
 
 /** Mides del Figma (mockup 02): pista de 6 amb 4 de marge, control de 24 dins una franja de 28. */
 const HEIGHT = 28;
+/** La zona del gest fa 44 pt (RNF05); el que sobra de la franja es compensa amb marge negatiu. */
+const TOUCH_MARGIN = (sizes.touch - HEIGHT) / 2;
 const TRACK = 6;
 const EDGE = 4;
 const THUMB = 24;
@@ -161,7 +163,11 @@ export function Slider({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  container: { height: HEIGHT, justifyContent: 'center' },
+  container: {
+    height: sizes.touch,
+    marginVertical: -TOUCH_MARGIN,
+    justifyContent: 'center',
+  },
   track: {
     height: TRACK,
     marginLeft: EDGE,
