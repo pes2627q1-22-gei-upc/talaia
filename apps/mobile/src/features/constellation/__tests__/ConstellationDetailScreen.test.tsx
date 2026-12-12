@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
   router: { canDismiss: jest.fn(() => false), back: jest.fn(), replace: jest.fn() },
 }));
 jest.mock('@/features/explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: jest.fn(),
 }));
 const get = jest.mocked(apiGet);

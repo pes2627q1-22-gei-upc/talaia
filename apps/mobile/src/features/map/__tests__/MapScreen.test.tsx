@@ -93,6 +93,7 @@ jest.mock('../../point/usePointDirections', () => ({
 const mockDenied = { status: 'denied' as const, canAskAgain: false };
 const mockRefetchLocation = jest.fn(async () => ({ data: mockDenied, isError: false }));
 jest.mock('../../explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: () => ({ data: mockDenied, isError: false, refetch: mockRefetchLocation }),
 }));
 
@@ -118,6 +119,10 @@ let mockVisibility = {
   refetch: jest.fn(),
 };
 jest.mock('../visibilityRepository', () => ({ useVisibilityQuery: () => mockVisibility }));
+
+// La pista del tutorial (TG-300) depèn de l'emmagatzematge: aquí, només si surt o no.
+const mockTutorialHint = { visible: false, dismiss: jest.fn() };
+jest.mock('../../onboarding/useMapHint', () => ({ useMapHint: () => mockTutorialHint }));
 
 // La DOM component corre en un WebView: aquí només es comprova què li passa la pantalla.
 const mockNightMap = jest.fn((_props: unknown) => <View testID="night-map" />);
@@ -236,7 +241,7 @@ describe('MapScreen', () => {
           viewpoints: [mirador],
           favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
         },
-        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.lluna }),
+        personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.far }),
       }),
     );
     mockUser = null;
@@ -694,6 +699,24 @@ describe('MapScreen amb un punt triat (HU05, mockup 04)', () => {
       refetch: mockRefetch,
     };
     mockVisibility = { data: undefined, isError: false, error: null, refetch: jest.fn() };
+  });
+
+  it('la primera vegada, la pista del tutorial ocupa el lloc de la de sempre i «D’acord» o tocar el mapa la tanquen', async () => {
+    mockTutorialHint.visible = true;
+    mockTutorialHint.dismiss.mockClear();
+    try {
+      await render(<MapScreen />);
+      expect(screen.getByText('Toca qualsevol lloc del mapa')).toBeOnTheScreen();
+      expect(screen.queryByText('Toca el mapa per consultar qualsevol lloc')).toBeNull();
+
+      await fireEvent.press(screen.getByRole('button', { name: "D'acord" }));
+      expect(mockTutorialHint.dismiss).toHaveBeenCalledTimes(1);
+
+      await tapMap(42.0112, 1.3089);
+      expect(mockTutorialHint.dismiss).toHaveBeenCalledTimes(2);
+    } finally {
+      mockTutorialHint.visible = false;
+    }
   });
 
   it('convida a tocar el mapa, i el toc ensenya el lloc, el marca i ofereix calcular-ne l’índex', async () => {

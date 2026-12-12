@@ -12,7 +12,8 @@ import { foldSearch } from '@/shared/utils/foldSearch';
 
 import { useAuthState } from '../auth/AuthProvider';
 import { roundCoord } from '../explore/exploreModel';
-import { useCurrentPlaceQuery } from '../explore/locationRepository';
+import { askForLocation, useCurrentPlaceQuery } from '../explore/locationRepository';
+import { useMapHint } from '../onboarding/useMapHint';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
 import {
   type NearbyOrigin,
@@ -138,6 +139,8 @@ export function useMapViewModel() {
   const place = !location.isError && location.data?.status === 'ready' ? location.data.place : null;
   const userLocation = place ? { lat: place.lat, lon: place.lon } : null;
   const [hintSeen, setHintSeen] = useState(false);
+  // La pista del tutorial (08), el primer cop que s'obre el Mapa (TG-300).
+  const tutorialHint = useMapHint();
   const [listSearch, setListSearch] = useState('');
   const [viewpointName, setViewpointName] = useState('');
   const [fromList, setFromList] = useState(false);
@@ -177,7 +180,7 @@ export function useMapViewModel() {
   const findMe = async () => {
     const id = ++search.current;
     setNearby('waiting');
-    const result = await refetch({ cancelRefetch: false });
+    const result = await askForLocation(() => refetch({ cancelRefetch: false }));
     if (id !== search.current) return;
     const current = result.isError ? undefined : result.data;
     if (current?.status === 'ready') {
@@ -427,6 +430,7 @@ export function useMapViewModel() {
       hintSeen || recommendations || mode === 'picking'
         ? null
         : { title: t('map.spot.hint.title'), subtitle: t('map.spot.hint.subtitle') },
+    tutorialHint: tutorialHint.visible ? { onDismiss: () => void tutorialHint.dismiss() } : null,
     spot: spotCard,
     selectedPoint:
       selectedPoint && !recommendations && mode !== 'picking' && !catalogList
@@ -536,6 +540,8 @@ export function useMapViewModel() {
               search.current++;
               setNearby('idle');
               setHintSeen(true);
+              // Tocar el mapa és fer el que diu la pista del tutorial: ja no cal tornar-la a ensenyar.
+              if (tutorialHint.visible) void tutorialHint.dismiss();
               setViewpointName('');
               setSelectedPoint(null);
               spot.pick(lat, lon);

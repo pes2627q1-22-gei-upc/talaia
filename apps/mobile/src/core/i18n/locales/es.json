@@ -309,7 +309,8 @@
       "plansDetail_one": "1 próximo",
       "plansDetail_other": "{{count}} próximos",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} activas"
+      "alertsDetail_other": "{{count}} activas",
+      "tutorial": "Tutorial"
     },
     "name": "Nombre",
     "addName": "Añade tu nombre",
@@ -1424,7 +1425,7 @@
     "skip": "Saltar",
     "interests": {
       "title": "¿Qué te gusta mirar?",
-      "message": "Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno.",
+      "message": "Lo usaremos para elegir qué te sale al inicio. Puedes elegir más de uno.",
       "options": {
         "pluges": "Lluvias de estrellas",
         "cel_estrellat": "Cielo estrellado",
