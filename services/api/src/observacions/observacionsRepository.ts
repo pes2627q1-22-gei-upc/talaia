@@ -3,6 +3,7 @@ import { MAX_FOTOS_REGISTRE, type RegistreObservacio, type InsigniaNova } from '
 import { sql } from 'kysely';
 
 import { esdevenimentsPublics } from '../esdeveniments/esdevenimentsRepository';
+import { ApiError } from '../middleware/errors';
 import { createTrofeusRepository, type TrofeuNou } from '../trofeus/trofeusRepository';
 import { createTrofeusService } from '../trofeus/trofeusService';
 import { createInsigniesRepository } from '../trofeus/insigniesRepository';
@@ -151,7 +152,8 @@ export type ObservacionsRepository = {
    * Esborra un registre propi i les seves fotos (HU24, TG-205), només a la base de dades: bloqueja
    * primer el perfil i després el registre, com `create` i `update`, esborra la fila (les de les
    * fotos se'n van en cascada) i fa el commit. Retorna els camins de les fotos perquè qui la crida
-   * els tregui de Storage un cop alliberats els bloquejos. No toca els trofeus ni les insígnies.
+   * els tregui de Storage un cop alliberats els bloquejos. Si la base de dades falla, la transacció
+   * es desfà i llança un `ApiError` 503 `service_unavailable`. No toca els trofeus ni les insígnies.
    */
   remove(perfilId: string, id: string): Promise<RemoveRegistreResult>;
   /** Els registres del perfil, del més recent al més antic, amb les fotos. */
@@ -504,40 +506,51 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
     },
 
     async remove(perfilId, id) {
-      return db.transaction().execute(async (trx) => {
-        // Primer el perfil i després el registre, el mateix ordre que `create` i `update`.
-        await trx
-          .selectFrom('perfils')
-          .select('id')
-          .where('id', '=', perfilId)
-          .forUpdate()
-          .executeTakeFirst();
-        const registre = await trx
-          .selectFrom('registresObservacio')
-          .select('id')
-          .where('id', '=', id)
-          .where('perfilId', '=', perfilId)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!registre) return { ok: false, reason: 'not_found' } as const;
+      try {
+        return await db.transaction().execute(async (trx) => {
+          // Primer el perfil i després el registre, el mateix ordre que `create` i `update`.
+          await trx
+            .selectFrom('perfils')
+            .select('id')
+            .where('id', '=', perfilId)
+            .forUpdate()
+            .executeTakeFirst();
+          const registre = await trx
+            .selectFrom('registresObservacio')
+            .select('id')
+            .where('id', '=', id)
+            .where('perfilId', '=', perfilId)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!registre) return { ok: false, reason: 'not_found' } as const;
 
-        // Totes, també les que no s'han pujat: un camí sense fitxer no és cap error a Storage.
-        const fotos = await trx
-          .selectFrom('fotosRegistre')
-          .select('path')
-          .where('registreId', '=', id)
-          .orderBy('ordre')
-          .execute();
-        // Les files de `fotos_registre` se'n van en cascada. Storage no es toca aquí: mentre durés,
-        // els bloquejos del perfil aturarien els `POST` i `PATCH` de l'usuari i ocuparien una
-        // connexió del pool (TG-205).
-        await trx
-          .deleteFrom('registresObservacio')
-          .where('id', '=', id)
-          .where('perfilId', '=', perfilId)
-          .execute();
-        return { ok: true, paths: fotos.map((f) => f.path) } as const;
-      });
+          // Totes, també les que no s'han pujat: un camí sense fitxer no és cap error a Storage.
+          const fotos = await trx
+            .selectFrom('fotosRegistre')
+            .select('path')
+            .where('registreId', '=', id)
+            .orderBy('ordre')
+            .execute();
+          // Les files de `fotos_registre` se'n van en cascada. Storage no es toca aquí: mentre durés,
+          // els bloquejos del perfil aturarien els `POST` i `PATCH` de l'usuari i ocuparien una
+          // connexió del pool (TG-205).
+          await trx
+            .deleteFrom('registresObservacio')
+            .where('id', '=', id)
+            .where('perfilId', '=', perfilId)
+            .execute();
+          return { ok: true, paths: fotos.map((f) => f.path) } as const;
+        });
+      } catch (error) {
+        // Desfeta la transacció, no s'ha esborrat res, ni tampoc a Storage. El 503 diu que es pot
+        // tornar a provar, com documenta l'OpenAPI; l'error original queda al log.
+        console.error("[observacions] no s'ha pogut esborrar l'observació", error);
+        throw new ApiError(
+          503,
+          'service_unavailable',
+          'Ara mateix no es pot esborrar l’observació. Torna-ho a provar.',
+        );
+      }
     },
 
     async list(perfilId) {

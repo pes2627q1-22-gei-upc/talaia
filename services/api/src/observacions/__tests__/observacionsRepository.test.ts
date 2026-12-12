@@ -1,5 +1,6 @@
 import { DummyDriver } from 'kysely';
 
+import { ApiError } from '../../middleware/errors';
 import { fakeDb } from '../../testing/fakeDb';
 import {
   MAX_REGISTRES,
@@ -667,17 +668,25 @@ describe('createObservacionsRepository.remove (HU24, TG-205)', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
-  it('si la base de dades falla, desfà la transacció i no retorna cap camí', async () => {
+  it('si la base de dades falla, desfà la transacció i respon 503 service_unavailable', async () => {
     const commit = jest.spyOn(DummyDriver.prototype, 'commitTransaction');
     const rollback = jest.spyOn(DummyDriver.prototype, 'rollbackTransaction');
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { db } = fakeDb([[{ id: PERFIL }], [{ id: REGISTRE }], [{ path: FOTO.path }]], {
       failOn: /^delete from "registres_observacio"/,
     });
-    await expect(createObservacionsRepository(db).remove(PERFIL, REGISTRE)).rejects.toThrow(
-      'fakeDb',
-    );
+    const error = await createObservacionsRepository(db)
+      .remove(PERFIL, REGISTRE)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 503, code: 'service_unavailable' });
     expect(commit).not.toHaveBeenCalled();
     expect(rollback).toHaveBeenCalledTimes(1);
+    // L'error original, al log: l'`ApiError` no hi deixa rastre (`errorHandler`).
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("no s'ha pogut esborrar"),
+      expect.objectContaining({ message: expect.stringContaining('fakeDb') }),
+    );
   });
 
   it('sense fotos, cap camí', async () => {

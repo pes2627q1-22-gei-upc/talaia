@@ -45,7 +45,7 @@ test('una pujada fallida es reprèn sense crear una segona observació', async (
   jest
     .mocked(observationsRepository.upload)
     .mockRejectedValueOnce(new Error('xarxa'))
-    .mockResolvedValueOnce();
+    .mockResolvedValueOnce('confirmed');
   const { result } = await renderHook(() => useObservationViewModel('punt'));
   await act(() => {
     result.current.setRating(4);
@@ -77,7 +77,7 @@ test('després de reintentar les fotos conserva tots els assoliments nous', asyn
     .mocked(observationsRepository.upload)
     .mockReset()
     .mockRejectedValueOnce(new Error('xarxa'))
-    .mockResolvedValueOnce();
+    .mockResolvedValueOnce('confirmed');
   const { result } = await renderHook(() => useObservationViewModel('punt'));
   await act(() => {
     result.current.setRating(4);
@@ -192,7 +192,7 @@ test('informa de la foto que s’està pujant', async () => {
     .mocked(observationsRepository.create)
     .mockReset()
     .mockResolvedValue({ pujades: [upload] } as never);
-  let finish!: () => void;
+  let finish!: (value: 'confirmed') => void;
   jest
     .mocked(observationsRepository.upload)
     .mockReset()
@@ -213,7 +213,7 @@ test('informa de la foto que s’està pujant', async () => {
   });
   expect(result.current.uploadProgress).toEqual({ current: 1, total: 1 });
   await act(async () => {
-    finish();
+    finish('confirmed');
     await saving;
   });
   expect(result.current.uploadProgress).toBeNull();
@@ -405,7 +405,7 @@ describe('modificar una observació (TG-204)', () => {
       .mocked(observationsRepository.addPhoto)
       .mockResolvedValueOnce({ fotoId: 'n1', ordre: 1, path: 'p1', token: 't1' })
       .mockResolvedValueOnce({ fotoId: 'n2', ordre: 3, path: 'p2', token: 't2' });
-    jest.mocked(observationsRepository.upload).mockResolvedValue();
+    jest.mocked(observationsRepository.upload).mockResolvedValue('confirmed');
     const { result } = await renderHook(() =>
       useObservationViewModel('montsec', undefined, undefined, saved),
     );
@@ -434,7 +434,7 @@ describe('modificar una observació (TG-204)', () => {
     jest
       .mocked(observationsRepository.upload)
       .mockRejectedValueOnce(new Error('xarxa'))
-      .mockResolvedValueOnce();
+      .mockResolvedValueOnce('confirmed');
     const { result } = await renderHook(() =>
       useObservationViewModel('montsec', undefined, undefined, saved),
     );
@@ -719,4 +719,37 @@ test('en crear l’observació refresca la fitxa del punt, encara que falli una 
   });
   expect(result.current.error).toBe('observation.uploadError');
   expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['punts', 'detail', 'punt'] });
+});
+
+test.each([
+  ['observation_deleted', true],
+  ['unconfirmed', false],
+] as const)('en crear-la, una pujada %s invalida l’observació: %s', async (resultat, invalida) => {
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({
+      id: 'obs-1',
+      pujades: [{ fotoId: 'f1', ordre: 0, path: 'p1', token: 't1' }],
+    } as never);
+  jest.mocked(observationsRepository.upload).mockReset().mockResolvedValue(resultat);
+  const { result } = await renderHook(() =>
+    useObservationViewModel('m1', undefined, undefined, undefined, 'mirador'),
+  );
+  await act(() => {
+    result.current.setRating(3);
+    result.current.setPhotos([{ uri: 'file://foto', tipus: 'image/jpeg' }]);
+  });
+  mockInvalidateQueries.mockClear();
+  await act(async () => {
+    await result.current.save();
+  });
+  // La pujada no falla encara que la confirmació no hagi anat bé: el fitxer ja hi és.
+  expect(result.current.error).toBe('');
+  expect(observationsRepository.upload).toHaveBeenCalledTimes(1);
+  if (invalida) {
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['observacions'] });
+  } else {
+    expect(mockInvalidateQueries).not.toHaveBeenCalled();
+  }
 });

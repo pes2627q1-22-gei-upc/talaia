@@ -425,7 +425,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Esborra una observació de l’usuari autenticat i les seves fotos (HU24)',
   description:
-    'Primer s’esborra l’observació, amb les fotos, a la base de dades: si falla, respon 503 i no s’esborra res. Després, ja confirmat l’esborrat, s’esborren els fitxers del bucket amb un temps límit de 5 s. Si Storage falla o no respon a temps, respon 204 igualment (l’observació ja no hi és) i els camins dels fitxers que poden haver quedat orfes s’escriuen al log de l’API. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
+    'Primer s’esborra l’observació, amb les fotos, a la base de dades: si falla, respon 503 `service_unavailable` i no s’esborra res. Després, ja confirmat l’esborrat, s’esborren els fitxers del bucket amb un temps límit de 5 s. Si Storage falla o no respon a temps, respon 204 igualment (l’observació ja no hi és) i els camins dels fitxers que poden haver quedat orfes s’escriuen al log de l’API. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
   request: { params: RegistreParamsSchema },
   responses: {
     204: { description: 'L’observació i les seves fotos s’han esborrat' },
@@ -434,7 +434,9 @@ registry.registerPath({
       `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
     ),
     ...ERRORS_AUTH,
-    503: errorResponse(UNAVAILABLE_LECTURA),
+    503: errorResponse(
+      `${UNAVAILABLE_LECTURA}; \`service_unavailable\`: la base de dades ha fallat en esborrar-la (no s’ha esborrat res; es pot tornar a provar)`,
+    ),
   },
 });
 
@@ -465,7 +467,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Confirma la pujada d’una foto a Storage (TG-205)',
   description:
-    'L’app la crida després de pujar el fitxer amb el `token` de `POST /observacions` o `POST /observacions/{id}/fotos`. Si l’observació o la foto ja no existeixen (per exemple, s’han esborrat mentre es pujava), esborra el fitxer de Storage perquè no quedi orfe i respon 404; si Storage falla, el 404 es manté i l’error només s’escriu al log. Una pujada que acaba sense aquesta crida (l’app es tanca) pot deixar el fitxer al bucket.',
+    'L’app la crida després de pujar el fitxer amb el `token` de `POST /observacions` o `POST /observacions/{id}/fotos`. Si l’observació o la foto ja no existeixen (per exemple, s’han esborrat mentre es pujava), esborra el fitxer de Storage perquè no quedi orfe i respon 404; si Storage falla, el 404 es manté i l’error només s’escriu al log. L’app no dona la pujada per fallida si aquesta crida falla, perquè el fitxer ja hi és: ho escriu al log i continua. Una pujada que acaba sense aquesta crida (l’app es tanca o la crida falla) pot deixar el fitxer al bucket.',
   request: { params: FotoParamsSchema },
   responses: {
     204: { description: 'La foto existeix: la pujada queda confirmada' },

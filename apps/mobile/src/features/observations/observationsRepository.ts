@@ -9,10 +9,16 @@ import type {
   TipusFoto,
 } from '@talaia/shared';
 
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/core/api/httpClient';
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from '@/core/api/httpClient';
 import { uploadPhoto, type PickedPhoto } from '@/core/photos/photos';
 
 export type SelectedPhoto = PickedPhoto<TipusFoto>;
+
+/**
+ * Com ha acabat una pujada que ja és a Storage: confirmada, sense confirmar (la confirmació ha fallat,
+ * però el fitxer hi és) o amb l'observació esborrada mentre es pujava (404 `observation_not_found`).
+ */
+export type UploadResult = 'confirmed' | 'unconfirmed' | 'observation_deleted';
 
 export const observationsRepository = {
   list(signal?: AbortSignal): Promise<ResumRegistreObservacio[]> {
@@ -43,12 +49,23 @@ export const observationsRepository = {
   },
   /**
    * Puja el fitxer i confirma la pujada a l'API (TG-205): si l'observació s'ha esborrat mentrestant,
-   * l'API n'esborra el fitxer perquè no quedi orfe i respon 404.
+   * l'API n'esborra el fitxer perquè no quedi orfe i respon 404. Només falla si falla la pujada: si
+   * falla la confirmació, el fitxer ja hi és, i ho deixa al log i continua.
    */
-  async upload(id: string, photo: SelectedPhoto, upload: PujadaFoto): Promise<void> {
+  async upload(id: string, photo: SelectedPhoto, upload: PujadaFoto): Promise<UploadResult> {
     await uploadPhoto('observacions', photo, upload);
-    await apiPost<void>(
-      `/observacions/${encodeURIComponent(id)}/fotos/${encodeURIComponent(upload.fotoId)}/pujada`,
-    );
+    try {
+      await apiPost<void>(
+        `/observacions/${encodeURIComponent(id)}/fotos/${encodeURIComponent(upload.fotoId)}/pujada`,
+      );
+      return 'confirmed';
+    } catch (error) {
+      console.warn("[observacions] no s'ha pogut confirmar la pujada", upload.path, error);
+      return error instanceof ApiError &&
+        error.status === 404 &&
+        error.code === 'observation_not_found'
+        ? 'observation_deleted'
+        : 'unconfirmed';
+    }
   },
 };

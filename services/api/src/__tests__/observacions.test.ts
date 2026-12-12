@@ -967,6 +967,18 @@ describe('DELETE /api/v1/observacions/{id} (HU24, TG-205)', () => {
     log.mockRestore();
   });
 
+  it('503 service_unavailable si la base de dades falla, sense tocar Storage', async () => {
+    const { id } = await ambFotos(1);
+    memory.repo.remove.mockRejectedValueOnce(
+      new ApiError(503, 'service_unavailable', 'Ara mateix no es pot esborrar l’observació.'),
+    );
+    const res = await esborra(MARIA.auth, id);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('service_unavailable');
+    expect(storage.remove).not.toHaveBeenCalled();
+    expect((await llegeix(MARIA.auth, `/${id}`)).status).toBe(200);
+  });
+
   it('404 observation_not_found si és d’un altre usuari o no existeix, sense tocar Storage', async () => {
     const { id } = await ambFotos(1);
     const aliena = await esborra(PERE.auth, id);
@@ -1152,6 +1164,7 @@ describe('/observacions a l’OpenAPI', () => {
     expect(del.responses['404'].description).toContain('observation_not_found');
     // El 503 només ve de la base de dades: si Storage falla després del commit, és un 204.
     expect(del.responses['503'].description).not.toContain('storage_unavailable');
+    expect(del.responses['503'].description).toContain('service_unavailable');
     expect(del.description).toContain('respon 204 igualment');
     expect(del.description).toContain('s’escriuen al log');
   });
