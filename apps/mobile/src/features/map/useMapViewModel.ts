@@ -166,7 +166,7 @@ export function useMapViewModel() {
   // Amb una cerca de «Què vols veure?», el mapa ensenya el rànquing i no tot el catàleg (TG-102).
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
-  const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
+  const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
   // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
   const spot = useMapSpot(place, points);
   const currentPoint = selectedPoint
@@ -330,7 +330,7 @@ export function useMapViewModel() {
         ? {
             point: currentPoint ?? selectedPoint,
             // Les propietats de la selecció anterior no pertanyen a la nova consulta.
-            data: currentPoint?.properties ?? null,
+            data: query.data ? (currentPoint?.properties ?? null) : null,
             phenomenon,
             loading: query.isPending || query.isFetching,
             error: query.isError,

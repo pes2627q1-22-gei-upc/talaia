@@ -119,6 +119,10 @@ describe('mapRepository', () => {
     expect(result.current.hour).toBe(Math.floor(Date.parse('2026-10-16T11:00:00Z') / 3_600_000));
     expect(result.current.data).toBeUndefined();
     expect(result.current.isError).toBe(true);
+    expect(result.current.positions?.features[0]).toMatchObject({
+      geometry: points.features[0]!.geometry,
+      properties: { id: 'montsec', nom: 'Montsec', index: null, condicions: null },
+    });
     mockedApiGet.mockResolvedValueOnce(points);
     await act(async () => {
       await result.current.refetch();
@@ -127,6 +131,29 @@ describe('mapRepository', () => {
       await jest.advanceTimersByTimeAsync(10);
     });
     expect(result.current.data).toEqual(points);
+  });
+
+  it('conserva només les posicions en canviar de categoria mentre carrega', async () => {
+    let finish!: (value: PuntsMapaGeoJson) => void;
+    mockedApiGet.mockResolvedValueOnce(points).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result, rerender } = await renderHook(
+      ({ goal }: { goal: 'posta_sol' | null }) => useMapPointsQuery(true, goal),
+      { wrapper: QueryWrapper, initialProps: { goal: null } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(points));
+    await rerender({ goal: 'posta_sol' });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.positions?.features[0]?.properties).toMatchObject({
+      id: 'montsec',
+      index: null,
+      condicions: null,
+    });
+    await act(async () => finish(points));
   });
 
   it('revalida després del marge del worker encara que el catàleg no sigui buit', async () => {
