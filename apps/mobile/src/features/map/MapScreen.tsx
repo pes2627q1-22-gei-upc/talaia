@@ -35,6 +35,7 @@ import { useMapViewModel } from './useMapViewModel';
  * o plegat). A dalt i als costats, també l'espai del marcador, que es dibuixa per sobre del punt.
  */
 const searchIcon = require('@/assets/images/explora/cerca.svg');
+const favoriteIcon = require('@/assets/images/point/heart-filled.svg');
 
 const FIT_TOP = 210;
 const FIT_BOTTOM = 390;
@@ -311,7 +312,7 @@ export function MapScreen() {
               {vm.pointHint}
             </AppText>
           </View>
-          {vm.catalogEntries.map(({ properties, index, clouds, cloudBand }, position) => {
+          {vm.catalogEntries.map(({ properties, index, clouds, cloudBand, favorite }, position) => {
             return (
               <PressableScale
                 key={properties.id}
@@ -319,9 +320,19 @@ export function MapScreen() {
                 style={styles.catalogRow}
               >
                 <View style={styles.noticeText}>
-                  <AppText variant="label">
-                    {position + 1}. {properties.nom}
-                  </AppText>
+                  <View style={styles.pointName}>
+                    <AppText variant="label" style={styles.pointNameText}>
+                      {position + 1}. {properties.nom}
+                    </AppText>
+                    {favorite && (
+                      <Image
+                        source={favoriteIcon}
+                        tintColor={theme.far}
+                        style={styles.favoriteIcon}
+                        accessibilityLabel={vm.favoriteLabel}
+                      />
+                    )}
+                  </View>
                   <AppText variant="small" color="boira">
                     {properties.municipi}
                   </AppText>
@@ -679,6 +690,9 @@ const useStyles = makeStyles(({ colors }) => ({
   container: { flex: 1, backgroundColor: colors.nit, overflow: 'hidden' },
   searchIcon: { width: sizes.icon, height: sizes.icon },
   catalogIcon: { width: sizes.icon, height: sizes.icon },
+  pointName: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pointNameText: { flexShrink: 1 },
+  favoriteIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   sectionHeading: { gap: spacing.xs, marginTop: spacing.sm },
   pointsSection: { gap: spacing.xs, marginTop: spacing.md },
   sectionTitleRow: {

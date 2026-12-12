@@ -360,6 +360,8 @@ describe('MapScreen', () => {
   });
 
   it('amb «Condicions», cada fila de la llista diu com està el cel (TG-319)', async () => {
+    mockUser = { id: 'user' };
+    mockFavorites = [{ ...favorit, id: 'Montsec' }];
     const conditions = (id: string, nuvols: number) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [1, 41] as [number, number] },
@@ -397,6 +399,7 @@ describe('MapScreen', () => {
     expect(screen.getByRole('header', { name: 'Llocs del mapa' })).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
     expect(screen.getByText('Ordenats alfabèticament')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Punt favorit')).toHaveLength(1);
     expect(screen.getByText('Toca un punt per veure’n la fitxa.')).toBeOnTheScreen();
     expect(screen.getByText('Cel ras')).toBeOnTheScreen();
     expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();

@@ -66,6 +66,7 @@
     "viewpoints": "Your viewpoints",
     "viewpointsError": "Could not load your viewpoints",
     "listNoMatches": "No points or viewpoints match your search",
+    "favorite": "Favorite point",
     "placesTitle": "Places on the map",
     "viewpointHint": "Tap a viewpoint to open it on the map.",
     "pointHint": "Tap a point to see its details.",

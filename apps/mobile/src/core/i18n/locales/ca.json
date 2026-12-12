@@ -66,6 +66,7 @@
     "viewpoints": "Els teus miradors",
     "viewpointsError": "No s’han pogut carregar els miradors",
     "listNoMatches": "No hi ha punts ni miradors que coincideixin amb la cerca",
+    "favorite": "Punt favorit",
     "placesTitle": "Llocs del mapa",
     "viewpointHint": "Toca un mirador per obrir-lo al mapa.",
     "pointHint": "Toca un punt per veure’n la fitxa.",

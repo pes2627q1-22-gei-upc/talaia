@@ -66,6 +66,7 @@
     "viewpoints": "Tus miradores",
     "viewpointsError": "No se han podido cargar los miradores",
     "listNoMatches": "No hay puntos ni miradores que coincidan con la búsqueda",
+    "favorite": "Punto favorito",
     "placesTitle": "Lugares del mapa",
     "viewpointHint": "Toca un mirador para abrirlo en el mapa.",
     "pointHint": "Toca un punto para ver su ficha.",

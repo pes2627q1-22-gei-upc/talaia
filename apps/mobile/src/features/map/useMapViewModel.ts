@@ -310,7 +310,11 @@ export function useMapViewModel() {
   return {
     catalogList,
     viewpointMode: viewpoint !== null,
-    catalogEntries: filteredEntries,
+    catalogEntries: filteredEntries.map((entry) => ({
+      ...entry,
+      favorite: signedIn && (favorites ?? []).some(({ id }) => id === entry.properties.id),
+    })),
+    favoriteLabel: t('map.favorite'),
     viewpoints: filteredViewpoints,
     viewpointsLoading: viewpointsQuery.isLoading,
     viewpointsError: viewpointsQuery.isError,
