@@ -87,22 +87,12 @@ export function ObservationScreen({
           {fromPlan && point?.nom ? `${point.nom} · ` : ''}
           {vm.date.toLocaleDateString(vm.t('observation.locale'), { dateStyle: 'long' })}
         </AppText>
-        <View style={styles.row}>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <PressableScale
-              key={value}
-              onPress={() => vm.setRating(value)}
-              disabled={vm.saving || vm.created}
-              accessibilityLabel={vm.t('observation.stars', { count: value })}
-              accessibilityState={{ selected: vm.rating === value }}
-              style={styles.star}
-            >
-              <AppText variant="title" color={value <= vm.rating ? 'far' : 'boira'}>
-                {value <= vm.rating ? '★' : '☆'}
-              </AppText>
-            </PressableScale>
-          ))}
-        </View>
+        <StarRating
+          value={vm.rating}
+          onChange={vm.setRating}
+          disabled={vm.saving || vm.created}
+          label={(count) => vm.t('observation.stars', { count })}
+        />
         <View style={styles.fields}>
           {!fromPlan ? (
             <View style={styles.field}>
@@ -116,6 +106,20 @@ export function ObservationScreen({
                 accessibilityLabel={`${vm.t('observation.point')}: ${point?.nom ?? vm.t('observation.choosePoint')}`}
                 onPress={vm.saving || vm.created ? undefined : () => setPointOpen(true)}
                 chevron
+              />
+            </View>
+          ) : null}
+          {point?.kind === 'punt' ? (
+            <View style={styles.field}>
+              <AppText variant="label">{vm.t('observation.placeRating')}</AppText>
+              <AppText variant="small" color="boira">
+                {vm.t('observation.placeRatingHint')}
+              </AppText>
+              <StarRating
+                value={vm.placeRating}
+                onChange={vm.setPlaceRating}
+                disabled={vm.saving || vm.created}
+                label={(count) => vm.t('observation.placeStars', { count })}
               />
             </View>
           ) : null}
@@ -291,6 +295,7 @@ export function ObservationScreen({
           selected={point}
           onClose={() => setPointOpen(false)}
           onSelect={(selected) => {
+            if (selected.id !== point?.id) vm.setPlaceRating(0);
             setPoint(selected);
             setPointOpen(false);
           }}
@@ -420,6 +425,39 @@ export function ObservationScreen({
         onPick={(camera) => void vm.pick(camera)}
       />
     </SafeAreaView>
+  );
+}
+
+/** Cinc estrelles per valorar de l'1 al 5: la nit i el lloc (HU53). */
+function StarRating({
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  disabled: boolean;
+  label: (count: number) => string;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.row}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <PressableScale
+          key={star}
+          onPress={() => onChange(star)}
+          disabled={disabled}
+          accessibilityLabel={label(star)}
+          accessibilityState={{ selected: value === star }}
+          style={styles.star}
+        >
+          <AppText variant="title" color={star <= value ? 'far' : 'boira'}>
+            {star <= value ? '★' : '☆'}
+          </AppText>
+        </PressableScale>
+      ))}
+    </View>
   );
 }
 

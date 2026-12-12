@@ -24,7 +24,10 @@ jest.mock('../pointRepository', () => ({
   usePointBreakdownQuery: jest.fn(),
   usePointRoutesQuery: jest.fn(),
 }));
-jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+}));
 jest.mock('@/features/event/eventRepository', () => ({ useEventQuery: jest.fn() }));
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({

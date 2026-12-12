@@ -75,6 +75,7 @@ jest.mock('../useDeviceHeading', () => ({
 }));
 
 jest.mock('../../explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: () => mockLocation,
 }));
 
@@ -82,6 +83,10 @@ jest.mock('../../explore/locationRepository', () => ({
 jest.mock('../visibilityRepository', () => ({
   useVisibilityQuery: () => ({ data: undefined, isError: false, error: null, refetch: jest.fn() }),
 }));
+
+// La pista del tutorial (TG-300) depèn de l'emmagatzematge: aquí, només si surt o no.
+const mockTutorialHint = { visible: false, dismiss: jest.fn() };
+jest.mock('../../onboarding/useMapHint', () => ({ useMapHint: () => mockTutorialHint }));
 
 // Per defecte, sense cerca a la ruta («Mostra el mapa»): el rànquing es prova a MapScreen i al seu
 // ViewModel. Una cerca de «Què vols veure?» només hi posa els punts.
@@ -731,6 +736,40 @@ describe('punt triat al mapa (HU05, mockup 04)', () => {
     await act(async () => arrive({ data: ready, isError: false }));
     expect(router.push).not.toHaveBeenCalled();
     expect(result.current.spot).not.toBeNull();
+  });
+});
+
+describe('la pista del tutorial (TG-300)', () => {
+  beforeEach(async () => {
+    mockLocation = { data: undefined, isError: false, refetch: jest.fn() };
+    mockParams = {};
+    mockPoints = [];
+    mockTutorialHint.dismiss.mockClear();
+    await i18n.changeLanguage('ca');
+  });
+  afterEach(() => {
+    mockTutorialHint.visible = false;
+  });
+
+  it('el primer cop, «D’acord» la tanca, i tocar el mapa també', async () => {
+    mockTutorialHint.visible = true;
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.tutorialHint).not.toBeNull();
+
+    await act(async () => result.current.tutorialHint?.onDismiss());
+    expect(mockTutorialHint.dismiss).toHaveBeenCalledTimes(1);
+
+    await act(async () => result.current.onMapPress?.(42.01, 1.31));
+    expect(mockTutorialHint.dismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it('si ja s’ha vist, no surt i tocar el mapa no desa res', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    expect(result.current.tutorialHint).toBeNull();
+
+    await act(async () => result.current.onMapPress?.(42.01, 1.31));
+    expect(result.current.spot).not.toBeNull();
+    expect(mockTutorialHint.dismiss).not.toHaveBeenCalled();
   });
 });
 

@@ -183,10 +183,10 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
     });
   });
 
-  it('la casella «Constel·lacions» del full obre la llista de constel·lacions', async () => {
+  it('la targeta d’Explora obre la llista de constel·lacions', async () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');
-    await fireEvent.press(screen.getByRole('button', { name: 'Què vols veure?' }));
+    expect(screen.getByText('Descobreix les d’aquesta nit')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Constel·lacions' }));
     expect(push).toHaveBeenCalledWith('/constellacions');
   });

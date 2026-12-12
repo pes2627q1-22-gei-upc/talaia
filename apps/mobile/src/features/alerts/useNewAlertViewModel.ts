@@ -227,19 +227,13 @@ export function useNewAlertViewModel(saved?: Alerta, initialGoal?: ObjectiuObser
     summary,
     goalTitle: t('alerts.form.fields.goal'),
     goalHelp: t('alerts.form.help.goal'),
-    goals: GRID_GOALS.map((id) => {
-      const soon = SOON_GOALS.includes(id);
-      return {
-        id,
-        label: t(`explore.goals.${id}`),
-        badge: soon ? t('explore.soon') : undefined,
-        disabled: soon,
-        selected: goal === id,
-        onPress: () => {
-          if (!soon) setGoal(id);
-        },
-      };
-    }),
+    /** Només els fenòmens que ja tenen índex: res d'«Aviat» (regla 10 del redisseny). */
+    goals: GRID_GOALS.filter((id) => !SOON_GOALS.includes(id)).map((id) => ({
+      id,
+      label: t(`explore.goals.${id}`),
+      selected: goal === id,
+      onPress: () => setGoal(id),
+    })),
     originTitle: t('alerts.form.fields.place'),
     originHelp: t('alerts.form.help.place'),
     originModes: {

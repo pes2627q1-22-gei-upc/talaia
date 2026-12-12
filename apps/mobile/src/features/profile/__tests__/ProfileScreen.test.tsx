@@ -172,13 +172,22 @@ describe('ProfileScreen · sessió (HU35)', () => {
         'Els meus miradors, 2',
         'Dades del compte, Laia Puig',
         'Idioma, Català',
+        'Tutorial',
         'Tanca la sessió',
       ]),
     );
     expect(screen.getByRole('switch', { name: 'Mode nit' })).toBeOnTheScreen();
-    // El tutorial encara no està disponible (TG-300).
-    expect(screen.queryByText('Tutorial')).toBeNull();
     expect(get).toHaveBeenCalledWith('/plans', { quan: 'futurs' }, expect.anything());
+  });
+
+  it('«Tutorial» torna a ensenyar les quatre pestanyes i la pista del Mapa (TG-300)', async () => {
+    serve();
+    await renderProfile(auth());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tutorial' }));
+    expect(AsyncStorage.multiRemove).toHaveBeenCalledWith([
+      'talaia:tour-pestanyes',
+      'talaia:pista-mapa',
+    ]);
   });
 
   it('amb un sol pla i una sola alerta activa, el detall va en singular', async () => {

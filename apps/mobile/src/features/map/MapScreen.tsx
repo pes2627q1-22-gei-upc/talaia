@@ -15,6 +15,7 @@ import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
+import { MapHintCard } from '../onboarding/MapHintCard';
 import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
 import {
   IndexLegend,
@@ -61,12 +62,16 @@ const markerPalette = {
 const personalPalette = {
   background: normal.nit,
   text: normal.lluna,
-  viewpoint: normal.lluna,
+  viewpoint: normal.far,
   favorite: normal.far,
 };
 
 /** En mode nit, en el color més clar, com els pins: el filtre el passa al vermell més viu. */
-const nightPersonalPalette = { ...personalPalette, favorite: normal.lluna };
+const nightPersonalPalette = {
+  ...personalPalette,
+  viewpoint: normal.lluna,
+  favorite: normal.lluna,
+};
 
 const nightMarkerPalette = {
   ...markerPalette,
@@ -560,18 +565,23 @@ export function MapScreen() {
               <IndexLegend items={vm.legend} vertical />
             </View>
           )}
-          {vm.hint && (!vm.notice || vm.notice.kind === 'inactive') && (
-            <View style={styles.mapHint} pointerEvents="none">
-              <Image
-                source={tapIcon}
-                tintColor={theme.boira}
-                style={styles.mapHintIcon}
-                accessible={false}
-              />
-              <AppText variant="small" style={styles.mapHintText}>
-                {vm.hint.title}
-              </AppText>
-            </View>
+          {vm.tutorialHint ? (
+            <MapHintCard onDismiss={vm.tutorialHint.onDismiss} />
+          ) : (
+            vm.hint &&
+            (!vm.notice || vm.notice.kind === 'inactive') && (
+              <View style={styles.mapHint} pointerEvents="none">
+                <Image
+                  source={tapIcon}
+                  tintColor={theme.boira}
+                  style={styles.mapHintIcon}
+                  accessible={false}
+                />
+                <AppText variant="small" style={styles.mapHintText}>
+                  {vm.hint.title}
+                </AppText>
+              </View>
+            )
           )}
           <View style={styles.bottomRow} pointerEvents="box-none">
             <PressableScale

@@ -16,6 +16,7 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('@/features/explore/locationRepository', () => ({
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
   useCurrentPlaceQuery: jest.fn(),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));

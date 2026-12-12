@@ -15,7 +15,7 @@ import { PressableScale } from '@/shared/ui/PressableScale';
 const LABEL_MAX_SCALE = 1.2;
 
 /** SF Symbols a iOS i Material Symbols a Android (expo-symbols, que Expo Go porta). */
-const ICONS: Record<string, SymbolViewProps['name']> = {
+export const TAB_ICONS: Record<string, SymbolViewProps['name']> = {
   '(explora)': { ios: 'safari', android: 'explore' },
   mapa: { ios: 'map', android: 'map' },
   calendari: { ios: 'calendar', android: 'calendar_month' },
@@ -34,6 +34,7 @@ export function TabBarView({
   onSelect,
   bottomInset,
   onLayout,
+  highlighted = false,
 }: {
   items: TabItem[];
   /** El `key` de la pestanya marcada. */
@@ -41,6 +42,8 @@ export function TabBarView({
   onSelect: (item: TabItem) => void;
   bottomInset: number;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** Ressaltada amb una vora `far` mentre la capa del tutorial l'explica (04B). */
+  highlighted?: boolean;
 }) {
   const styles = useStyles();
   const { name, colors } = useTheme();
@@ -56,11 +59,11 @@ export function TabBarView({
       style={[styles.bar, { paddingBottom: Math.max(bottomInset, spacing.sm) }]}
       onLayout={onLayout}
     >
-      <View style={styles.capsule} accessibilityRole="tablist">
+      <View style={[styles.capsule, highlighted && styles.highlighted]} accessibilityRole="tablist">
         {items.map((item) => {
           const selected = item.key === active;
           const color = selected ? selectedColor : ('boira' as const);
-          const icon = ICONS[item.name];
+          const icon = TAB_ICONS[item.name];
           return (
             <PressableScale
               key={item.key}
@@ -100,7 +103,15 @@ export function TabBarView({
  * deixa les pestanyes no triades en blanc: en mode nit no pot ser tota vermella. Aquesta va amb el
  * tema. Queda sota les pantalles, i no per sobre: cap contingut no hi queda tapat.
  */
-export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+export function TabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  insets,
+  highlighted,
+  onHeight,
+}: BottomTabBarProps & { highlighted?: boolean; onHeight?: (height: number) => void }) {
   const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const items = state.routes.map((route) => ({
     key: route.key,
@@ -118,7 +129,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
       active={active}
       onSelect={onSelect}
       bottomInset={insets.bottom}
-      onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}
+      highlighted={highlighted}
+      onLayout={(event) => {
+        onHeightChange?.(event.nativeEvent.layout.height);
+        onHeight?.(event.nativeEvent.layout.height);
+      }}
     />
   );
 }
@@ -145,6 +160,7 @@ const useStyles = makeStyles(({ name, colors }) => ({
     minHeight: sizes.touch + spacing.sm,
     borderRadius: radii.pill,
   },
+  highlighted: { borderColor: colors.far, borderWidth: sizes.emphasisBorder },
   itemSelected: { backgroundColor: name === 'vermell' ? colors.far : colors.crep },
   icon: { width: sizes.icon + spacing.xxs, height: sizes.icon + spacing.xxs },
 }));

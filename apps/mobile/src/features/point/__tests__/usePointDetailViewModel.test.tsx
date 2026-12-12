@@ -664,3 +664,19 @@ it('calcula el següent refresc després del minut 5 UTC', () => {
   expect(millisecondsUntilNextPointRefresh(Date.parse('2026-10-20T08:05:29Z'))).toBe(1_000);
   expect(millisecondsUntilNextPointRefresh(Date.parse('2026-10-20T08:05:30Z'))).toBe(3_600_000);
 });
+
+it('la puntuació del lloc diu la mitjana amb un decimal i quantes valoracions té (HU53)', async () => {
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current.status).toBe('ok'));
+  expect(result.current.rating).toEqual({
+    label: '★ 4,3 · 12 valoracions',
+    accessibilityLabel: '4,3 de 5 estrelles, 12 valoracions',
+  });
+});
+
+it('un lloc sense valoracions ho diu', async () => {
+  get.mockImplementation(respond({ ...point, valoracio: null }));
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current.status).toBe('ok'));
+  expect(result.current.rating.label).toBe('Encara sense valoracions');
+});

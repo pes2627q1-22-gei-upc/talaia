@@ -135,7 +135,7 @@ flowchart TB
 | Desa com a mirador (HU51) | Full d’un lloc triat al mapa | TG-311 |
 | Els meus miradors (HU51) | Perfil → El que has desat, al costat d'«Els meus favorits» | TG-312 |
 | Proposar un punt (HU28) | Full del lloc → «Proposa'l com a punt» | TG-215 |
-| Constel·lacions d'aquesta nit (HU32) | Explora → objectiu «Constel·lacions» (avui és «Aviat») | TG-210 |
+| Constel·lacions d'aquesta nit (HU32) | Explora → targeta «Constel·lacions» | TG-210 |
 | Fitxa d'una constel·lació (HU33, HU34) | Llista de constel·lacions; «On veure-la» → rànquing | TG-211, TG-213 |
 | Vista AR (HU46) | Fitxa del fenomen i de la constel·lació → «Apunta al cel» | TG-246, TG-247 |
 | Registrar una observació (HU21) | Fitxa del punt; i des d'un pla fet | TG-201 |

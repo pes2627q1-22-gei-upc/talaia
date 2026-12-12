@@ -7,6 +7,65 @@ import { EMPTY_MAP_POINTS, POINTS_SOURCE, syncMapPoints } from '../pointMarkers'
 
 afterEach(() => jest.restoreAllMocks());
 
+it('genera el marcador i el cor en una sola imatge per a cada franja', () => {
+  const ctx = {
+    scale: jest.fn(),
+    beginPath: jest.fn(),
+    arc: jest.fn(),
+    moveTo: jest.fn(),
+    lineTo: jest.fn(),
+    bezierCurveTo: jest.fn(),
+    closePath: jest.fn(),
+    fill: jest.fn(),
+    stroke: jest.fn(),
+    save: jest.fn(),
+    restore: jest.fn(),
+    translate: jest.fn(),
+    getImageData: jest.fn((_x: number, _y: number, width: number, height: number) => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4),
+    })),
+  };
+  jest
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockImplementation((() => ctx) as unknown as HTMLCanvasElement['getContext']);
+  const map = {
+    getSource: jest.fn(),
+    hasImage: jest.fn(() => false),
+    addImage: jest.fn(),
+    addSource: jest.fn(),
+    addLayer: jest.fn(),
+  };
+  const palette = {
+    background: colors.nit,
+    clusterBackground: colors.crep,
+    clusterBorder: colors.vora,
+    text: colors.lluna,
+    unknown: colors.boira,
+    ras: colors.ras,
+    jus: colors.jus,
+    tap: colors.tap,
+  };
+  syncMapPoints(
+    map as unknown as Map,
+    EMPTY_MAP_POINTS,
+    palette,
+    true,
+    'index',
+    new Set(['montsec']),
+    colors.far,
+  );
+  for (const band of ['ras', 'jus', 'tap', 'unknown']) {
+    expect(map.addImage).toHaveBeenCalledWith(
+      `talaia-pin-${band}-favorite`,
+      expect.anything(),
+      expect.anything(),
+    );
+  }
+  expect(ctx.translate).toHaveBeenCalledTimes(4);
+});
+
 it.each([1, 2, 3])(
   'registra imatges a %d× i reutilitza la font en rebre les mateixes dades',
   (pixelRatio) => {
