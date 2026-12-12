@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogBox } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppProviders } from '@/core/providers/AppProviders';
 import { rootStackOptions, statusBarPerScreen, taskOptions } from '@/core/navigation/transitions';
@@ -39,6 +40,7 @@ const TASKS = [
 function RootStack() {
   const { t } = useTranslation();
   const { name, colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   return (
     <Stack screenOptions={rootStackOptions(name === 'vermell')}>
       {/* Des de la benvinguda, l'app entra amb una fosa (la benvinguda ja ha fet la seva sortida). */}
@@ -50,6 +52,15 @@ function RootStack() {
       {TASKS.map((task) => (
         <Stack.Screen key={task} name={task} options={taskOptions} />
       ))}
+      {/* El primer cop (HU49): a pantalla completa, puja des de baix i no es tanca lliscant. */}
+      <Stack.Screen
+        name="primer-cop"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: reduceMotion ? 'fade' : 'slide_from_bottom',
+          gestureEnabled: false,
+        }}
+      />
       <Stack.Screen
         name="benvinguda"
         options={{ presentation: 'fullScreenModal', animation: 'fade' }}

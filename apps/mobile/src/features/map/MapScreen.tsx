@@ -15,6 +15,7 @@ import { PressableScale } from '@/shared/ui/PressableScale';
 import { IndexIndicator } from '@/shared/ui/IndexIndicator';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
+import { MapHintCard } from '../onboarding/MapHintCard';
 import { RecommendationsFilters } from '../recommendations/RecommendationsFilters';
 import {
   IndexLegend,
@@ -560,18 +561,23 @@ export function MapScreen() {
               <IndexLegend items={vm.legend} vertical />
             </View>
           )}
-          {vm.hint && (!vm.notice || vm.notice.kind === 'inactive') && (
-            <View style={styles.mapHint} pointerEvents="none">
-              <Image
-                source={tapIcon}
-                tintColor={theme.boira}
-                style={styles.mapHintIcon}
-                accessible={false}
-              />
-              <AppText variant="small" style={styles.mapHintText}>
-                {vm.hint.title}
-              </AppText>
-            </View>
+          {vm.tutorialHint ? (
+            <MapHintCard onDismiss={vm.tutorialHint.onDismiss} />
+          ) : (
+            vm.hint &&
+            (!vm.notice || vm.notice.kind === 'inactive') && (
+              <View style={styles.mapHint} pointerEvents="none">
+                <Image
+                  source={tapIcon}
+                  tintColor={theme.boira}
+                  style={styles.mapHintIcon}
+                  accessible={false}
+                />
+                <AppText variant="small" style={styles.mapHintText}>
+                  {vm.hint.title}
+                </AppText>
+              </View>
+            )
           )}
           <View style={styles.bottomRow} pointerEvents="box-none">
             <PressableScale

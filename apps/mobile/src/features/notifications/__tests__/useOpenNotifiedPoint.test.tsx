@@ -51,3 +51,16 @@ it('sense sessió no escolta res; quan n’hi ha, sí, i en desmuntar-se deixa d
   await unmount();
   expect(stop).toHaveBeenCalled();
 });
+
+it('sense `ready` (el primer cop, HU49) les mostra però no obre res fins que ho està', async () => {
+  const { rerender } = await renderHook(
+    ({ ready }: { ready: boolean }) => useOpenNotifiedPoint(true, ready),
+    { initialProps: { ready: false } },
+  );
+  expect(pushRepository.showNotificationsWhileOpen).toHaveBeenCalledTimes(1);
+  expect(onOpened).not.toHaveBeenCalled();
+
+  await rerender({ ready: true });
+  expect(onOpened).toHaveBeenCalledTimes(1);
+  expect(pushRepository.showNotificationsWhileOpen).toHaveBeenCalledTimes(1);
+});

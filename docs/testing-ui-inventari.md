@@ -166,3 +166,12 @@ Després de la revisió de la PR #236 es corregeixen el desplaçament a la capç
 | Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
 | --- | --- | --- | --- | --- | --- |
 | Apunta al cel (`/apunta-al-cel`, pantalla 24) | Càmera de fons o fons de nit sense permís (es demana en obrir; si s'ha denegat, avís a la targeta i «Activa la càmera», que obre la Configuració si ja no es pot demanar); objectiu davant («Ja el tens davant»), fora de la pantalla (fletxa i cap on girar-se) i sota l'horitzó; etiquetes de la Lluna, els planetes, les constel·lacions visibles i el radiant («Radiant» si no té nom); «Calibra» només amb la Lluna (sense, ni botó ni frase); sense ubicació, amb «Activa la ubicació»; ✕, que porta a l'inici si s'ha obert des d'un enllaç | `arView/SkyScreen.test.tsx`, `arView/useSkyViewModel.test.tsx` i `arView/skyProjection.test.ts` (nous); `core/navigation/RootLayout.test.tsx` (ampliat) | Pendent (Expo Go, iOS i Android) | Tests automàtics amb la càmera, els sensors i la ubicació simulats | Al mòbil: l'error després de calibrar (< 10°, amb la Lluna o un planeta), el camp de visió de cada plataforma, el mode nit (capa fosca sobre la càmera), l'avís sense càmera, VoiceOver i text ampliat |
+
+## TG-300 · El primer cop
+
+| Pantalla | Estats i interaccions | Tests | Entorn visual | Resultat i evidència | Pendent |
+| --- | --- | --- | --- | --- | --- |
+| Primer cop (02, 03 i 04) | Interessos marcats i desats, ubicació demanada o «Ara no», avisos amb «Sí, avisa'm» o «Ara no», «Salta» des de qualsevol pas, progrés llegible | `FirstRunScreen.test.tsx`, `onboardingModel.test.ts` | Només tests (Jest) | Tests en verd | Mòbil: mode nit, text gran, VoiceOver i TalkBack, Android |
+| Les quatre pestanyes (04B) | Surt després de les preguntes i amb Perfil → Tutorial; «Comença per Explora» i tocar una pestanya la tanquen | `TabsLayout.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil: la capa sota la barra ressaltada, i que VoiceOver comenci per la targeta |
+| Pista del Mapa (08) | El primer cop que s'obre el Mapa; «D'acord» o tocar el mapa la tanquen | `MapScreen.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil |
+| Perfil → Tutorial | La fila torna a ensenyar 04B i la pista | `ProfileScreen.test.tsx` | Només tests (Jest) | Tests en verd | Mòbil |
