@@ -15,6 +15,7 @@ import { createKyselyEnviamentRepository } from './alertes/enviamentRepository';
 import { createExpoPushClient } from './alertes/expoPush';
 import { createKyselyAlertesRepository } from './alertes/repository';
 import { loadEnv } from './config/env';
+import { opcionsCron } from './cron';
 import { DIES_BIAIX, ajustaHumitatXema } from './meteocat/ajust';
 import { planificaXema } from './meteocat/planificacio';
 import { createKyselyXemaRepository } from './meteocat/repository';
@@ -61,10 +62,11 @@ const executor = createExecutor((senyal) =>
   recalculaIndex({ ...createKyselyRecalculRepositories(db), meteo, alertes, senyal }),
 );
 
-const tasca = cron.schedule(PLANIFICACIO, () => void executor.executa('hora'), {
-  name: 'recalcul-index',
-  timezone: 'UTC',
-});
+const tasca = cron.schedule(
+  PLANIFICACIO,
+  () => void executor.executa('hora'),
+  opcionsCron('recalcul-index'),
+);
 void executor.executa('arrencada');
 console.log(`[worker] en marxa: recàlcul de l'índex a «${PLANIFICACIO}» (UTC)`);
 
