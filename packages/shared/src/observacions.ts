@@ -82,6 +82,8 @@ export type RegistreObservacioNou = {
   dataHora: string;
   /** De 1 a 5. */
   valoracio: number;
+  /** Valoració del lloc, de 1 a 5 (HU53). Opcional i només amb `puntId`. */
+  valoracioLloc?: number;
   notes?: string | null;
   esdevenimentId?: string | null;
   /** Les fotos que l'app pujarà, de 0 a 5. */
