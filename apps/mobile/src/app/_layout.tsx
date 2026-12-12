@@ -28,7 +28,14 @@ void SplashScreen.preventAutoHideAsync();
 LogBox.ignoreLogs(["Unable to find the 'DomWebView' view"]);
 
 /** Les tasques pugen des de baix (`taskOptions`). */
-const TASKS = ['pla/nou', 'pla/[id]/edita', 'nova-alerta', 'alerta/[id]', 'observacio'] as const;
+const TASKS = [
+  'pla/nou',
+  'pla/[id]/edita',
+  'nova-alerta',
+  'alerta/[id]',
+  'observacio',
+  'apunta-al-cel',
+] as const;
 
 function RootStack() {
   const { t } = useTranslation();

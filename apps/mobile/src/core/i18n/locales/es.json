@@ -521,7 +521,12 @@
     "bestOfNight": "Mejor de la noche · {{time}} h",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer.",
-    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
+    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)",
+    "rating_one": "★ {{value}} · {{count}} valoración",
+    "rating_other": "★ {{value}} · {{count}} valoraciones",
+    "ratingA11y_one": "{{value}} de 5 estrellas, {{count}} valoración",
+    "ratingA11y_other": "{{value}} de 5 estrellas, {{count}} valoraciones",
+    "noRatings": "Aún sin valoraciones"
   },
   "pointPhotos": {
     "title": "Fotos",
@@ -1383,7 +1388,11 @@
     "validationError": "Revisa la fecha y la hora de la observación.",
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
-    "open": "Registra la observación"
+    "open": "Registra la observación",
+    "placeRating": "¿Cómo valorarías el lugar?",
+    "placeRatingHint": "Opcional. Piensa en el acceso, el aparcamiento y la oscuridad.",
+    "placeStars_one": "Lugar, {{count}} estrella",
+    "placeStars_other": "Lugar, {{count}} estrellas"
   },
   "constellations": {
     "showLicense": "Ver la licencia",
@@ -1516,6 +1525,52 @@
         "outside": "Este lugar está fuera de Cataluña: no se puede guardar.",
         "network": "No se ha podido guardar. Vuelve a intentarlo."
       }
+    }
+  },
+  "sky": {
+    "title": "Apunta al cielo",
+    "lookAt": "Mira {{direction}}, a unos {{altitude}}° de altura",
+    "belowHorizon": "Ahora está bajo el horizonte",
+    "found": "Ya lo tienes delante",
+    "turn": {
+      "right": "Gira hacia la derecha",
+      "left": "Gira hacia la izquierda",
+      "up": "Levanta el móvil",
+      "down": "Baja el móvil"
+    },
+    "targetBelow": "{{name}} ahora está bajo el horizonte",
+    "explore": "Mueve el móvil para ver qué hay en el cielo",
+    "pointUp": "Apunta el móvil al cielo",
+    "lowAccuracy": "La brújula no es precisa: mueve el móvil haciendo un ocho",
+    "noMotion": "Este móvil no tiene los sensores para seguir hacia dónde apuntas",
+    "noLocation": "Sin tu ubicación no podemos situar el cielo",
+    "enableLocation": "Activar la ubicación",
+    "locationError": "No hemos podido saber dónde estás. Comprueba que la ubicación esté activada.",
+    "retry": "Volver a intentar",
+    "noCamera": "Sin la cámara, el cielo se ve sobre fondo negro",
+    "enableCamera": "Activar la cámara",
+    "calibrate": "Calibrar",
+    "calibrateHintMoon": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
+    "calibrated": "Calibrado con {{name}}. Si aún no cuadra, vuelve a hacerlo.",
+    "undoCalibration": "Deshacer",
+    "radiant": "Radiante",
+    "bodies": {
+      "moon": "Luna",
+      "mercury": "Mercurio",
+      "venus": "Venus",
+      "mars": "Marte",
+      "jupiter": "Júpiter",
+      "saturn": "Saturno"
+    },
+    "compass": {
+      "n": "hacia el norte",
+      "ne": "hacia el noreste",
+      "e": "hacia el este",
+      "se": "hacia el sureste",
+      "s": "hacia el sur",
+      "so": "hacia el suroeste",
+      "o": "hacia el oeste",
+      "no": "hacia el noroeste"
     }
   }
 }

@@ -80,6 +80,10 @@ export function usePointDetailViewModel(
     dateTimeFormatter,
   } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour);
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const oneDecimal = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const altitude =
     point?.altitud == null
       ? t('point.unavailable')
@@ -183,6 +187,18 @@ export function usePointDetailViewModel(
     },
     altitude,
     altitudeTag: t('point.altitudeTag', { value: altitude }),
+    rating: point?.valoracio
+      ? {
+          label: t('point.rating', {
+            value: oneDecimal.format(point.valoracio.mitjana),
+            count: point.valoracio.total,
+          }),
+          accessibilityLabel: t('point.ratingA11y', {
+            value: oneDecimal.format(point.valoracio.mitjana),
+            count: point.valoracio.total,
+          }),
+        }
+      : { label: t('point.noRatings'), accessibilityLabel: t('point.noRatings') },
     ...directions,
     skyDarkness:
       point?.sqm == null || !Number.isFinite(point.sqm)

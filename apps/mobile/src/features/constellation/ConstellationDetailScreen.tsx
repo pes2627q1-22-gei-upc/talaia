@@ -4,8 +4,9 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
-import { makeStyles, useTheme } from '@/core/theme/theme';
+import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
+import { constellationIllustrations } from '@/features/constellations/constellationIllustrations';
 import { random } from '@/features/event/EventSky';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
@@ -30,9 +31,21 @@ const STARS = 28;
 const STAR_SIZE = { min: 1, max: 2.6 };
 
 /** Targeta del cel (mockup 16 de la Incepció): el nom a dalt i cap on mirar a la dreta. */
-function Sky({ seed, name, compass }: { seed: string; name: string; compass?: string }) {
+function Sky({
+  seed,
+  name,
+  compass,
+  illustration,
+}: {
+  seed: string;
+  name: string;
+  compass?: string;
+  /** La figura de la constel·lació, la mateixa de la llista. */
+  illustration?: number;
+}) {
   const styles = useStyles();
   const { gradients } = useTheme();
+  const tint = useNightTint();
   const stars = useMemo(() => {
     const next = random(seed);
     return Array.from({ length: STARS }, () => {
@@ -57,6 +70,16 @@ function Sky({ seed, name, compass }: { seed: string; name: string; compass?: st
       {stars.map((star, index) => (
         <View key={index} style={[styles.star, star]} />
       ))}
+      {illustration ? (
+        <View style={styles.figure} testID="constellation-figure">
+          <Image
+            source={illustration}
+            tintColor={tint}
+            style={styles.figureImage}
+            accessible={false}
+          />
+        </View>
+      ) : null}
       <View style={styles.skyTop}>
         <AppText variant="title">{name}</AppText>
         {compass ? (
@@ -160,6 +183,7 @@ export function ConstellationDetailScreen({ code }: { code: string }) {
           <Animated.View entering={appear} style={styles.body}>
             <Sky
               seed={vm.skySeed}
+              illustration={constellationIllustrations[code]}
               name={vm.name}
               compass={vm.tonight.status === 'visible' ? vm.tonight.compass : undefined}
             />
@@ -230,6 +254,8 @@ const useStyles = makeStyles(({ colors }) => ({
     overflow: 'hidden',
   },
   star: { position: 'absolute', backgroundColor: colors.lluna },
+  figure: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  figureImage: { width: sizes.eventSky * 1.5, height: sizes.eventSky * 1.5 },
   skyTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',

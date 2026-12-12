@@ -517,3 +517,10 @@ it('la fitxa oberta des d’Explora també mostra el registre', async () => {
   await screen.findByRole('header', { name: 'Serra del Montsec' });
   expect(screen.getByRole('button', { name: 'Registra l’observació' })).toBeOnTheScreen();
 });
+
+it('la puntuació del lloc és una etiqueta que es llegeix sencera (HU53)', async () => {
+  get.mockImplementation(respond({ ...point, valoracio: { mitjana: 4, total: 1 } }));
+  await renderScreen();
+  expect(await screen.findByText('★ 4,0 · 1 valoració')).toBeOnTheScreen();
+  expect(screen.getByLabelText('4,0 de 5 estrelles, 1 valoració')).toBeOnTheScreen();
+});
