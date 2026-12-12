@@ -24,6 +24,7 @@ const SAVED_ICONS = {
 const accountIcon = require('@/assets/images/profile/account.svg');
 const languageIcon = require('@/assets/images/profile/language.svg');
 const nightIcon = require('@/assets/images/point/moon.svg');
+const tutorialIcon = require('@/assets/images/profile/tutorial.svg');
 const logoutIcon = require('@/assets/images/profile/logout.svg');
 
 function Group({ title, children }: PropsWithChildren<{ title: string }>) {
@@ -67,6 +68,7 @@ export function ProfileScreen() {
             onPress={vm.toggleLanguage}
           />
           <ListRow icon={nightIcon} title={vm.nightMode.label} toggle={vm.nightMode} />
+          <ListRow icon={tutorialIcon} {...vm.tutorial} />
           {vm.auth.isAuthenticated ? (
             <ListRow
               icon={logoutIcon}

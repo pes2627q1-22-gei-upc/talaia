@@ -56,6 +56,8 @@ export function useObservationViewModel(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(existing?.valoracio ?? 0);
+  // Només en registrar-ne una de nova: el PATCH encara no admet `valoracioLloc` (HU53).
+  const [placeRating, setPlaceRating] = useState(0);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<FotoRegistre[]>(existing?.fotos ?? []);
@@ -240,11 +242,18 @@ export function useObservationViewModel(
           dataHora: date.toISOString(),
           ...(event ? { esdevenimentId: event.id } : {}),
           valoracio: rating,
+          // Un mirador personal no es valora (HU53; l'API respon 400).
+          ...(placeRating && kind === 'punt' ? { valoracioLloc: placeRating } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           fotos: photos.map(({ tipus }) => ({ tipus })),
         });
         created.current = result;
         setIsCreated(true);
+        // La fitxa (`pointKeys.detail`, en tots els idiomes) ha de mostrar la nova mitjana del lloc
+        // (HU53), encara que després falli una foto.
+        if (kind === 'punt') {
+          void queryClient.invalidateQueries({ queryKey: ['punts', 'detail', puntId] });
+        }
         remaining.current = result.pujades;
       }
       while (remaining.current.length) {
@@ -325,6 +334,8 @@ export function useObservationViewModel(
     },
     rating,
     setRating,
+    placeRating,
+    setPlaceRating,
     notes,
     setNotes,
     photos,

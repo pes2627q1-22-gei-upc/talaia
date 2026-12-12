@@ -142,6 +142,7 @@ src/
     finestra.ts         Finestra horària d'un esdeveniment del calendari (codi pur, TG-140)
     rutes.ts            Estimació del temps en cotxe per al radi de /recomanacions
     recomanacionsRepository.ts  Punts dins del radi (PostGIS) i índex de la franja
+    recomanacionsMemoria.ts     El catàleg i l'índex en memòria, 60 s (RNF02, TG-224)
     recomanacionsService.ts     Rànquing: millor hora, mitjana i distància; errors de la base de dades → 503
   constellacions/
     constellacionsService.ts  Catalunya, nit que toca i memòria cau del càlcul de @talaia/index
@@ -451,6 +452,7 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 - **Radi:** aquest rànquing continua estimant el temps en cotxe amb un radi en línia recta a **60 km/h** i un **desviament ×1,3** per les carreteres (`rutes.ts`): 150 min → 115,4 km. El `tempsEstimat` de cada punt surt de la mateixa fórmula a la inversa. La consulta directa a Mobilicat s'utilitza a `GET /punts/{id}/rutes`.
 - **Nit i franja:** una nit va de les 12:00 locals de `data` a les 12:00 de l'endemà, com a `GET /punts/{id}/index` (`INICI_NIT` a `franja.ts`). Una hora d'abans de les 12 és la de l'endemà: de 01 a 05 amb `data=2026-10-21` és la matinada del 22. Si `finsA` < `desDe`, la franja acaba l'endemà de `desDe`. Es passa a UTC amb el canvi d'hora. Si ja ha començat, només compten les hores des de l'hora en curs; si ja ha acabat, 400 `franja_passada`.
 - **Rànquing:** per a cada punt publicat dins del radi, la **millor hora** de la franja (l'índex més alt; la primera si n'hi ha d'empatades), la **mitjana** i `horesAmbIndex` (de quantes hores surt la mitjana). S'ordena per la millor hora, després per la mitjana i després per la distància. Es retornen els `limit` primers; `total` diu quants punts hi ha dins del radi.
+- **Memòria** (RNF02, TG-224): el catàleg i l'índex de cada franja es guarden 60 s a l'API (`recomanacionsMemoria.ts`), i les peticions simultànies comparteixen la lectura. Un canvi del catàleg des de l'administració o la moderació ho descarta al moment; un recàlcul del worker pot trigar fins a 60 s a veure-s'hi.
 - **Sense índex** (una nit més enllà de la previsió, ~4 dies): 200 amb `millorHora` i `mitjana` a `null` i els punts per distància. L'app hi pot dir «encara no hi ha previsió».
 - **Objectiu:** es valida, però l'índex v1 és el mateix per a tots (ADR-0018). Per a `posta_sol` i `sortida_sol` surt baix, perquè el factor Sol val 0 de dia: l'adaptació per fenomen és d'un sprint posterior.
 

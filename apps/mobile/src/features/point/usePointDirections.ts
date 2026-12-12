@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Platform } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
-import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+import { askForLocation, useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 
 import { directionsUrl } from './pointModel';
 import { fetchPointRoutes, pointKeys, usePointRoutesQuery } from './pointRepository';
@@ -38,7 +38,7 @@ export function usePointDirections(pointId: string, point?: { lat: number; lon: 
     if (!point || openingDirections) return;
     setOpeningDirections(true);
     try {
-      const location = (await currentPlace.refetch()).data;
+      const location = (await askForLocation(currentPlace.refetch)).data;
       if (location?.status !== 'ready') {
         openMaps();
         return;

@@ -95,7 +95,14 @@ describe('RootLayout en mode nit', () => {
     );
     const options = (name: string) =>
       screens.find(({ props }) => props.name === name)?.props.options;
-    for (const task of ['pla/nou', 'pla/[id]/edita', 'nova-alerta', 'alerta/[id]', 'observacio']) {
+    for (const task of [
+      'pla/nou',
+      'pla/[id]/edita',
+      'nova-alerta',
+      'alerta/[id]',
+      'observacio',
+      'apunta-al-cel',
+    ]) {
       expect(options(task)).toEqual({ presentation: 'modal', animation: 'slide_from_bottom' });
     }
     // Les pantalles de consulta continuen amb el lliscament de la pila (`screenOptions`).

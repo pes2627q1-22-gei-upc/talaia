@@ -18,7 +18,10 @@ jest.mock('@/core/api/httpClient', () => ({
   ...jest.requireActual('@/core/api/httpClient'),
   apiGet: jest.fn(),
 }));
-jest.mock('@/features/explore/locationRepository', () => ({ useCurrentPlaceQuery: jest.fn() }));
+jest.mock('@/features/explore/locationRepository', () => ({
+  useCurrentPlaceQuery: jest.fn(),
+  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+}));
 // El WebView no existeix a Jest; es comprova la pantalla nativa amb el repository real.
 jest.mock('../PointLocationMap', () => () => null);
 jest.mock('../FavoriteButton', () => ({ FavoriteButton: () => null }));
@@ -513,4 +516,11 @@ it('la fitxa oberta des d’Explora també mostra el registre', async () => {
   await renderScreen();
   await screen.findByRole('header', { name: 'Serra del Montsec' });
   expect(screen.getByRole('button', { name: 'Registra l’observació' })).toBeOnTheScreen();
+});
+
+it('la puntuació del lloc és una etiqueta que es llegeix sencera (HU53)', async () => {
+  get.mockImplementation(respond({ ...point, valoracio: { mitjana: 4, total: 1 } }));
+  await renderScreen();
+  expect(await screen.findByText('★ 4,0 · 1 valoració')).toBeOnTheScreen();
+  expect(screen.getByLabelText('4,0 de 5 estrelles, 1 valoració')).toBeOnTheScreen();
 });

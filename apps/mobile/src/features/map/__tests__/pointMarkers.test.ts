@@ -38,6 +38,14 @@ function points(index: MapPoints['features'][number]['properties']['index']): Ma
 }
 
 describe('marcadors del mapa', () => {
+  it('inclou el favorit a la mateixa feature que el punt', () => {
+    expect(
+      markerData(points(null), 'index', new Set(['montsec'])).features[0]?.properties,
+    ).toMatchObject({ favorite: true });
+    expect(markerData(points(null), 'index').features[0]?.properties).not.toHaveProperty(
+      'favorite',
+    );
+  });
   it.each([
     undefined,
     null,

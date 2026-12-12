@@ -43,6 +43,7 @@ import {
 } from './observacions/storageGateway';
 import { createPuntsRepository } from './punts/puntsRepository';
 import { createDefaultPuntsService } from './punts/puntsService';
+import { ambMemoria } from './recomanacions/recomanacionsMemoria';
 import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepository';
 import { createRecomanacionsService } from './recomanacions/recomanacionsService';
 import { createDatabaseProfileStore } from './services/profileService';
@@ -99,8 +100,17 @@ if (env.DATABASE_URL) {
   const puntsRepository = createPuntsRepository(db);
   catalegConstellacions = createCatalegConstellacionsService(createConstellacionsRepository(db));
   punts = createDefaultPuntsService(puntsRepository);
-  // Cada canvi de l'administració descarta el document del mapa (TG-174).
-  puntsAdmin = createPuntsAdminService(createPuntsAdminRepository(db), { mapa: punts });
+  const recomanacionsRepository = ambMemoria(createRecomanacionsRepository(db));
+  // Cada canvi de l'administració descarta el document del mapa (TG-174) i el catàleg de les
+  // recomanacions (TG-224).
+  const puntsMapa = punts;
+  const mapa = {
+    invalidateMapDocument() {
+      puntsMapa.invalidateMapDocument();
+      recomanacionsRepository.invalida();
+    },
+  };
+  puntsAdmin = createPuntsAdminService(createPuntsAdminRepository(db), { mapa });
   breakdown = createBreakdownService(puntsRepository);
   rutes = createRutesService(
     puntsRepository,
@@ -111,7 +121,7 @@ if (env.DATABASE_URL) {
   );
   const esdevenimentsRepository = createEsdevenimentsRepository(db);
   recomanacions = createRecomanacionsService(
-    createRecomanacionsRepository(db),
+    recomanacionsRepository,
     undefined,
     esdevenimentsRepository,
   );
@@ -130,7 +140,7 @@ if (env.DATABASE_URL) {
   propostes = createPropostesService(createPropostesRepository(db));
   // Aprovar un punt el publica: descarta el document del mapa, com l'administració.
   moderacio = createModeracioService(createModeracioRepository(db), {
-    mapa: punts,
+    mapa,
     fotos: fotosPuntsStorage,
   });
   observacions = createObservacionsService(createObservacionsRepository(db), storage);
