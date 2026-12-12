@@ -146,6 +146,7 @@ const favorit: import('@talaia/shared').Favorit = {
 
 describe('MapScreen', () => {
   beforeEach(async () => {
+    mockViewpoints = [];
     await i18n.changeLanguage('ca');
     mockNightMap.mockClear();
     mockRefetch.mockClear();
@@ -191,7 +192,10 @@ describe('MapScreen', () => {
     mockParams = { catalog: '1' };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('comparison.title') }));
-    expect(router.push).toHaveBeenCalledWith('/mapa/comparacio');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/mapa/comparacio',
+      params: { des: 'llista' },
+    });
   });
 
   it.each(['ca', 'es', 'en'])(
@@ -394,11 +398,13 @@ describe('MapScreen', () => {
     await fireEvent.press(screen.getByText('1. Alt'));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'alt', des: 'mapa' },
+      params: { id: 'alt', des: 'llista' },
     });
   });
 
   it('amb «Condicions», cada fila de la llista diu com està el cel (TG-319)', async () => {
+    mockUser = { id: 'user' };
+    mockFavorites = [{ ...favorit, id: 'Montsec' }];
     const conditions = (id: string, nuvols: number) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [1, 41] as [number, number] },
@@ -433,10 +439,43 @@ describe('MapScreen', () => {
     };
     mockParams = { catalog: '1' };
     await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByRole('header', { name: 'Llocs del mapa' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Punts del mapa' })).toBeOnTheScreen();
     expect(screen.getByText('Ordenats alfabèticament')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Punt favorit')).toHaveLength(1);
+    expect(screen.getByText('Toca un punt per veure’n la fitxa.')).toBeOnTheScreen();
     expect(screen.getByText('Cel ras')).toBeOnTheScreen();
     expect(screen.getByText('Alguns núvols')).toBeOnTheScreen();
     expect(screen.getByText('Tapat')).toBeOnTheScreen();
+    const search = screen.getByPlaceholderText(i18n.t('comparison.search'));
+    await fireEvent.changeText(search, 'PEDRA');
+    expect(screen.getByText('1. Pedraforca')).toBeOnTheScreen();
+    expect(screen.queryByText('1. Montsec')).toBeNull();
+    await fireEvent.changeText(search, 'inexistent');
+    expect(screen.getByText(i18n.t('map.listNoMatches'))).toBeOnTheScreen();
+    await fireEvent.changeText(search, '');
+    expect(screen.getByText('1. Montsec')).toBeOnTheScreen();
+    expect(screen.queryByText(i18n.t('map.listNoMatches'))).toBeNull();
+  });
+
+  it('cerca els miradors personals i n’obre el full de lloc', async () => {
+    mockParams = { catalog: '1' };
+    mockUser = { id: 'user' };
+    mockViewpoints = [
+      { id: 'm1', nom: 'Turó de casa', lat: 41.5, lon: 2, dataCreacio: '', dataActualitzacio: '' },
+    ];
+    mockQuery = {
+      ...mockQuery,
+      data: { type: 'FeatureCollection', features: [] },
+      isPending: false,
+      isFetching: false,
+    };
+    await render(<MapScreen />, { wrapper: GestureHandlerRootView });
+    expect(screen.getByText('Toca un mirador per obrir-lo al mapa.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByPlaceholderText(i18n.t('comparison.search')), 'TURO');
+    expect(screen.queryByText(i18n.t('map.listNoMatches'))).toBeNull();
+    await fireEvent.press(screen.getByText('Turó de casa'));
+    expect(router.push).toHaveBeenCalledWith('/mapa');
   });
 
   it('mostra que està carregant els punts', async () => {

@@ -11,6 +11,7 @@ import { proposalConfirmation } from '../../proposals/proposalConfirmation';
 import { nightStyle } from '../style/nightStyle';
 import { markerData } from '../pointMarkers';
 import { CONFIRMATION_MS, useMapViewModel } from '../useMapViewModel';
+import { openViewpoint } from '../openViewpoint';
 
 let mockLocation: {
   data?: CurrentPlace;
@@ -259,6 +260,16 @@ describe('useMapViewModel', () => {
     mockRecommendations = null;
     jest.mocked(router.push).mockClear();
     await i18n.changeLanguage('ca');
+  });
+
+  it('obre al mapa el mirador triat a la llista sense calcular la previsió', async () => {
+    const { result } = await renderHook(() => useMapViewModel());
+    openViewpoint.set({ lat: 41.5, lon: 2, name: 'Turó' });
+    await act(async () => refocus());
+    expect(result.current.viewpointLocation).toEqual({ lat: 41.5, lon: 2 });
+    expect(result.current.back).toEqual({ to: 'Llista', fallback: '/mapa' });
+    expect(result.current.spot).toMatchObject({ title: 'Turó', state: { kind: 'idle' } });
+    expect(openViewpoint.consume()).toBeNull();
   });
 
   it('canvia el punt seleccionat, tanca el full i distingeix un lloc qualsevol', async () => {

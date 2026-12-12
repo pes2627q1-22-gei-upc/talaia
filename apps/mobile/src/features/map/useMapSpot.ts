@@ -113,12 +113,12 @@ export function useMapSpot(
   );
   const forecast = useIndexHours(entries, query.data?.index.hora, currentHour, { dayLabels: true });
 
-  const pick = (lat: number, lon: number) => {
-    setSpot({ lat, lon });
+  const pick = useCallback((lat: number, lon: number, viewpointId?: string) => {
+    setSpot({ lat, lon, ...(viewpointId ? { viewpointId } : {}) });
     setRequested(false);
     setJustSaved(false);
-  };
-  /** Un mirador tocat al mapa: el mateix full, amb el seu nom i sense oferir desar-lo. */
+  }, []);
+  /** Un mirador tocat al mapa obre el mateix full amb el seu nom. */
   const pickViewpoint = (id: string) => {
     const mirador = viewpoints.find((item) => item.id === id);
     if (!mirador) return;
