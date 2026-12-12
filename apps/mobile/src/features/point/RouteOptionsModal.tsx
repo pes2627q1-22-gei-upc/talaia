@@ -11,11 +11,14 @@ import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { BackButton } from '@/shared/ui/BackButton';
+import { PressableScale } from '@/shared/ui/PressableScale';
 
 import { RouteDepartureControl, RouteDeparturePicker } from './RouteDeparturePicker';
+import { routeAlertEffectKey } from './routeAlertEffect';
 
 const chevronDownIcon = require('@/assets/images/calendar/chevron-down.svg');
 const infoIcon = require('@/assets/images/point/info.svg');
+const warningIcon = require('@/assets/images/point/warning.svg');
 const routeDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Madrid',
   year: 'numeric',
@@ -47,7 +50,7 @@ type Props = {
   loading: boolean;
   error: boolean;
   onClose: () => void;
-  backTo?: string;
+  backTo: string;
   onOpenMaps: () => void;
 };
 
@@ -124,7 +127,7 @@ export function RouteOptionsModal({
           ]}
         >
           <BackButton
-            to={backTo ? (editingDeparture ? t('point.routeOptionsTitle') : backTo) : undefined}
+            to={editingDeparture ? t('point.routeOptionsTitle') : backTo}
             onPress={back}
           />
         </View>
@@ -194,27 +197,50 @@ export function RouteOptionsModal({
                       : t('point.routeDurationHours', { hours })
                     : t('point.routeDurationMinutes', { minutes });
                   const key = `${route.sortida}-${route.arribada}-${index}`;
-                  const hasDetails = orderedStretches.length > 1;
+                  const hasNotices = orderedStretches.some(
+                    (stretch) => (stretch.efectesAvisos?.length ?? 0) > 0,
+                  );
+                  const hasDisruptions = orderedStretches.some((stretch) =>
+                    stretch.efectesAvisos?.some((effect) => effect !== 'NO_EFFECT'),
+                  );
+                  const noticeColor = hasDisruptions ? 'perill' : 'boira';
+                  const hasDetails = orderedStretches.length > 1 || hasNotices;
                   const isExpanded = hasDetails && expanded === key;
                   const arrivalDaysLater = daysAfterDeparture(route.sortida, route.arribada);
+                  const arrivalTime = arrival.format(new Date(route.arribada));
+                  const arrivalLabel = t('point.routeArrivalLabel', {
+                    context: arrivalTime.startsWith('01:') ? 'oneOClock' : undefined,
+                  });
+                  const Summary = hasDetails ? PressableScale : View;
                   return (
-                    <Card
-                      key={key}
-                      style={styles.option}
-                      onPress={hasDetails ? () => setExpanded(isExpanded ? null : key) : undefined}
-                      accessibilityLabel={
-                        hasDetails
-                          ? `${modeNames[mode]}, ${duration}, ${t('point.routeArrivalLabel', { context: arrival.format(new Date(route.arribada)).startsWith('01:') ? 'oneOClock' : undefined })} ${arrival.format(new Date(route.arribada))}${route.transbordaments ? `, ${t('point.routeTransfers', { count: route.transbordaments })}` : ''}`
-                          : undefined
-                      }
-                      accessibilityHint={
-                        hasDetails
-                          ? t(isExpanded ? 'point.routeHideJourney' : 'point.routeShowJourney')
-                          : undefined
-                      }
-                      accessibilityState={hasDetails ? { expanded: isExpanded } : undefined}
-                    >
-                      <View style={styles.optionToggle}>
+                    <Card key={key} style={styles.option}>
+                      <Summary
+                        style={styles.optionToggle}
+                        onPress={
+                          hasDetails ? () => setExpanded(isExpanded ? null : key) : undefined
+                        }
+                        accessibilityLabel={
+                          hasDetails
+                            ? [
+                                modeNames[mode],
+                                duration,
+                                `${arrivalLabel} ${arrivalTime}`,
+                                route.transbordaments
+                                  ? t('point.routeTransfers', { count: route.transbordaments })
+                                  : null,
+                                hasNotices ? t('point.routeHasAlerts') : null,
+                              ]
+                                .filter(Boolean)
+                                .join(', ')
+                            : undefined
+                        }
+                        accessibilityHint={
+                          hasDetails
+                            ? t(isExpanded ? 'point.routeHideJourney' : 'point.routeShowJourney')
+                            : undefined
+                        }
+                        accessibilityState={hasDetails ? { expanded: isExpanded } : undefined}
+                      >
                         <View style={styles.optionTop}>
                           <View style={styles.modeIconBox}>
                             <Image
@@ -236,6 +262,19 @@ export function RouteOptionsModal({
                             {duration}
                           </AppText>
                         </View>
+                        {hasNotices ? (
+                          <View style={styles.notice}>
+                            <Image
+                              source={hasDisruptions ? warningIcon : infoIcon}
+                              tintColor={colors[noticeColor]}
+                              style={styles.noticeIcon}
+                              accessible={false}
+                            />
+                            <AppText variant="small" color={noticeColor} style={styles.noticeText}>
+                              {t('point.routeHasAlerts')}
+                            </AppText>
+                          </View>
+                        ) : null}
                         {summary.length > 1 ? (
                           <AppText variant="small">{summary.join(' → ')}</AppText>
                         ) : null}
@@ -258,13 +297,9 @@ export function RouteOptionsModal({
                               })}
                             </AppText>
                             <AppText variant="small" color="boira">
-                              {t('point.routeArrivalLabel', {
-                                context: arrival.format(new Date(route.arribada)).startsWith('01:')
-                                  ? 'oneOClock'
-                                  : undefined,
-                              })}{' '}
+                              {arrivalLabel}{' '}
                               <AppText variant="small" color="lluna" style={styles.arrivalTime}>
-                                {arrival.format(new Date(route.arribada))}
+                                {arrivalTime}
                               </AppText>
                               {arrivalDaysLater > 0 ? (
                                 <AppText variant="small" color="boira">
@@ -291,7 +326,7 @@ export function RouteOptionsModal({
                             />
                           </View>
                         ) : null}
-                      </View>
+                      </Summary>
                       {isExpanded ? (
                         <View style={styles.details}>
                           {orderedStretches.map((stretch, stageIndex) => {
@@ -329,6 +364,20 @@ export function RouteOptionsModal({
                                   {stretch.agencyName ? (
                                     <AppText variant="small" color="boira">
                                       {stretch.agencyName}
+                                    </AppText>
+                                  ) : null}
+                                  {stretch.efectesAvisos?.map((effect) => (
+                                    <AppText
+                                      key={effect}
+                                      variant="small"
+                                      color={effect === 'NO_EFFECT' ? 'boira' : 'perill'}
+                                    >
+                                      {t(routeAlertEffectKey(effect))}
+                                    </AppText>
+                                  ))}
+                                  {stretch.efectesAvisos?.length ? (
+                                    <AppText variant="small" color="boira">
+                                      {t('point.routeAlertOperatorDetails')}
                                     </AppText>
                                   ) : null}
                                 </View>
@@ -383,6 +432,9 @@ const useStyles = makeStyles(({ colors }) => ({
   infoIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
   option: { gap: spacing.ms },
   optionToggle: { gap: spacing.ms },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  noticeIcon: { width: sizes.iconSmall, height: sizes.iconSmall },
+  noticeText: { flexShrink: 1 },
   journeyAction: {
     flexDirection: 'row',
     alignItems: 'center',

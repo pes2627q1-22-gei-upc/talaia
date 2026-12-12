@@ -20,7 +20,7 @@ import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { TextField } from '@/shared/ui/TextField';
 import { WheelPicker } from '@/shared/ui/WheelPicker';
 
-import { ObservationPointSheet } from './ObservationPointSheet';
+import { ObservationPointSheet, type ObservationPlace } from './ObservationPointSheet';
 import { useObservationViewModel } from './useObservationViewModel';
 
 const pointIcon = require('@/assets/images/explora/ubicacio.svg');
@@ -44,9 +44,11 @@ export function ObservationScreen({
   esdevenimentId?: string;
   nomFenomen?: string;
 }) {
-  const [point, setPoint] = useState(() => (puntId ? { id: puntId, nom, municipi: '' } : null));
+  const [point, setPoint] = useState<ObservationPlace | null>(() =>
+    puntId ? { id: puntId, nom, municipi: '', kind: 'punt' } : null,
+  );
   const [pointOpen, setPointOpen] = useState(false);
-  const vm = useObservationViewModel(point?.id ?? '', dataHora, esdevenimentId);
+  const vm = useObservationViewModel(point?.id ?? '', dataHora, esdevenimentId, point?.kind);
   const styles = useStyles();
   const { colors } = useTheme();
   const [dateOpen, setDateOpen] = useState(false);
@@ -107,7 +109,7 @@ export function ObservationScreen({
               />
             </View>
           ) : null}
-          {point ? (
+          {point?.kind === 'punt' ? (
             <View style={styles.field}>
               <AppText variant="label">{vm.t('observation.placeRating')}</AppText>
               <AppText variant="small" color="boira">
@@ -290,7 +292,7 @@ export function ObservationScreen({
       </Modal>
       {pointOpen ? (
         <ObservationPointSheet
-          selectedId={point?.id ?? ''}
+          selected={point}
           onClose={() => setPointOpen(false)}
           onSelect={(selected) => {
             if (selected.id !== point?.id) vm.setPlaceRating(0);

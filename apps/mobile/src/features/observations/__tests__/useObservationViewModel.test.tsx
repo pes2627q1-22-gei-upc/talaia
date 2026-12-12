@@ -329,3 +329,23 @@ test('envia la valoració del lloc només si se n’ha posat una (HU53)', async 
     expect.objectContaining({ valoracio: 2, valoracioLloc: 5 }),
   );
 });
+
+test('amb un mirador personal no envia mai la valoració del lloc (HU53)', async () => {
+  jest
+    .mocked(observationsRepository.create)
+    .mockReset()
+    .mockResolvedValue({ pujades: [] } as never);
+  const { result } = await renderHook(() =>
+    useObservationViewModel('m1', undefined, undefined, 'mirador'),
+  );
+  await act(() => {
+    result.current.setRating(3);
+    result.current.setPlaceRating(5);
+  });
+  await act(async () => {
+    await result.current.save();
+  });
+  const payload = jest.mocked(observationsRepository.create).mock.calls[0]![0];
+  expect(payload).toMatchObject({ miradorId: 'm1', valoracio: 3 });
+  expect(payload).not.toHaveProperty('valoracioLloc');
+});

@@ -19,6 +19,7 @@ export function useObservationViewModel(
   puntId: string,
   initialDate?: string,
   initialEventId?: string,
+  kind: 'punt' | 'mirador' = 'punt',
 ) {
   const { t } = useTranslation();
   const [rating, setRating] = useState(0);
@@ -142,11 +143,12 @@ export function useObservationViewModel(
     try {
       if (!created.current) {
         const result = await observationsRepository.create({
-          puntId,
+          ...(kind === 'mirador' ? { miradorId: puntId } : { puntId }),
           dataHora: date.toISOString(),
           ...(event ? { esdevenimentId: event.id } : {}),
           valoracio: rating,
-          ...(placeRating ? { valoracioLloc: placeRating } : {}),
+          // Un mirador personal no es valora (HU53; l'API respon 400).
+          ...(placeRating && kind === 'punt' ? { valoracioLloc: placeRating } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           fotos: photos.map(({ tipus }) => ({ tipus })),
         });

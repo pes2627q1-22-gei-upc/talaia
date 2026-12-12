@@ -183,6 +183,14 @@ describe('ExploreScreen (TG-316, pantalla 05A)', () => {
     });
   });
 
+  it('la casella «Constel·lacions» del full obre la llista de constel·lacions', async () => {
+    await renderScreen();
+    await screen.findByTestId('tonight-skeleton');
+    await fireEvent.press(screen.getByRole('button', { name: 'Què vols veure?' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Constel·lacions' }));
+    expect(push).toHaveBeenCalledWith('/constellacions');
+  });
+
   it('el xip de la nit obre «Ajusta la cerca», amb el calendari i les hores', async () => {
     await renderScreen();
     await screen.findByTestId('tonight-skeleton');

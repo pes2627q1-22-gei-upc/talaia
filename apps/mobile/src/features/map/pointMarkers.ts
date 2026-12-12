@@ -320,11 +320,33 @@ export function syncMapPoints(
   for (const layer of markerLayers(palette, cluster)) map.addLayer(layer);
 }
 
-/** Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. */
-export function bindClusterInteraction(map: Map): () => void {
+/**
+ * Els punts que tenen el pin dibuixat a les tessel·les d'ara: ni dins d'un grup ni fora del
+ * rànquing. El cor d'un favorit només es desplaça damunt d'aquests (TG-311).
+ */
+export function visiblePinIds(map: Map): Set<string> {
+  if (!map.getSource(POINTS_SOURCE)) return new Set();
+  const features = map.querySourceFeatures(POINTS_SOURCE, {
+    filter: ['!', ['has', 'point_count']],
+  });
+  return new Set(
+    features.map(({ properties }) => properties?.id).filter((id) => typeof id === 'string'),
+  );
+}
+
+/**
+ * Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. Si a sota hi ha
+ * una capa de `above` (un mirador o un cor, que ja tenen la seva acció), el toc no amplia el mapa.
+ */
+export function bindClusterInteraction(map: Map, above: readonly string[] = []): () => void {
   let active = true;
   let request = 0;
+  const covered = (event: MapLayerMouseEvent) => {
+    const layers = above.filter((id) => map.getLayer(id));
+    return layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
+  };
   const click = async (event: MapLayerMouseEvent) => {
+    if (covered(event)) return;
     const feature = event.features?.[0];
     const clusterId = feature?.properties?.cluster_id;
     if (feature?.geometry.type !== 'Point' || typeof clusterId !== 'number') return;
