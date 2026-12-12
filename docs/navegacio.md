@@ -140,7 +140,7 @@ flowchart TB
 | Vista AR (HU46) | Fitxa del fenomen i de la constel·lació → «Apunta al cel» | TG-246, TG-247 |
 | Registrar una observació (HU21) | Fitxa del punt, historial d'observacions («Afegeix una observació») i un pla acabat (des de l'edició en mode lectura) | TG-201, TG-203 |
 | Historial d'observacions i trofeus (HU22, HU44) | Perfil → El que has desat → Observacions i trofeus | TG-203, TG-207 |
-| Comparar punts (HU03) | Pestanya Mapa sense cerca → triar 2–4 punts (`/mapa/comparacio`) | TG-197 |
+| Comparar punts (HU03) | Pestanya Mapa, sense rànquing ni cap punt triat al mapa → triar 2–4 punts (`/mapa/comparacio`) | TG-197 |
 | Fotos d'un punt (HU30, HU31) | Fitxa del punt | TG-217, TG-219 |
 | Xat i codi d'un pla (HU50) | El pla (Els meus plans → pla); «Uneix-te amb un codi» a Els meus plans | TG-303, TG-304 |
 | Plans des d'Explora | Explora → «Els teus plans» | TG-297 |

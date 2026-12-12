@@ -1,6 +1,6 @@
 # ADR-0026: Contracte del calendari astronòmic per a Aprop i Talaia
 
-**Estat:** Acceptada · **Data:** 2026-10-20 · TG-109 (P14)
+**Estat:** Acceptada; substituïda en part per l'[ADR-0046](0046-ubicacio-recomanada-aprop.md) · **Data:** 2026-10-20 · TG-109 (P14)
 
 L'[ADR-0046](0046-ubicacio-recomanada-aprop.md) proposa substituir parcialment la ubicació general del llistat.
 

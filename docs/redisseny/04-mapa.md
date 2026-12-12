@@ -19,7 +19,7 @@ El Mapa ja és una pestanya (TG-278, fusionada). El redisseny posa ordre en el q
 
 ## Comú a totes les tasques d'aquesta pantalla
 
-- A dalt hi ha la fila de xips (TG-274) i, a la dreta, «A prop meu». El camp «Cerca un punt o un poble» sobre el mapa **no es fa** aquest sprint. La llista de punts del mapa sí que té un cercador (issue 330, #283), com la de la comparació.
+- A dalt hi ha la fila de xips (TG-274) i, a la dreta, «A prop meu». El camp «Cerca un punt o un poble» sobre el mapa **no es fa** aquest sprint. La llista de punts del mapa sí que té un cercador (issue de Taiga TG-330, PR #283), com la de la comparació.
 - El marcador d'un punt és l'anell amb la xifra, del color de la franja. El d'un lloc tocat és una agulla en `far` amb l'anell discontinu. No s'han de poder confondre.
 - Els fulls de 09 i 10 són un `Sheet` sobre el mapa, amb la nansa. La barra inferior queda a sota, visible.
 

@@ -416,7 +416,7 @@ Comprova la contrasenya. Si fas servir `DATABASE_URL` a mà, ha de ser la del *S
 Fet i a `snapshot`:
 
 - Repo, Gitflow i protecció de branques (TG-65)
-- App: Expo SDK 58, Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
+- App: Expo SDK 57 (ara 58), Expo Router, MVVM, i18n i el mòdul de referència `features/apiStatus` (TG-66, TG-112)
 - ESLint, Prettier, TypeScript strict i hooks de commit (TG-67)
 - API: Express, `/health`, errors uniformes i OpenAPI amb zod (TG-68, ADR-0011)
 - `packages/shared` amb els tipus de domini (TG-112)
