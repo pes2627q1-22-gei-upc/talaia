@@ -1,6 +1,6 @@
-import type { ParticipantPla, PlaAmbRol } from '@talaia/shared';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
+import type { EsdevenimentDetall, ParticipantPla, PlaAmbRol } from '@talaia/shared';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router, useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { Linking, Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -29,7 +29,12 @@ jest.mock('@/shared/ui/Sheet', () => ({
 }));
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
-  router: { back: jest.fn(), canDismiss: jest.fn(() => true), replace: jest.fn() },
+  router: {
+    back: jest.fn(),
+    canDismiss: jest.fn(() => true),
+    replace: jest.fn(),
+    push: jest.fn(),
+  },
 }));
 jest.mock('expo-haptics');
 
@@ -48,9 +53,16 @@ const PEOPLE: ParticipantPla[] = [
   { perfilId: 'anna', nom: null, avatarUrl: null, rol: 'participant', dataUnio: plan.dataCreacio },
 ];
 
+/** El fenomen del pla (`GET /esdeveniments/{id}`), amb què cal buscar al cel. */
+let mockEvent: Partial<EsdevenimentDetall> | Error = new ApiError(404, 'event_not_found', '');
+
 function serve(loaded: PlaAmbRol | Error) {
   get.mockImplementation((async (path: string) => {
     if (path.endsWith('/participants')) return PEOPLE;
+    if (path.startsWith('/esdeveniments/')) {
+      if (mockEvent instanceof Error) throw mockEvent;
+      return mockEvent;
+    }
     if (loaded instanceof Error) throw loaded;
     return loaded;
   }) as typeof apiGet);
@@ -95,6 +107,8 @@ beforeEach(async () => {
   get.mockReset();
   post.mockReset();
   push.mockReset();
+  jest.mocked(router.push).mockReset();
+  mockEvent = new ApiError(404, 'event_not_found', '');
   jest
     .mocked(usePointDetailQuery)
     .mockReturnValue({ data: { lat: 42.05, lon: 0.73 } } as ReturnType<typeof usePointDetailQuery>);
@@ -192,4 +206,72 @@ it('«Com arribar» obre el mapa amb les coordenades del punt', async () => {
 it('un pla esborrat (404) diu que ja no existeix', async () => {
   await renderScreen(new ApiError(404, 'plan_not_found', 'x'));
   expect(await screen.findByText('Aquest pla ja no existeix')).toBeOnTheScreen();
+});
+
+describe('«Apunta al cel» (TG-247)', () => {
+  /**
+   * Espera de debò (la data és falsa i un `findBy` no espera una cosa que no ha de sortir) fins que
+   * la fitxa i el fenomen del pla han arribat.
+   */
+  const settle = async () => {
+    for (let i = 0; i < 100; i++) {
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+      const eventDone = get.mock.calls.some(([path]) => path.startsWith('/esdeveniments/'));
+      if (screen.queryByText('Xat del pla') && eventDone) break;
+    }
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+  };
+  const withEvent = { ...plan, esdevenimentId: 'lluna-plena', rol: 'participant' as const };
+  const lunar = { id: 'lluna-plena', nom: 'Lluna plena', objectiuCel: { tipus: 'lluna' as const } };
+
+  it('obre la vista amb l’objectiu del fenomen del pla', async () => {
+    mockEvent = lunar;
+    await renderScreen(withEvent);
+    fireEvent.press(await screen.findByRole('button', { name: 'Apunta al cel' }));
+    expect(get).toHaveBeenCalledWith('/esdeveniments/lluna-plena', undefined, expect.anything());
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'moon' },
+    });
+  });
+
+  it('no surt en un pla sense fenomen, i no en demana cap', async () => {
+    await renderScreen();
+    await settle();
+    expect(screen.getByRole('header', { name: 'Cel estrellat a Àger' })).toBeOnTheScreen();
+    expect(get).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/esdeveniments\//),
+      undefined,
+      expect.anything(),
+    );
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+  });
+
+  it('no surt si el fenomen no té res a buscar al cel', async () => {
+    mockEvent = { ...lunar, objectiuCel: null };
+    await renderScreen(withEvent);
+    await settle();
+    expect(screen.getByText('Xat del pla')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+  });
+
+  it('no surt si el detall del fenomen falla', async () => {
+    mockEvent = new ApiError(500, 'internal', '');
+    await renderScreen(withEvent);
+    await settle();
+    expect(screen.getByText('Xat del pla')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+  });
+
+  it('no surt en un pla acabat', async () => {
+    mockEvent = lunar;
+    await renderScreen({
+      ...withEvent,
+      dataHoraInici: '2026-10-10T21:15:00.000Z',
+      dataHoraFi: '2026-10-11T00:00:00.000Z',
+    });
+    await settle();
+    expect(screen.getByText('Aquest pla ja ha passat')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+  });
 });

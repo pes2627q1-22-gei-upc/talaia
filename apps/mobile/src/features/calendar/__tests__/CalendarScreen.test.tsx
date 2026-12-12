@@ -1,10 +1,12 @@
 import type { Esdeveniment } from '@talaia/shared';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { motion, sizes } from '@/core/theme/tokens';
+
+import { useEventQuery } from '@/features/event/eventRepository';
 
 import { CalendarScreen } from '../CalendarScreen';
 import { useCalendarEventsQuery, useUpcomingEventsQuery } from '../calendarRepository';
@@ -16,6 +18,18 @@ jest.mock('@/features/event/useEventRecommendations', () => ({
     disabled: false,
     message: null,
   }),
+}));
+/**
+ * La mida de la lletra del sistema (`fontScale`). El mock de React Native la deixa al 200 %; els
+ * tests de «Apunta al cel» la canvien (cal substituir el mòdul, com a `EventDetailScreen.test`).
+ */
+let mockFontScale = 2;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 393, height: 852, scale: 3, fontScale: mockFontScale }),
+}));
+jest.mock('@/features/event/eventRepository', () => ({
+  useEventQuery: jest.fn(() => ({ data: undefined })),
 }));
 jest.mock('../calendarRepository', () => ({
   useCalendarEventsQuery: jest.fn(),
@@ -152,6 +166,48 @@ it('mostra el fenomen destacat i el seu botó principal', async () => {
   await renderCalendar();
   expect(screen.getByText('En els propers dies')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'On veure-ho' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Apunta al cel' })).toBeNull();
+});
+
+describe('«Apunta al cel» al destacat (TG-247)', () => {
+  beforeEach(() => {
+    jest
+      .mocked(useUpcomingEventsQuery)
+      .mockReturnValue({ data: { data: mockEvents } } as unknown as ReturnType<
+        typeof useUpcomingEventsQuery
+      >);
+    jest.mocked(useEventQuery).mockReturnValue({
+      data: { ...mockEvents[1], objectiuCel: { tipus: 'lluna' } },
+    } as ReturnType<typeof useEventQuery>);
+  });
+  afterEach(() => {
+    mockFontScale = 2;
+    jest
+      .mocked(useEventQuery)
+      .mockReturnValue({ data: undefined } as ReturnType<typeof useEventQuery>);
+  });
+
+  it('va a l’esquerra d’«On veure-ho», a parts iguals', async () => {
+    mockFontScale = 1;
+    await renderCalendar();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('calendar-featured-actions').props.style),
+    ).toMatchObject({ flexDirection: 'row' });
+    const sky = screen.getByRole('button', { name: 'Apunta al cel' });
+    const where = screen.getByRole('button', { name: 'On veure-ho' });
+    for (const button of [sky, where])
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
+    const row = screen.getByTestId('calendar-featured-actions');
+    expect(within(row).getAllByRole('button')).toEqual([sky, where]);
+  });
+
+  it('amb el text gran, un sota l’altre', async () => {
+    mockFontScale = 1.3;
+    await renderCalendar();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('calendar-featured-actions').props.style),
+    ).toMatchObject({ flexDirection: 'column' });
+  });
 });
 
 it('bloqueja els passats al mes anterior i ho explica', async () => {
