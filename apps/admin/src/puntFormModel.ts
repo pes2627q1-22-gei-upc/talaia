@@ -25,8 +25,7 @@ export type PuntFormValues = {
 type ParsedFields = Omit<PuntAdminNou, 'slug' | 'estat'>;
 
 export type ParseResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: string; field?: keyof PuntFormValues };
+  { ok: true; value: T } | { ok: false; error: string; field?: keyof PuntFormValues };
 
 export function createEmptyPuntForm(): PuntFormValues {
   return {

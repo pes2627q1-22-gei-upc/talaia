@@ -132,7 +132,7 @@ flowchart TB
 | Mapa a la barra, Alertes dins del Perfil | Barra inferior; Perfil → El que has desat | TG-278 |
 | Fenomen del mapa (HU47) | A dalt de la pestanya Mapa | TG-274 |
 | Full d'un lloc qualsevol (HU52) | Mapa → tocar qualsevol lloc | TG-310 |
-| Desa com a mirador (HU51) | Full del lloc i fitxa del punt | TG-311 |
+| Desa com a mirador (HU51) | Full d’un lloc triat al mapa | TG-311 |
 | Els meus miradors (HU51) | Perfil → El que has desat, al costat d'«Els meus favorits» | TG-312 |
 | Proposar un punt (HU28) | Full del lloc → «Proposa'l com a punt» | TG-215 |
 | Constel·lacions d'aquesta nit (HU32) | Explora → objectiu «Constel·lacions» (avui és «Aviat») | TG-210 |
@@ -179,7 +179,7 @@ flowchart TB
 | Tutorial sobre la navegació nova | TG-299 a TG-301 | Joan | 10–14/12 |
 | Prova amb usuaris de les sis accions de dalt, comptant tocs i ajudes | TG-283 | Vinyet | 11–14/12 |
 
-Les troballes 25 (alertes) i 26 (favorits) no tenien tasca. Amb aquesta estructura, la 26 la cobreixen els miradors (TG-312), i la 25, la TG-318 (Martina): les alertes es troben al Perfil, i la frase amb buits n'explica els paràmetres.
+Les troballes 25 (alertes) i 26 (favorits) no tenien tasca. Amb aquesta estructura, la 26 la cobreix l’accés als favorits des del Perfil, i la 25, la TG-318 (Martina): les alertes es troben al Perfil, i la frase amb buits n'explica els paràmetres.
 
 ## Com es comprova
 

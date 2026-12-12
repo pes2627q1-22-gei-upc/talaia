@@ -128,7 +128,11 @@
         "title": "We couldn't calculate the index",
         "description": "Try again in a little while."
       },
-      "propose": "Suggest this place"
+      "propose": "Propose it as a point",
+      "save": "Save as viewpoint",
+      "saveLogin": "Sign in to save viewpoints.",
+      "viewpoint": "Your viewpoint",
+      "viewpointSaved": "Saved to your viewpoints"
     }
   },
   "calendar": {
@@ -1312,10 +1316,14 @@
     "rating": "{{rating}} out of 5 stars"
   },
   "observation": {
+    "yourViewpoints": "Your viewpoints",
+    "points": "Spots",
+    "personalViewpoint": "Personal viewpoint",
+    "placesError": "We couldn't load the locations",
     "add": "Record observation",
     "addHint": "Choose a place and record your experience",
-    "point": "Point",
-    "choosePoint": "Choose a point",
+    "point": "Place",
+    "choosePoint": "Choose a place",
     "title": "Record observation",
     "close": "Close",
     "how": "How did it go?",
@@ -1454,6 +1462,51 @@
       "title": "Tap anywhere on the map",
       "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
       "ok": "OK"
+    }
+  },
+  "viewpoints": {
+    "title": "My viewpoints",
+    "count_one": "{{count}} viewpoint",
+    "count_other": "{{count}} viewpoints",
+    "help": "Alphabetical order · Tap a viewpoint to open it on the map. Swipe left to manage it.",
+    "loadError": "Could not load viewpoints",
+    "empty": "No viewpoints yet",
+    "emptyMessage": "Save a place on the map to find it here.",
+    "openMap": "Open the map",
+    "mapNamed": "Open {{name}} on the map",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "editTitle": "Edit viewpoint",
+    "name": "Viewpoint name",
+    "delete": "Delete viewpoint",
+    "deleteTitle": "Delete viewpoint?",
+    "deleteMessage": "Delete “{{name}}”?",
+    "deleteError": "Could not delete the viewpoint. Try again.",
+    "saveError": "Could not save the name. Check it is not already in use and try again.",
+    "notFound": "This viewpoint no longer exists",
+    "swipeHint": "Swipe left to edit or delete.",
+    "coordinates": "Coordinates (latitude, longitude)",
+    "createdAt": "Saved on",
+    "updatedAt": "Last updated",
+    "detailsTitle": "Viewpoint information",
+    "detailsHint": "These details cannot be edited.",
+    "save": {
+      "title": "Save as viewpoint",
+      "description": "Give it a name to find it on the map. Only you can see it.",
+      "name": "Viewpoint name",
+      "placeholder": "For example, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Save",
+      "saving": "Saving…",
+      "close": "Close",
+      "saved": "Viewpoint saved: {{name}}",
+      "errors": {
+        "nameTaken": "You already have a viewpoint with this name.",
+        "limit": "You already have {{max}} viewpoints.",
+        "sameSpot": "You already have a viewpoint at this place.",
+        "outside": "This place is outside Catalonia: it cannot be saved.",
+        "network": "Couldn't save it. Try again."
+      }
     }
   }
 }

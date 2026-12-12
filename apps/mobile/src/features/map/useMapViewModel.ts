@@ -1,13 +1,14 @@
 import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 import { useTheme } from '@/core/theme/theme';
 import { svgIcon } from '@/shared/ui/svgIcon';
 
+import { useAuthState } from '../auth/AuthProvider';
 import { roundCoord } from '../explore/exploreModel';
 import { useCurrentPlaceQuery } from '../explore/locationRepository';
 import { proposalConfirmation } from '../proposals/proposalConfirmation';
@@ -17,9 +18,12 @@ import {
   type RecommendationParams,
 } from '../recommendations/recommendationsModel';
 import { useRecommendationsViewModel } from '../recommendations/useRecommendationsViewModel';
+import { useFavoritesQuery } from '../point/favoritesRepository';
+import { useViewpointsQuery } from '../viewpoints/viewpointsRepository';
 
 import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
+import type { PersonalMarkers } from './personalMarkers';
 import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
 import { pointConditions } from './pointConditions';
 import { useDeviceHeading } from './useDeviceHeading';
@@ -107,7 +111,23 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 export function useMapViewModel() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<RecommendationParams>();
+  const params = useLocalSearchParams<
+    RecommendationParams & {
+      idMirador?: string;
+      latMirador?: string;
+      lonMirador?: string;
+      nomMirador?: string;
+    }
+  >();
+  const latMirador = Number(params.latMirador);
+  const lonMirador = Number(params.lonMirador);
+  const viewpoint =
+    params.latMirador &&
+    params.lonMirador &&
+    Number.isFinite(latMirador) &&
+    Number.isFinite(lonMirador)
+      ? { lat: latMirador, lon: lonMirador, label: params.nomMirador ?? '', kind: 'spot' as const }
+      : null;
   const location = useCurrentPlaceQuery();
   // `isStale` es llegeix en pintar: React Query només torna a pintar per les propietats llegides,
   // i així el hook sap quan la ubicació caduca encara que no passi res més.
@@ -167,8 +187,27 @@ export function useMapViewModel() {
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
   const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
-  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
-  const spot = useMapSpot(place, points);
+  // Els miradors i els favorits surten sempre, també amb un rànquing (HU51). Sense sessió, cap.
+  const { user } = useAuthState();
+  const signedIn = user !== null;
+  const viewpoints = useViewpointsQuery(signedIn).data;
+  const favorites = useFavoritesQuery(signedIn).data;
+  const personal = useMemo<PersonalMarkers>(
+    () => ({
+      viewpoints: signedIn ? (viewpoints ?? []) : [],
+      favorites: signedIn ? (favorites ?? []).map(({ id, lat, lon }) => ({ id, lat, lon })) : [],
+    }),
+    [signedIn, viewpoints, favorites],
+  );
+  const spot = useMapSpot(place, points, {
+    signedIn,
+    viewpoints,
+    initialSpot: viewpoint && {
+      lat: viewpoint.lat,
+      lon: viewpoint.lon,
+      ...(params.idMirador ? { viewpointId: params.idMirador } : {}),
+    },
+  });
   const currentPoint = selectedPoint
     ? (points.features.find(({ properties }) => properties.id === selectedPoint.properties.id) ??
       null)
@@ -252,7 +291,15 @@ export function useMapViewModel() {
   const denied = location.data?.status === 'denied' ? location.data : null;
   // L'origen d'un rànquing «A prop meu» triat al mapa: la ubicació de l'usuari ja es veu sola.
   const picked = params.aprop === 'triat' ? parseQuery(params) : null;
-  const spotCard = !recommendations && mode !== 'picking' ? spot.card : null;
+  const selectedViewpoint =
+    viewpoint && spot.spot?.lat === viewpoint.lat && spot.spot?.lon === viewpoint.lon;
+  const spotCard =
+    !recommendations && mode !== 'picking' && spot.card
+      ? {
+          ...spot.card,
+          title: selectedViewpoint && viewpoint.label ? viewpoint.label : spot.card.title,
+        }
+      : null;
 
   const entries = catalogList
     ? catalogEntries(points, phenomenon).map(({ clouds, ...entry }) => ({
@@ -265,6 +312,7 @@ export function useMapViewModel() {
 
   return {
     catalogList,
+    viewpointMode: viewpoint !== null,
     catalogEntries: entries,
     // El rànquing d'una cerca porta l'índex de la millor hora (no les condicions): manté la xifra.
     markers: recommendations || phenomenon ? ('index' as const) : ('conditions' as const),
@@ -318,8 +366,13 @@ export function useMapViewModel() {
       : mode === 'picking' && pickedOrigin
         ? { ...pickedOrigin, label: t('map.origin'), kind: 'spot' as const }
         : spotCard && spot.spot
-          ? { ...spot.spot, label: t('map.spot.marker'), kind: 'spot' as const }
-          : null,
+          ? {
+              lat: spot.spot.lat,
+              lon: spot.spot.lon,
+              label: selectedViewpoint ? viewpoint.label : t('map.spot.marker'),
+              kind: 'spot' as const,
+            }
+          : viewpoint,
     hint:
       hintSeen || recommendations || mode === 'picking'
         ? null
@@ -396,6 +449,24 @@ export function useMapViewModel() {
             },
           }
         : null,
+    personal,
+    saveViewpoint: spot.saveSheet,
+    // Un mirador obre el full del lloc amb el seu nom; triant d'on surts, és un origen com un altre.
+    onViewpointPress: recommendations
+      ? undefined
+      : async (id: string) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const mirador = viewpoints?.find((item) => item.id === id);
+          if (mode === 'picking') {
+            if (mirador) setPickedOrigin({ lat: mirador.lat, lon: mirador.lon });
+            return;
+          }
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
+          setSelectedPoint(null);
+          spot.pickViewpoint(id);
+        },
     onMapPress:
       mode === 'picking'
         ? async (lat: number, lon: number) => {
@@ -415,7 +486,11 @@ export function useMapViewModel() {
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
     // resultats tornen a la pestanya d'on s'han obert, o al fenomen del Calendari (ADR-0043).
-    back: recommendations ? resultsBack(params, t) : null,
+    back: viewpoint
+      ? { to: t('viewpoints.title'), fallback: '/miradors' as const }
+      : recommendations
+        ? resultsBack(params, t)
+        : null,
     retryLabel: t('map.retry'),
     retry: () => {
       void query.refetch();
@@ -437,7 +512,9 @@ export function useMapViewModel() {
       }
     },
     mapStyle: nightStyle,
-    camera,
+    camera: viewpoint
+      ? { ...camera, center: [viewpoint.lon, viewpoint.lat] as [number, number], zoom: 13 }
+      : camera,
     accessibilityLabel: t('map.a11y'),
   };
 }

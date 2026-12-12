@@ -140,6 +140,7 @@ integration('trofeus amb PostgreSQL', () => {
         dataHora: new Date('2026-07-20T22:00:00Z'),
         nit: '2026-07-20',
         valoracio: 3,
+        valoracioLloc: null,
         notes: null,
         fotos: [],
       };
@@ -262,6 +263,7 @@ integration('trofeus amb PostgreSQL', () => {
         dataHora: new Date('2026-01-05T00:00:00Z'),
         nit: '2026-01-01',
         valoracio: 3,
+        valoracioLloc: null,
         notes: null,
         fotos: [],
       });
@@ -386,6 +388,7 @@ integration('trofeus amb PostgreSQL', () => {
         dataHora: new Date('2027-12-15T22:00:00Z'),
         nit: '2027-12-15',
         valoracio: 3,
+        valoracioLloc: null,
         notes: null,
         fotos: [],
       });
@@ -408,6 +411,7 @@ integration('trofeus amb PostgreSQL', () => {
         dataHora: new Date('2027-12-16T22:00:00Z'),
         nit: '2027-12-16',
         valoracio: 3,
+        valoracioLloc: null,
         notes: null,
         fotos: [],
       });
@@ -469,6 +473,7 @@ integration('trofeus amb PostgreSQL', () => {
         dataHora: new Date(`2026-07-20T${hora}:00Z`),
         nit: '2026-07-20',
         valoracio: 4,
+        valoracioLloc: null,
         notes: null,
         fotos: [],
       });
