@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { ApiError } from '@/core/api/httpClient';
+import { localDate } from '@/features/plans/planModel';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { observationsRepository } from '../observationsRepository';
@@ -548,7 +549,6 @@ describe('modificar una observació (TG-204)', () => {
       useObservationViewModel('montsec', undefined, undefined, withSeconds),
     );
     await act(() => result.current.changeTime(23, 15));
-    expect(result.current.eventEdited).toBe(true);
     await act(() => result.current.changeTime(22, 14));
     expect(result.current.eventEdited).toBe(false);
     expect(result.current.date.toISOString()).toBe(withSeconds.dataHora);
@@ -564,10 +564,10 @@ describe('modificar una observació (TG-204)', () => {
     const { result } = await renderHook(() =>
       useObservationViewModel('montsec', undefined, undefined, saved),
     );
-    const original = new Date(saved.dataHora);
-    await act(() => result.current.changeTime(23, 15));
+    const original = localDate(new Date(saved.dataHora));
+    await act(() => result.current.changeDate('2026-12-10'));
     expect(result.current.eventEdited).toBe(true);
-    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    await act(() => result.current.changeDate(original));
     expect(result.current.eventEdited).toBe(false);
     await act(() => result.current.setRating(5));
     await act(async () => {
@@ -575,5 +575,37 @@ describe('modificar una observació (TG-204)', () => {
     });
     // Ni `esdevenimentId: null` ni `dataHora`: només la valoració.
     expect(observationsRepository.update).toHaveBeenCalledWith('obs', { valoracio: 5 });
+  });
+
+  test('corregir l’hora manté el fenomen desat i el 422 avisa si ja no hi encaixa', async () => {
+    jest.mocked(observationsRepository.update).mockRejectedValue(
+      Object.assign(new ApiError(422, 'event_outside_observation_window', 'error'), {
+        code: 'event_outside_observation_window',
+      }),
+    );
+    const geminides = { id: 'geminides' } as never as import('@talaia/shared').Esdeveniment;
+    jest.mocked(observationsRepository.events).mockResolvedValue({ data: [geminides] } as never);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, 'geminides', saved),
+    );
+    await waitFor(() => expect(result.current.event).toBe(geminides));
+    await act(() => result.current.changeTime(22, 30));
+    expect(result.current.eventEdited).toBe(false);
+    expect(result.current.event).toBe(geminides);
+    await act(async () => {
+      await result.current.save();
+    });
+    // Només la `dataHora`: el fenomen desat no s'envia ni es treu, i l'API el torna a validar.
+    const changes = jest.mocked(observationsRepository.update).mock.calls[0]![1];
+    expect(changes).toEqual({ dataHora: expect.any(String) });
+    expect(new Date(changes.dataHora!).getMinutes()).toBe(30);
+    expect(result.current.error).toBe('observation.eventWindowError');
+  });
+
+  test('en registrar-ne una de nova, canviar l’hora encara treu el fenomen triat', async () => {
+    const { result } = await renderHook(() => useObservationViewModel('montsec'));
+    await act(() => result.current.setEvent({ id: 'lluna' } as never));
+    await act(() => result.current.changeTime(1, 0));
+    expect(result.current.event).toBeNull();
   });
 });
