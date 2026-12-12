@@ -1,4 +1,4 @@
-import type { IndexHora, VisibilitatUbicacio } from '@talaia/shared';
+import type { IndexHora, MiradorPersonal, VisibilitatUbicacio } from '@talaia/shared';
 import { act, renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -21,6 +21,17 @@ jest.mock('../visibilityRepository', () => ({
 }));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+
+// El full de «Desa com a mirador» es prova al seu ViewModel: aquí, només que s'obre i què passa
+// quan s'ha desat.
+const mockOpenSave = jest.fn();
+let mockOnSaved: ((mirador: MiradorPersonal) => void) | undefined;
+jest.mock('../../viewpoints/useSaveViewpointViewModel', () => ({
+  useSaveViewpointViewModel: (onSaved: (mirador: MiradorPersonal) => void) => {
+    mockOnSaved = onSaved;
+    return { open: mockOpenSave, sheet: { visible: false } };
+  },
+}));
 
 const barcelona = { name: 'Barcelona', lat: 41.38712, lon: 2.16994 };
 const result = (overrides: Partial<VisibilitatUbicacio> = {}): VisibilitatUbicacio => ({
@@ -301,7 +312,7 @@ describe('la previsió de 48 h (HU52, full 10)', () => {
   });
 });
 
-describe('«Proposa aquest lloc» (TG-215)', () => {
+describe("«Proposa'l com a punt» (TG-215)", () => {
   beforeEach(async () => {
     await i18n.changeLanguage('ca');
     jest.mocked(router.push).mockClear();
@@ -334,7 +345,7 @@ describe('«Proposa aquest lloc» (TG-215)', () => {
       expect(hook.current.card?.state.kind).toBe(kind);
 
       const actions = hook.current.card?.actions ?? [];
-      expect(actions.map((action) => action.label)).toEqual(['Proposa aquest lloc']);
+      expect(actions.map((action) => action.label)).toEqual(["Proposa'l com a punt"]);
       actions[0]?.onPress();
       expect(router.push).toHaveBeenCalledWith({
         pathname: '/proposa-punt',
@@ -362,7 +373,7 @@ describe('«Proposa aquest lloc» (TG-215)', () => {
     const { result: hook } = await renderHook(() => useMapSpot(barcelona));
     await act(async () => hook.current.pick(41.652, 0.389));
     expect(hook.current.card?.actions.map((action) => action.label)).toEqual([
-      'Proposa aquest lloc',
+      "Proposa'l com a punt",
     ]);
   });
 
@@ -395,5 +406,130 @@ describe('distància i temps en cotxe', () => {
     expect(km).toBeLessThan(86);
     expect(travelMinutes(100)).toBe(130);
     expect(travelMinutes(0)).toBe(0);
+  });
+});
+
+describe('«Desa com a mirador» (TG-311)', () => {
+  const mirador: MiradorPersonal = {
+    id: 'm1',
+    nom: 'La Collada',
+    lat: 42.0112,
+    lon: 1.3089,
+    dataCreacio: '2026-12-09T18:00:00Z',
+    dataActualitzacio: '2026-12-09T18:00:00Z',
+  };
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('ca');
+    mockOpenSave.mockClear();
+    mockQuery = {
+      data: undefined,
+      isError: false,
+      isFetching: false,
+      error: null,
+      refetch: jest.fn(),
+    };
+  });
+
+  it.each([
+    ['abans de calcular, secundari', {}, false, 'idle', false],
+    ['carregant, secundari', {}, true, 'loading', false],
+    ['amb el resultat, l’únic principal', { data: result() }, true, 'result', true],
+    [
+      'amb un error que es pot reintentar, secundari',
+      { isError: true, error: new ApiError(503, 'meteo_unavailable', '') },
+      true,
+      'problem',
+      false,
+    ],
+    [
+      'amb massa consultes (sense reintent), principal',
+      { isError: true, error: new ApiError(429, 'too_many_requests', '') },
+      true,
+      'problem',
+      true,
+    ],
+  ])('%s', async (_case, query, calculate, kind, primary) => {
+    mockQuery = { ...mockQuery, ...query };
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: true }),
+    );
+    await act(async () => hook.current.pick(42.0112345, 1.3089123));
+    if (calculate) await act(async () => press(hook.current.card));
+    expect(hook.current.card?.state.kind).toBe(kind);
+    expect(hook.current.card?.save).toEqual({
+      label: 'Desa com a mirador',
+      onPress: expect.any(Function),
+      primary,
+      disabled: false,
+      hint: null,
+    });
+    hook.current.card?.save?.onPress();
+    expect(mockOpenSave).toHaveBeenCalledWith({ lat: 42.0112345, lon: 1.3089123 });
+  });
+
+  it('fora de Catalunya no surt, ni abans de calcular ni quan /visibilitat ho diu', async () => {
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: true }),
+    );
+    await act(async () => hook.current.pick(41.6488, -0.8891));
+    expect(hook.current.card?.save).toBeNull();
+
+    mockQuery = { ...mockQuery, isError: true, error: new ApiError(422, 'fora_de_catalunya', '') };
+    await act(async () => hook.current.pick(42.5078, 1.5211));
+    await act(async () => press(hook.current.card));
+    expect(hook.current.card?.save).toBeNull();
+  });
+
+  it('sense sessió surt desactivat, amb la pista d’iniciar la sessió', async () => {
+    const { result: hook } = await renderHook(() => useMapSpot(barcelona));
+    await act(async () => hook.current.pick(42.0112, 1.3089));
+    expect(hook.current.card?.save).toMatchObject({
+      disabled: true,
+      hint: 'Inicia la sessió per desar miradors.',
+    });
+  });
+
+  it('un mirador tocat al mapa porta el seu nom i no ofereix desar-lo', async () => {
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: true, viewpoints: [mirador] }),
+    );
+    await act(async () => hook.current.pickViewpoint('m1'));
+    expect(hook.current.spot).toMatchObject({ lat: 42.0112, lon: 1.3089 });
+    expect(hook.current.card).toMatchObject({ title: 'La Collada', notCatalog: 'El teu mirador' });
+    expect(hook.current.card?.save).toBeNull();
+    // Es pot proposar igualment a la comunitat (HU28).
+    expect(hook.current.card?.actions.map((action) => action.label)).toEqual([
+      "Proposa'l com a punt",
+    ]);
+    // Calcula l'índex com qualsevol lloc.
+    expect(hook.current.card?.state.kind).toBe('idle');
+  });
+
+  it('un mirador que ja no és a la llista no obre res', async () => {
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: true, viewpoints: [] }),
+    );
+    await act(async () => hook.current.pickViewpoint('m1'));
+    expect(hook.current.card).toBeNull();
+  });
+
+  it('en desar-lo, el full passa a ser el del mirador i ho diu', async () => {
+    let viewpoints: MiradorPersonal[] = [];
+    const { result: hook, rerender } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: true, viewpoints }),
+    );
+    await act(async () => hook.current.pick(42.0112, 1.3089));
+    viewpoints = [mirador];
+    await act(async () => mockOnSaved?.(mirador));
+    await rerender({});
+    expect(hook.current.card).toMatchObject({
+      title: 'La Collada',
+      notCatalog: 'Desat als teus miradors',
+      save: null,
+    });
+    // Un toc nou és un lloc qualsevol.
+    await act(async () => hook.current.pick(41.9, 2.1));
+    expect(hook.current.card?.title).toBe('Lloc triat');
   });
 });

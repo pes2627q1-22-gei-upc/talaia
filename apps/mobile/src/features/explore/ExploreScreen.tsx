@@ -211,7 +211,7 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: spacing.lg,
     paddingHorizontal: spacing.ml,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.sm,
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.ms },
   iconButton: {

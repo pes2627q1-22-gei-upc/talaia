@@ -295,6 +295,7 @@ export interface RegistresObservacio {
   perfilId: string;
   puntId: string | null;
   valoracio: number;
+  valoracioLloc: number | null;
 }
 
 export interface TipusFenomen {

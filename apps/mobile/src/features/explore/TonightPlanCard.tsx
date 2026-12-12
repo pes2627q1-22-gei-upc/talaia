@@ -90,7 +90,7 @@ function TonightPlanContent({ plan, now }: { plan: Pla; now: Date }) {
             {travel ? ` · ${travel}` : ''}
           </AppText>
         </View>
-        <PlanIndex plan={plan} layout="side" />
+        <PlanIndex plan={plan} size="md" />
       </View>
       <View style={styles.actions}>
         {point.status === 'ok' && (

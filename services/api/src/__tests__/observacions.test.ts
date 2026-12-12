@@ -337,6 +337,13 @@ describe('POST /api/v1/observacions', () => {
     expect(body.fotos.map((f) => f.url)).toEqual([null, null]);
   });
 
+  it('accepta la valoració del lloc en un punt, a part de la de la nit (HU53)', async () => {
+    const res = await crea(MARIA.auth, { ...NOU, valoracioLloc: 2 });
+    expect(res.status).toBe(201);
+    expect(res.body.valoracio).toBe(4);
+    expect(memory.repo.create.mock.calls[0]![1]).toMatchObject({ valoracio: 4, valoracioLloc: 2 });
+  });
+
   it('sense fotos, cap pujada', async () => {
     const res = await crea(MARIA.auth, NOU);
     expect(res.status).toBe(201);
@@ -347,6 +354,14 @@ describe('POST /api/v1/observacions', () => {
     ['valoracio = 0', { ...NOU, valoracio: 0 }],
     ['valoracio = 6', { ...NOU, valoracio: 6 }],
     ['valoracio decimal', { ...NOU, valoracio: 3.5 }],
+    ['valoracioLloc = 0', { ...NOU, valoracioLloc: 0 }],
+    ['valoracioLloc = 6', { ...NOU, valoracioLloc: 6 }],
+    ['valoracioLloc decimal', { ...NOU, valoracioLloc: 3.5 }],
+    ['valoracioLloc null', { ...NOU, valoracioLloc: null }],
+    [
+      'valoracioLloc en un mirador personal',
+      { ...NOU, puntId: undefined, miradorId: CASA, valoracioLloc: 4 },
+    ],
     ['6 fotos', { ...NOU, fotos: Array.from({ length: 6 }, () => ({ tipus: 'image/jpeg' })) }],
     ['un tipus que el bucket no accepta', { ...NOU, fotos: [{ tipus: 'image/gif' }] }],
     ['un perfilId al cos', { ...NOU, perfilId: PERE.perfil }],

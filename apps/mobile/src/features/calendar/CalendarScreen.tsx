@@ -29,7 +29,7 @@ export function CalendarScreen() {
 
   return (
     <GestureHandlerRootView style={styles.screen}>
-      <Screen title={vm.title} subtitle={vm.subtitle} edges={['top', 'left', 'right']}>
+      <Screen title={vm.title} subtitle={vm.subtitle} edges={['top', 'left', 'right']} flushBottom>
         <ScrollView
           ref={scroll}
           contentContainerStyle={styles.content}

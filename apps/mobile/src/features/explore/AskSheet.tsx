@@ -18,6 +18,7 @@ export const GOAL_ICONS: Partial<Record<ObjectiuObservacio, number>> = {
   pluja_estels: require('@/assets/images/explora/pluja-estels.svg'),
   via_lactia: require('@/assets/images/explora/via-lactia.svg'),
   cel_estrellat: require('@/assets/images/explora/cel-estrellat.svg'),
+  constellacions: require('@/assets/images/explora/constellacions.svg'),
 };
 const placeIcon = require('@/assets/images/explora/ubicacio.svg');
 const chevronIcon = require('@/assets/images/calendar/chevron-down.svg');
