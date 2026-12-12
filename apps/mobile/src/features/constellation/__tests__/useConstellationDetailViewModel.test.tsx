@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { ApiError, apiGet } from '@/core/api/httpClient';
@@ -17,6 +18,7 @@ jest.mock('@/core/api/httpClient', () => ({
 jest.mock('@/features/explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(),
 }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const get = jest.mocked(apiGet);
 const location = jest.mocked(useCurrentPlaceQuery);
 
@@ -256,4 +258,76 @@ it('fora de Catalunya, calcula la nit des del centre i ho diu, sense reintent', 
     'tonight.from',
     'Des del centre de Catalunya (ets fora de Catalunya)',
   );
+});
+
+describe('«Apunta al cel» i «On veure-la» (TG-247, TG-213)', () => {
+  const labels = (actions: readonly { label: string; variant?: string }[]) =>
+    actions.map(({ label, variant }) => [label, variant]);
+
+  beforeEach(() => jest.mocked(router.push).mockClear());
+
+  it('amb la ubicació i visible, el secundari a l’esquerra i el principal a la dreta', async () => {
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    expect(labels(result.current.actions)).toEqual([
+      ['Apunta al cel', 'secondary'],
+      ['On veure-la', 'primary'],
+    ]);
+  });
+
+  it('«Apunta al cel» obre la vista amb el codi IAU', async () => {
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    result.current.actions[0]!.onPress();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'Ori' },
+    });
+  });
+
+  it('«On veure-la» obre el mapa amb les constel·lacions, la nit de la fitxa i l’origen', async () => {
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    result.current.actions[1]!.onPress();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/recomanacions',
+      params: {
+        objectiu: 'constellacions',
+        // La nit de `/constellacions/visibles`: la mateixa que diu la fitxa.
+        data: visibles.nit,
+        lat: '41.387',
+        lon: '2.169',
+        desDe: '22',
+        finsA: '6',
+        tempsMaxim: '150',
+        lloc: 'Barcelona',
+      },
+    });
+  });
+
+  it('si aquesta nit no es veu, només «Apunta al cel»', async () => {
+    const { result } = await renderVm('Cru');
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'hidden'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    expect(labels(result.current.actions)).toEqual([['Apunta al cel', 'secondary']]);
+  });
+
+  it('sense la ubicació de l’usuari (des del centre), només «Apunta al cel»', async () => {
+    locateAt({ status: 'denied', canAskAgain: false });
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current).toHaveProperty('tonight.status', 'visible'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    expect(labels(result.current.actions)).toEqual([['Apunta al cel', 'secondary']]);
+  });
+
+  it('mentre es calcula la nit, només «Apunta al cel»', async () => {
+    locateAt(undefined, true);
+    const { result } = await renderVm();
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    if (result.current.status !== 'ok') throw new Error('sense fitxa');
+    expect(labels(result.current.actions)).toEqual([['Apunta al cel', 'secondary']]);
+  });
 });

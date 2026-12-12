@@ -17,10 +17,24 @@ jest.mock('@/core/api/httpClient', () => ({
   apiGet: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { canDismiss: jest.fn(() => false), back: jest.fn(), replace: jest.fn() },
+  router: {
+    canDismiss: jest.fn(() => false),
+    back: jest.fn(),
+    replace: jest.fn(),
+    push: jest.fn(),
+  },
 }));
 jest.mock('@/features/explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(),
+}));
+/**
+ * La mida de la lletra del sistema (`fontScale`). El mock de React Native la deixa al 200 % i
+ * `jest.spyOn` sobre `import * as` de `react-native` no arriba als components: es canvia el mòdul.
+ */
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 393, height: 852, scale: 3, fontScale: mockFontScale }),
 }));
 const get = jest.mocked(apiGet);
 
@@ -76,8 +90,8 @@ it('mostra el cel, el nom, quan la veuràs, com trobar-la i el mite', async () =
   expect(screen.getByText(orio.descripcio!)).toBeOnTheScreen();
   expect(screen.getByRole('link', { name: 'Obre la font' })).toBeOnTheScreen();
   expect(screen.getByRole('link', { name: 'Llicència CC BY-SA 4.0' })).toBeOnTheScreen();
-  // Res que no funcioni: «Apunta al cel» i «On veure-la» són d'altres tasques.
-  expect(screen.queryByRole('button', { name: /Apunta al cel|On veure-la/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Apunta al cel' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'On veure-la' })).toBeOnTheScreen();
 });
 
 it('els enllaços i l’enrere es poden tocar amb el dit', async () => {
@@ -137,5 +151,97 @@ it('en castellà, els textos i el contingut en castellà', async () => {
   expect(get).toHaveBeenCalledWith('/constellacions/Ori', undefined, {
     signal: expect.anything(),
     headers: { 'Accept-Language': 'es' },
+  });
+});
+
+describe('«Apunta al cel» i «On veure-la» a sota (TG-247, TG-213)', () => {
+  type Node = { type: unknown; parent: Node | null; props: Record<string, unknown> };
+  const insideScroll = (node: Node | null): boolean =>
+    !!node && (node.type === 'RCTScrollView' || insideScroll(node.parent));
+  const rowOf = () => screen.getByTestId('action-bar-row');
+  const textScale = (fontScale: number) => {
+    mockFontScale = fontScale;
+  };
+
+  beforeEach(() => textScale(1));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('són fixos fora del scroll, el secundari a l’esquerra i el principal a la dreta, a parts iguals', async () => {
+    await renderScreen();
+    const where = await screen.findByRole('button', { name: 'On veure-la' });
+    const sky = screen.getByRole('button', { name: 'Apunta al cel' });
+    for (const button of [sky, where]) {
+      expect(insideScroll(button as unknown as Node)).toBe(false);
+      // A parts iguals, sense que l'un empenyi l'altre fora de la pantalla.
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+        flex: 1,
+        minWidth: 0,
+        minHeight: sizes.button,
+      });
+    }
+    expect(StyleSheet.flatten(rowOf().props.style)).toMatchObject({ flexDirection: 'row' });
+    // L'ordre del dibuix és el de la fila: «Apunta al cel» a l'esquerra.
+    expect(
+      screen
+        .getAllByText(/^(Apunta al cel|On veure-la)$/)
+        .map((text) => text.props.children as string),
+    ).toEqual(['Apunta al cel', 'On veure-la']);
+  });
+
+  it('les etiquetes no es tallen: cap límit de línies', async () => {
+    await renderScreen();
+    await screen.findByRole('button', { name: 'On veure-la' });
+    for (const label of ['Apunta al cel', 'On veure-la']) {
+      expect(screen.getByText(label).props.numberOfLines).toBeUndefined();
+    }
+  });
+
+  it('si aquesta nit no es veu, «Apunta al cel» sol ocupa tota l’amplada', async () => {
+    await renderScreen('And');
+    await screen.findByText('No es veu aquesta nit');
+    expect(screen.queryByRole('button', { name: 'On veure-la' })).toBeNull();
+    const sky = screen.getByRole('button', { name: 'Apunta al cel' });
+    expect(StyleSheet.flatten(sky.props.style)).toMatchObject({ flex: 1 });
+    expect(screen.getAllByText(/^(Apunta al cel|On veure-la)$/)).toHaveLength(1);
+  });
+
+  it('amb el text del sistema gran, un sota l’altre perquè no se superposin', async () => {
+    textScale(2);
+    await renderScreen();
+    await screen.findByRole('button', { name: 'On veure-la' });
+    expect(StyleSheet.flatten(rowOf().props.style)).toMatchObject({ flexDirection: 'column' });
+    // Apilats, cada botó té l'amplada de la barra: cap `flex: 1` que el faci zero d'alt.
+    for (const label of ['Apunta al cel', 'On veure-la']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(StyleSheet.flatten(button.props.style).flex).toBeUndefined();
+      expect(screen.getByText(label).props.numberOfLines).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['ca', 'Apunta al cel', 'On veure-la'],
+    ['es', 'Apunta al cielo', 'Dónde verla'],
+    ['en', 'Point at the sky', 'Where to see it'],
+  ])('en %s, «%s» i «%s»', async (language, sky, where) => {
+    await i18n.changeLanguage(language);
+    await renderScreen();
+    expect(await screen.findByRole('button', { name: where })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: sky })).toBeOnTheScreen();
+  });
+
+  it('«Apunta al cel» obre la vista amb la constel·lació i «On veure-la», el mapa', async () => {
+    await renderScreen();
+    fireEvent.press(await screen.findByRole('button', { name: 'On veure-la' }));
+    expect(router.push).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        pathname: '/recomanacions',
+        params: expect.objectContaining({ objectiu: 'constellacions', data: visibles.nit }),
+      }),
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Apunta al cel' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/apunta-al-cel',
+      params: { objectiu: 'Ori' },
+    });
   });
 });

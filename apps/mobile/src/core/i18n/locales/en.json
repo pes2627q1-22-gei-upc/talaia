@@ -219,7 +219,9 @@
     "notFoundMessage": "Go back to the list and choose another one.",
     "errorTitle": "We couldn't load the constellation",
     "errorMessage": "Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "pointSky": "Point at the sky",
+    "whereToSee": "Where to see it"
   },
   "event": {
     "radiant": "Radiant",
@@ -260,7 +262,8 @@
     "errorMessage": "Check your connection and try again.",
     "retry": "Try again",
     "whereToWatch": "Where to watch",
-    "alert": "Notify me if it's a good night"
+    "alert": "Notify me if it's a good night",
+    "pointSky": "Point at the sky"
   },
   "profile": {
     "observations": "Observations and trophies",

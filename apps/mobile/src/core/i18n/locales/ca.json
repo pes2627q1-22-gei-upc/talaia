@@ -219,7 +219,9 @@
     "notFoundMessage": "Torna a la llista i tria'n una altra.",
     "errorTitle": "No hem pogut carregar la constel·lació",
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
-    "retry": "Torna-ho a provar"
+    "retry": "Torna-ho a provar",
+    "pointSky": "Apunta al cel",
+    "whereToSee": "On veure-la"
   },
   "event": {
     "radiant": "Radiant",
@@ -260,7 +262,8 @@
     "errorMessage": "Comprova la connexió i torna-ho a provar.",
     "retry": "Torna-ho a provar",
     "whereToWatch": "On veure-ho",
-    "alert": "Avisa'm si serà bona nit"
+    "alert": "Avisa'm si serà bona nit",
+    "pointSky": "Apunta al cel"
   },
   "profile": {
     "observations": "Observacions i trofeus",

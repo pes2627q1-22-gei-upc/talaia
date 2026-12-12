@@ -7,6 +7,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { makeStyles, useTheme } from '@/core/theme/theme';
 import { motion, radii, sizes, spacing, typography } from '@/core/theme/tokens';
 import { random } from '@/features/event/EventSky';
+import { ActionBar } from '@/shared/ui/ActionBar';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -132,15 +133,19 @@ function Tonight({
 }
 
 /**
- * Fitxa d'una constel·lació (HU33), com el mockup 16 de la Incepció. «Apunta al cel» (TG-247) i
- * «On veure-la» (TG-213, amb el millor punt sobre el cel) no hi són encara.
+ * Fitxa d'una constel·lació (HU33), com el mockup 16 de la Incepció. A sota, fora del scroll,
+ * «Apunta al cel» (TG-247) i «On veure-la» (TG-213), com a la fitxa del fenomen.
  */
 export function ConstellationDetailScreen({ code }: { code: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const vm = useConstellationDetailViewModel(code);
   return (
-    <Screen title={vm.title} back={vm.back}>
+    <Screen
+      title={vm.title}
+      back={vm.back}
+      footer={vm.status === 'ok' ? <ActionBar actions={vm.actions} /> : undefined}
+    >
       {vm.status === 'loading' ? (
         <View style={styles.body} testID="constellation-loading">
           <Skeleton height={sizes.eventSky * 2} radius="lg" />

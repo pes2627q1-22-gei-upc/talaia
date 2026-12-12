@@ -219,7 +219,9 @@
     "notFoundMessage": "Vuelve a la lista y elige otra.",
     "errorTitle": "No hemos podido cargar la constelación",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
-    "retry": "Vuelve a intentarlo"
+    "retry": "Vuelve a intentarlo",
+    "pointSky": "Apunta al cielo",
+    "whereToSee": "Dónde verla"
   },
   "event": {
     "radiant": "Radiante",
@@ -260,7 +262,8 @@
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
     "whereToWatch": "Dónde verlo",
-    "alert": "Avísame si será buena noche"
+    "alert": "Avísame si será buena noche",
+    "pointSky": "Apunta al cielo"
   },
   "profile": {
     "observations": "Observaciones y trofeos",
