@@ -94,12 +94,16 @@ jest.mock('../../recommendations/useRecommendationsViewModel', () => ({
 }));
 
 let mockPoints: import('../pointMarkers').MapPoints['features'];
+let mockPositionsOnly = false;
 const mockPointsQuery = jest.fn();
 jest.mock('../mapRepository', () => ({
   useMapPointsQuery: (...args: unknown[]) => (
     mockPointsQuery(...args),
     {
-      data: { type: 'FeatureCollection', features: mockPoints },
+      data: mockPositionsOnly ? undefined : { type: 'FeatureCollection', features: mockPoints },
+      positions: mockPositionsOnly
+        ? { type: 'FeatureCollection', features: mockPoints }
+        : undefined,
       isPending: false,
       isError: false,
       isFetching: false,
@@ -182,6 +186,23 @@ describe('miradors i favorits al mapa (TG-311, HU51)', () => {
     expect(result.current.origin).toMatchObject({ lat: 42.0112, lon: 1.3089, kind: 'spot' });
   });
 
+  it('canvia de la targeta del punt al full del mirador', async () => {
+    mockUser = { id: 'u1' };
+    mockPoints = [
+      {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [0.75, 42.05] },
+        properties: { id: 'montsec', nom: 'Montsec', municipi: 'Àger' },
+      },
+    ];
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.openPoint('montsec'));
+    expect(result.current.selectedPoint).not.toBeNull();
+    await act(async () => result.current.onViewpointPress?.('m1'));
+    expect(result.current.selectedPoint).toBeNull();
+    expect(result.current.spot?.title).toBe('La Collada');
+  });
+
   it('un mirador obert des d’«Els meus miradors» és el seu: amb el nom i sense desar-lo de nou', async () => {
     mockUser = { id: 'u1' };
     mockParams = {
@@ -235,6 +256,7 @@ describe('useMapViewModel', () => {
     mockLocation = { data: undefined, isError: false };
     mockParams = {};
     mockPoints = [];
+    mockPositionsOnly = false;
     mockRecommendations = null;
     jest.mocked(router.push).mockClear();
     await i18n.changeLanguage('ca');
@@ -248,6 +270,45 @@ describe('useMapViewModel', () => {
     expect(result.current.back).toEqual({ to: 'Llista', fallback: '/mapa' });
     expect(result.current.spot).toMatchObject({ title: 'Turó', state: { kind: 'idle' } });
     expect(openViewpoint.consume()).toBeNull();
+  });
+
+  it('canvia el punt seleccionat, tanca el full i distingeix un lloc qualsevol', async () => {
+    mockPoints = [
+      point({ valor: 80, franja: 'ras' }, 'a'),
+      point({ valor: 60, franja: 'jus' }, 'b'),
+    ];
+    const { result } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.openPoint('a'));
+    expect(result.current.selectedPoint?.point.properties.id).toBe('a');
+    await act(async () => result.current.openPoint('b'));
+    expect(result.current.selectedPoint?.point.properties.id).toBe('b');
+    await act(async () => result.current.selectedPoint?.close());
+    expect(result.current.selectedPoint).toBeNull();
+    await act(async () => result.current.openPoint('a'));
+    await act(async () => result.current.onMapPress?.(41.5, 2));
+    expect(result.current.selectedPoint).toBeNull();
+    expect(result.current.spot).not.toBeNull();
+  });
+
+  it('manté el punt seleccionat sense atribuir-li valors antics quan la consulta falla', async () => {
+    mockPoints = [point({ valor: 80, franja: 'ras' }, 'a')];
+    const { result, rerender } = await renderHook(() => useMapViewModel());
+    await act(async () => result.current.openPoint('a'));
+    mockPoints = [
+      {
+        ...mockPoints[0]!,
+        properties: { ...mockPoints[0]!.properties, index: null, condicions: null },
+      },
+    ];
+    mockPositionsOnly = true;
+    await rerender(undefined);
+    expect(result.current.points.features).toHaveLength(1);
+    expect(result.current.selectedPoint?.point.properties.id).toBe('a');
+    expect(result.current.selectedPoint?.data).toBeNull();
+    expect(markerData(result.current.points, 'index').features[0]?.properties).toMatchObject({
+      label: '—',
+      band: 'unknown',
+    });
   });
 
   it('una cerca de «Què vols veure?» manté la xifra i la franja del rànquing (TG-319)', async () => {

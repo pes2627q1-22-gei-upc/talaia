@@ -1,9 +1,7 @@
 import { useRouter } from 'expo-router';
-import { Alert, Linking, Platform } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DireccioHoritzo } from '@talaia/shared';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { ApiError } from '@/core/api/httpClient';
 import { originBack, type OriginKey } from '@/core/navigation/origin';
@@ -16,19 +14,13 @@ import {
   nightOf,
   shortNight,
 } from '@/features/explore/exploreModel';
-import { useCurrentPlaceQuery } from '@/features/explore/locationRepository';
 import { useMonthCalendarLabels } from '@/features/explore/useMonthCalendarLabels';
 import { nightStyle } from '@/features/map/style/nightStyle';
 import { eventFitsDay } from '@/features/plans/planModel';
 
-import { directionsUrl, twoDigitHours } from './pointModel';
-import {
-  fetchPointRoutes,
-  pointKeys,
-  usePointBreakdownQuery,
-  usePointDetailQuery,
-  usePointRoutesQuery,
-} from './pointRepository';
+import { twoDigitHours } from './pointModel';
+import { usePointBreakdownQuery, usePointDetailQuery } from './pointRepository';
+import { usePointDirections } from './usePointDirections';
 import { skyDarknessBand } from './skyDarkness';
 
 import { useCurrentHour, useIndexHours } from './useIndexHours';
@@ -55,7 +47,6 @@ export function usePointDetailViewModel(
 ) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const currentHour = useCurrentHour();
   const calendarLabels = useMonthCalendarLabels();
   const query = usePointDetailQuery(pointId);
@@ -70,21 +61,8 @@ export function usePointDetailViewModel(
   const [eventId, setEventId] = useState(initialEventId?.trim() || undefined);
   const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId).data;
   const breakdown = usePointBreakdownQuery(pointId, night, breakdownEnabled);
-  const currentPlace = useCurrentPlaceQuery(false);
-  const origin = currentPlace.data?.status === 'ready' ? currentPlace.data.place : undefined;
-  const [routeDeparture, setRouteDeparture] = useState<string | undefined>();
-  const routes = usePointRoutesQuery(pointId, query.data ? origin : undefined, routeDeparture);
-  const [routeOptionsVisible, setRouteOptionsVisible] = useState(false);
-  const [openingDirections, setOpeningDirections] = useState(false);
-  const [routeRequested, setRouteRequested] = useState(false);
-  const previousDeparture = useRef(routeDeparture);
-  useEffect(() => {
-    if (previousDeparture.current !== routeDeparture) {
-      previousDeparture.current = routeDeparture;
-      if (routeRequested && routeOptionsVisible) void routes.refetch();
-    }
-  }, [routeDeparture, routeOptionsVisible, routeRequested, routes]);
   const point = query.data;
+  const directions = usePointDirections(pointId, point);
   const invalidId = !pointId.trim();
   const notFound =
     invalidId || (query.error instanceof ApiError && [400, 404].includes(query.error.status));
@@ -102,46 +80,6 @@ export function usePointDetailViewModel(
     dateTimeFormatter,
   } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour);
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  const routeAlternatives = routes.data?.estat === 'disponible' ? routes.data.alternatives : [];
-  const openMaps = () => {
-    if (!point) return;
-    if (routeOptionsVisible) setRouteOptionsVisible(false);
-    void Linking.openURL(directionsUrl(point.lat, point.lon, Platform.OS)).catch(() =>
-      Alert.alert(t('point.mapsErrorTitle'), t('point.mapsErrorMessage')),
-    );
-  };
-  const openDirections = async () => {
-    if (!point || openingDirections) return;
-    setOpeningDirections(true);
-    try {
-      const location = (await currentPlace.refetch()).data;
-      if (location?.status !== 'ready') {
-        openMaps();
-        return;
-      }
-      const place = location.place;
-      const result = await queryClient.fetchQuery({
-        queryKey: pointKeys.routes(pointId, place.lat, place.lon, routeDeparture),
-        queryFn: ({ signal }) => fetchPointRoutes(pointId, place, routeDeparture, signal),
-        staleTime: 0,
-        retry: (count, error) => error instanceof ApiError && error.status === 429 && count < 1,
-        retryDelay: 5_000,
-      });
-      if (result.estat === 'disponible' && result.alternatives.length > 0) {
-        setRouteRequested(true);
-        setRouteOptionsVisible(true);
-      } else {
-        openMaps();
-      }
-    } catch {
-      openMaps();
-    } finally {
-      setOpeningDirections(false);
-    }
-  };
-  const changeRouteDeparture = (departure?: string) => {
-    setRouteDeparture(departure);
-  };
   const altitude =
     point?.altitud == null
       ? t('point.unavailable')
@@ -245,15 +183,7 @@ export function usePointDetailViewModel(
     },
     altitude,
     altitudeTag: t('point.altitudeTag', { value: altitude }),
-    routeAlternatives,
-    routeDeparture,
-    setRouteDeparture: changeRouteDeparture,
-    routesLoading: routes.isFetching,
-    routesError: routes.isError,
-    routeOptionsVisible,
-    closeRouteOptions: () => setRouteOptionsVisible(false),
-    openingDirections,
-    openMaps,
+    ...directions,
     skyDarkness:
       point?.sqm == null || !Number.isFinite(point.sqm)
         ? undefined
@@ -278,7 +208,6 @@ export function usePointDetailViewModel(
     observationLabel: t('observation.open'),
     openObservation: () =>
       router.push({ pathname: '/observacio', params: { puntId: pointId, nom: point?.nom ?? '' } }),
-    openDirections,
     // El pla surt amb la nit i el fenomen de la fitxa, i la millor franja si n'hi ha (TG-157, TG-315).
     createPlan: () =>
       router.push({

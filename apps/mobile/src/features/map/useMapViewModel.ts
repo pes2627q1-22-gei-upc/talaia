@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
+import { useTheme } from '@/core/theme/theme';
+import { svgIcon } from '@/shared/ui/svgIcon';
 
 import { foldSearch } from '@/shared/utils/foldSearch';
 
@@ -25,6 +27,7 @@ import type { MapCamera } from './NightMap';
 import { useMapPointsQuery } from './mapRepository';
 import type { PersonalMarkers } from './personalMarkers';
 import { conditionsBand, EMPTY_MAP_POINTS, type MapPoints } from './pointMarkers';
+import { pointConditions } from './pointConditions';
 import { useDeviceHeading } from './useDeviceHeading';
 import { useMapSpot } from './useMapSpot';
 import { nightStyle } from './style/nightStyle';
@@ -109,7 +112,8 @@ function resultsBack(params: RecommendationParams, t: TFunction) {
 }
 
 export function useMapViewModel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<
     RecommendationParams & {
       idMirador?: string;
@@ -142,6 +146,7 @@ export function useMapViewModel() {
   const [chosen, setChosen] = useState<ObjectiuIndex | null>(null);
   const phenomenon = catalogList ? (isPhenomenon(params.fenomen) ? params.fenomen : null) : chosen;
   const [phenomenonOpen, setPhenomenonOpen] = useState(false);
+  const [selectedPoint, setSelectedPoint] = useState<MapPoints['features'][number] | null>(null);
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
   // Si mentre tria al mapa arriba la ubicació (ha donat el permís a la configuració), torna el botó.
@@ -187,7 +192,7 @@ export function useMapViewModel() {
   // Amb una cerca de «Què vols veure?», el mapa ensenya el rànquing i no tot el catàleg (TG-102).
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
-  const points = recommendations?.points ?? query.data ?? EMPTY_MAP_POINTS;
+  const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
   // Els miradors i els favorits surten sempre, també amb un rànquing (HU51). Sense sessió, cap.
   const { user } = useAuthState();
   const signedIn = user !== null;
@@ -201,7 +206,6 @@ export function useMapViewModel() {
     }),
     [signedIn, viewpoints, favorites],
   );
-  // Sense cerca, tocar el mapa tria un lloc per veure'n l'índex (HU05, mockup 04).
   const spot = useMapSpot(place, points, {
     signedIn,
     viewpoints,
@@ -219,9 +223,36 @@ export function useMapViewModel() {
       if (!selected) return;
       setFromList(true);
       setViewpointName(selected.name);
+      setSelectedPoint(null);
       pickSpot(selected.lat, selected.lon, selected.id);
     }, [catalogList, pickSpot]),
   );
+  const currentPoint = selectedPoint
+    ? (points.features.find(({ properties }) => properties.id === selectedPoint.properties.id) ??
+      null)
+    : null;
+  const conditions =
+    currentPoint && !phenomenon ? pointConditions(currentPoint.properties.condicions, t) : null;
+  const cardConditions = conditions && {
+    ...conditions,
+    rows: conditions.rows.map((row) => {
+      const circumference = 2 * Math.PI * 29;
+      return {
+        ...row,
+        ring: svgIcon(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="${colors.vora}" stroke-width="4"/><circle cx="32" cy="32" r="29" fill="none" stroke="${colors[row.level]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(row.value / 100) * circumference} ${circumference}" transform="rotate(-90 32 32)"/></svg>`,
+        ),
+      };
+    }),
+  };
+  const cardTime = Number.isFinite(query.hour)
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'ca', {
+        timeZone: 'Europe/Madrid',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(query.hour * 60 * 60 * 1000)
+    : undefined;
 
   // En tornar d'una proposta enviada (TG-215): es tanca la targeta del lloc i la confirmació ocupa
   // uns segons el lloc de l'avís. Es llegeix un sol cop: no torna en recuperar el focus.
@@ -397,6 +428,29 @@ export function useMapViewModel() {
         ? null
         : { title: t('map.spot.hint.title'), subtitle: t('map.spot.hint.subtitle') },
     spot: spotCard,
+    selectedPoint:
+      selectedPoint && !recommendations && mode !== 'picking' && !catalogList
+        ? {
+            point: currentPoint ?? selectedPoint,
+            // Les propietats de la selecció anterior no pertanyen a la nova consulta.
+            data: query.data ? (currentPoint?.properties ?? null) : null,
+            phenomenon,
+            loading: query.isPending || query.isFetching,
+            error: query.isError,
+            hour: query.hour,
+            time: cardTime,
+            conditions: cardConditions,
+            retry: () => void query.refetch(),
+            close: () => setSelectedPoint(null),
+            open: () => {
+              setSelectedPoint(null);
+              router.push({
+                pathname: '/punt/[id]',
+                params: { id: selectedPoint.properties.id, des: 'mapa' },
+              });
+            },
+          }
+        : null,
     compare:
       recommendations || mode === 'picking'
         ? null
@@ -465,6 +519,7 @@ export function useMapViewModel() {
           setNearby('idle');
           setHintSeen(true);
           setViewpointName('');
+          setSelectedPoint(null);
           spot.pickViewpoint(id);
         },
     onMapPress:
@@ -482,6 +537,7 @@ export function useMapViewModel() {
               setNearby('idle');
               setHintSeen(true);
               setViewpointName('');
+              setSelectedPoint(null);
               spot.pick(lat, lon);
             },
     // Sense cerca, el mapa és l'arrel de la pestanya Mapa (TG-278): no hi ha on tornar. Els
@@ -500,11 +556,18 @@ export function useMapViewModel() {
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (recommendations) recommendations.openPoint(id);
-      else
-        router.push({
-          pathname: '/punt/[id]',
-          params: { id, des: catalogList ? 'llista' : 'mapa' },
-        });
+      else if (catalogList || mode === 'picking') {
+        router.push({ pathname: '/punt/[id]', params: { id, des: catalogList ? 'llista' : 'mapa' } });
+      } else {
+        const point = points.features.find(({ properties }) => properties.id === id);
+        if (point) {
+          search.current++;
+          setNearby('idle');
+          setHintSeen(true);
+          spot.clear();
+          setSelectedPoint(point);
+        }
+      }
     },
     viewpointLocation: viewpointName ? spot.spot : null,
     mapStyle: nightStyle,

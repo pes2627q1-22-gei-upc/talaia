@@ -117,7 +117,10 @@ describe('useRecommendationsViewModel', () => {
   });
 
   it('una altra nit, amb el dia de la setmana i el mes', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-12-01T12:00:00Z'));
+    jest.useFakeTimers({
+      doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    });
+    jest.setSystemTime(new Date('2026-12-10T12:00:00Z'));
     try {
       mockParams = search({ data: '2026-12-13', tempsMaxim: '120', lloc: 'Vic' });
       const { result } = await renderHook(() => useRecommendationsViewModel());
