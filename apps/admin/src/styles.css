@@ -139,7 +139,15 @@ textarea {
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #87958f;
+  border-color: #536372;
+}
+
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4 4.5-4' fill='none' stroke='%2317213d' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
 }
 
 input[readonly] {
@@ -276,6 +284,33 @@ textarea {
   background: var(--admin-surface);
 }
 
+.moderacio-punt {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  overflow-wrap: anywhere;
+}
+
+.moderacio-punt h4 {
+  margin: 0;
+}
+
+.moderacio-punt details {
+  margin-block: 1rem;
+}
+
+.moderacio-foto img {
+  display: block;
+  max-width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+}
+
+.moderacio-foto > div + .punt-row-actions {
+  margin-top: 0.75rem;
+}
+
 .admin-auth-panel {
   display: grid;
   width: min(100%, 34rem);
@@ -321,9 +356,23 @@ textarea {
 
 .admin-sections {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin: -0.15rem 0 1.5rem;
   border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-subsections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--admin-line);
+}
+
+.admin-sections button.admin-section-parent {
+  color: var(--admin-ink);
+  font-weight: 700;
 }
 
 .admin-sections button {
@@ -370,6 +419,10 @@ textarea {
   align-items: end;
   gap: 1rem;
   margin: 1.5rem 0;
+}
+
+.punts-controls--three {
+  grid-template-columns: minmax(15rem, 2fr) repeat(2, minmax(10rem, 1fr));
 }
 
 .punts-controls label,
@@ -477,7 +530,8 @@ textarea {
   gap: 0.45rem;
 }
 
-.punt-row-actions button {
+.punt-row-actions button,
+.punts-table-scroll td > button {
   min-height: 2.4rem;
   padding: 0.45rem 0.7rem;
   font-size: 0.88rem;
@@ -615,6 +669,7 @@ textarea {
 .punts-confirm-dialog .punt-form-actions button:last-child {
   border-color: var(--admin-danger-ink);
   background: var(--admin-danger-ink);
+  color: #fff;
 }
 
 .punts-confirm-dialog .punt-form-actions button:last-child:hover:not(:disabled) {
@@ -641,12 +696,23 @@ textarea {
     padding: 1rem 0.8rem;
   }
 
-  .punts-controls {
+  .punts-controls,
+  .punts-controls--three {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .punt-form fieldset {
     padding: 0.9rem;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .punts-controls--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .punts-controls--three label:first-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -701,5 +767,225 @@ textarea {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Una superfície de treball clara amb la navegació en els colors de Talaia. */
+:root {
+  --admin-canvas: #f0f2f6;
+  --admin-surface: #fff;
+  --admin-surface-soft: #f6f7fa;
+  --admin-ink: #17213d;
+  --admin-muted: #535e73;
+  --admin-line: #dce1ea;
+  --admin-teal-ink: #15574e;
+  --admin-radius: 0.5rem;
+  --admin-shadow: 0 8px 24px rgb(14 20 51 / 6%);
+}
+
+main.admin-app {
+  width: min(100%, 90rem);
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.75rem) 4rem;
+}
+
+.admin-page-header {
+  min-height: auto;
+  margin-bottom: 0;
+  padding: 0.25rem 0 1.25rem;
+  border-bottom: 0;
+}
+
+.admin-page-header::before {
+  display: none;
+}
+
+.admin-page-header h1 {
+  font-size: 1.35rem;
+  letter-spacing: 0;
+}
+
+.admin-page-header h1 span {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.admin-access-row {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.admin-access-status {
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+
+.admin-access-status::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  box-shadow: none;
+}
+
+.admin-access-row > button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.admin-workspace {
+  margin-top: 0;
+  padding: 0 0 clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--admin-line);
+  overflow: hidden;
+}
+
+.admin-sections {
+  gap: 0.15rem;
+  align-items: stretch;
+  margin: 0;
+  padding: 0.5rem clamp(0.65rem, 2vw, 1.5rem);
+  border: 0;
+  background: #0e1433;
+}
+
+.admin-sections button {
+  min-height: 2.7rem;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-radius: 0.35rem;
+  color: #d2d7e8;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-sections button:hover:not(:disabled) {
+  background: #28316b;
+  color: #fff;
+}
+
+.admin-sections button:focus-visible {
+  outline-color: #ffb547;
+  outline-offset: -3px;
+}
+
+.admin-sections button[aria-current='page']:focus-visible {
+  outline-color: var(--admin-teal-ink);
+}
+
+.admin-sections button[aria-current='page']:hover:focus-visible {
+  outline-color: #ffb547;
+}
+
+.admin-sections button[aria-current='page'] {
+  background: #eef0f7;
+  color: #0e1433;
+}
+
+.admin-sections button.admin-section-parent {
+  color: #fff;
+}
+
+.admin-subsections {
+  gap: 0.15rem;
+  margin-left: 0.2rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid #53608c;
+}
+
+.admin-workspace-content {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2rem) 0;
+}
+
+h2 {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  letter-spacing: 0;
+}
+
+.punts-heading-row {
+  gap: 1rem;
+  min-height: 2.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.punts-controls {
+  align-items: end;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+}
+
+button {
+  border-radius: 0.35rem;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  border-color: #687789;
+  border-radius: 0.35rem;
+}
+
+.punts-table-scroll {
+  border-color: var(--admin-line);
+  border-radius: 0.4rem;
+}
+
+.punts-table-scroll thead th {
+  padding-block: 0.85rem;
+  font-size: 0.83rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.punts-table-scroll tbody th,
+.punts-table-scroll tbody td {
+  padding-block: 1rem;
+}
+
+.moderacio-punt {
+  margin-block: 0;
+  padding: 1.4rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--admin-line);
+  border-radius: 0;
+}
+
+.moderacio-punt h4 {
+  font-size: 1.05rem;
+}
+
+.moderacio-punt > p {
+  margin: 0.35rem 0;
+}
+
+.moderacio-punt summary {
+  width: fit-content;
+  color: var(--admin-teal-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moderacio-foto img {
+  margin: 1rem 0;
+  border-radius: 0.35rem;
+}
+
+.admin-auth-panel {
+  border-top: 1px solid var(--admin-line);
+}
+
+@media (max-width: 700px) {
+  main.admin-app {
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .admin-workspace {
+    padding: 0 0 1.25rem;
+  }
+
+  .admin-access-row > button {
+    width: auto;
   }
 }

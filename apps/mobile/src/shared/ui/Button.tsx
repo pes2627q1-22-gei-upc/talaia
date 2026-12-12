@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles } from '@/core/theme/theme';
-import { type ColorToken, radii, sizes, spacing } from '@/core/theme/tokens';
+import { type ColorToken, linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
@@ -47,11 +47,11 @@ export function Button({
       disabled={disabled}
       haptic={haptic}
       accessibilityState={{ disabled }}
-      hitSlop={isText ? spacing.ms : undefined}
+      hitSlop={isText ? linkHitSlop : undefined}
       style={[styles.base, styles[isText ? 'text' : variant], disabled && styles.disabled, style]}
     >
       {icon}
-      <AppText variant={isText ? 'link' : 'label'} color={labelColor[variant]}>
+      <AppText variant={isText ? 'link' : 'label'} color={labelColor[variant]} style={styles.label}>
         {label}
       </AppText>
     </PressableScale>
@@ -69,6 +69,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radii.md,
   },
   primary: { backgroundColor: colors.far },
+  label: { flexShrink: 1, textAlign: 'center' },
   secondary: { backgroundColor: colors.sheet, borderWidth: 1, borderColor: colors.vora },
   light: { backgroundColor: colors.lluna },
   text: { minHeight: 0, paddingHorizontal: 0, alignSelf: 'flex-start' },

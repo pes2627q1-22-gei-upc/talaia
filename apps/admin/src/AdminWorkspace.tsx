@@ -5,6 +5,8 @@ import { CalendariForm } from './CalendariForm';
 import { PuntForm } from './PuntForm';
 import { PuntsList } from './PuntsList';
 import { UsersList } from './UsersList';
+import { ModeracioPunts } from './ModeracioPunts';
+import { ModeracioFotos } from './ModeracioFotos';
 
 type Screen = { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; puntId: string };
 
@@ -15,9 +17,11 @@ type Props = {
 };
 
 export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: Props) {
-  const [section, setSection] = useState<'points' | 'users' | 'calendar'>('points');
+  const [section, setSection] = useState<'points' | 'users' | 'calendar' | 'moderation'>('points');
   const [usersVisited, setUsersVisited] = useState(false);
   const [calendarVisited, setCalendarVisited] = useState(false);
+  const [moderationVisited, setModerationVisited] = useState(false);
+  const [moderationSection, setModerationSection] = useState<'points' | 'photos'>('points');
   const [calendarScreen, setCalendarScreen] = useState<
     { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; codi: string }
   >({ kind: 'list' });
@@ -74,6 +78,35 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
         >
           Calendari
         </button>
+        <button
+          type="button"
+          aria-expanded={section === 'moderation'}
+          className={section === 'moderation' ? 'admin-section-parent' : undefined}
+          onClick={() => {
+            setModerationVisited(true);
+            setSection('moderation');
+          }}
+        >
+          Moderació
+        </button>
+        {section === 'moderation' ? (
+          <div className="admin-subsections" aria-label="Cues de moderació">
+            <button
+              type="button"
+              aria-current={moderationSection === 'points' ? 'page' : undefined}
+              onClick={() => setModerationSection('points')}
+            >
+              Punts proposats
+            </button>
+            <button
+              type="button"
+              aria-current={moderationSection === 'photos' ? 'page' : undefined}
+              onClick={() => setModerationSection('photos')}
+            >
+              Fotografies
+            </button>
+          </div>
+        ) : null}
       </nav>
       <div id="admin-punts" className="admin-workspace-content" hidden={section !== 'points'}>
         {notice ? (
@@ -149,6 +182,31 @@ export function AdminWorkspace({ accessToken, currentUserId, onAccessDenied }: P
             }}
           />
         )}
+      </div>
+      <div
+        id="admin-moderacio"
+        className="admin-workspace-content"
+        hidden={section !== 'moderation'}
+      >
+        {moderationVisited ? (
+          <section aria-labelledby="moderacio-heading">
+            <h2 id="moderacio-heading">Moderació</h2>
+            <div hidden={moderationSection !== 'points'}>
+              <ModeracioPunts
+                accessToken={accessToken}
+                active={section === 'moderation' && moderationSection === 'points'}
+                onAccessDenied={onAccessDenied}
+              />
+            </div>
+            {moderationSection === 'photos' ? (
+              <ModeracioFotos
+                accessToken={accessToken}
+                active={section === 'moderation'}
+                onAccessDenied={onAccessDenied}
+              />
+            ) : null}
+          </section>
+        ) : null}
       </div>
     </section>
   );

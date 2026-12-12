@@ -48,11 +48,38 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
-    "phenomenon": "Cualquier cielo despejado",
+    "pointCard": {
+      "subtitle": "Punto de observación · {{municipality}}",
+      "conditions": "Condiciones actuales",
+      "at": "A las {{time}}",
+      "humidityUnavailable": "Humedad no disponible",
+      "inactive": "Este fenómeno no se puede observar ahora",
+      "unavailable": "Condiciones no disponibles",
+      "open": "Abrir la ficha",
+      "darknessHint": "La oscuridad indica la contaminación lumínica del lugar."
+    },
+    "conditions": "Condiciones",
+    "phenomenonSheet": {
+      "title": "¿Qué quieres ver en el mapa?",
+      "conditions": "Cómo está el cielo ahora: las nubes de cada lugar, sin puntuación",
+      "hint": "Elige si quieres ver las condiciones o el índice de un fenómeno"
+    },
+    "clouds": {
+      "ras": "Cielo despejado",
+      "jus": "Algunas nubes",
+      "tap": "Cubierto"
+    },
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
     "legend": "Leyenda",
+    "viewpoints": "Tus miradores",
+    "viewpointsError": "No se han podido cargar los miradores",
+    "listNoMatches": "No hay puntos ni miradores que coincidan con la búsqueda",
+    "favorite": "Punto favorito",
+    "placesTitle": "Lugares del mapa",
+    "viewpointHint": "Toca un mirador para abrirlo en el mapa.",
+    "pointHint": "Toca un punto para ver su ficha.",
     "listTitle": "Puntos del mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
@@ -61,8 +88,8 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta desde el anochecer.",
+    "inactive": "No hay nada que ver ahora",
+    "inactiveHint": "Este fenómeno no ocurre a esta hora. Prueba otro o vuelve más tarde.",
     "origin": "De dónde sales",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
@@ -108,7 +135,11 @@
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
       },
-      "propose": "Proponer este lugar"
+      "propose": "Proponlo como punto",
+      "save": "Guardar como mirador",
+      "saveLogin": "Inicia sesión para guardar miradores.",
+      "viewpoint": "Tu mirador",
+      "viewpointSaved": "Guardado en tus miradores"
     }
   },
   "calendar": {
@@ -1140,6 +1171,7 @@
       "empty": "Aún no hay ningún mensaje. Escribe el primero.",
       "errorTitle": "No hemos podido cargar el chat",
       "older": "Cargar los anteriores",
+      "olderError": "No hemos podido cargar los anteriores.",
       "inputLabel": "Mensaje",
       "placeholder": "Escribe un mensaje",
       "send": "Enviar",
@@ -1148,7 +1180,12 @@
       "blocked": "Tu cuenta está bloqueada y no puede escribir.",
       "gone": "Este plan ya no existe.",
       "mineA11y": "Tú, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessage_vowel": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessageNoName": "Mensaje nuevo: {{text}}",
+      "newMessages_one": "{{count}} mensaje nuevo",
+      "newMessages_other": "{{count}} mensajes nuevos"
     }
   },
   "notifications": {
@@ -1286,10 +1323,14 @@
     "rating": "{{rating}} de 5 estrellas"
   },
   "observation": {
+    "yourViewpoints": "Tus miradores",
+    "points": "Puntos",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hemos podido cargar los lugares",
     "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
-    "point": "Punto",
-    "choosePoint": "Elige un punto",
+    "point": "Lugar",
+    "choosePoint": "Elige un lugar",
     "title": "Registra la observación",
     "close": "Cerrar",
     "how": "¿Cómo ha ido?",
@@ -1428,6 +1469,51 @@
       "title": "Toca cualquier lugar del mapa",
       "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
       "ok": "De acuerdo"
+    }
+  },
+  "viewpoints": {
+    "title": "Mis miradores",
+    "count_one": "{{count}} mirador",
+    "count_other": "{{count}} miradores",
+    "help": "Ordenados alfabéticamente · Toca un mirador para abrirlo en el mapa. Desliza hacia la izquierda para gestionarlo.",
+    "loadError": "No se han podido cargar los miradores",
+    "empty": "Aún no tienes miradores",
+    "emptyMessage": "Guarda un lugar del mapa para encontrarlo aquí.",
+    "openMap": "Abre el mapa",
+    "mapNamed": "Abre {{name}} en el mapa",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "editTitle": "Edita el mirador",
+    "name": "Nombre del mirador",
+    "delete": "Elimina el mirador",
+    "deleteTitle": "¿Eliminar el mirador?",
+    "deleteMessage": "¿Quieres eliminar «{{name}}»?",
+    "deleteError": "No se ha podido eliminar el mirador. Inténtalo de nuevo.",
+    "saveError": "No se ha podido guardar el nombre. Comprueba que no esté repetido e inténtalo de nuevo.",
+    "notFound": "Este mirador ya no existe",
+    "swipeHint": "Desliza hacia la izquierda para editar o eliminar.",
+    "coordinates": "Coordenadas (latitud, longitud)",
+    "createdAt": "Guardado el",
+    "updatedAt": "Última modificación",
+    "detailsTitle": "Información del mirador",
+    "detailsHint": "Estos datos no se pueden editar.",
+    "save": {
+      "title": "Guardar como mirador",
+      "description": "Ponle un nombre para encontrarlo en el mapa. Solo lo ves tú.",
+      "name": "Nombre del mirador",
+      "placeholder": "Por ejemplo, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Guardar",
+      "saving": "Guardando…",
+      "close": "Cerrar",
+      "saved": "Mirador guardado: {{name}}",
+      "errors": {
+        "nameTaken": "Ya tienes un mirador con este nombre.",
+        "limit": "Ya tienes {{max}} miradores.",
+        "sameSpot": "Ya tienes un mirador en este lugar.",
+        "outside": "Este lugar está fuera de Cataluña: no se puede guardar.",
+        "network": "No se ha podido guardar. Vuelve a intentarlo."
+      }
     }
   },
   "sky": {

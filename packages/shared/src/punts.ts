@@ -107,6 +107,11 @@ export type PuntFitxa = PuntObservacio & {
     /** Les hores següents, en ordre. Buida si no n'hi ha cap de calculada. */
     properesHores: IndexHora[];
   };
+  /**
+   * Puntuació del lloc (HU53): mitjana (1–5) i nombre de les `valoracioLloc` de les observacions.
+   * `null` si encara no n'hi ha cap.
+   */
+  valoracio: { mitjana: number; total: number } | null;
 };
 
 /**
@@ -141,7 +146,7 @@ export type OrigenPunt = 'OFICIAL' | 'COMUNITAT';
  * Un punt tal com el veu la web d'administració (`/api/v1/admin/punts`, HU39): les metadades de la
  * fitxa sense l'índex, en qualsevol estat. Dates en ISO 8601.
  */
-export type PuntAdmin = Omit<PuntFitxa, 'index'> & {
+export type PuntAdmin = Omit<PuntFitxa, 'index' | 'valoracio'> & {
   /** Únic i estable (`kebab-case`). No es pot canviar. */
   slug: string;
   estat: EstatPunt;

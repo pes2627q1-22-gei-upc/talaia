@@ -48,11 +48,38 @@
     "error": "No hem pogut carregar la comparació"
   },
   "map": {
-    "phenomenon": "Qualsevol cel ras",
+    "pointCard": {
+      "subtitle": "Punt d'observació · {{municipality}}",
+      "conditions": "Condicions actuals",
+      "at": "A les {{time}}",
+      "humidityUnavailable": "Humitat no disponible",
+      "inactive": "Aquest fenomen no es pot observar ara",
+      "unavailable": "Condicions no disponibles",
+      "open": "Obre la fitxa",
+      "darknessHint": "La foscor indica la contaminació lumínica del lloc."
+    },
+    "conditions": "Condicions",
+    "phenomenonSheet": {
+      "title": "Què vols veure al mapa?",
+      "conditions": "Com està el cel ara: els núvols de cada lloc, sense puntuació",
+      "hint": "Tria si vols veure les condicions o l'índex d'un fenomen"
+    },
+    "clouds": {
+      "ras": "Cel ras",
+      "jus": "Alguns núvols",
+      "tap": "Tapat"
+    },
     "list": "Llista",
     "listOrderName": "Ordenats alfabèticament",
     "listOrderIndex": "Ordenats per índex",
     "legend": "Llegenda",
+    "viewpoints": "Els teus miradors",
+    "viewpointsError": "No s’han pogut carregar els miradors",
+    "listNoMatches": "No hi ha punts ni miradors que coincideixin amb la cerca",
+    "favorite": "Punt favorit",
+    "placesTitle": "Llocs del mapa",
+    "viewpointHint": "Toca un mirador per obrir-lo al mapa.",
+    "pointHint": "Toca un punt per veure’n la fitxa.",
     "listTitle": "Punts del mapa",
     "userLocation": "La teva ubicació",
     "a11y": "Mapa nocturn de Catalunya amb el relleu",
@@ -61,8 +88,8 @@
     "pointsEmptyHint": "Torna-ho a provar més endavant.",
     "pointsEmpty": "Encara no hi ha llocs disponibles",
     "retry": "Torna-ho a provar",
-    "daytime": "És de dia",
-    "daytimeHint": "L’índex compta des del vespre.",
+    "inactive": "No hi ha res a veure ara",
+    "inactiveHint": "Aquest fenomen no passa a aquesta hora. Prova'n un altre o torna-hi més tard.",
     "origin": "D'on surts",
     "nearby": "Mostra els millors punts a prop teu",
     "pick": {
@@ -108,7 +135,11 @@
         "title": "No hem pogut calcular l'índex",
         "description": "Torna-ho a provar d'aquí a una estona."
       },
-      "propose": "Proposa aquest lloc"
+      "propose": "Proposa'l com a punt",
+      "save": "Desa com a mirador",
+      "saveLogin": "Inicia la sessió per desar miradors.",
+      "viewpoint": "El teu mirador",
+      "viewpointSaved": "Desat als teus miradors"
     }
   },
   "calendar": {
@@ -370,7 +401,7 @@
     "description": "Descripció",
     "accessibility": "Accessibilitat",
     "directions": "Com arribar",
-    "planNight": "Planifica aquesta nit",
+    "planNight": "Planifica\naquesta nit",
     "routeDistance": "{{value}} km",
     "routeDurationMinutes": "{{minutes}} min",
     "routeDurationHours": "{{hours}} h",
@@ -1140,6 +1171,7 @@
       "empty": "Encara no hi ha cap missatge. Escriu el primer.",
       "errorTitle": "No hem pogut carregar el xat",
       "older": "Carrega els anteriors",
+      "olderError": "No hem pogut carregar els anteriors.",
       "inputLabel": "Missatge",
       "placeholder": "Escriu un missatge",
       "send": "Envia",
@@ -1148,7 +1180,12 @@
       "blocked": "El teu compte està bloquejat i no pot escriure.",
       "gone": "Aquest pla ja no existeix.",
       "mineA11y": "Tu, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Missatge nou de {{name}}: {{text}}",
+      "newMessage_vowel": "Missatge nou d'{{name}}: {{text}}",
+      "newMessageNoName": "Missatge nou: {{text}}",
+      "newMessages_one": "{{count}} missatge nou",
+      "newMessages_other": "{{count}} missatges nous"
     }
   },
   "notifications": {
@@ -1286,10 +1323,14 @@
     "rating": "{{rating}} de 5 estrelles"
   },
   "observation": {
+    "yourViewpoints": "Els teus miradors",
+    "points": "Punts",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hem pogut carregar els llocs",
     "add": "Registra l’observació",
     "addHint": "Tria el lloc i registra la teva experiència",
-    "point": "Punt",
-    "choosePoint": "Tria un punt",
+    "point": "Lloc",
+    "choosePoint": "Tria un lloc",
     "title": "Registra l’observació",
     "close": "Tanca",
     "how": "Com ha anat?",
@@ -1428,6 +1469,51 @@
       "title": "Toca qualsevol lloc del mapa",
       "message": "Et diem com es veurà el cel des d'allà, encara que no sigui un punt.",
       "ok": "D'acord"
+    }
+  },
+  "viewpoints": {
+    "title": "Els meus miradors",
+    "count_one": "{{count}} mirador",
+    "count_other": "{{count}} miradors",
+    "help": "Ordenats alfabèticament · Toca un mirador per obrir-lo al mapa. Llisca cap a l’esquerra per gestionar-lo.",
+    "loadError": "No s’han pogut carregar els miradors",
+    "empty": "Encara no tens miradors",
+    "emptyMessage": "Desa un lloc del mapa per trobar-lo aquí.",
+    "openMap": "Obre el mapa",
+    "mapNamed": "Obre {{name}} al mapa",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "editTitle": "Edita el mirador",
+    "name": "Nom del mirador",
+    "delete": "Elimina el mirador",
+    "deleteTitle": "Elimina el mirador?",
+    "deleteMessage": "Vols eliminar «{{name}}»?",
+    "deleteError": "No s’ha pogut eliminar el mirador. Torna-ho a provar.",
+    "saveError": "No s’ha pogut desar el nom. Comprova que no estigui repetit i torna-ho a provar.",
+    "notFound": "Aquest mirador ja no existeix",
+    "swipeHint": "Llisca cap a l’esquerra per editar o eliminar.",
+    "coordinates": "Coordenades (latitud, longitud)",
+    "createdAt": "Desat el",
+    "updatedAt": "Última modificació",
+    "detailsTitle": "Informació del mirador",
+    "detailsHint": "Aquestes dades no es poden editar.",
+    "save": {
+      "title": "Desa com a mirador",
+      "description": "Posa-li un nom per trobar-lo al mapa. Només el veus tu.",
+      "name": "Nom del mirador",
+      "placeholder": "Per exemple, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Desa",
+      "saving": "S'està desant…",
+      "close": "Tanca",
+      "saved": "Mirador desat: {{name}}",
+      "errors": {
+        "nameTaken": "Ja tens un mirador amb aquest nom.",
+        "limit": "Ja tens {{max}} miradors.",
+        "sameSpot": "Ja tens un mirador en aquest lloc.",
+        "outside": "Aquest lloc és fora de Catalunya: no es pot desar.",
+        "network": "No s'ha pogut desar. Torna-ho a provar."
+      }
     }
   },
   "sky": {

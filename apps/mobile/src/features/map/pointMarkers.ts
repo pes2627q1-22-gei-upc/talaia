@@ -1,4 +1,9 @@
-import type { IndexVisibilitat, PuntMapaFeature } from '@talaia/shared';
+import type {
+  CondicionsPunt,
+  FranjaIndex,
+  IndexVisibilitat,
+  PuntMapaFeature,
+} from '@talaia/shared';
 import type { FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, LayerSpecification, Map, MapLayerMouseEvent } from 'maplibre-gl';
 
@@ -6,8 +11,10 @@ import type { GeoJSONSource, LayerSpecification, Map, MapLayerMouseEvent } from 
 export type MapPoints = {
   type: 'FeatureCollection';
   features: (Omit<PuntMapaFeature, 'properties'> & {
-    properties: Omit<PuntMapaFeature['properties'], 'index'> & {
-      index?: (IndexVisibilitat & { deDia?: boolean }) | null;
+    properties: Omit<PuntMapaFeature['properties'], 'index' | 'condicions'> & {
+      // `actiu` només el porta `/punts?objectiu=` (ADR-0041); el rànquing no en porta.
+      index?: (IndexVisibilitat & { deDia?: boolean; actiu?: boolean }) | null;
+      condicions?: CondicionsPunt | null;
     };
   })[];
 };
@@ -31,6 +38,19 @@ export type MarkerPalette = {
 type PinShape = 'ring' | 'filled' | 'dashed';
 const NIGHT_SHAPES = { ras: 'filled', jus: 'ring', tap: 'dashed', unknown: 'ring' } as const;
 const PIN_BANDS = ['ras', 'jus', 'tap', 'unknown'] as const;
+
+/**
+ * Què diuen els marcadors: `conditions`, els núvols de l'hora en curs sense xifra (el mapa sense
+ * fenomen, TG-319); `index`, l'índex del fenomen triat o del rànquing, amb la xifra (TG-274).
+ */
+export type MarkerMode = 'conditions' | 'index';
+
+/** Els llindars de les franges de l'índex, sobre el factor de núvols (1 = cel ras, ADR-0041). */
+export function cloudBand(nuvols: number): FranjaIndex {
+  if (nuvols >= 0.7) return 'ras';
+  if (nuvols >= 0.4) return 'jus';
+  return 'tap';
+}
 
 export const EMPTY_MAP_POINTS: MapPoints = { type: 'FeatureCollection', features: [] };
 export const POINTS_SOURCE = 'talaia-points';
@@ -66,34 +86,56 @@ function drawClusterDisc(palette: MarkerPalette, pixelRatio: number): ImageData 
 }
 
 /** Propietats planes per al worker de MapLibre; l'índex absent no es converteix en zero. */
-export function markerData(points: MapPoints): FeatureCollection<Point> {
+export function markerData(
+  points: MapPoints,
+  mode: MarkerMode = 'index',
+): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
     features: points.features.map(({ geometry, properties }) => {
-      const index = properties.index;
-      // De dia l'índex és 0 per l'hora, no pel cel: es pinta com un punt sense índex.
-      const hasIndex =
-        index != null &&
-        !index.deDia &&
-        Number.isInteger(index.valor) &&
-        index.valor >= 0 &&
-        index.valor <= 100 &&
-        ['ras', 'jus', 'tap'].includes(index.franja);
+      const marker = mode === 'conditions' ? cloudMarker(properties) : indexMarker(properties);
       return {
         type: 'Feature',
         id: properties.id,
         geometry,
-        properties: {
-          id: properties.id,
-          nom: properties.nom,
-          label: hasIndex ? String(index.valor) : '—',
-          band: hasIndex ? index.franja : 'unknown',
-          // Quan dos marcadors es trepitgen, el de més índex queda al damunt.
-          rank: hasIndex ? index.valor : -1,
-        },
+        properties: { id: properties.id, nom: properties.nom, ...marker },
       };
     }),
   };
+}
+
+type Marker = { label: string; band: (typeof PIN_BANDS)[number]; rank: number };
+
+/** La franja de núvols d'unes condicions, o `null` si no n'hi ha o el factor no és vàlid. */
+export function conditionsBand(condicions?: CondicionsPunt | null): FranjaIndex | null {
+  const nuvols = condicions?.nuvols;
+  if (typeof nuvols !== 'number' || !Number.isFinite(nuvols) || nuvols < 0 || nuvols > 1) {
+    return null;
+  }
+  return cloudBand(nuvols);
+}
+
+/** Sense fenomen, el color diu com està el cel; de dia també, perquè els núvols no depenen del Sol. */
+function cloudMarker({ condicions }: MapPoints['features'][number]['properties']): Marker {
+  const band = conditionsBand(condicions);
+  if (!band || !condicions) return { label: '', band: 'unknown', rank: -1 };
+  // Quan dos marcadors es trepitgen, el més ras queda al damunt.
+  return { label: '', band, rank: Math.round(condicions.nuvols * 100) };
+}
+
+function indexMarker({ index }: MapPoints['features'][number]['properties']): Marker {
+  // Si el fenomen no passa ara (`actiu: false`), no hi ha res a veure: gris, no vermell. El
+  // rànquing no porta `actiu`, i de dia el seu 0 és per l'hora, no pel cel.
+  const active = index != null && (index.actiu ?? !index.deDia);
+  const hasIndex =
+    active &&
+    Number.isInteger(index.valor) &&
+    index.valor >= 0 &&
+    index.valor <= 100 &&
+    ['ras', 'jus', 'tap'].includes(index.franja);
+  return hasIndex
+    ? { label: String(index.valor), band: index.franja, rank: index.valor }
+    : { label: '—', band: 'unknown', rank: -1 };
 }
 
 /** Anell, tija i peu del mockup. Es rasteritza segons la densitat de la pantalla. */
@@ -229,8 +271,14 @@ export function markerLayers(palette: MarkerPalette, cluster = true): LayerSpeci
  * Actualitza la font existent: les dades noves no recreen el mapa ni mouen la càmera. `cluster` només
  * compta en crear la font: amb un rànquing, els grups amagarien els millors punts.
  */
-export function syncMapPoints(map: Map, points: MapPoints, palette: MarkerPalette, cluster = true) {
-  const data = markerData(points);
+export function syncMapPoints(
+  map: Map,
+  points: MapPoints,
+  palette: MarkerPalette,
+  cluster = true,
+  mode: MarkerMode = 'index',
+) {
+  const data = markerData(points, mode);
   const serialized = JSON.stringify(data);
   let source = map.getSource(POINTS_SOURCE) as GeoJSONSource | undefined;
   const paletteKey = JSON.stringify(palette);
@@ -272,11 +320,33 @@ export function syncMapPoints(map: Map, points: MapPoints, palette: MarkerPalett
   for (const layer of markerLayers(palette, cluster)) map.addLayer(layer);
 }
 
-/** Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. */
-export function bindClusterInteraction(map: Map): () => void {
+/**
+ * Els punts que tenen el pin dibuixat a les tessel·les d'ara: ni dins d'un grup ni fora del
+ * rànquing. El cor d'un favorit només es desplaça damunt d'aquests (TG-311).
+ */
+export function visiblePinIds(map: Map): Set<string> {
+  if (!map.getSource(POINTS_SOURCE)) return new Set();
+  const features = map.querySourceFeatures(POINTS_SOURCE, {
+    filter: ['!', ['has', 'point_count']],
+  });
+  return new Set(
+    features.map(({ properties }) => properties?.id).filter((id) => typeof id === 'string'),
+  );
+}
+
+/**
+ * Cada toc amplia fins a la següent divisió del grup, que pot contenir altres grups. Si a sota hi ha
+ * una capa de `above` (un mirador o un cor, que ja tenen la seva acció), el toc no amplia el mapa.
+ */
+export function bindClusterInteraction(map: Map, above: readonly string[] = []): () => void {
   let active = true;
   let request = 0;
+  const covered = (event: MapLayerMouseEvent) => {
+    const layers = above.filter((id) => map.getLayer(id));
+    return layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0;
+  };
   const click = async (event: MapLayerMouseEvent) => {
+    if (covered(event)) return;
     const feature = event.features?.[0];
     const clusterId = feature?.properties?.cluster_id;
     if (feature?.geometry.type !== 'Point' || typeof clusterId !== 'number') return;

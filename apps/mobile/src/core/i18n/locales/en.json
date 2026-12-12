@@ -48,11 +48,38 @@
     "error": "Could not load comparison"
   },
   "map": {
-    "phenomenon": "Any clear sky",
+    "pointCard": {
+      "subtitle": "Observation point · {{municipality}}",
+      "conditions": "Current conditions",
+      "at": "At {{time}}",
+      "humidityUnavailable": "Humidity unavailable",
+      "inactive": "This phenomenon cannot be observed now",
+      "unavailable": "Conditions unavailable",
+      "open": "Open details",
+      "darknessHint": "Darkness reflects light pollution at this place."
+    },
+    "conditions": "Conditions",
+    "phenomenonSheet": {
+      "title": "What do you want to see on the map?",
+      "conditions": "What the sky is like now: the clouds at each place, without a score",
+      "hint": "Choose whether to see the conditions or a phenomenon's index"
+    },
+    "clouds": {
+      "ras": "Clear sky",
+      "jus": "Some clouds",
+      "tap": "Overcast"
+    },
     "list": "List",
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
     "legend": "Legend",
+    "viewpoints": "Your viewpoints",
+    "viewpointsError": "Could not load your viewpoints",
+    "listNoMatches": "No points or viewpoints match your search",
+    "favorite": "Favorite point",
+    "placesTitle": "Places on the map",
+    "viewpointHint": "Tap a viewpoint to open it on the map.",
+    "pointHint": "Tap a point to see its details.",
     "listTitle": "Map points",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
@@ -61,8 +88,8 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk.",
+    "inactive": "Nothing to see right now",
+    "inactiveHint": "This phenomenon isn't happening at this time. Try another one or come back later.",
     "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
@@ -108,7 +135,11 @@
         "title": "We couldn't calculate the index",
         "description": "Try again in a little while."
       },
-      "propose": "Suggest this place"
+      "propose": "Propose it as a point",
+      "save": "Save as viewpoint",
+      "saveLogin": "Sign in to save viewpoints.",
+      "viewpoint": "Your viewpoint",
+      "viewpointSaved": "Saved to your viewpoints"
     }
   },
   "calendar": {
@@ -1140,6 +1171,7 @@
       "empty": "No messages yet. Write the first one.",
       "errorTitle": "We couldn't load the chat",
       "older": "Load earlier messages",
+      "olderError": "We couldn't load earlier messages.",
       "inputLabel": "Message",
       "placeholder": "Write a message",
       "send": "Send",
@@ -1148,7 +1180,12 @@
       "blocked": "Your account is blocked and cannot write.",
       "gone": "This plan no longer exists.",
       "mineA11y": "You, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "New message from {{name}}: {{text}}",
+      "newMessage_vowel": "New message from {{name}}: {{text}}",
+      "newMessageNoName": "New message: {{text}}",
+      "newMessages_one": "{{count}} new message",
+      "newMessages_other": "{{count}} new messages"
     }
   },
   "notifications": {
@@ -1286,10 +1323,14 @@
     "rating": "{{rating}} out of 5 stars"
   },
   "observation": {
+    "yourViewpoints": "Your viewpoints",
+    "points": "Spots",
+    "personalViewpoint": "Personal viewpoint",
+    "placesError": "We couldn't load the locations",
     "add": "Record observation",
     "addHint": "Choose a place and record your experience",
-    "point": "Point",
-    "choosePoint": "Choose a point",
+    "point": "Place",
+    "choosePoint": "Choose a place",
     "title": "Record observation",
     "close": "Close",
     "how": "How did it go?",
@@ -1428,6 +1469,51 @@
       "title": "Tap anywhere on the map",
       "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
       "ok": "OK"
+    }
+  },
+  "viewpoints": {
+    "title": "My viewpoints",
+    "count_one": "{{count}} viewpoint",
+    "count_other": "{{count}} viewpoints",
+    "help": "Alphabetical order · Tap a viewpoint to open it on the map. Swipe left to manage it.",
+    "loadError": "Could not load viewpoints",
+    "empty": "No viewpoints yet",
+    "emptyMessage": "Save a place on the map to find it here.",
+    "openMap": "Open the map",
+    "mapNamed": "Open {{name}} on the map",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "editTitle": "Edit viewpoint",
+    "name": "Viewpoint name",
+    "delete": "Delete viewpoint",
+    "deleteTitle": "Delete viewpoint?",
+    "deleteMessage": "Delete “{{name}}”?",
+    "deleteError": "Could not delete the viewpoint. Try again.",
+    "saveError": "Could not save the name. Check it is not already in use and try again.",
+    "notFound": "This viewpoint no longer exists",
+    "swipeHint": "Swipe left to edit or delete.",
+    "coordinates": "Coordinates (latitude, longitude)",
+    "createdAt": "Saved on",
+    "updatedAt": "Last updated",
+    "detailsTitle": "Viewpoint information",
+    "detailsHint": "These details cannot be edited.",
+    "save": {
+      "title": "Save as viewpoint",
+      "description": "Give it a name to find it on the map. Only you can see it.",
+      "name": "Viewpoint name",
+      "placeholder": "For example, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Save",
+      "saving": "Saving…",
+      "close": "Close",
+      "saved": "Viewpoint saved: {{name}}",
+      "errors": {
+        "nameTaken": "You already have a viewpoint with this name.",
+        "limit": "You already have {{max}} viewpoints.",
+        "sameSpot": "You already have a viewpoint at this place.",
+        "outside": "This place is outside Catalonia: it cannot be saved.",
+        "network": "Couldn't save it. Try again."
+      }
     }
   },
   "sky": {

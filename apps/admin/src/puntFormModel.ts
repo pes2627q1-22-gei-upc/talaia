@@ -24,7 +24,8 @@ export type PuntFormValues = {
 
 type ParsedFields = Omit<PuntAdminNou, 'slug' | 'estat'>;
 
-export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string };
+export type ParseResult<T> =
+  { ok: true; value: T } | { ok: false; error: string; field?: keyof PuntFormValues };
 
 export function createEmptyPuntForm(): PuntFormValues {
   return {
@@ -82,7 +83,7 @@ function readOptionalNumber(value: string, label: string): ParseResult<number | 
 
 function parseFields(values: PuntFormValues): ParseResult<ParsedFields> {
   const nom = readText(values.nom, 'el nom', 100);
-  if (!nom.ok) return nom;
+  if (!nom.ok) return { ...nom, field: 'nom' };
   const municipi = readText(values.municipi, 'el municipi', 100);
   if (!municipi.ok) return municipi;
   const descripcio = readText(values.descripcio, 'la descripció', 1000);

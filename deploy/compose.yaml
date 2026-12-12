@@ -101,7 +101,7 @@ services:
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:?Falta PUBLIC_HOST}
       PUBLIC_PORT: ${PUBLIC_PORT:?Falta PUBLIC_PORT}
-      # connect-src de la CSP de /admin/.
+      # connect-src i img-src de la CSP de /admin/.
       SUPABASE_URL: ${SUPABASE_URL:?Falta SUPABASE_URL (https://<ref>.supabase.co)}
     ports:
       # La VM redirigeix nattech.fib.upc.edu:40000+XXX·10 al 8080. Els altres ports (8081–8089)

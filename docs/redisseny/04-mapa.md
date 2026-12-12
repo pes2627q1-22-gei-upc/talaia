@@ -37,6 +37,11 @@ El xip «Miradors» del Figma no es fa: els miradors surten sempre al mapa (TG-3
 
 **Criteri:** canviar el fenomen o la nit canvia les xifres dels marcadors, i el xip diu què s'ha triat.
 
+**Com ha quedat (TG-274 i TG-319, 10/12):**
+- El xip del fenomen diu «Condicions ▾» per defecte, no «Qualsevol cel ras ▾» (canvi del 07/12). Amb les condicions, `/punts` va sense `objectiu`, i cada marcador té el color dels núvols de l'hora en curs: les franges de l'índex aplicades al factor `condicions.nuvols`. No porta xifra ni avís de dia. La llegenda diu «Cel ras», «Alguns núvols» i «Tapat».
+- El full del xip ofereix les condicions i els set objectius d'`OBJECTIUS_INDEX`. Amb un fenomen, `/punts?objectiu=` torna l'índex, i el marcador porta la xifra. Si `actiu` és `false`, el marcador és gris amb un guió. Si no n'hi ha cap d'actiu, surt «No hi ha res a veure ara». La «Llista» rep el fenomen amb el paràmetre `fenomen`.
+- «Aquesta nit ▾» queda fora d'abast: cal un paràmetre de nit a `/punts`.
+
 ---
 
 ## TG-305
