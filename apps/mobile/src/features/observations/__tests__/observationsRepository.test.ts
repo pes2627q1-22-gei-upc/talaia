@@ -5,13 +5,15 @@ import { observationsRepository } from '../observationsRepository';
 
 jest.mock('@/core/api/httpClient', () => ({
   apiPost: jest.fn(),
+  // Camps explícits: amb paràmetres-propietat (`readonly status`), babel-plugin-jest-hoist hi veu
+  // variables de fora del mock i la CI falla.
   ApiError: class ApiError extends Error {
-    constructor(
-      readonly status: number,
-      readonly code: string,
-      message: string,
-    ) {
-      super(message);
+    status: number;
+    code: string;
+    constructor(s: number, c: string, m: string) {
+      super(m);
+      this.status = s;
+      this.code = c;
     }
   },
 }));
