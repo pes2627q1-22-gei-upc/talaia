@@ -32,7 +32,7 @@ Decisions de producte preses:
 
 - Els **eclipsis** són al MVP; els **planetes**, més endavant.
 - Els **plans** d'observació són de qui els crea, però **[Canvi 2026-11-30]** es poden **compartir** amb un codi d'invitació: qui s'hi uneix és participant i hi pot xatejar (HU50). Qui no hi és convidat no el veu.
-- Les **valoracions** dels punts són **privades** (registre personal).
+- Les **valoracions** de les observacions (la nit) són **privades** (registre personal). **[Canvi 2026-12-09, petició del professor]** El **lloc** es valora a part, i la fitxa del punt n'ensenya només la mitjana i el nombre, sense dir de qui són (HU53).
 - L'usuari pot triar un punt manualment al mapa i obtenir-ne l'índex.
 - Pantalles separades per a la llista d'alertes i per crear una alerta.
 - Etiqueta «Qualsevol cel ras» per a la consulta genèrica (cel estrellat sense fenomen concret).
