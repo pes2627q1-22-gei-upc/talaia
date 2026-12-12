@@ -58,7 +58,7 @@ const markerPalette = {
 };
 
 /** En mode nit, cada franja amb una forma, en el color més clar: el filtre la passa al vermell més viu. */
-/** Miradors (agulla amb estrella) i favorits (cor), sempre visibles (HU51, TG-311). */
+/** Miradors (agulla amb estrella) i favorits (cor) visibles al mapa (HU51, TG-311). */
 const personalPalette = {
   background: normal.nit,
   text: normal.lluna,

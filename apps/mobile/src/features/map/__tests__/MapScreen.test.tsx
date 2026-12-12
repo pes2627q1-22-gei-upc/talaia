@@ -228,7 +228,7 @@ describe('MapScreen', () => {
     },
   );
 
-  it('miradors i favorits surten també amb un rànquing (HU51)', async () => {
+  it('manté els miradors però amaga els favorits fora del rànquing', async () => {
     mockUser = { id: 'u1' };
     mockViewpoints = [mirador];
     mockFavorites = [favorit];
@@ -239,7 +239,7 @@ describe('MapScreen', () => {
         cluster: false,
         personal: {
           viewpoints: [mirador],
-          favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
+          favorites: [],
         },
         personalPalette: expect.objectContaining({ favorite: colors.far, viewpoint: colors.far }),
       }),

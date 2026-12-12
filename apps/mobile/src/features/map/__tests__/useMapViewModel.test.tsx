@@ -143,6 +143,7 @@ describe('miradors i favorits al mapa (TG-311, HU51)', () => {
     mockUser = null;
     mockViewpoints = [mirador];
     mockFavorites = [favorit];
+    mockRecommendations = null;
     mockQueriesEnabled.length = 0;
     await i18n.changeLanguage('ca');
   });
@@ -162,6 +163,25 @@ describe('miradors i favorits al mapa (TG-311, HU51)', () => {
       viewpoints: [mirador],
       favorites: [{ id: 'montsec', lat: 42.05, lon: 0.75 }],
     });
+  });
+
+  it('en una cerca només mostra els cors dels punts del rànquing', async () => {
+    mockUser = { id: 'u1' };
+    mockRecommendations = {
+      points: {
+        type: 'FeatureCollection',
+        features: [point({ valor: 80, franja: 'ras' }, 'altre')],
+      },
+      openPoint: jest.fn(),
+    };
+    const { result, rerender } = await renderHook(() => useMapViewModel());
+    expect(result.current.personal.favorites).toEqual([]);
+    mockRecommendations = {
+      ...mockRecommendations,
+      points: { type: 'FeatureCollection', features: [point({ valor: 80, franja: 'ras' })] },
+    };
+    await rerender(undefined);
+    expect(result.current.personal.favorites).toEqual([{ id: 'montsec', lat: 42.05, lon: 0.75 }]);
   });
 
   it('les capes es veuen igual amb «Condicions» i amb un fenomen (#262)', async () => {

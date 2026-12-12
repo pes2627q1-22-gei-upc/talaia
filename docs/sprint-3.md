@@ -279,14 +279,16 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 
 **Criteris d'acceptació**
 - [ ] Al full de «Calcula l'índex aquí», «Desa com a mirador» demana un nom i el desa; és privat (només el veu qui l'ha creat).
-- [ ] Els miradors personals i els punts desats (favorits) surten sempre al mapa, també quan el mapa mostra un rànquing de recomanacions, amb una icona pròpia.
+- [ ] Els miradors personals surten sempre al mapa amb una icona pròpia. Els favorits també hi surten amb un cor; quan es mostra un rànquing de recomanacions, només hi surten els favorits que en formen part.
 - [ ] A Perfil, «Els meus miradors» llista només els miradors personals; es poden reanomenar, esborrar i obrir al mapa amb retorn a la llista. Els punts favorits tenen una llista separada.
 - [ ] Un mirador personal no passa per moderació ni surt a ningú més (proposar-lo a la comunitat és la HU28).
+
+El canvi del criteri dels favorits de la TG-337 s'ha comunicat al grup.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
-| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 08/12 | 10/12 | 4 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i favorits al mapa | Mohamed | 08/12 | 10/12 | 4 |
 | TG-312 | «Els meus miradors» a Perfil: llista de miradors personals, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
 | TG-321 | Registres d'observació en miradors personals: BD i API | Hugo | 08/12 | 09/12 | 3 |
 | TG-322 | Selector de lloc de l'observació amb els miradors personals | Vinyet | 10/12 | 11/12 | 2 |

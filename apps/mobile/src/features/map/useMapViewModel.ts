@@ -196,7 +196,7 @@ export function useMapViewModel() {
   const recommendations = useRecommendationsViewModel();
   const query = useMapPointsQuery(recommendations === null, phenomenon);
   const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
-  // Els miradors i els favorits surten sempre, també amb un rànquing (HU51). Sense sessió, cap.
+  // En un rànquing, els cors només acompanyen els punts que hi apareixen.
   const { user } = useAuthState();
   const signedIn = user !== null;
   const viewpointsQuery = useViewpointsQuery(signedIn);
@@ -205,9 +205,15 @@ export function useMapViewModel() {
   const personal = useMemo<PersonalMarkers>(
     () => ({
       viewpoints: signedIn ? (viewpoints ?? []) : [],
-      favorites: signedIn ? (favorites ?? []).map(({ id, lat, lon }) => ({ id, lat, lon })) : [],
+      favorites: signedIn
+        ? (favorites ?? [])
+            .filter(
+              ({ id }) => !recommendations || points.features.some((p) => p.properties.id === id),
+            )
+            .map(({ id, lat, lon }) => ({ id, lat, lon }))
+        : [],
     }),
-    [signedIn, viewpoints, favorites],
+    [signedIn, viewpoints, favorites, recommendations, points],
   );
   const spot = useMapSpot(place, points, {
     signedIn,
