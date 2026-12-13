@@ -223,7 +223,15 @@ export function useObservationViewModel(
       const photo = photos[nextPhoto.current]!;
       setUploadProgress({ current: nextPhoto.current + 1, total: photos.length });
       photoUpload.current ??= await observationsRepository.addPhoto(observation.id, photo.tipus);
-      await observationsRepository.upload(photo, photoUpload.current);
+      const result = await observationsRepository.upload(
+        observation.id,
+        photo,
+        photoUpload.current,
+      );
+      // Esborrada mentre es pujava (des d'un altre dispositiu): l'historial i el detall no hi són.
+      if (result === 'observation_deleted') {
+        void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
+      }
       photoUpload.current = null;
       nextPhoto.current += 1;
     }
@@ -272,7 +280,14 @@ export function useObservationViewModel(
           current: photos.length - remaining.current.length + 1,
           total: photos.length,
         });
-        await observationsRepository.upload(photos[upload.ordre]!, upload);
+        const result = await observationsRepository.upload(
+          created.current.id,
+          photos[upload.ordre]!,
+          upload,
+        );
+        if (result === 'observation_deleted') {
+          void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
+        }
         remaining.current = remaining.current.slice(1);
       }
       if (focused.current) {
