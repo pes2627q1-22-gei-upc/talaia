@@ -22,6 +22,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { observationPlace } from './observationPlace';
+import { OBSERVATIONS_KEY } from './observationKeys';
 import { observationsRepository } from './observationsRepository';
 
 const historyIcon = require('@/assets/images/calendar/history.svg');
@@ -102,7 +103,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
     i18n.resolvedLanguage ?? 'ca',
   );
   const query = useQuery({
-    queryKey: ['observacions', user?.id, i18n.resolvedLanguage],
+    queryKey: [...OBSERVATIONS_KEY, user?.id, i18n.resolvedLanguage],
     queryFn: ({ signal }) => observationsRepository.list(signal),
     enabled: !!user,
   });

@@ -129,6 +129,48 @@ function memoryRepository(objectes: Set<string>) {
       purga(fila, abansDe);
       return ambPujades(fila.registre);
     }),
+    update: jest.fn(async (perfilId, id, canvis, abansDe) => {
+      const fila = delPerfil(perfilId, id);
+      if (!fila) return { ok: false, reason: 'not_found' } as const;
+      const r = fila.registre;
+      if (canvis.esdevenimentId && canvis.esdevenimentId !== GEMINIDES) {
+        return {
+          ok: false,
+          reason: 'event_not_found',
+          esdevenimentId: canvis.esdevenimentId,
+        } as const;
+      }
+      const dataHora = canvis.dataHora?.toISOString();
+      const lloc = r.punt?.id ?? r.mirador?.id;
+      if (
+        dataHora &&
+        files.some(
+          (f) =>
+            f.perfilId === perfilId &&
+            f.registre.id !== id &&
+            (f.registre.punt?.id ?? f.registre.mirador?.id) === lloc &&
+            f.registre.dataHora === dataHora,
+        )
+      ) {
+        return { ok: false, reason: 'duplicate' } as const;
+      }
+      if (dataHora) Object.assign(r, { dataHora, nit: canvis.nit });
+      if (canvis.valoracio !== undefined) r.valoracio = canvis.valoracio;
+      if (canvis.notes !== undefined) r.notes = canvis.notes;
+      if (canvis.esdevenimentId !== undefined) r.esdevenimentId = canvis.esdevenimentId;
+      purga(fila, abansDe);
+      return { ok: true, registre: ambPujades(r) } as const;
+    }),
+    // Com la transacció: primer el fitxer i, només si va bé, fora la fila.
+    removeFoto: jest.fn(async (perfilId, registreId, fotoId, removeFile) => {
+      const fila = delPerfil(perfilId, registreId);
+      if (!fila) return { ok: false, reason: 'not_found' } as const;
+      const foto = fila.registre.fotos.find((f) => f.id === fotoId);
+      if (!foto) return { ok: false, reason: 'photo_not_found' } as const;
+      await removeFile(foto.path);
+      fila.registre.fotos = fila.registre.fotos.filter((f) => f.id !== fotoId);
+      return { ok: true } as const;
+    }),
   };
   return { repo, files };
 }
@@ -641,19 +683,248 @@ describe('POST /api/v1/observacions/{id}/fotos', () => {
   });
 });
 
-describe('les quatre rutes', () => {
+const modifica = async (com: string, id: string, body: unknown) =>
+  request(app)
+    .patch(`/api/v1/observacions/${id}`)
+    .set('Authorization', `Bearer ${await tokenFor(com)}`)
+    .send(body as object);
+
+const treuFoto = async (com: string, id: string, fotoId: string) =>
+  request(app)
+    .delete(`/api/v1/observacions/${id}/fotos/${fotoId}`)
+    .set('Authorization', `Bearer ${await tokenFor(com)}`);
+
+describe('PATCH /api/v1/observacions/{id} (HU23, TG-204)', () => {
+  it('200 amb el registre sencer i les URL signades, com el GET', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, fotos: [{ tipus: 'image/jpeg' }] });
+    const { id, pujades } = creat.body as RegistreObservacioCreat;
+    objectes.add(pujades[0]!.path);
+    const res = await modifica(MARIA.auth, id, { valoracio: 2, notes: 'Al final, núvols' });
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toMatchObject({
+      id,
+      valoracio: 2,
+      notes: 'Al final, núvols',
+      dataHora: '2026-11-28T21:00:00.000Z',
+      punt: { id: MONTSEC },
+      fotos: [{ ordre: 0, url: `https://signed.example/${pujades[0]!.path}` }],
+    });
+    expect(res.body).toEqual((await llegeix(MARIA.auth, `/${id}`)).body);
+  });
+
+  it('una dataHora nova recalcula la nit; notes i esdevenimentId a null els treuen', async () => {
+    const creat = await crea(MARIA.auth, { ...NOU, esdevenimentId: GEMINIDES });
+    const res = await modifica(MARIA.auth, creat.body.id, {
+      dataHora: '2026-11-29T02:00:00+01:00',
+      notes: null,
+      esdevenimentId: null,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      dataHora: '2026-11-29T01:00:00.000Z',
+      nit: '2026-11-28',
+      notes: null,
+      esdevenimentId: null,
+    });
+    expect(memory.repo.update).toHaveBeenCalledWith(
+      MARIA.perfil,
+      creat.body.id,
+      {
+        dataHora: new Date('2026-11-29T01:00:00.000Z'),
+        nit: '2026-11-28',
+        notes: null,
+        esdevenimentId: null,
+      },
+      new Date(+ARA - 2 * HORA),
+    );
+  });
+
+  it('400 validation_error amb el cos buit', async () => {
+    const creat = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, creat.body.id, {});
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
+    expect(memory.repo.update).not.toHaveBeenCalled();
+  });
+
+  it.each([{ color: 'blau' }, { puntId: MONTSEC }, { miradorId: CASA }, { fotos: [] }])(
+    '400 validation_error amb un camp desconegut o el lloc (%o)',
+    async (extra) => {
+      const creat = await crea(MARIA.auth, NOU);
+      const res = await modifica(MARIA.auth, creat.body.id, { valoracio: 3, ...extra });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('validation_error');
+      expect(memory.repo.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([{ valoracio: 0 }, { valoracio: 2.5 }, { notes: '' }, { dataHora: '2026-11-28' }])(
+    '400 validation_error amb un valor fora de rang (%o)',
+    async (body) => {
+      const creat = await crea(MARIA.auth, NOU);
+      expect((await modifica(MARIA.auth, creat.body.id, body)).status).toBe(400);
+    },
+  );
+
+  it('400 si la dataHora nova és a més d’1 h en el futur, sense tocar la base de dades', async () => {
+    const creat = await crea(MARIA.auth, NOU);
+    const res = await modifica(MARIA.auth, creat.body.id, {
+      dataHora: new Date(+ARA + HORA + 1000).toISOString(),
+    });
+    expect(res.status).toBe(400);
+    expect(memory.repo.update).not.toHaveBeenCalled();
+  });
+
+  it('404 observation_not_found si és d’un altre usuari o no existeix', async () => {
+    const creat = await crea(MARIA.auth, NOU);
+    for (const [com, id] of [
+      [PERE.auth, creat.body.id],
+      [MARIA.auth, NO_EXISTEIX],
+    ]) {
+      const res = await modifica(com, id, { valoracio: 1 });
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('observation_not_found');
+    }
+    expect((await llegeix(MARIA.auth, `/${creat.body.id}`)).body.valoracio).toBe(4);
+  });
+
+  it('409 observation_already_exists si la dataHora nova coincideix amb una altra al mateix punt', async () => {
+    await crea(MARIA.auth, NOU);
+    const altra = await crea(MARIA.auth, { ...NOU, dataHora: '2026-11-28T22:00:00Z' });
+    const res = await modifica(MARIA.auth, altra.body.id, { dataHora: NOU.dataHora });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('observation_already_exists');
+    // La mateixa hora que ja tenia no és cap duplicat.
+    expect(
+      (await modifica(MARIA.auth, altra.body.id, { dataHora: '2026-11-28T22:00:00Z' })).status,
+    ).toBe(200);
+  });
+
+  it('422 event_not_found i event_outside_observation_window', async () => {
+    const creat = await crea(MARIA.auth, NOU);
+    const fals = await modifica(MARIA.auth, creat.body.id, { esdevenimentId: 'no-existeix' });
+    expect(fals.status).toBe(422);
+    expect(fals.body.error).toMatchObject({
+      code: 'event_not_found',
+      message: 'No hi ha cap esdeveniment amb id no-existeix',
+    });
+    memory.repo.update.mockResolvedValueOnce({
+      ok: false,
+      reason: 'event_outside_observation_window',
+      esdevenimentId: GEMINIDES,
+    });
+    const fora = await modifica(MARIA.auth, creat.body.id, { esdevenimentId: GEMINIDES });
+    expect(fora.status).toBe(422);
+    expect(fora.body.error.code).toBe('event_outside_observation_window');
+  });
+
+  describe('en un mirador personal (TG-321)', () => {
+    const aCasa = { ...NOU, puntId: undefined, miradorId: CASA };
+
+    it('200: es modifica i el mirador no canvia', async () => {
+      const creat = await crea(MARIA.auth, aCasa);
+      const res = await modifica(MARIA.auth, creat.body.id, { valoracio: 5 });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ punt: null, mirador: { id: CASA }, valoracio: 5 });
+    });
+
+    it('409 amb la dataHora d’una altra al mateix mirador; al Montsec no compta', async () => {
+      await crea(MARIA.auth, aCasa);
+      await crea(MARIA.auth, NOU); // Montsec, mateixa hora: un altre lloc
+      const altra = await crea(MARIA.auth, { ...aCasa, dataHora: '2026-11-28T23:00:00Z' });
+      const res = await modifica(MARIA.auth, altra.body.id, { dataHora: NOU.dataHora });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('observation_already_exists');
+    });
+
+    it('un mirador esborrat després no impedeix modificar l’observació', async () => {
+      const creat = await crea(MARIA.auth, aCasa);
+      memory.files[0]!.registre.mirador!.esborrat = true;
+      const res = await modifica(MARIA.auth, creat.body.id, { notes: 'Encara la recordo' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        mirador: { id: CASA, esborrat: true },
+        notes: 'Encara la recordo',
+      });
+    });
+  });
+});
+
+describe('DELETE /api/v1/observacions/{id}/fotos/{fotoId} (HU23, TG-204)', () => {
+  const ambFotos = async (n: number) => {
+    const creat = await crea(MARIA.auth, {
+      ...NOU,
+      fotos: Array.from({ length: n }, () => ({ tipus: 'image/jpeg' })),
+    });
+    const body = creat.body as RegistreObservacioCreat;
+    for (const p of body.pujades) objectes.add(p.path);
+    return body;
+  };
+
+  it('204: esborra el fitxer i la foto', async () => {
+    const { id, pujades } = await ambFotos(2);
+    const res = await treuFoto(MARIA.auth, id, pujades[0]!.fotoId);
+    expect(res.status).toBe(204);
+    expect(storage.remove).toHaveBeenCalledWith([pujades[0]!.path]);
+    const llegit = await llegeix(MARIA.auth, `/${id}`);
+    expect(llegit.body.fotos.map((f: { id: string }) => f.id)).toEqual([pujades[1]!.fotoId]);
+  });
+
+  it('la posició queda lliure: amb 5 fotos, en treure la 2 la nova hi va', async () => {
+    const { id, pujades } = await ambFotos(5);
+    expect((await afegeixFoto(MARIA.auth, id)).body.error.code).toBe('photo_limit_reached');
+    const segona = pujades.find((p) => p.ordre === 2)!;
+    expect((await treuFoto(MARIA.auth, id, segona.fotoId)).status).toBe(204);
+    const nova = await afegeixFoto(MARIA.auth, id);
+    expect(nova.status).toBe(201);
+    expect(nova.body.ordre).toBe(2);
+  });
+
+  it('503 storage_unavailable si Storage falla: la foto continua i el remove s’ha cridat', async () => {
+    const { id, pujades } = await ambFotos(1);
+    storage.remove.mockRejectedValueOnce(
+      new ApiError(503, 'storage_unavailable', 'Storage no respon'),
+    );
+    const res = await treuFoto(MARIA.auth, id, pujades[0]!.fotoId);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('storage_unavailable');
+    expect(storage.remove).toHaveBeenCalledWith([pujades[0]!.path]);
+    expect(memory.files[0]!.registre.fotos.map((f) => f.id)).toEqual([pujades[0]!.fotoId]);
+  });
+
+  it('404 observation_not_found (d’un altre usuari) i photo_not_found, sense tocar Storage', async () => {
+    const { id, pujades } = await ambFotos(1);
+    const aliena = await treuFoto(PERE.auth, id, pujades[0]!.fotoId);
+    expect(aliena.status).toBe(404);
+    expect(aliena.body.error.code).toBe('observation_not_found');
+    const cap = await treuFoto(MARIA.auth, id, NO_EXISTEIX);
+    expect(cap.status).toBe(404);
+    expect(cap.body.error.code).toBe('photo_not_found');
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('400 si el fotoId no és un UUID', async () => {
+    const { id } = await ambFotos(1);
+    expect((await treuFoto(MARIA.auth, id, 'foto-1')).status).toBe(400);
+  });
+});
+
+describe('les sis rutes', () => {
   const ID = '00000000-0000-4000-8000-000000000001';
   const rutes = [
     ['POST /observacions', 'post', '', NOU],
     ['POST /observacions/{id}/fotos', 'post', `/${ID}/fotos`, { tipus: 'image/jpeg' }],
     ['GET /observacions', 'get', '', undefined],
     ['GET /observacions/{id}', 'get', `/${ID}`, undefined],
+    ['PATCH /observacions/{id}', 'patch', `/${ID}`, { valoracio: 3 }],
+    ['DELETE /observacions/{id}/fotos/{fotoId}', 'delete', `/${ID}/fotos/${ID}`, undefined],
   ] as const;
 
   const crida = async (
     target: ReturnType<typeof createApp>,
     com: string,
-    method: 'get' | 'post',
+    method: 'get' | 'post' | 'patch' | 'delete',
     path: string,
     body?: object,
   ) => {
@@ -697,11 +968,26 @@ describe('les quatre rutes', () => {
 });
 
 describe('/observacions a l’OpenAPI', () => {
+  it('el PATCH i el DELETE de les fotos, amb els trofeus i els errors', async () => {
+    const res = await request(createApp()).get('/api/v1/openapi.json');
+    const patch = res.body.paths['/observacions/{id}'].patch;
+    expect(Object.keys(patch.responses)).toEqual(
+      expect.arrayContaining(['200', '400', '401', '403', '404', '409', '422']),
+    );
+    expect(patch.description).toContain('no atorga ni treu cap trofeu');
+    expect(res.body.components.schemas.RegistreObservacioCanvis.additionalProperties).toBe(false);
+    const del = res.body.paths['/observacions/{id}/fotos/{fotoId}'].delete;
+    expect(Object.keys(del.responses)).toEqual(
+      expect.arrayContaining(['204', '400', '404', '503']),
+    );
+    expect(del.responses['404'].description).toContain('photo_not_found');
+  });
+
   it('documenta les quatre rutes amb els seus errors', async () => {
     const res = await request(createApp()).get('/api/v1/openapi.json');
     const paths = res.body.paths;
     expect(Object.keys(paths['/observacions'])).toEqual(['post', 'get']);
-    expect(Object.keys(paths['/observacions/{id}'])).toEqual(['get']);
+    expect(Object.keys(paths['/observacions/{id}'])).toEqual(['get', 'patch']);
     expect(Object.keys(paths['/observacions/{id}/fotos'])).toEqual(['post']);
     expect(Object.keys(paths['/observacions'].post.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409', '422', '503']),
