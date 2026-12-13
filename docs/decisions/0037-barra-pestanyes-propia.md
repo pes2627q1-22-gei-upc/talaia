@@ -1,6 +1,6 @@
 # ADR-0037: Barra de pestanyes pròpia en lloc de la nativa
 
-**Estat:** Proposada · **Data:** 2026-11-20 · TG-239 · Substitueix en part l'[ADR-0010](0010-eines-app.md) (P2, pestanyes natives)
+**Estat:** Acceptada · **Data:** 2026-11-20 · TG-239 · Substitueix en part l'[ADR-0010](0010-eines-app.md) (P2, pestanyes natives)
 
 ## Context
 

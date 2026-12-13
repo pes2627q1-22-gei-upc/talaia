@@ -1,6 +1,6 @@
 # ADR-0046: Ubicació recomanada per als esdeveniments d'Aprop
 
-**Estat:** Proposada · **Data:** 2026-12-07 · TG-281 · Proposa substituir parcialment l'[ADR-0026](0026-contracte-esdeveniments-aprop.md)
+**Estat:** Acceptada · **Data:** 2026-12-07 · TG-281 · Substitueix en part l'[ADR-0026](0026-contracte-esdeveniments-aprop.md)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR-0043: Navegació de l'app en quatre pestanyes amb una feina cadascuna, unes regles comunes i un sol nom per concepte
 
-**Estat:** Proposada · **Data:** 2026-11-30, revisada el 2026-12-01 amb el redisseny · TG-313 (troballa 28)
+**Estat:** Acceptada · **Data:** 2026-11-30, revisada el 2026-12-01 amb el redisseny · TG-313 (troballa 28)
 
 ## Context
 
@@ -27,7 +27,7 @@ Ja hi ha tasques per a parts del problema: la TG-278 (Mapa a la barra i Alertes 
    - **Calendari:** què passa al cel.
    - **Perfil:** el que has desat i el teu compte.
 
-   El Perfil es divideix en dos grups. «El que has desat» té Els meus plans, Alertes, Els meus favorits, Els meus miradors i Observacions i trofeus. «Compte i preferències» té Dades del compte, Idioma, Mode nit, Tutorial i Tanca la sessió. Tot el Perfil és una sola pila, amb la barra inferior.
+   El Perfil es divideix en dos grups. «El que has desat» té Els meus plans, Alertes, Els meus favorits, Els meus miradors i Observacions i trofeus. «Compte i preferències» té Dades del compte, Idioma, Mode nit, Tutorial i Tanca la sessió. Cada fila obre una pantalla amb la barra inferior. A la implementació (TG-314) aquestes pantalles són a la pila arrel amb la barra pròpia (`StackTabBar`), no en una pila del Perfil, perquè també s'hi arriba des d'altres pestanyes (per exemple, les alertes des de la campana d'Explora).
 2. **Regles de navegació comunes:**
    - Un sol `BackButton`, que diu on torna («‹ Resultats», «‹ Perfil») i torna a la pestanya si no hi ha historial.
    - La barra inferior hi és a totes les pantalles de consulta, també a la fitxa d'un punt i a la d'un pla, amb la pestanya d'on es ve marcada. Només desapareix a les tasques: formularis, vista AR, primer cop i inici de sessió.

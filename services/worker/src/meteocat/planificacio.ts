@@ -1,3 +1,5 @@
+import { opcionsCron } from '../cron';
+
 import type { ResumAjustHumitat } from './ajust';
 import {
   actualitzaEstacionsXema,
@@ -19,7 +21,7 @@ export const PLANIFICACIO_ESTACIONS = '0 6 1 * *';
 export type Programa = (
   expressio: string,
   tasca: () => void,
-  opcions: { name: string; timezone: string },
+  opcions: ReturnType<typeof opcionsCron>,
 ) => { stop(): unknown };
 
 export type PlanificacioXemaDeps = {
@@ -107,14 +109,16 @@ export function planificaXema({
   };
 
   const tasques = [
-    programa(PLANIFICACIO_ESTACIONS, () => void executa('estacions', estacions), {
-      name: 'xema-estacions',
-      timezone: 'UTC',
-    }),
-    programa(PLANIFICACIO_LECTURES, () => void executa('lectures', lectures), {
-      name: 'xema-lectures',
-      timezone: 'UTC',
-    }),
+    programa(
+      PLANIFICACIO_ESTACIONS,
+      () => void executa('estacions', estacions),
+      opcionsCron('xema-estacions'),
+    ),
+    programa(
+      PLANIFICACIO_LECTURES,
+      () => void executa('lectures', lectures),
+      opcionsCron('xema-lectures'),
+    ),
   ];
   // En arrencar: les estacions si no n'hi ha cap, i els dies que s'hagin perdut mentre el worker
   // estava aturat (un deploy a l'hora de la tasca, per exemple).

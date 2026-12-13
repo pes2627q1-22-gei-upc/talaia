@@ -2,7 +2,7 @@
 
 Les pantalles han de mostrar botons, textos i desplegables sencers, sense
 superposicions ni elements tapats. Aquesta guia concreta el criteri de les tasques
-de frontend del [Sprint 2](sprint-2.md) i de la plantilla de PR.
+de frontend dels sprints 2 i 3 ([Sprint 2](sprint-2.md), [Sprint 3](sprint-3.md)) i de la plantilla de PR.
 
 ## Qui ho comprova i quan
 
