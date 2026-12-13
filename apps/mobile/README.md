@@ -205,6 +205,8 @@ i [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/).
 
 El perfil `preview` d'`eas.json` fa un APK autònom (sense Metro ni `expo-dev-client`) per instal·lar en qualsevol Android o a l'emulador. EAS compila al núvol i no puja `apps/mobile/.env` (és ignorat): les `EXPO_PUBLIC_*` (API de la VM, Supabase i correu de contacte) surten de l'entorn `preview` d'EAS (`"environment": "preview"`), no del repo.
 
+La màquina gratuïta d'EAS (4 vCPU, 16 GB) es queda sense memòria si Gradle compila alhora el C++ de Skia, Reanimated i expo-modules-core, i el build cau amb «Gradle build daemon disappeared» o `Killed`. Per això el perfil compila només dues arquitectures de les quatre (`ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a,x86_64`): `arm64-v8a` per als mòbils i l'emulador d'un Mac amb Apple Silicon, i `x86_64` per a l'emulador de Windows i Linux ([docs/executar-app.md](../../docs/executar-app.md)). A més, el hook `eas-build-post-install` (`scripts/eas-gradle.mjs`) limita Gradle a dos workers.
+
 ```bash
 cd apps/mobile
 npx eas-cli env:list preview                         # comprova que hi són les quatre EXPO_PUBLIC_*

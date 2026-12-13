@@ -3,6 +3,7 @@
 | Document | Per a què |
 |---|---|
 | [onboarding.md](onboarding.md) | **Comença aquí:** entorn local, flux d'una tasca, problemes freqüents |
+| [executar-app.md](executar-app.md) | Com instal·lar i provar l'APK de la release final al mòbil o a l'emulador (TG-235) |
 | [producte.md](producte.md) | Visió, índex, MVP, NOT list, èpiques, model conceptual, pantalles |
 | [arquitectura.md](arquitectura.md) | Diagrama físic, stack, alternatives descartades, fonts de dades, riscos |
 | [decisions/](decisions/README.md) | ADR acceptades i [decisions pendents](decisions/pendents.md) |
