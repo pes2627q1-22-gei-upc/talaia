@@ -199,12 +199,14 @@ describe('el context de la ruta (TG-315)', () => {
   );
 });
 
-it('codifica l’identificador i transmet el senyal de cancel·lació', async () => {
+it('codifica l’identificador, transmet el senyal de cancel·lació i revalida la memòria cau', async () => {
   get.mockResolvedValue(asPointResponse());
   const controller = new AbortController();
   expect(await fetchPointDetail('id/amb espais', controller.signal)).toEqual(point);
+  // Sense revalidar, iOS dona la fitxa d'abans durant 60 s i la puntuació del lloc no canvia.
   expect(get).toHaveBeenCalledWith('/punts/id%2Famb%20espais', undefined, {
     signal: controller.signal,
+    headers: { 'Cache-Control': 'no-cache' },
   });
 });
 
