@@ -474,6 +474,13 @@ export function createObservacionsRepository(db: Db): ObservacionsRepository {
         }
 
         await purgaPendents(trx, perfilId, id, pendentsAbansDe);
+        // Un fenomen o un dia nous poden completar un trofeu o una insígnia: s'atorguen com en
+        // crear-la, perquè la pantalla de trofeus (que compta en viu) no ensenyi un progrés complet
+        // sense el nivell. No se'n treu cap. El perfil ja és bloquejat: cap esborrat no s'hi creua.
+        if (canvis.esdevenimentId != null || canviaHora) {
+          await createTrofeusService(createTrofeusRepository(trx)).avalua(perfilId);
+          await createInsigniesService(createInsigniesRepository(trx)).avalua(perfilId);
+        }
         const fila = await registresDelPerfil(trx, perfilId)
           .where('r.id', '=', id)
           .executeTakeFirstOrThrow();

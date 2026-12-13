@@ -1145,7 +1145,7 @@ describe('/observacions a l’OpenAPI', () => {
     expect(Object.keys(patch.responses)).toEqual(
       expect.arrayContaining(['200', '400', '401', '403', '404', '409', '422']),
     );
-    expect(patch.description).toContain('no atorga ni treu cap trofeu');
+    expect(patch.description).toContain('no se’n treu cap');
     expect(res.body.components.schemas.RegistreObservacioCanvis.additionalProperties).toBe(false);
     const del = res.body.paths['/observacions/{id}/fotos/{fotoId}'].delete;
     expect(Object.keys(del.responses)).toEqual(
