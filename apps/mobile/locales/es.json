@@ -4,6 +4,11 @@
     "NSCalendarsUsageDescription": "Talaia accede a tus calendarios para que elijas dónde añadir tus planes de observación.",
     "NSCalendarsFullAccessUsageDescription": "Talaia accede a tus calendarios para que elijas dónde añadir tus planes de observación.",
     "NSCameraUsageDescription": "Talaia usa la cámara para añadir fotos a tus observaciones, que solo ves tú, o a un punto, donde se verán cuando se aprueben, y para mostrarte sobre la imagen dónde está cada astro en «Apunta al cielo», sin guardar ninguna foto.",
-    "NSPhotoLibraryUsageDescription": "Talaia accede a las fotos que eliges para añadirlas a tus observaciones, que solo ves tú, o a un punto, donde se verán cuando se aprueben."
+    "NSPhotoLibraryUsageDescription": "Talaia accede a las fotos que eliges para añadirlas a tus observaciones, que solo ves tú, o a un punto, donde se verán cuando se aprueben.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Talaia usa tu ubicación, solo mientras la app está abierta, para recomendarte los mejores lugares para mirar el cielo cerca de donde estás.",
+    "NSLocationAlwaysUsageDescription": "Talaia usa tu ubicación, solo mientras la app está abierta, para recomendarte los mejores lugares para mirar el cielo cerca de donde estás.",
+    "NSMotionUsageDescription": "Talaia usa el movimiento del móvil en «Apunta al cielo» para saber hacia dónde apuntas y mostrarte dónde está cada astro.",
+    "NSMicrophoneUsageDescription": "Talaia no graba audio: la cámara solo hace fotos de las observaciones y muestra el cielo en «Apunta al cielo».",
+    "NSFaceIDUsageDescription": "Talaia no usa Face ID: solo guarda la sesión de forma segura en el móvil."
   }
 }
