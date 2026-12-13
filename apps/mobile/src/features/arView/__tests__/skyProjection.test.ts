@@ -43,6 +43,18 @@ describe('projectToScreen', () => {
     expect(exactlyBehind.arrow).toBe(90);
   });
 
+  it('darrere amb la càmera mirant amunt: cal girar-se, no aixecar el mòbil', () => {
+    for (const [target, cam, hint] of [
+      [{ azimuth: 350, altitude: 10 }, camera(180, 10), 'right'],
+      [{ azimuth: 30, altitude: 10 }, camera(180, 25), 'left'],
+      [{ azimuth: 90, altitude: 20 }, camera(250, 40), 'left'],
+    ] as const) {
+      const point = projectToScreen(target, cam, SIZE, FOV);
+      expect(point.onScreen).toBe(false);
+      expect(turnHint(point.arrow)).toBe(hint);
+    }
+  });
+
   it('un objecte sota on mira la càmera porta la fletxa avall', () => {
     const point = projectToScreen({ azimuth: 0, altitude: -60 }, camera(0, 20), SIZE, FOV);
     expect(point.onScreen).toBe(false);

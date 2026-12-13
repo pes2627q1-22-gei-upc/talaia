@@ -24,6 +24,7 @@ import { finestraEsdeveniment, type FinestraEsdeveniment } from './finestra';
 import { franjaUtc } from './franja';
 import type {
   IndexHoraPunt,
+  ObjectiuRecomanacio,
   PuntCandidat,
   RecomanacionsRepository,
 } from './recomanacionsRepository';
@@ -33,11 +34,16 @@ import { rutesEnLiniaRecta, type EstimadorRutes } from './rutes';
 export const LIMIT_PER_DEFECTE = 20;
 /** Temps en cotxe de «A prop meu» (HU02, TG-133) si la consulta no en porta: ≈ 46 km en línia recta. */
 export const TEMPS_MAXIM_PER_DEFECTE = 60;
-/**
- * Objectiu si la consulta no en porta. El rànquing fa servir l'índex del cel estrellat (la v2,
- * ADR-0038) per a tots els objectius; el de cada fenomen (ADR-0041) només amb `constellacio`.
- */
+/** Objectiu si la consulta no en porta. */
 export const OBJECTIU_PER_DEFECTE: ObjectiuObservacio = 'cel_estrellat';
+/**
+ * Els objectius de la cerca que es classifiquen amb el seu índex (ADR-0041), com el mapa. La resta
+ * («Aviat» a l'app) continuen amb el del cel estrellat.
+ */
+export const OBJECTIUS_AMB_INDEX_PROPI: ReadonlySet<ObjectiuObservacio> = new Set([
+  'pluja_estels',
+  'via_lactia',
+]);
 
 export type RecomanacionsService = {
   /**
@@ -231,6 +237,21 @@ function constellacioDe(codi: string): CentreConstellacio {
 }
 
 /**
+ * Les files d'un objectiu (ADR-0041) porten `condicio` i `qualitat` a més de les peces de la v2:
+ * la resposta en dona només les de `FactorsIndex`, com les del cel estrellat.
+ */
+function factorsComuns(fila: IndexHoraPunt): IndexHora['factors'] {
+  const f = fila.factors as IndexHora['factors'] & { condicio?: number };
+  return {
+    nuvols: f.nuvols,
+    sol: f.sol ?? f.condicio ?? 0,
+    foscor: f.foscor,
+    lluna: f.lluna,
+    ...(f.humitat === undefined ? {} : { humitat: f.humitat }),
+  };
+}
+
+/**
  * L'índex de les constel·lacions de cada hora (ADR-0041) multiplicat pel factor de l'alçada de la
  * constel·lació triada en aquell punt i hora (`factorAlcadaConstellacio`, TG-212). Els factors
  * passen a ser els de `FactorsIndex` (els de l'objectiu més `alcada`). Torna també si la
@@ -254,23 +275,15 @@ export function ajustaPerConstellacio(
       posicioJ2000({ lat: punt.lat, lon: punt.lon }, fila.hora, coordenades).alcada,
     );
     const valor = Math.round(fila.valor * alcada);
-    // Les files de l'objectiu porten `condicio` i `qualitat` a més de les peces de la v2.
-    const f = fila.factors as IndexHora['factors'] & { condicio?: number };
+    const factors = factorsComuns(fila);
     // Visible vol dir prou alta **de nit**: si només és amunt de dia, el rànquing surt a 0 i cal l'avís.
-    if (alcada > 0 && (f.sol ?? f.condicio ?? 0) > 0) visible = true;
+    if (alcada > 0 && factors.sol > 0) visible = true;
     return [
       {
         ...fila,
         valor,
         franja: franjaDe(valor),
-        factors: {
-          nuvols: f.nuvols,
-          sol: f.sol ?? f.condicio ?? 0,
-          foscor: f.foscor,
-          lluna: f.lluna,
-          ...(f.humitat === undefined ? {} : { humitat: f.humitat }),
-          alcada: Math.round(alcada * 100) / 100,
-        },
+        factors: { ...factors, alcada: Math.round(alcada * 100) / 100 },
       },
     ];
   });
@@ -278,9 +291,9 @@ export function ajustaPerConstellacio(
 }
 
 /**
- * El rànquing fa servir l'índex del cel estrellat (la v2, ADR-0038) per a tots els objectius:
- * `objectiu` es valida però encara no canvia el rànquing (llegir l'índex de cada fenomen és la
- * TG-273). L'excepció és `constellacio`, que llegeix el de les constel·lacions (ADR-0041).
+ * El rànquing fa servir l'índex de l'objectiu (ADR-0041), el mateix que el mapa amb aquell
+ * fenomen: «Pluja d'estels» i «Via Làctia» llegeixen el seu, i la resta, el del cel estrellat (la
+ * v2, ADR-0038). Amb `constellacio`, el de les constel·lacions.
  *
  * Amb `esdevenimentId` (HU11, TG-140), el rànquing és el de la finestra de l'esdeveniment
  * (`finestraEsdeveniment`). L'índex **màxim** de la finestra
@@ -320,16 +333,25 @@ export function createRecomanacionsService(
       const punts = await fromDatabase(() =>
         repository.puntsDinsRadi(parametres.origen, radiKm === null ? null : radiKm * 1000),
       );
+      const objectiuIndex: ObjectiuRecomanacio = constellacio
+        ? 'constellacions'
+        : OBJECTIUS_AMB_INDEX_PROPI.has(consulta.objectiu)
+          ? (consulta.objectiu as ObjectiuRecomanacio)
+          : 'cel_estrellat';
       const llegit = await fromDatabase(() =>
         repository.indexHores(
           punts.map((p) => p.id),
           desDe,
           franja.finsA,
-          constellacio ? 'constellacions' : 'cel_estrellat',
+          objectiuIndex,
         ),
       );
       const ajust = constellacio ? ajustaPerConstellacio(llegit, punts, constellacio) : null;
-      const index = ajust?.index ?? llegit;
+      const index =
+        ajust?.index ??
+        (objectiuIndex === 'cel_estrellat'
+          ? llegit
+          : llegit.map((fila) => ({ ...fila, factors: factorsComuns(fila) })));
 
       const resposta: RecomanacionsResposta = {
         data: consulta.data,

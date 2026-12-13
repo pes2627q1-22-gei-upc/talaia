@@ -539,6 +539,37 @@ describe('createObservacionsRepository.update (TG-204)', () => {
     },
   );
 
+  it('un fenomen nou avalua els trofeus i les insígnies dins la mateixa transacció', async () => {
+    const sense = { ...ACTUAL_PUNT, esdeveniment_id: null };
+    const geminides = {
+      codi: 'geminides-2026',
+      inici: ACTUAL_PUNT.data_hora,
+      fi: ACTUAL_PUNT.data_hora,
+      precisio: { inici: 'dia', fi: 'dia' },
+      dies_imo_utc: false,
+    };
+    const { db } = fakeDb(
+      [
+        [{ id: PERFIL }],
+        [sense],
+        [geminides],
+        [], // update
+        [], // purga
+        [{ familia_codi: 'pluges', progres: '1' }],
+        [{ familia_codi: 'pluges', nivell: 1, objectiu: 1 }],
+      ],
+      { failOn: /^insert into "trofeus_assolits"/ },
+    );
+    await expect(
+      createObservacionsRepository(db).update(
+        PERFIL,
+        REGISTRE,
+        { esdevenimentId: 'geminides-2026' },
+        ABANS_DE,
+      ),
+    ).rejects.toThrow('fakeDb');
+  });
+
   it('esdevenimentId: null el treu sense consultar el calendari', async () => {
     const { db, queries } = fakeDb([[{ id: PERFIL }], [ACTUAL_PUNT], [], [], [FILA], []]);
     await createObservacionsRepository(db).update(

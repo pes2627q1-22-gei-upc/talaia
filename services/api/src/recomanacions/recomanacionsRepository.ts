@@ -6,8 +6,9 @@ type Db = ReturnType<typeof createDb>;
 /** Un punt candidat amb la distància en línia recta a l'origen, en metres. */
 export type PuntCandidat = PuntObservacio & { distanciaM: number; textos?: unknown };
 
-/** Els objectius de l'índex que llegeixen les recomanacions. */
-export type ObjectiuRecomanacio = 'cel_estrellat' | 'constellacions';
+/** Els objectius de l'índex que llegeixen les recomanacions (els que es poden cercar, ADR-0041). */
+export type ObjectiuRecomanacio =
+  'cel_estrellat' | 'constellacions' | 'pluja_estels' | 'via_lactia';
 
 /** L'índex d'una hora d'un punt concret. */
 export type IndexHoraPunt = IndexHora & { puntId: string };
@@ -21,7 +22,7 @@ export type RecomanacionsRepository = {
   ): Promise<PuntCandidat[]>;
   /**
    * L'índex dels punts `ids` de les hores `[desDe, finsA)`, per punt i per hora. Per defecte, el
-   * del cel estrellat (la v2); `constellacions`, per a «On veure-la» (TG-212, ADR-0041).
+   * del cel estrellat (la v2); si no, el de l'objectiu (ADR-0041).
    */
   indexHores(
     ids: string[],
@@ -71,8 +72,7 @@ export function createRecomanacionsRepository(db: Db): RecomanacionsRepository {
           'humitatCorregida',
         ])
         .where('puntId', 'in', ids)
-        // El cel estrellat per a tots els objectius, com fins ara, menys «On veure-la» (TG-212), que
-        // llegeix el de les constel·lacions. La resta d'objectius és TG-273 (ADR-0041).
+        // L'índex de l'objectiu (ADR-0041): el mateix que ensenya el mapa amb aquell fenomen.
         .where('objectiu', '=', objectiu)
         .where('hora', '>=', desDe)
         .where('hora', '<', finsA)

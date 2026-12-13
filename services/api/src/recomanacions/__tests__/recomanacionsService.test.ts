@@ -49,7 +49,12 @@ const ABANS = new Date('2026-12-15T10:20:00Z');
 const H = (n: number) => new Date(Date.parse('2026-12-15T21:00:00Z') + n * HORA_MS).toISOString();
 
 function fakeRepository(punts: PuntCandidat[], index: IndexHoraPunt[], error?: Error) {
-  const crides: { radi?: number | null; origen?: unknown; rang?: [string[], Date, Date] } = {};
+  const crides: {
+    radi?: number | null;
+    origen?: unknown;
+    rang?: [string[], Date, Date];
+    objectiu?: string;
+  } = {};
   const repository: RecomanacionsRepository = {
     async puntsDinsRadi(origen, metres) {
       if (error) throw error;
@@ -57,8 +62,9 @@ function fakeRepository(punts: PuntCandidat[], index: IndexHoraPunt[], error?: E
       crides.radi = metres;
       return punts;
     },
-    async indexHores(ids, desDe, finsA) {
+    async indexHores(ids, desDe, finsA, objectiu) {
       crides.rang = [ids, desDe, finsA];
+      crides.objectiu = objectiu;
       return index.filter(
         (i) =>
           ids.includes(i.puntId) && Date.parse(i.hora) >= +desDe && Date.parse(i.hora) < +finsA,
@@ -150,6 +156,50 @@ describe('recomanacionsService.getRecomanacions', () => {
     expect(crides.origen).toEqual(CONSULTA.origen);
     expect(res.franja).toEqual({ desDe: H(0), finsA: H(8) });
     expect(crides.rang).toEqual([['a'], new Date(H(0)), new Date(H(8))]);
+  });
+
+  it('«Pluja d’estels» i «Via Làctia» es classifiquen amb el seu índex, com el mapa (ADR-0041)', async () => {
+    for (const objectiu of ['pluja_estels', 'via_lactia'] as const) {
+      const fila = {
+        ...hora(H(1), 64),
+        puntId: 'a',
+        factors: {
+          nuvols: 1,
+          condicio: 1,
+          qualitat: 0.64,
+          humitat: 1,
+          sol: 1,
+          foscor: 0.6,
+          lluna: 1,
+        },
+      } as IndexHoraPunt;
+      const { repository, crides } = fakeRepository([punt('a', 10_000)], [fila]);
+      const res = await createRecomanacionsService(repository).getRecomanacions(
+        { ...CONSULTA, objectiu },
+        ABANS,
+      );
+
+      expect(crides.objectiu).toBe(objectiu);
+      // La resposta només porta els factors de `FactorsIndex`.
+      expect(res.punts[0]?.millorHora?.factors).toEqual({
+        nuvols: 1,
+        sol: 1,
+        foscor: 0.6,
+        lluna: 1,
+        humitat: 1,
+      });
+    }
+  });
+
+  it('el cel estrellat i els objectius «Aviat» continuen amb l’índex del cel estrellat', async () => {
+    for (const objectiu of ['cel_estrellat', 'posta_sol'] as const) {
+      const { repository, crides } = fakeRepository([punt('a', 10_000)], []);
+      await createRecomanacionsService(repository).getRecomanacions(
+        { ...CONSULTA, objectiu },
+        ABANS,
+      );
+      expect(crides.objectiu).toBe('cel_estrellat');
+    }
   });
 
   it('«A prop meu»: només amb l’origen, el radi de 60 min i la nit en curs des de l’hora actual', async () => {

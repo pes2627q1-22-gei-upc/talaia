@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { openLegal } from '@/core/config/legal';
 import { isSupportedLanguage, saveLanguage, SUPPORTED_LANGUAGES, type Language } from '@/core/i18n';
 import { useAlertsQuery } from '@/features/alerts/alertsRepository';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
@@ -160,6 +161,8 @@ export function useProfileViewModel() {
     accountLabel: t('profile.rows.account'),
     /** Perfil → Tutorial torna a ensenyar les quatre pestanyes (04B) i la pista del Mapa (HU49). */
     tutorial: { title: t('profile.rows.tutorial'), onPress: () => void onboarding.replay() },
+    /** La política de privacitat (que enllaça les condicions), també sense sessió (App Store 5.1.1). */
+    legal: { title: t('profile.rows.legal'), onPress: () => openLegal('privacy') },
     back: { to: t('tabs.profile'), fallback: '/perfil' as const },
     /** «Dades del compte», amb el nom quan el perfil ja és aquí. */
     account: auth.isAuthenticated

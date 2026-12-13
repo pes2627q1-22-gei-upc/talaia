@@ -387,7 +387,7 @@ registry.registerPath({
   security: [{ BearerSupabase: [] }],
   summary: 'Modifica una observació de l’usuari autenticat (HU23)',
   description:
-    'Només els camps que canvien. El lloc no es pot canviar. `notes: null` i `esdevenimentId: null` els treuen. Si canvia el fenomen o la `dataHora`, el fenomen es torna a validar amb la finestra d’observació, com al `POST`. Si canvia la `dataHora`, no pot coincidir amb una altra observació seva al mateix lloc (punt o mirador). Una observació d’un punt retirat o d’un mirador esborrat es pot continuar modificant. **Modificar una observació no atorga ni treu cap trofeu ni insígnia.** Respon com `GET /observacions/{id}`, amb les URL signades de les fotos.',
+    'Només els camps que canvien. El lloc no es pot canviar. `notes: null` i `esdevenimentId: null` els treuen. Si canvia el fenomen o la `dataHora`, el fenomen es torna a validar amb la finestra d’observació, com al `POST`. Si canvia la `dataHora`, no pot coincidir amb una altra observació seva al mateix lloc (punt o mirador). Una observació d’un punt retirat o d’un mirador esborrat es pot continuar modificant. **Si s’hi posa un fenomen o es canvia la `dataHora`, s’atorguen els trofeus i les insígnies que la correcció completa (no es tornen a la resposta); no se’n treu cap.** Respon com `GET /observacions/{id}`, amb les URL signades de les fotos.',
   request: {
     headers: AcceptLanguageHeaders,
     params: RegistreParamsSchema,
