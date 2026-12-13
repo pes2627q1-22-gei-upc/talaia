@@ -54,6 +54,18 @@ describe('createKyselyEnviamentRepository', () => {
     expect(queries[0]!.parameters).toEqual([ARA, desDe, true, false, 'PUBLICAT', 0]);
   });
 
+  it('claim amb alertaIds: només reserva les d’aquestes alertes (TG-277)', async () => {
+    const { db, queries } = fakeDb([]);
+    const desDe = new Date('2026-11-11T19:00:00.000Z');
+
+    await createKyselyEnviamentRepository(db).claim(desDe, ARA, ['alerta-1', 'alerta-2']);
+
+    expect(queries[0]!.sql).toContain(
+      'and "iv"."valor" >= "a"."index_minim" and "n"."alerta_id" in ($7, $8) returning',
+    );
+    expect(queries[0]!.parameters.slice(-2)).toEqual(['alerta-1', 'alerta-2']);
+  });
+
   it('tokens: els dispositius dels perfils; sense perfils, cap consulta', async () => {
     const { db, queries } = fakeDb([{ perfil_id: 'perfil-1', token: 'ExponentPushToken[a]' }]);
     const repository = createKyselyEnviamentRepository(db);

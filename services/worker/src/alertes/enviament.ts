@@ -27,9 +27,10 @@ export type EnviamentRepository = {
    * `null`, en un sol `update … returning`) i les torna. Només les que encara tenen sentit: la
    * millor hora és `desDe` o més tard, l'alerta continua activa, el compte no està bloquejat, el
    * punt continua publicat i l'índex **actual** d'aquella hora encara arriba al mínim. Dos
-   * processos alhora no poden reservar la mateixa fila.
+   * processos alhora no poden reservar la mateixa fila. Amb `alertaIds` (no buit), només les
+   * d'aquestes alertes (el tic de les alertes noves, TG-277).
    */
-  claim(desDe: Date, reservadaEl: Date): Promise<NotificacioPendent[]>;
+  claim(desDe: Date, reservadaEl: Date, alertaIds?: string[]): Promise<NotificacioPendent[]>;
   /** Els tokens de `dispositius_push` d'aquests perfils. */
   tokens(perfilIds: string[]): Promise<{ perfilId: string; token: string }[]>;
   /** Desa els tickets d'Expo d'una notificació enviada. */
@@ -78,14 +79,19 @@ const missatge = (error: unknown) => (error instanceof Error ? error.message : S
  *   desfà la reserva i l'execució següent la reintenta. Si desfer-la falla, aquella nit es perd:
  *   és preferible a enviar-la dues vegades.
  * - `DeviceNotRegistered` (l'app s'ha desinstal·lat): s'esborra el token.
+ *
+ * Amb `alertaIds`, només les d'aquestes alertes (TG-277): el tic de les alertes noves no
+ * reintenta cada minut les fallides de les altres, que continuen sent de l'execució horària.
  */
 export async function sendPendingNotifications(
   repository: EnviamentRepository,
   push: ExpoPushClient,
   now: Date,
+  alertaIds?: string[],
 ): Promise<ResumEnviament> {
   const resum: ResumEnviament = { enviades: 0, tokensEsborrats: 0, errors: [] };
-  const reservades = await repository.claim(iniciHora(now), now);
+  if (alertaIds?.length === 0) return resum;
+  const reservades = await repository.claim(iniciHora(now), now, alertaIds);
   if (reservades.length === 0) return resum;
 
   const tickets = new Map<NotificacioPendent, string[]>();

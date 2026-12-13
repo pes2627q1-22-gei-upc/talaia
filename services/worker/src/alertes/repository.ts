@@ -14,7 +14,7 @@ export function createKyselyAlertesRepository(db: Kysely<DB>): AlertesRepository
      * bloquejats o ja notificades aquesta nit, hores fora de la finestra, índex per sota del mínim
      * o 0); la decisió és de `pickNotifications`.
      */
-    async candidates({ nit, from, to, enArribar, horaAvis }) {
+    async candidates({ nit, from, to, enArribar, horaAvis, creadesDesDe }) {
       const files = await db
         .selectFrom('alertes as a')
         .innerJoin('perfils as pf', 'pf.id', 'a.perfilId')
@@ -74,6 +74,8 @@ export function createKyselyAlertesRepository(db: Kysely<DB>): AlertesRepository
             ),
           ),
         )
+        // El tic de les alertes noves (TG-277): només les creades fa poc.
+        .$if(creadesDesDe !== undefined, (qb) => qb.where('a.dataCreacio', '>=', creadesDesDe!))
         .execute();
       return files.map((f) => ({
         alertaId: f.alertaId,

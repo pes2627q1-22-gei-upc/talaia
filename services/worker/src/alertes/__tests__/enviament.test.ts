@@ -1,4 +1,4 @@
-import { createAlertsStep, type AlertesRepository } from '../avaluacio';
+import { createAlertsStep, createNewAlertsStep, type AlertesRepository } from '../avaluacio';
 import {
   pushMessage,
   sendPendingNotifications,
@@ -35,9 +35,12 @@ function repositoriEnMemoria(
   const clau = (n: Pick<NotificacioPendent, 'alertaId' | 'nit'>) => `${n.alertaId}|${n.nit}`;
   let tokens = [...dispositius];
   const repository: EnviamentRepository = {
-    claim: jest.fn(async (desDe: Date, reservadaEl: Date) => {
+    claim: jest.fn(async (desDe: Date, reservadaEl: Date, alertaIds?: string[]) => {
       const lliures = files.filter(
-        (n) => !reserves.has(clau(n)) && Date.parse(n.hora) >= desDe.getTime(),
+        (n) =>
+          !reserves.has(clau(n)) &&
+          Date.parse(n.hora) >= desDe.getTime() &&
+          (alertaIds === undefined || alertaIds.includes(n.alertaId)),
       );
       for (const n of lliures) reserves.set(clau(n), reservadaEl);
       return lliures;
@@ -119,7 +122,11 @@ describe('sendPendingNotifications', () => {
       tokensEsborrats: 0,
       errors: [],
     });
-    expect(repository.claim).toHaveBeenCalledWith(new Date('2026-11-11T19:00:00.000Z'), ARA);
+    expect(repository.claim).toHaveBeenCalledWith(
+      new Date('2026-11-11T19:00:00.000Z'),
+      ARA,
+      undefined,
+    );
     expect(repository.tokens).toHaveBeenCalledWith(['perfil-1']);
     expect(push.send).toHaveBeenCalledWith([
       pushMessage(pendent(), 'ExponentPushToken[mobil]'),
@@ -350,6 +357,104 @@ describe('sendPendingNotifications', () => {
       errors: ['timeout'],
     });
     expect([...reserves.keys()]).toEqual(['alerta-1|2026-11-11']);
+  });
+});
+
+describe('sendPendingNotifications · només unes alertes (TG-277)', () => {
+  it('amb alertaIds només reserva i envia les d’aquestes alertes; les altres esperen l’execució horària', async () => {
+    const { repository, enviades, reserves } = repositoriEnMemoria(
+      [pendent({ alertaId: 'nova' }), pendent({ alertaId: 'antiga' })],
+      [{ perfilId: 'perfil-1', token: 'a' }],
+    );
+
+    const resum = await sendPendingNotifications(repository, expoFals(), ARA, ['nova']);
+
+    expect(resum.enviades).toBe(1);
+    expect(repository.claim).toHaveBeenCalledWith(expect.any(Date), ARA, ['nova']);
+    expect([...enviades.keys()]).toEqual(['nova|2026-11-11']);
+    expect(reserves.has('antiga|2026-11-11')).toBe(false);
+  });
+
+  it('amb una llista buida no toca la base de dades', async () => {
+    const { repository } = repositoriEnMemoria([pendent()], []);
+
+    await expect(sendPendingNotifications(repository, expoFals(), ARA, [])).resolves.toEqual({
+      enviades: 0,
+      tokensEsborrats: 0,
+      errors: [],
+    });
+    expect(repository.claim).not.toHaveBeenCalled();
+  });
+});
+
+describe('createNewAlertsStep · enviament (TG-277)', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  /** Una alerta nova que ja es compleix: l'avaluació en desa la notificació. */
+  const avaluacio = (): AlertesRepository => ({
+    candidates: async () => [
+      {
+        alertaId: 'nova',
+        perfilId: 'perfil-1',
+        objectiu: 'cel_estrellat',
+        activa: true,
+        avisaEnArribar: true,
+        horaAvis: null,
+        perfilBloquejat: false,
+        indexMinim: 60,
+        distanciaMaxKm: 50,
+        puntId: 'montsec',
+        puntNom: 'Montsec',
+        distanciaKm: 20,
+        hora: '2026-11-11T22:00:00.000Z',
+        index: 75,
+      },
+    ],
+    saveNotifications: async (notificacions) => notificacions,
+  });
+
+  it('envia al moment la notificació de l’alerta nova, i només aquesta', async () => {
+    const { repository, enviades } = repositoriEnMemoria(
+      [pendent({ alertaId: 'nova' }), pendent({ alertaId: 'antiga' })],
+      [{ perfilId: 'perfil-1', token: 'a' }],
+    );
+
+    await expect(
+      createNewAlertsStep(avaluacio(), { repository, push: expoFals() })(ARA),
+    ).resolves.toEqual({ notificacions: 1 });
+    expect([...enviades.keys()]).toEqual(['nova|2026-11-11']);
+  });
+
+  it('si Expo falla, la creació no se n’assabenta: la fila queda pendent per a l’execució horària', async () => {
+    const { repository, reserves } = repositoriEnMemoria(
+      [pendent({ alertaId: 'nova' })],
+      [{ perfilId: 'perfil-1', token: 'a' }],
+    );
+    const push = expoFals();
+    jest.mocked(push.send).mockRejectedValueOnce(new Error('timeout'));
+
+    await expect(createNewAlertsStep(avaluacio(), { repository, push })(ARA)).resolves.toEqual({
+      notificacions: 1,
+      errorEnviament: 'timeout',
+    });
+    expect(reserves.size).toBe(0);
+  });
+
+  it('sense notificacions noves no envia res (ni els reintents de les altres)', async () => {
+    const { repository } = repositoriEnMemoria([pendent()], [{ perfilId: 'perfil-1', token: 'a' }]);
+    const sense: AlertesRepository = {
+      candidates: async () => [],
+      saveNotifications: async (n) => n,
+    };
+
+    await expect(
+      createNewAlertsStep(sense, { repository, push: expoFals() })(ARA),
+    ).resolves.toEqual({ notificacions: 0 });
+    expect(repository.claim).not.toHaveBeenCalled();
   });
 });
 

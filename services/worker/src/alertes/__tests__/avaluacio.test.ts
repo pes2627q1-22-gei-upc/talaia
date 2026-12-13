@@ -2,7 +2,9 @@ import {
   alertsPlans,
   alertsWindow,
   createAlertsStep,
+  createNewAlertsStep,
   evaluateAlerts,
+  newAlertsPlan,
   pickNotifications,
   type AlertCandidate,
   type AlertesRepository,
@@ -465,5 +467,45 @@ describe('createAlertsStep', () => {
 
     await expect(pas(ARA)).resolves.toEqual({ notificacions: 2 });
     await expect(pas(ARA)).resolves.toEqual({ notificacions: 0 });
+  });
+});
+
+describe('el tic de les alertes noves (TG-277)', () => {
+  it('newAlertsPlan: les que avisen en arribar-hi, creades els darrers 5 minuts, amb el que queda de la nit', () => {
+    expect(newAlertsPlan(ARA)).toEqual({
+      ...FINESTRA,
+      enArribar: true,
+      horaAvis: null,
+      creadesDesDe: new Date('2026-11-11T19:00:00.000Z'),
+    });
+  });
+
+  it('desa la notificació de l’alerta nova que ja es compleix, amb la mateixa decisió', async () => {
+    const { repository, desades } = repositoriEnMemoria([
+      candidat({ alertaId: 'nova', puntId: 'montsec', index: 70 }),
+      candidat({ alertaId: 'nova', puntId: 'boixols', index: 82 }),
+    ]);
+
+    await expect(createNewAlertsStep(repository)(ARA)).resolves.toEqual({ notificacions: 1 });
+    expect(repository.candidates).toHaveBeenCalledWith(newAlertsPlan(ARA));
+    expect(desades.get('nova|2026-11-11')).toMatchObject({ puntId: 'boixols', index: 82 });
+  });
+
+  it('les alertes de hora_avis no avisen al tic, encara que es compleixin', async () => {
+    const { repository } = repositoriEnMemoria([candidat({ avisaEnArribar: false, horaAvis: 20 })]);
+
+    await expect(createNewAlertsStep(repository)(ARA)).resolves.toEqual({ notificacions: 0 });
+  });
+
+  it('mai dues per alerta i nit: ni dos tics seguits ni el tic i l’execució horària', async () => {
+    const { repository, desades } = repositoriEnMemoria([candidat({ alertaId: 'nova' })]);
+    const tic = createNewAlertsStep(repository);
+
+    await expect(tic(ARA)).resolves.toEqual({ notificacions: 1 });
+    await expect(tic(new Date('2026-11-11T19:06:00.000Z'))).resolves.toEqual({
+      notificacions: 0,
+    });
+    await expect(createAlertsStep(repository)(ARA)).resolves.toEqual({ notificacions: 0 });
+    expect(desades.size).toBe(1);
   });
 });
