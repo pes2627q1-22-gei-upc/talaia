@@ -62,8 +62,10 @@ export function projectToScreen(
     x <= size.width - EDGE_MARGIN &&
     y >= EDGE_MARGIN &&
     y <= size.height - EDGE_MARGIN;
-  // Just darrere, cap direcció és millor que una altra: a la dreta.
-  const arrow = cx === 0 && cy === 0 ? 90 : normalize(Math.atan2(cx, cy) / RAD);
+  // Darrere, s'ha de girar, no aixecar el mòbil: si s'apunta una mica amunt, `cy` és positiu i
+  // `atan2` diria «amunt», cap al zenit i de cap per avall. Cap al costat més curt; just darrere,
+  // a la dreta.
+  const arrow = cz < 0 ? (cx < 0 ? 270 : 90) : normalize(Math.atan2(cx, cy) / RAD);
   return { x, y, onScreen, arrow };
 }
 
