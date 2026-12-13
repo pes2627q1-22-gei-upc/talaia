@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/core/api/httpClient';
+import { openSky, skyParamsForEvent } from '@/features/arView/skyRoute';
 import { cataloniaDate, eventDays, nextDay } from '@/features/calendar/calendarModel';
 import {
   eventAppearance,
@@ -120,11 +121,32 @@ export function useEventDetailViewModel(eventId: string) {
     );
   }
 
+  const sky = skyParamsForEvent(event);
+  const past =
+    recommendations.disabled && recommendations.message === t('recommendations.pastWindow');
+  const where = {
+    label: recommendations.label,
+    disabled: recommendations.disabled,
+    variant: 'primary' as const,
+    onPress: () => void recommendations.onPress(dateLabel),
+  };
+  /** Per què «On veure-ho» no va (sense ubicació, error): a sota dels botons. */
+  const whereMessage = past ? null : recommendations.message;
+  /**
+   * «Apunta al cel» (TG-247): la Lluna, el planeta o el radiant. Sense res a buscar de nit (un
+   * eclipsi de Sol), sense botó.
+   */
+  const pointSky = sky
+    ? { label: t('event.pointSky'), variant: 'secondary' as const, onPress: () => openSky(sky) }
+    : null;
   return {
     ...common,
     status: 'ok' as const,
     name: event.nom,
-    past: recommendations.disabled && recommendations.message === t('recommendations.pastWindow'),
+    pointSky,
+    /** A sota, fora del scroll: el secundari a l'esquerra i el principal a la dreta. Passat, cap. */
+    actions: past ? [] : pointSky ? [pointSky, where] : [where],
+    past,
     pastLabel: t('event.past'),
     bestMoment: event.maxim
       ? singleDay
@@ -132,7 +154,7 @@ export function useEventDetailViewModel(eventId: string) {
         : `${fullDate(cataloniaDate(event.maxim))}${peakTime ? ` · ${peakTime}` : ''}`
       : null,
     bestMomentTitle: t('event.bestMoment'),
-    recommendations: { ...recommendations, onPress: () => void recommendations.onPress(dateLabel) },
+    whereMessage,
     typeLabel: capitalize(t(`calendar.types.${eventTypeLabelKey(event.tipus)}`)),
     dateLabel,
     whenTitle: t('event.when'),

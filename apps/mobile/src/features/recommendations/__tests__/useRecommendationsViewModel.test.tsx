@@ -116,6 +116,71 @@ describe('useRecommendationsViewModel', () => {
     });
   });
 
+  describe('«On veure-la» d’una constel·lació (TG-213)', () => {
+    const orio = (overrides: RecommendationParams = {}) =>
+      search({ objectiu: 'constellacions', constellacio: 'Ori', ...overrides });
+    const resposta = (avis?: RecomanacionsResposta['avis']): RecomanacionsResposta => ({
+      data: nightOf(new Date()),
+      tempsMaxim: 45,
+      radiKm: 45,
+      franja: { desDe: '2026-12-12T21:00:00Z', finsA: '2026-12-13T05:00:00Z' },
+      total: 2,
+      constellacio: { codi: 'Ori', nomLlati: 'Orion' },
+      ...(avis ? { avis } : {}),
+      punts: ['montsec', 'prades'].map((id) => ({
+        id,
+        nom: id,
+        municipi: 'Àger',
+        lat: 42,
+        lon: 1,
+        distanciaKm: 10,
+        tempsEstimat: 15,
+        millorHora: {
+          hora: '2026-12-12T23:00:00Z',
+          valor: avis ? 0 : 80,
+          franja: avis ? ('tap' as const) : ('ras' as const),
+          factors: { nuvols: 1, sol: avis ? 0 : 1, foscor: 1, lluna: 1, alcada: avis ? 0 : 1 },
+          foscorEstimada: false,
+        },
+        mitjana: null,
+        horesAmbIndex: 1,
+      })),
+    });
+
+    it('la capçalera diu el nom de la constel·lació que porta la fitxa', async () => {
+      mockParams = orio({ constellationName: 'Orió' });
+      const { result } = await renderHook(() => useRecommendationsViewModel());
+      expect(result.current?.header.title).toBe('Orió, aquesta nit');
+    });
+
+    it('sense el nom a la ruta, el llatí de l’API', async () => {
+      mockParams = orio();
+      mockResult = { data: resposta(), isPending: false, isError: false, isFetching: false };
+      const { result } = await renderHook(() => useRecommendationsViewModel());
+      expect(result.current?.header.title).toBe('Orion, aquesta nit');
+      expect(result.current?.sheet.notice).toBeNull();
+      expect(result.current?.sheet.rows[0]?.highlighted).toBe(true);
+    });
+
+    it.each([
+      ['ca', "Orió no s'aixeca"],
+      ['es', 'Orió no sube'],
+      ['en', "Orió doesn't rise"],
+    ])('si no s’aixeca prou de nit, ho avisa i no en destaca cap (%s)', async (language, start) => {
+      await i18n.changeLanguage(language);
+      mockParams = orio({ constellationName: 'Orió' });
+      mockResult = {
+        data: resposta('constellacio_no_visible'),
+        isPending: false,
+        isError: false,
+        isFetching: false,
+      };
+      const { result } = await renderHook(() => useRecommendationsViewModel());
+      expect(result.current?.sheet.notice?.startsWith(start)).toBe(true);
+      expect(result.current?.sheet.rows.map((row) => row.highlighted)).toEqual([false, false]);
+    });
+  });
+
   it('una altra nit, amb el dia de la setmana i el mes', async () => {
     jest.useFakeTimers({
       doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],

@@ -31,7 +31,11 @@ export type RecommendationParams = Partial<
     | 'aprop'
     | 'esdevenimentId'
     | 'eventName'
-    | 'eventWhen',
+    | 'eventWhen'
+    // «On veure-la» (TG-213): el codi de la IAU, que va a l'API (TG-212), i el nom per a la
+    // capçalera i l'enrere («Orió»), que no hi va.
+    | 'constellacio'
+    | 'constellationName',
     string
   >
 >;
@@ -56,6 +60,12 @@ const isGoal = (value: string | undefined): value is ObjectiuObservacio =>
 export function parseQuery(params: RecommendationParams): ParametresRecomanacions | null {
   const number = (value?: string) => (value ? Number(value) : Number.NaN);
   const origen = { lat: number(params.lat), lon: number(params.lon) };
+  // L'API no admet la constel·lació amb un fenomen, i «A prop meu» no en porta mai.
+  if (
+    params.constellacio !== undefined &&
+    (params.esdevenimentId !== undefined || nearbyOrigin(params))
+  )
+    return null;
   if (params.esdevenimentId !== undefined) {
     const lat = params.lat?.trim() ? Number(params.lat) : Number.NaN;
     const lon = params.lon?.trim() ? Number(params.lon) : Number.NaN;
@@ -88,7 +98,11 @@ export function parseQuery(params: RecommendationParams): ParametresRecomanacion
     tempsMaxim: number(params.tempsMaxim),
   };
   const { desDe, finsA, tempsMaxim } = query;
-  return [origen.lat, origen.lon, desDe, finsA, tempsMaxim].every(Number.isFinite) ? query : null;
+  if (![origen.lat, origen.lon, desDe, finsA, tempsMaxim].every(Number.isFinite)) return null;
+  if (params.constellacio === undefined) return query;
+  // «On veure-la» (TG-213): el rànquing de les constel·lacions per l'alçada d'aquesta (TG-212).
+  const constellacio = params.constellacio.trim();
+  return constellacio && objectiu === 'constellacions' ? { ...query, constellacio } : null;
 }
 
 /** Temps en cotxe: «45 min», «2 h», «2 h 5 min». */
@@ -166,4 +180,23 @@ export function boundsOf(
     [Math.min(...lons), Math.min(...lats)],
     [Math.max(...lons), Math.max(...lats)],
   ];
+}
+
+/**
+ * On tornen els resultats: la fitxa del fenomen, la de la constel·lació, «A prop meu» del Mapa o
+ * «Què vols veure?» d'Explora. El nom del fenomen ja és sencer a la capçalera: l'enrere diu
+ * «Fenomen». El de la constel·lació és curt i l'enrere el diu («Orió», TG-213).
+ */
+export function resultsBack(params: RecommendationParams, t: TFunction) {
+  if (params.esdevenimentId) {
+    return { to: t('nav.origins.event'), fallback: `/calendari/${params.esdevenimentId}` as const };
+  }
+  if (params.constellacio) {
+    return {
+      to: params.constellationName ?? t('explore.goals.constellacions'),
+      fallback: `/constellacions/${params.constellacio}` as const,
+    };
+  }
+  if (params.aprop) return { to: t('tabs.map'), fallback: '/mapa' as const };
+  return { to: t('tabs.explore'), fallback: '/' as const };
 }

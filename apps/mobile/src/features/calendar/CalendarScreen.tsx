@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
 
 import { makeStyles, useNightTint, useTheme } from '@/core/theme/theme';
 import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { ACTION_BAR_STACK_FONT_SCALE } from '@/shared/ui/ActionBar';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
 import { MonthCalendar } from '@/shared/ui/MonthCalendar';
@@ -22,6 +23,8 @@ export function CalendarScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const vm = useCalendarViewModel();
+  // Com `ActionBar`: amb el text gran, els dos botons no hi caben de costat.
+  const stackActions = useWindowDimensions().fontScale >= ACTION_BAR_STACK_FONT_SCALE;
   const [descriptionOpen, setDescriptionOpen] = useState(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollOffset = useRef(0);
@@ -110,7 +113,25 @@ export function CalendarScreen() {
                   </AppText>
                 </PressableScale>
               ) : null}
-              <Button {...vm.featuredRecommendations} haptic />
+              {vm.featuredSky ? (
+                <View
+                  style={[styles.featuredActions, stackActions && styles.featuredActionsStacked]}
+                  testID="calendar-featured-actions"
+                >
+                  <Button
+                    {...vm.featuredSky}
+                    haptic
+                    style={stackActions ? undefined : styles.featuredAction}
+                  />
+                  <Button
+                    {...vm.featuredRecommendations}
+                    haptic
+                    style={stackActions ? undefined : styles.featuredAction}
+                  />
+                </View>
+              ) : (
+                <Button {...vm.featuredRecommendations} haptic />
+              )}
               {vm.featuredRecommendations.message ? (
                 <AppText variant="small" color="boira">
                   {vm.featuredRecommendations.message}
@@ -346,6 +367,9 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.card,
   },
   featuredHeader: { flexDirection: 'row', alignItems: 'flex-start' },
+  featuredActions: { flexDirection: 'row', gap: spacing.sm },
+  featuredActionsStacked: { flexDirection: 'column' },
+  featuredAction: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm },
   featuredRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.ms },
   descriptionToggle: {
     width: sizes.touch,

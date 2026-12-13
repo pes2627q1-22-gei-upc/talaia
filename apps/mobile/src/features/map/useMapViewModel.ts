@@ -2,7 +2,6 @@ import { OBJECTIUS_INDEX, type ObjectiuIndex } from '@talaia/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState, Linking, Platform } from 'react-native';
 import { useTheme } from '@/core/theme/theme';
@@ -19,6 +18,7 @@ import {
   type NearbyOrigin,
   parseQuery,
   type RecommendationParams,
+  resultsBack,
 } from '../recommendations/recommendationsModel';
 import { useRecommendationsViewModel } from '../recommendations/useRecommendationsViewModel';
 import { useFavoritesQuery } from '../point/favoritesRepository';
@@ -98,18 +98,6 @@ function openNearby(origin: NearbyOrigin, lat: number, lon: number, place = '') 
       ...(place ? { lloc: place } : {}),
     },
   });
-}
-
-/**
- * On tornen els resultats: la fitxa del fenomen, «A prop meu» del Mapa o «Què vols veure?»
- * d'Explora. El nom del fenomen ja és sencer a la capçalera: l'enrere diu «Fenomen».
- */
-function resultsBack(params: RecommendationParams, t: TFunction) {
-  if (params.esdevenimentId) {
-    return { to: t('nav.origins.event'), fallback: `/calendari/${params.esdevenimentId}` as const };
-  }
-  if (params.aprop) return { to: t('tabs.map'), fallback: '/mapa' as const };
-  return { to: t('tabs.explore'), fallback: '/' as const };
 }
 
 export function useMapViewModel() {

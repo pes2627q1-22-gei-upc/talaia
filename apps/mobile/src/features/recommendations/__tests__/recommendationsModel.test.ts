@@ -7,8 +7,10 @@ import {
   nearbyOrigin,
   ordinal,
   parseQuery,
+  resultsBack,
   toMapPoints,
 } from '../recommendationsModel';
+import i18n from '@/core/i18n';
 
 const PARAMS = {
   objectiu: 'via_lactia',
@@ -57,6 +59,63 @@ describe('parseQuery', () => {
     expect(nearbyOrigin({ aprop: 'lluny' })).toBeNull();
     expect(parseQuery({ aprop: 'lluny', lat: '42.1', lon: '1.8' })).toBeNull();
     expect(nearbyOrigin(PARAMS)).toBeNull();
+  });
+});
+
+describe('parseQuery amb una constel·lació (TG-213)', () => {
+  const ORIO = {
+    ...PARAMS,
+    objectiu: 'constellacions',
+    constellacio: 'Ori',
+    constellationName: 'Orió',
+  };
+
+  it('«On veure-la» envia el codi de la IAU a l’API, i el nom no', () => {
+    expect(parseQuery(ORIO)).toEqual({
+      objectiu: 'constellacions',
+      origen: { lat: 41.387, lon: 2.169 },
+      data: '2026-10-22',
+      desDe: 22,
+      finsA: 6,
+      tempsMaxim: 90,
+      constellacio: 'Ori',
+    });
+  });
+
+  it('sense codi, amb un altre objectiu, amb un fenomen o des d’«A prop meu», no hi ha consulta', () => {
+    expect(parseQuery({ ...ORIO, constellacio: ' ' })).toBeNull();
+    expect(parseQuery({ ...ORIO, objectiu: 'cel_estrellat' })).toBeNull();
+    expect(parseQuery({ ...ORIO, esdevenimentId: 'leonids-2026' })).toBeNull();
+    expect(
+      parseQuery({ aprop: 'aqui', lat: '41.387', lon: '2.169', constellacio: 'Ori' }),
+    ).toBeNull();
+  });
+});
+
+describe('resultsBack', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('ca');
+  });
+
+  it('els resultats d’una constel·lació tornen a la seva fitxa, amb el nom a l’enrere', () => {
+    expect(resultsBack({ constellacio: 'Ori', constellationName: 'Orió' }, i18n.t)).toEqual({
+      to: 'Orió',
+      fallback: '/constellacions/Ori',
+    });
+    // Sense el nom (un enllaç antic), diu «Constel·lacions».
+    expect(resultsBack({ constellacio: 'Ori' }, i18n.t)).toEqual({
+      to: 'Constel·lacions',
+      fallback: '/constellacions/Ori',
+    });
+  });
+
+  it('la resta d’orígens no canvien', () => {
+    expect(resultsBack({ esdevenimentId: 'leonids-2026' }, i18n.t)).toEqual({
+      to: 'Fenomen',
+      fallback: '/calendari/leonids-2026',
+    });
+    expect(resultsBack({ aprop: 'aqui' }, i18n.t)).toEqual({ to: 'Mapa', fallback: '/mapa' });
+    expect(resultsBack(PARAMS, i18n.t)).toEqual({ to: 'Explora', fallback: '/' });
   });
 });
 

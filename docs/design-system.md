@@ -95,6 +95,7 @@ A `apps/mobile/src/shared/ui/`. Cap pantalla torna a definir un botó, una targe
 | `AppText` | Text amb una variant tipogràfica i un color de token |
 | `PressableScale` | Base de tot el que es pot prémer: s'enfonsa a 0,96 i torna amb un spring; `haptic` (`true` o `'selection'`) |
 | `Button` | `primary` (`far`, una per pantalla) · `secondary` (`sheet` + `vora`) · `light` (`lluna`, «Continua amb Google») · `text` (enllaç `far`) · `danger` (com `text`, en `perill`: accions que esborren, TG-269). Icona opcional |
+| `ActionBar` | Accions fixes a sota d'una fitxa, fora del scroll (TG-213, TG-247): el `secondary` a l'esquerra i el `primary` a la dreta, a parts iguals; amb un sol botó, tota l'amplada. Amb la lletra del sistema a partir del 130 %, un sota l'altre. A sota hi pot anar un avís (`children`) |
 | `Card` | Targeta `card` + `linia`; amb `selected`, `vel` + `vora`; amb `onPress`, es pot prémer |
 | `Chip` | Xip de filtre de 34 d'alçada (seleccionat: `far`), amb `hitSlop` fins a 44 |
 | `IndexIndicator` | Xifra de l'índex amb el color de la franja; `md` hi afegeix la franja a sota, `lg` és només la xifra; `withScale` hi posa «/100» petit en `boira` (fitxa i punt triat al mapa, TG-298) |

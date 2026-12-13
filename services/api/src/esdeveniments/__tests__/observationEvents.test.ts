@@ -4,6 +4,7 @@ import { createObservationEventsService } from '../esdevenimentsService';
 const event: FilaEsdeveniment = {
   codi: 'draconids-2026',
   tipus: 'pluja_estels',
+  fenomen: 'draconids',
   inici: new Date('2026-10-06T00:00:00Z'),
   fi: new Date('2026-10-10T23:59:59Z'),
   maxim: null,
@@ -15,6 +16,7 @@ const event: FilaEsdeveniment = {
   textosEsdeveniment: {},
   organitzacio: 'IMO',
   metodeCalcul: null,
+  radiantMaxim: null,
 };
 
 function setup(rows: FilaEsdeveniment[]) {

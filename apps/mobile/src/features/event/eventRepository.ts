@@ -8,8 +8,12 @@ export const eventKeys = {
     ['esdeveniments', 'detail', eventId, language] as const,
 };
 
-/** El detall de l'API, o l'esdeveniment del calendari mentre arriba (sense `horari` ni `explicacio`). */
-export type EventData = Esdeveniment & Partial<Pick<EsdevenimentDetall, 'horari' | 'explicacio'>>;
+/**
+ * El detall de l'API, o l'esdeveniment del calendari mentre arriba (sense `horari`, `explicacio` ni
+ * `objectiuCel`).
+ */
+export type EventData = Esdeveniment &
+  Partial<Pick<EsdevenimentDetall, 'horari' | 'explicacio' | 'objectiuCel'>>;
 
 /** `GET /api/v1/esdeveniments/{id}` (TG-138), amb els textos en l'idioma de l'app. */
 export function fetchEvent(eventId: string, language: string, signal?: AbortSignal) {

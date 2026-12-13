@@ -11,6 +11,7 @@ import { observationEventFromRow, observationMatchesEvent } from '../observacion
 import { idiomesPreferits, localized, type Idioma } from '../idioma';
 import { puntLocalitzat } from '../punts/localitzacio';
 import { intervalCatala } from './dates';
+import { objectiuCel } from './objectiuCel';
 import { finestraUbicacio, millorUbicacio } from './ubicacioRecomanada';
 import type { UbicacioRepository } from './ubicacioRepository';
 import type {
@@ -123,6 +124,7 @@ function mapDetall(
       observacioGeneral,
       observacioEsdeveniment,
     },
+    objectiuCel: objectiuCel(fila),
   };
 }
 

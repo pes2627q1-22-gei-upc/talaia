@@ -6,6 +6,8 @@ import { Alert, Linking, Platform, Share } from 'react-native';
 
 import { ApiError } from '@/core/api/httpClient';
 import { originBack, type OriginKey } from '@/core/navigation/origin';
+import { openSky, skyParamsForEvent } from '@/features/arView/skyRoute';
+import { useEventQuery } from '@/features/event/eventRepository';
 import { nightOf, shortNight } from '@/features/explore/exploreModel';
 import { directionsUrl } from '@/features/point/pointModel';
 import { usePointDetailQuery } from '@/features/point/pointRepository';
@@ -28,13 +30,22 @@ export type PlanPerson = { id: string; name: string; role: string | null };
  * La fitxa del pla (`/pla/[id]`, pantalla 14, TG-303): el pla per al creador i per als participants
  * (HU50, ADR-0044). Diu quan és, qui hi va i com arribar-hi. El creador en comparteix el codi i
  * l'edita (`/pla/[id]/edita`, TG-161); un participant només el llegeix. «Xat del pla» obre
- * `/pla/[id]/xat` (TG-304). «Apunta al cel» (TG-246) i el calendari encara no hi són.
+ * `/pla/[id]/xat` (TG-304). «Apunta al cel» (TG-247) obre la vista (TG-246) amb l'objectiu del
+ * fenomen del pla. El calendari encara no hi és.
  */
 export function usePlanViewModel(planId: string, origin?: OriginKey) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const query = usePlanQuery(planId);
   const plan = query.data;
+  // «Apunta al cel»: què buscar surt del detall del fenomen del pla. Sense fenomen (cel estrellat)
+  // no hi ha cap objectiu, i en un pla acabat ja no cal: la fila no surt.
+  const eventId = plan?.esdevenimentId ?? '';
+  const event = useEventQuery(eventId, i18n.resolvedLanguage ?? 'ca', !!eventId).data;
+  const sky =
+    plan && eventId && event?.id === eventId && !isPlanFinished(plan)
+      ? skyParamsForEvent(event)
+      : null;
   const creator = plan?.rol === 'creador';
   const participants = usePlanParticipantsQuery(planId, plan !== undefined);
   // Les coordenades per a «Com arribar»: un punt retirat ja no en té.
@@ -116,6 +127,7 @@ export function usePlanViewModel(planId: string, origin?: OriginKey) {
             router.push({ pathname: '/punt/[id]', params: { id: plan.punt.id, des: 'pla' } }),
         }
       : undefined,
+    skyRow: sky ? { title: t('event.pointSky'), onPress: () => openSky(sky) } : undefined,
     peopleRow: {
       title: t('plans.detail.people'),
       detail: peopleCount,

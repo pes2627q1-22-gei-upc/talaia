@@ -293,6 +293,7 @@ describe('recomanacionsService.getRecomanacions amb esdevenimentId (TG-140)', ()
   const LEONIDES: FilaEsdeveniment = {
     codi: 'leonids-2026',
     tipus: 'pluja_estels',
+    fenomen: 'leonids',
     inici: new Date('2026-11-06T00:00:00Z'),
     fi: new Date('2026-11-30T23:59:59Z'),
     maxim: new Date('2026-11-17T23:45:00Z'),
@@ -301,6 +302,7 @@ describe('recomanacionsService.getRecomanacions amb esdevenimentId (TG-140)', ()
     textosEsdeveniment: {},
     organitzacio: 'IMO',
     metodeCalcul: null,
+    radiantMaxim: null,
   };
   // Conjunció Lluna–Júpiter: de 05:30 a 06:30 UTC del 30/11.
   const CONJUNCIO: FilaEsdeveniment = {
