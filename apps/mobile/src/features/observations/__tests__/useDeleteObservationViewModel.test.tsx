@@ -18,20 +18,23 @@ jest.mock('../observationsRepository', () => ({ observationsRepository: { remove
 const DETAIL = ['observacions', 'detail', 'user', 'ca', 'one'];
 const OTHER_DETAIL = ['observacions', 'detail', 'user', 'ca', 'two'];
 const LIST = ['observacions', 'list', 'user', 'ca'];
+const POINT = ['punts', 'detail', 'p1', 'ca'];
+const OTHER_POINT = ['punts', 'detail', 'p2', 'ca'];
 
-async function setup() {
+async function setup(puntId: string | null = null) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
       mutations: { retry: false, gcTime: Infinity },
     },
   });
-  for (const key of [DETAIL, OTHER_DETAIL, LIST]) client.setQueryData(key, { key });
+  for (const key of [DETAIL, OTHER_DETAIL, LIST, POINT, OTHER_POINT])
+    client.setQueryData(key, { key });
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const hook = await renderHook(
-    () => useDeleteObservationViewModel('one', '/historial-observacions'),
+    () => useDeleteObservationViewModel('one', '/historial-observacions', puntId),
     {
       wrapper,
     },
@@ -77,6 +80,25 @@ it('en confirmar, esborra, torna enrere i invalida les observacions, menys aques
   expect(stale(client, OTHER_DETAIL)).toBe(true);
   // Tornar-lo a demanar seria un 404 mentre la pantalla encara es veu.
   expect(stale(client, DETAIL)).toBe(false);
+});
+
+it('d’un punt, invalida també la fitxa del punt (la mitjana del lloc, HU53)', async () => {
+  jest.mocked(observationsRepository.remove).mockResolvedValue(undefined);
+  const { client, result } = await setup('p1');
+  await act(() => result.current.action.onPress());
+  await act(() => result.current.sheet.onConfirm());
+  await waitFor(() => expect(router.back).toHaveBeenCalled());
+  expect(stale(client, POINT)).toBe(true);
+  expect(stale(client, OTHER_POINT)).toBe(false);
+});
+
+it('d’un mirador (sense punt), no toca cap fitxa', async () => {
+  jest.mocked(observationsRepository.remove).mockResolvedValue(undefined);
+  const { client, result } = await setup(null);
+  await act(() => result.current.action.onPress());
+  await act(() => result.current.sheet.onConfirm());
+  await waitFor(() => expect(router.back).toHaveBeenCalled());
+  expect(stale(client, POINT)).toBe(false);
 });
 
 it('sense pantalla a sota, substitueix per l’historial', async () => {

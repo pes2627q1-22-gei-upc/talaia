@@ -71,7 +71,7 @@ export function ObservationDetailScreen({
   const observation = query.data;
   const photos = observation?.fotos.filter((photo) => photo.url) ?? [];
   const fallback = fromSummary ? '/observacions' : '/historial-observacions';
-  const deletion = useDeleteObservationViewModel(id, fallback);
+  const deletion = useDeleteObservationViewModel(id, fallback, observation?.punt?.id ?? null);
   return (
     <Screen
       stackedHeader

@@ -18,8 +18,13 @@ const isDetailOf = (id: string) => (query: Query) =>
  * (`ConfirmationSheet`): no es pot desfer. En acabar, torna on era (l'historial o el resum, com el
  * botó enrere) i refresca totes les observacions. Si falla, el full es queda obert amb l'error, que
  * a iOS també s'anuncia, i es pot tornar a provar o cancel·lar.
+ *
+ * `puntId` és el punt del catàleg de l'observació (`null` si és d'un mirador o encara no s'ha
+ * carregat): la fitxa d'aquest punt també es refresca, perquè la mitjana del lloc (HU53) ja no ha
+ * de comptar la `valoracioLloc` esborrada, com en crear-ne una. El detall no diu si n'hi havia,
+ * així que es fa sempre que és d'un punt.
  */
-export function useDeleteObservationViewModel(id: string, fallback: Href) {
+export function useDeleteObservationViewModel(id: string, fallback: Href, puntId: string | null) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -34,6 +39,8 @@ export function useDeleteObservationViewModel(id: string, fallback: Href) {
       queryKey: OBSERVATIONS_KEY,
       predicate: (query) => !others(query),
     });
+    // `pointKeys.detail`, en tots els idiomes.
+    if (puntId) void queryClient.invalidateQueries({ queryKey: ['punts', 'detail', puntId] });
   };
 
   const remove = useMutation({
