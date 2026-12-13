@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, usePreventRemove, useRouter } from 'expo-router';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Perfil } from '@talaia/shared';
 
@@ -173,11 +174,22 @@ describe('ProfileScreen · sessió (HU35)', () => {
         'Dades del compte, Laia Puig',
         'Idioma, Català',
         'Tutorial',
+        'Privacitat i condicions',
         'Tanca la sessió',
       ]),
     );
     expect(screen.getByRole('switch', { name: 'Mode nit' })).toBeOnTheScreen();
     expect(get).toHaveBeenCalledWith('/plans', { quan: 'futurs' }, expect.anything());
+  });
+
+  it('«Privacitat i condicions» obre la política de privacitat (App Store 5.1.1)', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    serve();
+    await renderProfile(auth());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Privacitat i condicions' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://pes2627q1-22-gei-upc.github.io/talaia/privacitat.html',
+    );
   });
 
   it('«Tutorial» torna a ensenyar les quatre pestanyes i la pista del Mapa (TG-300)', async () => {

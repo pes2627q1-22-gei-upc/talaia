@@ -313,7 +313,8 @@
       "plansDetail_other": "{{count}} upcoming",
       "alertsDetail_one": "1 active",
       "alertsDetail_other": "{{count}} active",
-      "tutorial": "Tutorial"
+      "tutorial": "Tutorial",
+      "legal": "Privacy and terms"
     },
     "name": "Name",
     "addName": "Add your name",
@@ -581,7 +582,7 @@
     "continueGoogle": "Continue with Google",
     "continueApple": "Continue with Apple",
     "continueEmail": "Continue with email",
-    "legal": "By continuing, you accept Talaia's terms of use and privacy policy.",
+    "legal": "By continuing, you accept Talaia's <terms>terms of use</terms> and <privacy>privacy policy</privacy>.",
     "signingIn": "Signing in…"
   },
   "notFound": {

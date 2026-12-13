@@ -86,7 +86,7 @@ Quatre pestanyes, i cadascuna té una sola feina, que es diu al subtítol de la 
 | **Explora** | «On i quan mirar el cel» | «Què vols veure?» amb només els objectius disponibles, «Els teus plans» si en tens (TG-297) |
 | **Mapa** | «Punts, miradors i qualsevol lloc» (encara sense subtítol a l'app, vegeu `redisseny/README.md`) | Fenomen (HU47), «A prop meu», tocar un punt → fitxa, tocar qualsevol lloc → full del lloc (TG-310) |
 | **Calendari** | «Què passa al cel» | Fenòmens del mes; cada fenomen → «On veure-ho» i «Apunta al cel» (AR) |
-| **Perfil** | «El que has desat i el teu compte» | Dos grups; cada fila obre una pantalla de la pila arrel que ensenya la barra inferior (`StackTabBar`): **El que has desat** (Els meus plans, Alertes, Els meus favorits, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Tanca la sessió) |
+| **Perfil** | «El que has desat i el teu compte» | Dos grups; cada fila obre una pantalla de la pila arrel que ensenya la barra inferior (`StackTabBar`): **El que has desat** (Els meus plans, Alertes, Els meus favorits, Els meus miradors, Observacions i trofeus) i **Compte i preferències** (Dades del compte, Idioma, Mode nit, Tutorial, Privacitat i condicions, Tanca la sessió) |
 
 ```mermaid
 flowchart TB

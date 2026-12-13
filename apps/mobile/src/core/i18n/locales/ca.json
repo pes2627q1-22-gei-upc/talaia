@@ -313,7 +313,8 @@
       "plansDetail_other": "{{count}} propers",
       "alertsDetail_one": "1 activa",
       "alertsDetail_other": "{{count}} actives",
-      "tutorial": "Tutorial"
+      "tutorial": "Tutorial",
+      "legal": "Privacitat i condicions"
     },
     "name": "Nom",
     "addName": "Afegeix el teu nom",
@@ -581,7 +582,7 @@
     "continueGoogle": "Continua amb Google",
     "continueApple": "Continua amb Apple",
     "continueEmail": "Continua amb el correu",
-    "legal": "En continuar acceptes les condicions d'ús i la política de privacitat de Talaia.",
+    "legal": "En continuar acceptes les <terms>condicions d'ús</terms> i la <privacy>política de privacitat</privacy> de Talaia.",
     "signingIn": "Entrant…"
   },
   "notFound": {

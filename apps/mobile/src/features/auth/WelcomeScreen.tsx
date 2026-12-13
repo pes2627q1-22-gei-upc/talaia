@@ -12,6 +12,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { Trans } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/core/theme/theme';
@@ -257,7 +258,27 @@ export function WelcomeScreen() {
         ) : null}
         <Appear index={6} t={t}>
           <AppText variant="caption" color="boira" style={styles.legal}>
-            {vm.legal}
+            <Trans
+              i18nKey="welcome.legal"
+              components={{
+                terms: (
+                  <AppText
+                    variant="caption"
+                    style={styles.link}
+                    accessibilityRole="link"
+                    onPress={vm.legal.onTerms}
+                  />
+                ),
+                privacy: (
+                  <AppText
+                    variant="caption"
+                    style={styles.link}
+                    accessibilityRole="link"
+                    onPress={vm.legal.onPrivacy}
+                  />
+                ),
+              }}
+            />
           </AppText>
         </Appear>
       </Animated.View>
@@ -289,4 +310,5 @@ const styles = StyleSheet.create({
   buttons: { marginTop: spacing.lg, gap: spacing.ms },
   icon: { width: sizes.icon, height: sizes.icon, alignItems: 'center', justifyContent: 'center' },
   legal: { marginTop: spacing.ms, textAlign: 'center' },
+  link: { textDecorationLine: 'underline' },
 });
