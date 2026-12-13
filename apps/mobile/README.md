@@ -201,6 +201,18 @@ i [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/).
   Inicia la sessió i dona el permís (de moment, a la configuració d'Android, fins que la TG-148 el demani): en tornar a l'app, el token surt a `dispositius_push`. Per enviar-li una notificació sense el worker, l'eina d'Expo: <https://expo.dev/notifications>. Amb `{"puntId": "<uuid d'un punt publicat>"}` al camp *Data*, en tocar-la s'obre la fitxa del punt.
 - **iOS**: com Android, amb un build `development` *ad hoc* (`--platform ios`) i els dispositius registrats al compte d'Apple, només si l'equip el necessita.
 
+### Build de prova (APK, TG-222)
+
+El perfil `preview` d'`eas.json` fa un APK autònom (sense Metro ni `expo-dev-client`) per instal·lar en qualsevol Android o a l'emulador. EAS compila al núvol i no puja `apps/mobile/.env` (és ignorat): les `EXPO_PUBLIC_*` (API de la VM, Supabase i correu de contacte) surten de l'entorn `preview` d'EAS (`"environment": "preview"`), no del repo.
+
+```bash
+cd apps/mobile
+npx eas-cli env:list preview                         # comprova que hi són les quatre EXPO_PUBLIC_*
+npx eas-cli build -p android --profile preview       # torna l'enllaç i el QR de l'APK
+```
+
+Per instal·lar-lo, obre l'enllaç al mòbil o, a l'emulador, `adb install <fitxer>.apk`. L'inici de sessió torna a `talaia://auth/callback`, que ja és a la llista de redirects de Supabase.
+
 `npm run mobile` continua obrint Expo Go (`--go`): amb `expo-dev-client` instal·lat, `expo start` obriria el development build.
 
 ## Regles
