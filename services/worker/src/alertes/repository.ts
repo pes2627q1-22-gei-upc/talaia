@@ -3,6 +3,7 @@ import type { ObjectiuObservacio } from '@talaia/shared';
 import { sql, type Kysely } from 'kysely';
 
 import type { AlertesRepository } from './avaluacio';
+import { objectiuIndexAlerta } from './objectiuIndex';
 
 /** L'avaluació de les alertes amb Kysely (ADR-0013, ADR-0033). */
 export function createKyselyAlertesRepository(db: Kysely<DB>): AlertesRepository {
@@ -29,11 +30,9 @@ export function createKyselyAlertesRepository(db: Kysely<DB>): AlertesRepository
               ),
             ),
         )
-        // De moment, totes les alertes amb l'índex del cel estrellat, com fins ara. Ara que
-        // `index_visibilitat` té la columna `objectiu` (ADR-0041), avaluar cada alerta amb el seu
-        // objectiu és canviar aquest filtre per `iv.objectiu = a.objectiu` (decisió pendent).
+        // L'índex de l'objectiu de l'alerta, el mateix que el de les recomanacions (ADR-0041).
         .innerJoin('indexVisibilitat as iv', (join) =>
-          join.onRef('iv.puntId', '=', 'p.id').on('iv.objectiu', '=', sql.lit('cel_estrellat')),
+          join.onRef('iv.puntId', '=', 'p.id').on('iv.objectiu', '=', objectiuIndexAlerta),
         )
         .select((eb) => [
           'a.id as alertaId',

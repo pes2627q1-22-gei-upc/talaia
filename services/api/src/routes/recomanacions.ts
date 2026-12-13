@@ -46,7 +46,7 @@ const queryShape = (numero: Numero) => {
       .enum(OBJECTIUS, { error: `objectiu ha de ser un de: ${OBJECTIUS.join(', ')}` })
       .optional()
       .meta({
-        description: `Què es vol veure. De moment, el rànquing fa servir l'índex del cel estrellat (v2, ADR-0038) per a tots; amb \`constellacio\`, el de les constel·lacions (ADR-0041). Per defecte, \`${OBJECTIU_PER_DEFECTE}\``,
+        description: `Què es vol veure. \`pluja_estels\` i \`via_lactia\` es classifiquen amb el seu índex (ADR-0041), com el mapa; la resta, amb el del cel estrellat (v2, ADR-0038), i amb \`constellacio\`, amb el de les constel·lacions. Per defecte, \`${OBJECTIU_PER_DEFECTE}\``,
       }),
     lat: numero('lat ha de ser un número entre -90 i 90', { min: -90, max: 90 }).meta({
       description: "Latitud de l'origen (WGS84)",
@@ -241,7 +241,7 @@ registry.registerPath({
   description:
     "Només l'origen (`lat`, `lon`) és obligatori: amb només la ubicació de l'usuari («A prop meu», HU02) es fa el rànquing de la nit en curs des de l'hora actual, " +
     `a ${TEMPS_MAXIM_PER_DEFECTE} minuts en cotxe. ` +
-    "Ordena els punts publicats dins del radi per l'índex del cel estrellat de la franja horària (v2, ADR-0038), de moment per a tots els objectius. " +
+    "Ordena els punts publicats dins del radi per l'índex de la franja horària: el de l'objectiu per a `pluja_estels` i `via_lactia` (ADR-0041) i, si no, el del cel estrellat (v2, ADR-0038). " +
     "Amb `esdevenimentId` («On veure-ho», HU11), la franja és la finestra de l'esdeveniment i el rànquing combina qualitat i proximitat: dins del mateix nivell ras/jus/tap, es resta un punt d’índex per cada 30 km, fins a 10 punts, només per ordenar. Sense `tempsMaxim` es consideren tots els punts publicats, abans d’aplicar `limit`. " +
     "Amb `constellacio` («On veure-la», HU34), l'índex és el de les constel·lacions (ADR-0041) per l'alçada de la constel·lació triada a cada punt i hora; `millorHora.factors.alcada` en dona el factor. " +
     'El radi surt de `tempsMaxim` amb una estimació en línia recta fins que hi hagi el servei de rutes de Mobilicat. ' +
