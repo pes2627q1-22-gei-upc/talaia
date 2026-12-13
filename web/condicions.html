@@ -6,11 +6,28 @@
     <title>Condicions d'ús · Talaia</title>
     <meta name="description" content="Les condicions per fer servir Talaia." />
     <link rel="icon" href="icona.png" />
+    <meta name="theme-color" content="#0E1433" />
     <link rel="stylesheet" href="estil.css" />
+    <script>
+      try {
+        if (localStorage.getItem('talaia:mode-nit') === '1')
+          document.documentElement.dataset.mode = 'nit';
+      } catch {}
+    </script>
   </head>
   <body>
-    <main>
-      <a class="marca" href="./"><span>&#10022;</span>&nbsp;Talaia</a>
+    <svg class="estels" aria-hidden="true"></svg>
+    <a class="salta" href="#contingut">Salta al contingut</a>
+    <header class="capcalera">
+      <a class="marca" href="./" translate="no"><span aria-hidden="true">&#10022;</span> Talaia</a>
+      <button class="mode-nit" type="button" aria-pressed="false" data-mode-nit>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z" />
+        </svg>
+        Mode nit
+      </button>
+    </header>
+    <main id="contingut" class="document">
       <h1>Condicions d'ús</h1>
       <p class="data">Darrera actualització: 22 d'octubre de 2026</p>
       <p>
@@ -49,10 +66,19 @@
         Com tractem les teves dades ho explica la
         <a href="privacitat.html">política de privacitat</a>.
       </p>
-      <footer>
-        Talaia és un projecte de l'assignatura PES de la Facultat d'Informàtica de Barcelona (UPC).
-        <a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a>.
-      </footer>
     </main>
+    <footer class="peu">
+      <p>
+        Talaia és un projecte de l'assignatura Projecte d'Enginyeria del Software de la Facultat
+        d'Informàtica de Barcelona (UPC), curs 2026-2027.
+      </p>
+      <ul>
+        <li><a href="./">Inici</a></li>
+        <li><a href="privacitat.html">Política de privacitat</a></li>
+        <li><a href="condicions.html">Condicions d'ús</a></li>
+        <li><a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a></li>
+      </ul>
+    </footer>
+    <script src="talaia.js" defer></script>
   </body>
 </html>

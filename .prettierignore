@@ -17,3 +17,6 @@ packages/db/src/schema.ts
 
 # Generat per data/scripts/build-contorn-catalunya.ts (ADR-0031): sis punts per línia
 services/api/src/visibilitat/contornCatalunya.ts
+
+# Astronomy Engine minificat, tal com es publica (web/)
+web/astronomy.min.js

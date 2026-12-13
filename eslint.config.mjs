@@ -15,6 +15,8 @@ export default defineConfig([
     '**/ios/',
     '**/android/',
     '**/expo-env.d.ts',
+    // Astronomy Engine minificat, tal com es publica (MIT): la web el carrega sense compilar.
+    'web/astronomy.min.js',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -38,6 +40,18 @@ export default defineConfig([
         process: 'readonly',
         fetch: 'readonly',
         AbortSignal: 'readonly',
+      },
+    },
+  },
+  {
+    // La web del projecte (GitHub Pages): JavaScript del navegador, sense compilar.
+    files: ['web/**/*.js'],
+    languageOptions: {
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        localStorage: 'readonly',
+        Intl: 'readonly',
       },
     },
   },
