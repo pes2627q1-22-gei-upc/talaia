@@ -641,6 +641,21 @@ describe('modificar una observació (TG-204)', () => {
     expect(observationsRepository.update).toHaveBeenCalledWith('obs', { esdevenimentId: null });
   });
 
+  test('triar un altre fenomen i tornar a l’hora desada el manté', async () => {
+    jest.mocked(observationsRepository.update).mockResolvedValue(saved);
+    const { result } = await renderHook(() =>
+      useObservationViewModel('montsec', undefined, undefined, saved),
+    );
+    const original = new Date(saved.dataHora);
+    await act(() => result.current.setEvent({ id: 'X' } as never));
+    await act(() => result.current.changeTime(original.getHours(), original.getMinutes()));
+    expect(result.current.event).toEqual({ id: 'X' });
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(observationsRepository.update).toHaveBeenCalledWith('obs', { esdevenimentId: 'X' });
+  });
+
   test('en registrar-ne una de nova, canviar l’hora encara treu el fenomen triat', async () => {
     const { result } = await renderHook(() => useObservationViewModel('montsec'));
     await act(() => result.current.setEvent({ id: 'lluna' } as never));

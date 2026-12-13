@@ -138,12 +138,12 @@ export function useObservationViewModel(
   const changeInstant = (next: Date, keepEvent = false) => {
     // Tornar al dia i al minut desats (`changeTime` posa els segons a 0) recupera la data i el
     // fenomen desats, encara que un canvi de dia l'hagi buidat abans: no s'envia ni `dataHora` ni
-    // `esdevenimentId: null`. Si l'usuari ha triat «Cap en concret», es manté.
+    // `esdevenimentId: null`. Si l'usuari ha triat «Cap en concret» o un altre fenomen, es manté.
     const saved = existing ? new Date(existing.dataHora) : null;
     const backToSaved =
       !!saved && Math.floor(next.getTime() / 60_000) === Math.floor(saved.getTime() / 60_000);
     setDate(backToSaved ? saved : next);
-    if (backToSaved && !noneChosen) {
+    if (backToSaved && !noneChosen && event === null) {
       setEvent(null);
       setPendingEventId(null);
       setInitialEventError(null);
