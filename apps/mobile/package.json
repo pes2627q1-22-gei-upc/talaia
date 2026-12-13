@@ -73,7 +73,8 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "eas-build-post-install": "node scripts/eas-gradle.mjs"
   },
   "private": true,
   "jest": {
