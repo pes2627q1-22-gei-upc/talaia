@@ -65,11 +65,17 @@
       etiqueta.classList.add('visible');
     };
     for (const talaia of figura.querySelectorAll('.talaia')) {
-      talaia.addEventListener('pointerenter', () => mostra(talaia));
+      // Amb el dit, el pointerenter i el pointerleave arriben amb el mateix toc: només el ratolí.
+      talaia.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && mostra(talaia));
       talaia.addEventListener('focus', () => mostra(talaia));
-      talaia.addEventListener('click', () => mostra(activa === talaia ? null : talaia));
+      // Sense alternar: Safari d'iOS dona el focus amb el mateix toc i el tornaria a amagar.
+      talaia.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mostra(talaia);
+      });
     }
-    figura.addEventListener('pointerleave', () => mostra(null));
+    figura.addEventListener('click', () => mostra(null));
+    figura.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && mostra(null));
     figura.addEventListener('focusout', (e) => {
       if (!figura.contains(e.relatedTarget)) mostra(null);
     });

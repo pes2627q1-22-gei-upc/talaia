@@ -316,6 +316,7 @@ h1 {
 .index-xifra {
   display: grid;
   grid-template-columns: auto auto;
+  justify-content: start;
   align-items: end;
   column-gap: 10px;
   color: var(--ras);
