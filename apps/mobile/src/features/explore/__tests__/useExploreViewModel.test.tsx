@@ -253,6 +253,8 @@ describe('useExploreViewModel (TG-316)', () => {
     expect(sheet.goals.map((goal) => goal.label)).toEqual([
       'Cel estrellat',
       "Pluja d'estels",
+      'Posta de sol',
+      'Sortida de sol',
       'Via Làctia',
     ]);
     expect(sheet.placesTitle).toBe('Els teus favorits');
@@ -261,6 +263,26 @@ describe('useExploreViewModel (TG-316)', () => {
     expect(push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
       params: { id: 'a', des: 'explora' },
+    });
+  });
+
+  it('amb un eclipsi al calendari, «Eclipsi» busca amb la seva finestra (TG-341)', async () => {
+    mockEvents = ready({ data: [event('eclipsi-2027', 'eclipsi_solar', 30)] });
+    mockedPlace.mockResolvedValue(BARCELONA);
+    const { result } = await renderViewModel();
+    await waitFor(() => expect(mockRecommendationQueries.at(-1)).not.toBeNull());
+    await waitFor(() =>
+      expect(result.current.askSheet.goals.map((goal) => goal.id)).toContain('eclipsi'),
+    );
+    const eclipse = result.current.askSheet.goals.at(-1)!;
+    expect(eclipse.label).toBe('Eclipsi');
+    await act(async () => eclipse.onPress());
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/recomanacions',
+      params: expect.objectContaining({
+        esdevenimentId: 'eclipsi-2027',
+        eventName: 'eclipsi-2027',
+      }),
     });
   });
 

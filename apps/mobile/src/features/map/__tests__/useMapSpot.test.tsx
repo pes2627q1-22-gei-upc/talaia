@@ -16,8 +16,13 @@ let mockQuery: {
   refetch: jest.Mock;
 };
 const mockUseVisibilityQuery = jest.fn((_spot: Spot | null) => mockQuery);
+/** El fenomen de l'última consulta (TG-341). */
+let mockGoal: string | undefined;
 jest.mock('../visibilityRepository', () => ({
-  useVisibilityQuery: (spot: Spot | null) => mockUseVisibilityQuery(spot),
+  useVisibilityQuery: (spot: Spot | null, goal?: string) => {
+    mockGoal = goal;
+    return mockUseVisibilityQuery(spot);
+  },
 }));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -127,6 +132,53 @@ describe('useMapSpot (HU05, mockup 04)', () => {
       index: null,
       notes: ["És de dia: l'índex compta a partir del vespre."],
     });
+  });
+
+  it('amb un fenomen, en demana l’índex i, si ara no passa, ho diu encara que sigui de dia (TG-341)', async () => {
+    // Una hora de la posta: de dia, i la condició (el `sol` de l'API) és més gran que 0.
+    const posta = (sol: number): IndexHora => ({
+      ...result().index,
+      valor: sol ? 90 : 0,
+      franja: sol ? 'ras' : 'tap',
+      factors: { nuvols: 1, sol, humitat: 1 } as IndexHora['factors'],
+    });
+    mockQuery = { ...mockQuery, data: result({ deDia: true, index: posta(1) }) };
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: false, goal: 'posta_sol' }),
+    );
+    await act(async () => hook.current.pick(42.01, 1.31));
+    await act(async () => press(hook.current.card));
+    expect(mockGoal).toBe('posta_sol');
+    expect(hook.current.card?.state).toMatchObject({
+      kind: 'result',
+      index: { valor: 90, franja: 'ras' },
+      notes: [],
+    });
+    const state = hook.current.card?.state;
+    if (state?.kind !== 'result') throw new Error('sense resultat');
+    // Sense la fila del Sol: a la posta és la condició.
+    expect(state.breakdown.hours[0]!.factors.map((row) => row.key)).toEqual(['nuvols', 'humitat']);
+
+    mockQuery = { ...mockQuery, data: result({ deDia: false, index: posta(0) }) };
+    const { result: night } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: false, goal: 'posta_sol' }),
+    );
+    await act(async () => night.current.pick(42.01, 1.31));
+    await act(async () => press(night.current.card));
+    expect(night.current.card?.state).toMatchObject({
+      kind: 'result',
+      index: null,
+      notes: ['Ara no es pot veure: les hores de sota diuen quan.'],
+    });
+  });
+
+  it('el cel estrellat demana l’índex de sempre', async () => {
+    const { result: hook } = await renderHook(() =>
+      useMapSpot(barcelona, undefined, { signedIn: false, goal: 'cel_estrellat' }),
+    );
+    await act(async () => hook.current.pick(42.01, 1.31));
+    await act(async () => press(hook.current.card));
+    expect(mockGoal).toBeUndefined();
   });
 
   it.each([

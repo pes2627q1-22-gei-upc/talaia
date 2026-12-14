@@ -429,6 +429,33 @@ describe('puntsRepository.indexHores', () => {
     );
     expect(queries[0]?.parameters).toEqual(['id-1', 'cel_estrellat', desDe, finsA]);
   });
+
+  it('amb un objectiu, en llegeix les files i en dona els factors comuns (TG-341)', async () => {
+    const { db, queries } = dummyDb([
+      {
+        hora: new Date('2026-12-15T16:00:00Z'),
+        valor: 100,
+        franja: 'ras',
+        factors: { nuvols: 1, condicio: 1, qualitat: 1, humitat: 1, horitzo: 1 },
+        foscorEstimada: false,
+        versio: 2,
+        humitatCorregida: false,
+      },
+    ]);
+    const desDe = new Date('2026-12-15T11:00:00Z');
+    const finsA = new Date('2026-12-16T11:00:00Z');
+
+    const [hora] = await createPuntsRepository(db).indexHores('id-1', desDe, finsA, 'posta_sol');
+
+    expect(queries[0]?.parameters).toEqual(['id-1', 'posta_sol', desDe, finsA]);
+    expect(hora?.factors).toEqual({
+      nuvols: 1,
+      sol: 1,
+      foscor: undefined,
+      lluna: undefined,
+      humitat: 1,
+    });
+  });
 });
 
 describe('puntsRepository.findPublishedMany', () => {

@@ -66,3 +66,9 @@ export {
   type OpenMeteoClient,
   type OpenMeteoClientOptions,
 } from './openMeteo';
+export {
+  aEsdevenimentsIndex,
+  TIPUS_CALENDARI_INDEX,
+  type EsdevenimentsIndex,
+  type FilaCalendari,
+} from './calendari';

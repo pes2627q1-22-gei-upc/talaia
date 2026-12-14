@@ -7,7 +7,7 @@ import { IndexHoraSchema } from '../index/indexSchemas';
 import { NIGHT_YEAR_MAX, NIGHT_YEAR_MIN, NightSchema } from '../index/night';
 import { ApiError } from '../middleware/errors';
 import { ErrorSchema, registry } from '../openapi';
-import { secondsToNextHour } from './punts';
+import { ObjectiuMapaSchema, secondsToNextHour } from './punts';
 
 const ParamsSchema = z.object({
   id: z
@@ -20,6 +20,10 @@ const QuerySchema = z.object({
     description: `La nit, \`YYYY-MM-DD\` (el dia del vespre), entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}. Per defecte, la d’avui.`,
     example: '2026-10-19',
   }).optional(),
+  objectiu: ObjectiuMapaSchema.optional().meta({
+    description:
+      "L'objectiu de l'índex (ADR-0041), el `objectiu` de `GET /recomanacions` o el fenomen del mapa: l'índex i els factors són els d'aquell fenomen. Les hores en què no passa (la posta fora de la seva hora) porten `factors.sol = 0`, com les de dia. Per defecte, el cel estrellat.",
+  }),
 });
 
 const DesglossamentSchema: z.ZodType<DesglossamentIndex> = z
@@ -56,7 +60,7 @@ registry.registerPath({
     },
     400: {
       description:
-        '`id` no és un UUID o `nit` és invàlida o fora del 2000–2100 (`validation_error`)',
+        '`id` no és un UUID, `nit` és invàlida o fora del 2000–2100 o `objectiu` és invàlid (`validation_error`)',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     404: {
@@ -76,7 +80,7 @@ export function createPuntIndexRouter(service: BreakdownService | undefined): Ro
 
   router.get('/:id/index', async (req, res) => {
     const { id } = ParamsSchema.parse(req.params);
-    const { nit } = QuerySchema.parse(req.query);
+    const { nit, objectiu } = QuerySchema.parse(req.query);
     if (!service) {
       throw new ApiError(
         503,
@@ -84,7 +88,7 @@ export function createPuntIndexRouter(service: BreakdownService | undefined): Ro
         "L'API no té DATABASE_URL: l'índex de visibilitat no està disponible",
       );
     }
-    const breakdown = await service.getBreakdown(id, nit, req.get('Accept-Language'));
+    const breakdown = await service.getBreakdown(id, nit, req.get('Accept-Language'), objectiu);
     res.set('Vary', 'Accept-Language');
     res.set('Cache-Control', `public, max-age=${secondsToNextHour()}`);
     res.json(breakdown);

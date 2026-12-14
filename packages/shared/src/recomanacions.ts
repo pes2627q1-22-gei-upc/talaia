@@ -106,6 +106,12 @@ export type Recomanacio = PuntObservacio & {
 
 /** `GET /api/v1/recomanacions`: el rànquing de punts per a una consulta (HU01). */
 export type RecomanacionsResposta = {
+  /**
+   * L'objectiu de l'índex amb què s'ha fet el rànquing (ADR-0041): el de la consulta, el de
+   * l'esdeveniment (un eclipsi) o, si l'objectiu encara no en té de propi, `cel_estrellat`. És el
+   * que la fitxa del punt ha de demanar (`GET /punts/{id}?objectiu=`) per ensenyar el mateix índex.
+   */
+  objectiu: ObjectiuObservacio;
   /** La nit que s'ha fet servir (`YYYY-MM-DD`): la de la consulta o, si no n'hi havia, la que toca. */
   data: string;
   /** Minuts màxims en cotxe; `null` si la cerca per esdeveniment no limita la distància. */

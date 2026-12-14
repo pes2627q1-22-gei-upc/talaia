@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DireccioHoritzo } from '@talaia/shared';
+import { OBJECTIUS_INDEX, type DireccioHoritzo, type ObjectiuIndex } from '@talaia/shared';
 
 import { ApiError } from '@/core/api/httpClient';
 import { originBack, type OriginKey } from '@/core/navigation/origin';
@@ -33,6 +33,8 @@ export type PointContext = {
   eventId?: string;
   /** `data`: la nit (`YYYY-MM-DD`, el dia del vespre). Sense, aquesta nit. */
   night?: string;
+  /** `objectiu`: el fenomen de la cerca o del mapa; la fitxa n'ensenya l'índex (TG-341). */
+  goal?: string;
   breakdownEnabled?: boolean;
 };
 
@@ -42,6 +44,7 @@ export function usePointDetailViewModel(
     origin: from = 'explora',
     eventId: initialEventId,
     night: initialNight,
+    goal: routeGoal,
     breakdownEnabled = true,
   }: PointContext = {},
 ) {
@@ -49,7 +52,10 @@ export function usePointDetailViewModel(
   const router = useRouter();
   const currentHour = useCurrentHour();
   const calendarLabels = useMonthCalendarLabels();
-  const query = usePointDetailQuery(pointId);
+  // El cel estrellat és l'índex de sempre: només un altre fenomen canvia què es demana.
+  const goal = OBJECTIUS_INDEX.find((id) => id === routeGoal && id !== 'cel_estrellat') as
+    ObjectiuIndex | undefined;
+  const query = usePointDetailQuery(pointId, goal);
   // El context viatja (ADR-0043): la fitxa calcula amb la nit d'on ve, i «Canvia» en tria una altra.
   const tonight = nightOf(new Date());
   const [chosenNight, setChosenNight] = useState<string>();
@@ -60,7 +66,7 @@ export function usePointDetailViewModel(
   const [nightSheetVisible, setNightSheetVisible] = useState(false);
   const [eventId, setEventId] = useState(initialEventId?.trim() || undefined);
   const event = useEventQuery(eventId ?? '', i18n.resolvedLanguage ?? 'ca', !!eventId).data;
-  const breakdown = usePointBreakdownQuery(pointId, night, breakdownEnabled);
+  const breakdown = usePointBreakdownQuery(pointId, night, breakdownEnabled, goal);
   const point = query.data;
   const directions = usePointDirections(pointId, point);
   const invalidId = !pointId.trim();
@@ -78,7 +84,9 @@ export function usePointDetailViewModel(
     indexTimestamp,
     clockFormatter,
     dateTimeFormatter,
-  } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour);
+  } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour, {
+    hideSun: goal === 'posta_sol' || goal === 'sortida_sol' || goal === 'eclipsi',
+  });
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const oneDecimal = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 1,
@@ -113,8 +121,10 @@ export function usePointDetailViewModel(
     : indexIsNow
       ? t('point.indexNow', { time: twoDigitHours(clockFormatter.format(indexTimestamp)) })
       : t('point.indexAt', { time: twoDigitHours(dateTimeFormatter.format(indexTimestamp)) });
-  // De dia, el Sol anul·la l'índex (ADR-0018): no és que estigui tapat, és que no és de nit.
+  // De dia, el Sol anul·la l'índex (ADR-0018): no és que estigui tapat, és que no és de nit. Amb un
+  // fenomen, `sol` 0 vol dir que ara no passa (la posta de nit, ADR-0041): la gràfica en diu l'hora.
   const daytime = !otherNight && point?.indexActual?.factors.sol === 0;
+  const goalLabel = goal ? t(`explore.goals.${goal}`) : undefined;
   // Una altra nit no ensenya mai l'índex d'ara (TG-295): la targeta en dona la millor hora.
   const nightBest = otherNight
     ? breakdown.data?.hores.find((entry) => entry.hora === bestHourId)
@@ -123,7 +133,9 @@ export function usePointDetailViewModel(
   const nightLabel = shortNight(t, night);
   const contextLabel = event
     ? t('point.context.event', { event: event.nom, date: nightLabel })
-    : t('point.context.night', { date: nightLabel });
+    : goalLabel
+      ? t('point.context.event', { event: goalLabel, date: nightLabel })
+      : t('point.context.night', { date: nightLabel });
   const chooseNight = (date: string) => {
     setChosenNight(date);
     // Un fenomen que no toca la nit nova es treu, com al pla.
@@ -147,7 +159,9 @@ export function usePointDetailViewModel(
     currentLevel: otherNight
       ? nightBest && t(`index.level.${nightBest.franja}`)
       : daytime
-        ? t('point.daytime')
+        ? goalLabel
+          ? t('point.goalInactive')
+          : t('point.daytime')
         : point?.indexActual
           ? t(`index.level.${point.indexActual.franja}`)
           : undefined,
@@ -160,7 +174,9 @@ export function usePointDetailViewModel(
             })
           : undefined
         : daytime
-          ? t('point.daytimeHint')
+          ? goalLabel
+            ? t('point.goalInactiveHint')
+            : t('point.daytimeHint')
           : currentLabel,
     noIndex: t('point.noIndex'),
     bestWindow,

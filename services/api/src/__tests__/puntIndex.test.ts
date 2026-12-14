@@ -47,7 +47,7 @@ const HORES: IndexHora[] = [
 ];
 
 type FakeRepository = Pick<PuntsRepository, 'findPublished' | 'indexHores'> & {
-  calls: { findPublished: number; indexHores: number };
+  calls: { findPublished: number; indexHores: number; objectiu?: string };
 };
 
 /** Repositori fals: fa com la taula `index_visibilitat` amb `[desDe, finsA)`. */
@@ -58,8 +58,9 @@ function fakeRepository({ hores = HORES, punts = [MONTSEC] } = {}): FakeReposito
       repository.calls.findPublished += 1;
       return punts.find((p) => p.id === id);
     },
-    async indexHores(id, desDe, finsA) {
+    async indexHores(id, desDe, finsA, objectiu) {
       repository.calls.indexHores += 1;
+      repository.calls.objectiu = objectiu;
       if (id !== MONTSEC.id) return [];
       return hores
         .filter(
@@ -100,6 +101,17 @@ describe('GET /api/v1/punts/{id}/index', () => {
       factors: { nuvols: 1, sol: 1, foscor: 0.95, lluna: 0.8 },
       foscorEstimada: false,
     });
+  });
+
+  it("amb ?objectiu= el desglossament és el d'aquell fenomen (TG-341)", async () => {
+    const repository = fakeRepository();
+    const res = await request(appWith(undefined, repository))
+      .get(url())
+      .query({ nit: '2026-10-19', objectiu: 'sortida_sol' });
+    expect(res.status).toBe(200);
+    expect(repository.calls.objectiu).toBe('sortida_sol');
+    const invalid = await request(appWith()).get(url()).query({ objectiu: 'lluna' });
+    expect(invalid.status).toBe(400);
   });
 
   it('del punt només hi va id, nom i municipi: la fitxa sencera és /punts/{id}', async () => {

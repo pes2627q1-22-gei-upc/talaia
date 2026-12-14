@@ -1,6 +1,8 @@
 import { lat, lon, type createDb } from '@talaia/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
+
+import { factorsComuns } from '../index/factorsObjectiu';
 import type {
   CondicionsPunt,
   DireccioHoritzo,
@@ -54,8 +56,11 @@ export type PuntsRepository = {
    * decimal, i quantes n'hi ha. `null` si no n'hi ha cap.
    */
   valoracioLloc(id: string): Promise<PuntFitxa['valoracio']>;
-  /** L'índex d'un punt de les hores `[desDe, finsA)`, en ordre. */
-  indexHores(id: string, desDe: Date, finsA: Date): Promise<IndexHora[]>;
+  /**
+   * L'índex d'un punt de les hores `[desDe, finsA)`, en ordre: el de l'`objectiu` (ADR-0041) o, sense,
+   * el del cel estrellat. Els factors d'un altre objectiu passen a ser els de `FactorsIndex`.
+   */
+  indexHores(id: string, desDe: Date, finsA: Date, objectiu?: ObjectiuIndex): Promise<IndexHora[]>;
   /** Els punts publicats d'entre `ids`, en una sola consulta i en qualsevol ordre (TG-196). */
   findPublishedMany(ids: readonly string[]): Promise<PuntResum[]>;
   /** L'índex de les hores `[desDe, finsA)` de tots els `ids`, en una sola consulta (TG-196). */
@@ -309,17 +314,20 @@ export function createPuntsRepository(db: Db): PuntsRepository {
       return mitjana === null ? null : { mitjana: Number(mitjana), total: Number(total) };
     },
 
-    async indexHores(id, desDe, finsA) {
+    async indexHores(id, desDe, finsA, objectiu = OBJECTIU_MAPA) {
       const files = await db
         .selectFrom('indexVisibilitat')
         .select(COLUMNES_INDEX_HORA)
         .where('puntId', '=', id)
-        .where('objectiu', '=', OBJECTIU_MAPA)
+        .where('objectiu', '=', objectiu)
         .where('hora', '>=', desDe)
         .where('hora', '<', finsA)
         .orderBy('hora')
         .execute();
-      return files.map(toIndexHora);
+      const index = files.map(toIndexHora);
+      return objectiu === OBJECTIU_MAPA
+        ? index
+        : index.map((fila) => ({ ...fila, factors: factorsComuns(fila.factors) }));
     },
 
     async findPublishedMany(ids) {

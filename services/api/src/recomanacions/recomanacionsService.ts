@@ -18,6 +18,7 @@ import {
 import type { EsdevenimentsRepository } from '../esdeveniments/esdevenimentsRepository';
 import { nightWindow, upcomingNight } from '../index/night';
 import { ApiError } from '../middleware/errors';
+import { factorsComuns } from '../index/factorsObjectiu';
 import { iniciHora } from '../punts/puntsService';
 import { puntLocalitzat } from '../punts/localitzacio';
 import { finestraEsdeveniment, type FinestraEsdeveniment } from './finestra';
@@ -43,7 +44,25 @@ export const OBJECTIU_PER_DEFECTE: ObjectiuObservacio = 'cel_estrellat';
 export const OBJECTIUS_AMB_INDEX_PROPI: ReadonlySet<ObjectiuObservacio> = new Set([
   'pluja_estels',
   'via_lactia',
+  'posta_sol',
+  'sortida_sol',
+  'eclipsi',
 ]);
+
+/**
+ * Els objectius que només passen unes hores (ADR-0041): fora d'aquestes hores l'índex és 0 perquè
+ * no hi ha res a veure, i el rànquing només en compta les hores amb la condició més gran que 0.
+ */
+const OBJECTIUS_PUNTUALS: ReadonlySet<ObjectiuObservacio> = new Set([
+  'posta_sol',
+  'sortida_sol',
+  'eclipsi',
+]);
+
+/** L'objectiu d'un esdeveniment quan la consulta no en porta: un eclipsi es mira amb el seu índex. */
+export function objectiuEsdeveniment(tipus: string): ObjectiuObservacio | undefined {
+  return tipus === 'eclipsi_solar' || tipus === 'eclipsi_llunar' ? 'eclipsi' : undefined;
+}
 
 export type RecomanacionsService = {
   /**
@@ -200,7 +219,11 @@ async function finestraDe(
   esdeveniments: EsdevenimentsFont | undefined,
   id: string,
   now: Date,
-): Promise<{ esdeveniment: EsdevenimentRecomanacions; finestra: FinestraEsdeveniment }> {
+): Promise<{
+  esdeveniment: EsdevenimentRecomanacions;
+  finestra: FinestraEsdeveniment;
+  objectiu?: ObjectiuObservacio;
+}> {
   if (!esdeveniments) {
     throw new ApiError(503, 'database_unavailable', 'Ara mateix no es pot llegir el calendari');
   }
@@ -220,6 +243,7 @@ async function finestraDe(
       fi: fila.fi.toISOString(),
     },
     finestra,
+    objectiu: objectiuEsdeveniment(fila.tipus),
   };
 }
 
@@ -234,21 +258,6 @@ function constellacioDe(codi: string): CentreConstellacio {
     );
   }
   return centre;
-}
-
-/**
- * Les files d'un objectiu (ADR-0041) porten `condicio` i `qualitat` a més de les peces de la v2:
- * la resposta en dona només les de `FactorsIndex`, com les del cel estrellat.
- */
-function factorsComuns(fila: IndexHoraPunt): IndexHora['factors'] {
-  const f = fila.factors as IndexHora['factors'] & { condicio?: number };
-  return {
-    nuvols: f.nuvols,
-    sol: f.sol ?? f.condicio ?? 0,
-    foscor: f.foscor,
-    lluna: f.lluna,
-    ...(f.humitat === undefined ? {} : { humitat: f.humitat }),
-  };
 }
 
 /**
@@ -275,7 +284,7 @@ export function ajustaPerConstellacio(
       posicioJ2000({ lat: punt.lat, lon: punt.lon }, fila.hora, coordenades).alcada,
     );
     const valor = Math.round(fila.valor * alcada);
-    const factors = factorsComuns(fila);
+    const factors = factorsComuns(fila.factors);
     // Visible vol dir prou alta **de nit**: si només és amunt de dia, el rànquing surt a 0 i cal l'avís.
     if (alcada > 0 && factors.sol > 0) visible = true;
     return [
@@ -292,11 +301,13 @@ export function ajustaPerConstellacio(
 
 /**
  * El rànquing fa servir l'índex de l'objectiu (ADR-0041), el mateix que el mapa amb aquell
- * fenomen: «Pluja d'estels» i «Via Làctia» llegeixen el seu, i la resta, el del cel estrellat (la
- * v2, ADR-0038). Amb `constellacio`, el de les constel·lacions.
+ * fenomen: la pluja d'estels, la Via Làctia, la posta, la sortida i l'eclipsi llegeixen el seu, i la
+ * resta, el del cel estrellat (la v2, ADR-0038). Amb `constellacio`, el de les constel·lacions. De
+ * la posta, la sortida i l'eclipsi només compten les hores en què passen (`OBJECTIUS_PUNTUALS`).
  *
  * Amb `esdevenimentId` (HU11, TG-140), el rànquing és el de la finestra de l'esdeveniment
- * (`finestraEsdeveniment`). L'índex **màxim** de la finestra
+ * (`finestraEsdeveniment`) i, sense `objectiu`, un eclipsi fa servir el seu índex
+ * (`objectiuEsdeveniment`). L'índex **màxim** de la finestra
  * (`millorHora`) es combina amb la proximitat: dins de ras/jus/tap, es resten
  * fins a 10 punts d’índex, a raó d’un punt per cada 30 km (només per ordenar).
  * Sense `tempsMaxim`, es considera tot el catàleg publicat, sense tall de distància.
@@ -318,8 +329,11 @@ export function createRecomanacionsService(
           : await finestraDe(esdeveniments, parametres.esdevenimentId, now);
       const constellacio =
         parametres.constellacio === undefined ? undefined : constellacioDe(parametres.constellacio);
+      const objectiu = constellacio
+        ? 'constellacions'
+        : (parametres.objectiu ?? delEsdeveniment?.objectiu);
       const { franja, ...consulta } = resolConsulta(
-        constellacio ? { ...parametres, objectiu: 'constellacions' } : parametres,
+        { ...parametres, ...(objectiu ? { objectiu } : {}) },
         now,
         delEsdeveniment?.finestra,
       );
@@ -347,13 +361,17 @@ export function createRecomanacionsService(
         ),
       );
       const ajust = constellacio ? ajustaPerConstellacio(llegit, punts, constellacio) : null;
+      const filesActives = OBJECTIUS_PUNTUALS.has(objectiuIndex)
+        ? llegit.filter((fila) => (fila.factors as { condicio?: number }).condicio !== 0)
+        : llegit;
       const index =
         ajust?.index ??
         (objectiuIndex === 'cel_estrellat'
-          ? llegit
-          : llegit.map((fila) => ({ ...fila, factors: factorsComuns(fila) })));
+          ? filesActives
+          : filesActives.map((fila) => ({ ...fila, factors: factorsComuns(fila.factors) })));
 
       const resposta: RecomanacionsResposta = {
+        objectiu: objectiuIndex,
         data: consulta.data,
         tempsMaxim: consulta.tempsMaxim,
         radiKm,
