@@ -22,7 +22,7 @@ export function useIndexHours(
   entries: readonly IndexHora[] | undefined,
   indexTime: string | undefined,
   currentHour: number,
-  { dayLabels = false }: { dayLabels?: boolean } = {},
+  { dayLabels = false, hideSun = false }: { dayLabels?: boolean; hideSun?: boolean } = {},
 ) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'ca';
@@ -78,7 +78,8 @@ export function useIndexHours(
         date: dateTimeFormatter.format(new Date(entry.hora)),
         value: Math.round(Math.min(100, Math.max(0, entry.valor))),
         level: entry.franja,
-        factors: factorRows(entry.factors, entry, t),
+        // La posta, la sortida i l'eclipsi no tenen factor Sol: el seu `sol` és la condició (TG-341).
+        factors: factorRows(entry.factors, entry, t).filter((row) => !hideSun || row.key !== 'sol'),
         // Explica el número de la barra triada (troballa 9 de TG-264).
         factorsTitle: (() => {
           const time = twoDigitHours(clockFormatter.format(new Date(entry.hora)));
@@ -94,7 +95,7 @@ export function useIndexHours(
           level: t(`index.level.${entry.franja}`),
         }),
       }));
-  }, [entries, clockFormatter, dateTimeFormatter, hourFormatter, t]);
+  }, [entries, clockFormatter, dateTimeFormatter, hourFormatter, hideSun, t]);
   const bestPeriod = useMemo(() => {
     const best = hours.reduce<(typeof hours)[number] | undefined>(
       (current, hour) => (!current || hour.value > current.value ? hour : current),

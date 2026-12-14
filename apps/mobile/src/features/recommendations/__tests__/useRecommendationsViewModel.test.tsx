@@ -187,6 +187,17 @@ describe('useRecommendationsViewModel', () => {
       })),
     });
 
+    it('la fitxa no rep l’objectiu: l’índex de la fila depèn de l’alçada de la constel·lació (TG-341)', async () => {
+      mockParams = orio();
+      mockResult = { data: resposta(), isPending: false, isError: false, isFetching: false };
+      const { result } = await renderHook(() => useRecommendationsViewModel());
+      result.current?.openPoint('montsec');
+      expect(router.push).toHaveBeenLastCalledWith({
+        pathname: '/punt/[id]',
+        params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
+      });
+    });
+
     it('la capçalera diu el nom de la constel·lació que porta la fitxa', async () => {
       mockParams = orio({ constellationName: 'Orió' });
       const { result } = await renderHook(() => useRecommendationsViewModel());

@@ -84,7 +84,9 @@ export function usePointDetailViewModel(
     indexTimestamp,
     clockFormatter,
     dateTimeFormatter,
-  } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour);
+  } = useIndexHours(breakdown.data?.hores, point?.indexActual?.hora, currentHour, {
+    hideSun: goal === 'posta_sol' || goal === 'sortida_sol' || goal === 'eclipsi',
+  });
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const oneDecimal = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 1,

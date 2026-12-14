@@ -107,8 +107,9 @@ export function useRecommendationsViewModel() {
 
   const punts = data?.punts ?? [];
   // El context viatja (TG-315): la fitxa calcula amb la nit de la cerca i en recorda el fenomen, i
-  // ensenya l'índex amb què s'ha fet el rànquing (TG-341).
-  const goal = data?.objectiu ?? query.objectiu;
+  // ensenya l'índex amb què s'ha fet el rànquing (TG-341). El d'una constel·lació depèn de la seva
+  // alçada a cada punt, i la fitxa no el sap calcular: es queda amb el de sempre.
+  const goal = query.constellacio ? undefined : (data?.objectiu ?? query.objectiu);
   const openPoint = (id: string) =>
     router.push({
       pathname: '/punt/[id]',
