@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { AdminWorkspace } from './AdminWorkspace';
 import { authClient, checkAdmin, completeAuthRedirect } from './auth';
+import mapaCatalunya from './catalunya.svg';
 
 type Access = 'loading' | 'signed-out' | 'checking' | 'allowed' | 'denied' | 'error';
 
@@ -179,94 +180,126 @@ export function App() {
     }
   }
 
+  const brand = (
+    <header className="admin-page-header">
+      <h1 aria-label="Talaia · Administració">
+        <span className="admin-mark" aria-hidden="true">
+          ✦
+        </span>
+        <span translate="no">Talaia</span>
+        <span>Administració</span>
+      </h1>
+    </header>
+  );
+  const notice = message ? (
+    <p className="admin-message" role="status">
+      {message}
+    </p>
+  ) : null;
+
+  if (access === 'allowed') {
+    return (
+      <main className="admin-app admin-app--workspace">
+        {adminToken && adminUserId ? (
+          <AdminWorkspace
+            accessToken={adminToken}
+            currentUserId={adminUserId}
+            onAccessDenied={handleAdminAccessDenied}
+            brand={brand}
+            notice={notice}
+            account={
+              <div className="admin-access-row">
+                <p className="admin-access-status">Accés d’administrador confirmat.</p>
+                <button className="button-secondary" onClick={() => void signOut()}>
+                  Tanca la sessió
+                </button>
+              </div>
+            }
+          />
+        ) : (
+          <>
+            {brand}
+            {notice}
+          </>
+        )}
+      </main>
+    );
+  }
+
   return (
-    <main className="admin-app">
-      <header className="admin-page-header">
-        <h1>
-          Talaia <span>· Administració</span>
-        </h1>
-      </header>
-      {access === 'loading' || access === 'checking' ? (
-        <p className="admin-state">Comprovant l’accés…</p>
-      ) : null}
-      {access === 'error' ? (
-        <p className="admin-message" role="alert">
-          No s’ha pogut comprovar l’accés. Revisa la configuració o la connexió i torna a carregar
-          la pàgina.
-        </p>
-      ) : null}
-      {access === 'denied' ? (
-        <section className="admin-auth-panel" aria-label="Accés denegat">
+    <main className="admin-app admin-app--auth">
+      <div className="admin-auth-sky" aria-hidden="true">
+        <img src={mapaCatalunya} alt="" width="1040" height="1030" />
+      </div>
+      <div className="admin-auth-column">
+        {brand}
+        {access === 'loading' || access === 'checking' ? (
+          <p className="admin-state">Comprovant l’accés…</p>
+        ) : null}
+        {access === 'error' ? (
           <p className="admin-message" role="alert">
-            Aquest compte no té accés a l’administració.
+            No s’ha pogut comprovar l’accés. Revisa la configuració o la connexió i torna a carregar
+            la pàgina.
           </p>
-          <button className="button-secondary" onClick={() => void signOut()}>
-            Tanca la sessió
-          </button>
-        </section>
-      ) : null}
-      {access === 'allowed' ? (
-        <>
-          <div className="admin-access-row">
-            <p className="admin-access-status">Accés d’administrador confirmat.</p>
+        ) : null}
+        {access === 'denied' ? (
+          <section className="admin-auth-panel" aria-label="Accés denegat">
+            <p className="admin-message" role="alert">
+              Aquest compte no té accés a l’administració.
+            </p>
             <button className="button-secondary" onClick={() => void signOut()}>
               Tanca la sessió
             </button>
-          </div>
-          {adminToken && adminUserId ? (
-            <AdminWorkspace
-              accessToken={adminToken}
-              currentUserId={adminUserId}
-              onAccessDenied={handleAdminAccessDenied}
-            />
-          ) : null}
-        </>
-      ) : null}
-      {access === 'signed-out' ? (
-        <section className="admin-auth-panel" aria-label="Inicia sessió">
-          <p>Inicia sessió amb el mateix compte de Talaia que té el rol d’administrador.</p>
-          <button className="button-secondary" onClick={() => void signInGoogle()}>
-            Continua amb Google
-          </button>
-          {!codeSent ? (
-            <form onSubmit={(event) => void sendCode(event)}>
-              <label>
-                Correu electrònic{' '}
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </label>
-              <button type="submit" disabled={busy}>
-                Envia’m un codi
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={(event) => void verifyCode(event)}>
-              <label>
-                Codi de sis xifres{' '}
-                <input
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  required
-                />
-              </label>
-              <button type="submit" disabled={busy}>
-                Verifica el codi
-              </button>
-            </form>
-          )}
-        </section>
-      ) : null}
-      {message ? (
-        <p className="admin-message" role="status">
-          {message}
-        </p>
-      ) : null}
+          </section>
+        ) : null}
+        {access === 'signed-out' ? (
+          <section className="admin-auth-panel" aria-label="Inicia sessió">
+            <h2>Entra a l’administració</h2>
+            <p>Amb el mateix compte de Talaia que té el rol d’administrador.</p>
+            <button className="button-secondary" onClick={() => void signInGoogle()}>
+              Continua amb Google
+            </button>
+            <p className="admin-auth-or" aria-hidden="true">
+              o amb un codi al correu
+            </p>
+            {!codeSent ? (
+              <form onSubmit={(event) => void sendCode(event)}>
+                <label>
+                  Correu electrònic{' '}
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  Envia’m un codi
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={(event) => void verifyCode(event)}>
+                <label>
+                  Codi de sis xifres{' '}
+                  <input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  Verifica el codi
+                </button>
+              </form>
+            )}
+          </section>
+        ) : null}
+        {notice}
+      </div>
     </main>
   );
 }
