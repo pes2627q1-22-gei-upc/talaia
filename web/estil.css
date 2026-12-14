@@ -188,6 +188,10 @@ h1 {
   color: var(--boira);
   font-size: clamp(18px, 1.5vw, 21px);
 }
+.prova {
+  margin: 20px 0 0;
+  font-weight: 700;
+}
 .nit {
   display: flex;
   flex-wrap: wrap;

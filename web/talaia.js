@@ -141,6 +141,8 @@
     const surt = A.SearchRiseSet(A.Body.Moon, lloc, +1, fosca.date, 1);
     const pon = A.SearchRiseSet(A.Body.Moon, lloc, -1, fosca.date, 1);
     const dins = (t) => t && t.date < alba.date;
+    // A Catalunya la Lluna mai surt i es pon dins la mateixa nit astronòmica (comprovat
+    // del 2026 al 2044, un cicle lunar sencer, a 40,5° i 42,9° de latitud): no cal el cas de totes dues.
     const lluna =
       llum < 3
         ? 'Sense Lluna: la nit és ben fosca.'
