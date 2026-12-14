@@ -546,7 +546,7 @@ export function MapScreen() {
         {recommendations && <IndexScaleHint text={recommendations.header.indexScale} />}
         {recommendations && <IndexLegend items={recommendations.header.legend} />}
       </View>
-      {recommendations && !vm.selectedPoint && (
+      {recommendations && (
         // La barra de pestanyes queda sota la pantalla (ADR-0037): el full no ha de deixar-ne marge.
         <View testID="ranking-safe-area" pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <View style={styles.rankingViewport} pointerEvents="box-none">

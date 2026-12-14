@@ -29,7 +29,7 @@ const LEGEND: readonly FranjaIndex[] = ['ras', 'jus', 'tap'];
  * punts. El fa «Què vols veure?» (HU01) o «A prop meu» (HU02). `null` si la ruta no porta cap
  * cerca («Mostra el mapa»).
  */
-export function useRecommendationsViewModel(onSelectPoint?: (id: string) => void) {
+export function useRecommendationsViewModel() {
   const { t, i18n } = useTranslation();
   const params = useLocalSearchParams<RecommendationParams>();
   const query = parseQuery(params);
@@ -154,8 +154,7 @@ export function useRecommendationsViewModel(onSelectPoint?: (id: string) => void
       ]
         .filter(Boolean)
         .join('. '),
-      onPress: () =>
-        query.objectiu && onSelectPoint ? onSelectPoint(punt.id) : openPoint(punt.id),
+      onPress: () => openPoint(punt.id),
     };
   });
 
@@ -170,11 +169,6 @@ export function useRecommendationsViewModel(onSelectPoint?: (id: string) => void
 
   return {
     openPoint,
-    phenomenon: query.objectiu ?? 'cel_estrellat',
-    pointTime: (id: string) => {
-      const hour = punts.find((punt) => punt.id === id)?.millorHora?.hora;
-      return hour ? localTime(hour) : undefined;
-    },
     points,
     bounds,
     header: {
