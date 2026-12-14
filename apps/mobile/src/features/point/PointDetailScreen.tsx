@@ -52,6 +52,7 @@ export function PointDetailScreen({
   origin,
   eventId,
   night,
+  goal,
 }: { pointId: string } & PointContext) {
   const nightTint = useNightTint();
   const nightTintOnPrimary = useNightTint('nit');
@@ -67,7 +68,7 @@ export function PointDetailScreen({
     }),
     [colors, pointMapColors],
   );
-  const vm = usePointDetailViewModel(pointId, { origin, eventId, night });
+  const vm = usePointDetailViewModel(pointId, { origin, eventId, night, goal });
   const [favoriteError, setFavoriteError] = useState<string>();
   const insets = useSafeAreaInsets();
   // El mapa passa per sota de la barra d'estat i del botó enrere: hi sumem la zona segura perquè

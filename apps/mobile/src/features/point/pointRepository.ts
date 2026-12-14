@@ -1,4 +1,4 @@
-import type { DesglossamentIndex, PuntFitxa, RutesPunt } from '@talaia/shared';
+import type { DesglossamentIndex, ObjectiuIndex, PuntFitxa, RutesPunt } from '@talaia/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
@@ -7,8 +7,10 @@ import { ApiError, apiGet } from '@/core/api/httpClient';
 import type { PointDetailModel } from './pointModel';
 
 export const pointKeys = {
-  detail: (pointId: string, language: string) => ['punts', 'detail', pointId, language] as const,
-  breakdown: (pointId: string, night: string) => ['punts', 'breakdown', pointId, night] as const,
+  detail: (pointId: string, language: string, goal?: ObjectiuIndex) =>
+    ['punts', 'detail', pointId, language, goal ?? 'cel_estrellat'] as const,
+  breakdown: (pointId: string, night: string, goal?: ObjectiuIndex) =>
+    ['punts', 'breakdown', pointId, night, goal ?? 'cel_estrellat'] as const,
   routes: (pointId: string, lat: number, lon: number, departure?: string) =>
     ['punts', 'routes', pointId, lat.toFixed(3), lon.toFixed(3), departure ?? 'now'] as const,
 };
@@ -49,16 +51,22 @@ export function millisecondsUntilNextPointRefresh(now = Date.now()) {
   return next.getTime() - now;
 }
 
+/** `goal`: el fenomen de l'índex (TG-341); sense, el cel estrellat. */
 export async function fetchPointDetail(
   pointId: string,
   signal?: AbortSignal,
+  goal?: ObjectiuIndex,
 ): Promise<PointDetailModel> {
   // Revalida la memòria cau HTTP (`max-age=60`): si no, en tornar després de valorar el lloc
   // (HU53), iOS dona la fitxa d'abans i la puntuació no canvia, com passava al mapa.
-  const fitxa = await apiGet<PuntFitxa>(`/punts/${encodeURIComponent(pointId)}`, undefined, {
-    signal,
-    headers: { 'Cache-Control': 'no-cache' },
-  });
+  const fitxa = await apiGet<PuntFitxa>(
+    `/punts/${encodeURIComponent(pointId)}`,
+    goal ? { objectiu: goal } : undefined,
+    {
+      signal,
+      headers: { 'Cache-Control': 'no-cache' },
+    },
+  );
   return {
     id: fitxa.id,
     nom: fitxa.nom,
@@ -76,11 +84,11 @@ export async function fetchPointDetail(
   };
 }
 
-export function usePointDetailQuery(pointId: string) {
+export function usePointDetailQuery(pointId: string, goal?: ObjectiuIndex) {
   const { i18n } = useTranslation();
   return useQuery({
-    queryKey: pointKeys.detail(pointId, i18n.resolvedLanguage ?? 'ca'),
-    queryFn: ({ signal }) => fetchPointDetail(pointId, signal),
+    queryKey: pointKeys.detail(pointId, i18n.resolvedLanguage ?? 'ca', goal),
+    queryFn: ({ signal }) => fetchPointDetail(pointId, signal, goal),
     enabled: pointId.trim().length > 0,
     staleTime: 60_000,
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextPointRefresh() : false),
@@ -91,18 +99,28 @@ export function usePointDetailQuery(pointId: string) {
  * `GET /punts/{id}/index` (TG-104): l'índex d'una nit (`YYYY-MM-DD`, el dia del vespre) hora a
  * hora, amb els factors.
  */
-export function fetchPointBreakdown(pointId: string, night: string, signal?: AbortSignal) {
+export function fetchPointBreakdown(
+  pointId: string,
+  night: string,
+  signal?: AbortSignal,
+  goal?: ObjectiuIndex,
+) {
   return apiGet<DesglossamentIndex>(
     `/punts/${encodeURIComponent(pointId)}/index`,
-    { nit: night },
+    { nit: night, objectiu: goal },
     { signal },
   );
 }
 
-export function usePointBreakdownQuery(pointId: string, night: string, enabled = true) {
+export function usePointBreakdownQuery(
+  pointId: string,
+  night: string,
+  enabled = true,
+  goal?: ObjectiuIndex,
+) {
   return useQuery({
-    queryKey: pointKeys.breakdown(pointId, night),
-    queryFn: ({ signal }) => fetchPointBreakdown(pointId, night, signal),
+    queryKey: pointKeys.breakdown(pointId, night, goal),
+    queryFn: ({ signal }) => fetchPointBreakdown(pointId, night, signal, goal),
     enabled: enabled && pointId.trim().length > 0,
     staleTime: 60_000,
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextPointRefresh() : false),

@@ -510,7 +510,7 @@ describe('GET /api/v1/recomanacions?esdevenimentId= (TG-140)', () => {
     expect(amb.status).toBe(200);
     expect(amb.body).toEqual(sense.body);
     expect(Object.keys(amb.body).sort()).toEqual(
-      ['data', 'franja', 'punts', 'radiKm', 'tempsMaxim', 'total'].sort(),
+      ['data', 'franja', 'objectiu', 'punts', 'radiKm', 'tempsMaxim', 'total'].sort(),
     );
   });
 });

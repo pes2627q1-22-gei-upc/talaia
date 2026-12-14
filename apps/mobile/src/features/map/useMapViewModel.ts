@@ -137,6 +137,8 @@ export function useMapViewModel() {
   const [chosen, setChosen] = useState<ObjectiuIndex | null>(null);
   const phenomenon = catalogList ? (isPhenomenon(params.fenomen) ? params.fenomen : null) : chosen;
   const [phenomenonOpen, setPhenomenonOpen] = useState(false);
+  // La fitxa ensenya l'índex del fenomen triat, el mateix que el marcador (TG-341).
+  const goalParam = phenomenon && phenomenon !== 'cel_estrellat' ? { objectiu: phenomenon } : {};
   const [selectedPoint, setSelectedPoint] = useState<MapPoints['features'][number] | null>(null);
   const [nearby, setNearby] = useState<Nearby>('idle');
   const [pickedOrigin, setPickedOrigin] = useState<{ lat: number; lon: number } | null>(null);
@@ -206,6 +208,7 @@ export function useMapViewModel() {
   const spot = useMapSpot(place, points, {
     signedIn,
     viewpoints,
+    goal: phenomenon,
     initialSpot: viewpoint && {
       lat: viewpoint.lat,
       lon: viewpoint.lon,
@@ -444,7 +447,7 @@ export function useMapViewModel() {
               setSelectedPoint(null);
               router.push({
                 pathname: '/punt/[id]',
-                params: { id: selectedPoint.properties.id, des: 'mapa' },
+                params: { id: selectedPoint.properties.id, des: 'mapa', ...goalParam },
               });
             },
           }
@@ -559,7 +562,7 @@ export function useMapViewModel() {
       else if (catalogList || mode === 'picking') {
         router.push({
           pathname: '/punt/[id]',
-          params: { id, des: catalogList ? 'llista' : 'mapa' },
+          params: { id, des: catalogList ? 'llista' : 'mapa', ...goalParam },
         });
       } else {
         const point = points.features.find(({ properties }) => properties.id === id);

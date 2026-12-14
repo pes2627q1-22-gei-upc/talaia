@@ -1,12 +1,21 @@
 import {
   OpenMeteoError,
   calculaIndex,
+  calculaIndexObjectiu,
+  eclipsiAlLloc,
   efemeridesHora,
   type Coordenades,
+  type EsdevenimentsIndex,
   type OpenMeteoClient,
 } from '@talaia/index';
-import type { ConsultaVisibilitat, PrevisioMeteoHora, VisibilitatUbicacio } from '@talaia/shared';
+import type {
+  ConsultaVisibilitat,
+  IndexHora,
+  PrevisioMeteoHora,
+  VisibilitatUbicacio,
+} from '@talaia/shared';
 
+import { factorsComuns } from '../index/factorsObjectiu';
 import { ApiError } from '../middleware/errors';
 import { iniciHora } from '../punts/puntsService';
 import { isInCatalonia } from './catalunya';
@@ -55,11 +64,19 @@ export type VisibilitatService = {
   getVisibilitat(consulta: ConsultaVisibilitat, client?: string): Promise<ResultatVisibilitat>;
 };
 
+/** Les pluges d'estels i els eclipsis del calendari que se solapen amb `[desDe, finsA]`. */
+export type EsdevenimentsActius = (desDe: Date, finsA: Date) => Promise<EsdevenimentsIndex>;
+
 export type VisibilitatDeps = {
   /** El client d'Open-Meteo de `@talaia/index`. */
   meteo: OpenMeteoClient;
   /** Sense base de dades (`DATABASE_URL`), cap: la foscor és sempre estimada. */
   sqmProper?: SqmProper;
+  /**
+   * Sense base de dades, cap: la pluja d'estels i l'eclipsi responen 503 (sense el calendari
+   * donarien 0, «no n'hi ha cap», ADR-0041). La resta d'objectius no el necessiten.
+   */
+  esdevenimentsActius?: EsdevenimentsActius;
   now?: () => number;
   maxCelles?: number;
   maxPrevisionsPerHora?: number;
@@ -158,6 +175,7 @@ const TOTHOM = '';
 export function createVisibilitatService({
   meteo,
   sqmProper,
+  esdevenimentsActius,
   now = Date.now,
   maxCelles = MAX_CELLES,
   maxPrevisionsPerHora = MAX_PREVISIONS_PER_HORA,
@@ -239,8 +257,25 @@ export function createVisibilitatService({
     }
   };
 
+  /** El calendari de la pluja d'estels i de l'eclipsi; sense, 503 (vegeu `esdevenimentsActius`). */
+  const calendariDe = async (desDe: Date, finsA: Date) => {
+    if (!esdevenimentsActius) {
+      throw new ApiError(
+        503,
+        'database_unavailable',
+        "L'API no té DATABASE_URL: sense el calendari no es pot calcular aquest fenomen",
+      );
+    }
+    try {
+      return await esdevenimentsActius(desDe, finsA);
+    } catch (err) {
+      console.error("[visibilitat] no s'ha pogut llegir el calendari", err);
+      throw new ApiError(503, 'database_unavailable', 'Ara mateix no es pot llegir el calendari');
+    }
+  };
+
   return {
-    async getVisibilitat({ lat, lon, hora, hores }, client) {
+    async getVisibilitat({ lat, lon, hora, hores, objectiu }, client) {
       if (!isInCatalonia(lat, lon)) throw foraDeCatalunya();
 
       const ara = iniciHora(new Date(now())).getTime();
@@ -260,12 +295,42 @@ export function createVisibilitatService({
       const meteoHora = previsio.value.find(esLHora);
       if (!meteoHora) throw senseDades();
 
-      const indexDe = (m: PrevisioMeteoHora) => {
-        const calculat = calculaIndex({
+      const finsA = Math.min(instant + (hores ?? 0) * HORA_MS, ara + HORES_CONSULTABLES * HORA_MS);
+      const fenomen = objectiu === 'cel_estrellat' ? undefined : objectiu;
+      const esdeveniments =
+        fenomen === 'pluja_estels' || fenomen === 'eclipsi'
+          ? await calendariDe(new Date(instant), new Date(finsA + HORA_MS))
+          : undefined;
+      // Un eclipsi solar, amb l'horari d'aquest lloc (els contactes del calendari són globals).
+      const eclipsis = (esdeveniments?.eclipsis ?? []).flatMap(
+        (e) => eclipsiAlLloc(cella, e) ?? [],
+      );
+
+      const indexDe = (m: PrevisioMeteoHora, ambFenomen = true): IndexHora => {
+        const entrada = {
           meteo: m,
           efemerides: efemeridesHora(cella, m.hora),
           sqm: foscor?.sqm ?? null,
-        });
+        };
+        // El mateix càlcul que el worker per als punts (ADR-0041), amb l'horitzó pla: un lloc
+        // qualsevol no té perfil d'horitzó.
+        const calculat: IndexHora =
+          fenomen && ambFenomen
+            ? (({ hora, valor, franja, factors, foscorEstimada }) => ({
+                hora,
+                valor,
+                franja,
+                factors: factorsComuns(factors),
+                foscorEstimada,
+              }))(
+                calculaIndexObjectiu(fenomen, {
+                  ...entrada,
+                  lloc: cella,
+                  pluges: esdeveniments?.pluges ?? [],
+                  eclipsis,
+                }),
+              )
+            : calculaIndex(entrada);
         // Un SQM prestat d'una cel·la veïna es fa servir, però no es dona per mesurat.
         return foscor?.mesurada === false ? { ...calculat, foscorEstimada: true } : calculat;
       };
@@ -274,17 +339,17 @@ export function createVisibilitatService({
         ...cella,
         sqm: foscor?.sqm ?? null,
         index,
-        deDia: index.factors.sol === 0,
+        // De dia és el Sol del cel estrellat, sigui quin sigui el fenomen (com `deDia` de /punts).
+        deDia: (fenomen ? indexDe(meteoHora, false) : index).factors.sol === 0,
       };
       if (hores !== undefined) {
         // Les hores següents surten de la mateixa previsió de la cel·la: no és cap consulta més.
-        const finsA = Math.min(instant + hores * HORA_MS, ara + HORES_CONSULTABLES * HORA_MS);
         resposta.properesHores = previsio.value
           .filter((h) => {
             const t = Date.parse(h.hora);
             return t > instant && t <= finsA;
           })
-          .map(indexDe);
+          .map((h) => indexDe(h));
       }
       return { resposta, cache: previsio.status.toUpperCase() as EstatCache };
     },

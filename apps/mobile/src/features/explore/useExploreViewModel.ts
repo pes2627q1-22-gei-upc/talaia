@@ -1,4 +1,4 @@
-import type { Esdeveniment } from '@talaia/shared';
+import type { Esdeveniment, ObjectiuObservacio } from '@talaia/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,7 @@ import {
   nightOf,
   recommendationsParams,
   roundCoord,
+  nextEclipse,
   SEARCH_GOALS,
   type SearchSettings,
   weekEvents,
@@ -151,6 +152,7 @@ export function useExploreViewModel() {
   // Els mateixos pròxims fenòmens que el Calendari: si aquesta setmana no n'hi ha cap, surt el pròxim.
   const events = useUpcomingEventsQuery(today);
   const week = weekEvents(events.data?.data ?? [], interests, today, now.getTime());
+  const eclipse = nextEclipse(events.data?.data ?? [], now.getTime());
   const openEvent = (event: Esdeveniment, when: string) => {
     if (!place) {
       origin.onPress?.();
@@ -185,6 +187,32 @@ export function useExploreViewModel() {
     };
   });
 
+  const goals: { id: ObjectiuObservacio; label: string; onPress: () => void }[] = SEARCH_GOALS.map(
+    (id) => ({
+      id,
+      label: t(`explore.goals.${id}`),
+      onPress: () => {
+        if (!place) {
+          origin.onPress?.();
+          return;
+        }
+        setAskOpen(false);
+        showResults(id, settings);
+      },
+    }),
+  );
+  // L'eclipsi es busca amb el pròxim del calendari i la seva finestra, com un fenomen (TG-341).
+  if (eclipse) {
+    goals.push({
+      id: 'eclipsi',
+      label: t('explore.goals.eclipsi'),
+      onPress: () => {
+        if (place) setAskOpen(false);
+        openEvent(eclipse, adjust.dateLabel(cataloniaDate(eclipse.maxim ?? eclipse.inici)));
+      },
+    });
+  }
+
   return {
     title: t('explore.title'),
     subtitle: t('explore.subtitle'),
@@ -194,7 +222,9 @@ export function useExploreViewModel() {
       label: t('explore.ask'),
       onPress: () => setAskOpen(true),
       // Exemples del que s'hi pot triar, perquè es llegeixi com un cercador (redisseny, proposta A).
-      hint: SEARCH_GOALS.map((id) => t(`explore.goals.${id}`)).join(', '),
+      hint: (['cel_estrellat', 'pluja_estels', 'via_lactia'] as const)
+        .map((id) => t(`explore.goals.${id}`))
+        .join(', '),
       // La nit i la distància van a part, sota el cercador: dins, semblaven el botó (prova del 08/12).
       settings: {
         summary: adjust.summary,
@@ -245,18 +275,7 @@ export function useExploreViewModel() {
       // Com al mockup 06, poques files: la graella d'objectius es veu sense desplaçar-se.
       week: weekItems.slice(0, ASK_WEEK_ROWS),
       goalsTitle: t('explore.sheet.goals'),
-      goals: SEARCH_GOALS.map((id) => ({
-        id,
-        label: t(`explore.goals.${id}`),
-        onPress: () => {
-          if (!place) {
-            origin.onPress?.();
-            return;
-          }
-          setAskOpen(false);
-          showResults(id, settings);
-        },
-      })),
+      goals,
       placesTitle: t('explore.sheet.places'),
       places: (favorites.data ?? []).slice(0, MAX_PLACES).map((point) => ({
         id: point.id,

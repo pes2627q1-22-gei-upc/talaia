@@ -29,6 +29,12 @@ export const TRAVEL = { min: 30, max: 240, step: 15, initial: 150 } as const;
 
 /** Franja per defecte: de 22:00 a 06:00, el gruix de la nit fosca a la tardor. */
 export const DEFAULT_RANGE = { from: 22, to: 6 } as const;
+/**
+ * La posta i la sortida queden fora de la franja de sempre: sense una franja triada, es busquen a
+ * tota la nit, de les 12:00 a les 11:00 de l'endemà (TG-341).
+ */
+const SUN_RANGE = { from: 12, to: 11 } as const;
+const SUN_GOALS: readonly ObjectiuObservacio[] = ['posta_sol', 'sortida_sol'];
 
 /** Fins on arriba el calendari de «Tria el dia»: un any (els eclipsis s'anuncien amb mesos). */
 export const CALENDAR_DAYS = 365;
@@ -98,13 +104,14 @@ export function travelParts(minutes: number): { hours: number; minutes: number }
 export const roundCoord = (degrees: number) => Math.round(degrees * 1000) / 1000;
 
 /**
- * Els objectius de «Què vols veure?» (pantalla 06) que ja tenen rànquing: l'eclipsi, la posta i la
- * sortida de sol fan servir encara l'índex del cel estrellat (TG-273, ADR-0041), i les
- * constel·lacions hi entren amb la TG-210.
+ * Els objectius de «Què vols veure?» (pantalla 06) que es busquen per a una nit. L'eclipsi no hi és:
+ * es busca amb l'esdeveniment del calendari i la seva finestra (TG-341).
  */
 export const SEARCH_GOALS = [
   'cel_estrellat',
   'pluja_estels',
+  'posta_sol',
+  'sortida_sol',
   'via_lactia',
 ] as const satisfies readonly ObjectiuObservacio[];
 
@@ -140,6 +147,20 @@ export function defaultGoal(interests: readonly Interest[]): ObjectiuObservacio 
     if (goal) return goal;
   }
   return 'cel_estrellat';
+}
+
+/**
+ * El pròxim eclipsi del calendari que encara no s'ha acabat, o `undefined`. «Què vols veure?»
+ * n'ofereix l'objectiu només si n'hi ha un, i el busca amb la seva finestra (TG-341).
+ */
+export function nextEclipse(events: readonly Esdeveniment[], now: number) {
+  return events
+    .filter(
+      (event) =>
+        (event.tipus === 'eclipsi_solar' || event.tipus === 'eclipsi_llunar') &&
+        Date.parse(event.fi) >= now,
+    )
+    .sort((a, b) => Date.parse(a.inici) - Date.parse(b.inici))[0];
 }
 
 /** Dies de «Aquesta setmana al cel», avui inclòs. */
@@ -191,12 +212,13 @@ export function buildRecommendationsQuery(
   objectiu: ObjectiuObservacio,
   { origin, night, range, travel }: SearchSettings & { origin: { lat: number; lon: number } },
 ): ConsultaRecomanacions {
+  const { from, to } = SUN_GOALS.includes(objectiu) && isDefaultRange(range) ? SUN_RANGE : range;
   return {
     objectiu,
     origen: { lat: roundCoord(origin.lat), lon: roundCoord(origin.lon) },
     data: night,
-    desDe: range.from,
-    finsA: range.to,
+    desDe: from,
+    finsA: to,
     tempsMaxim: travel,
   };
 }

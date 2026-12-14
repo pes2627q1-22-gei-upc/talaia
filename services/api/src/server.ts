@@ -48,6 +48,7 @@ import { createRecomanacionsRepository } from './recomanacions/recomanacionsRepo
 import { createRecomanacionsService } from './recomanacions/recomanacionsService';
 import { createDatabaseProfileStore } from './services/profileService';
 import { createDatabasePushDeviceStore } from './services/pushDeviceService';
+import { createCalendariRepository } from './visibilitat/calendariRepository';
 import { createSqmRepository } from './visibilitat/sqmRepository';
 import { createVisibilitatService } from './visibilitat/visibilitatService';
 import { createTrofeusConsultaService } from './trofeus/trofeusConsultaService';
@@ -78,6 +79,7 @@ let propostes;
 let moderacio;
 let fotosPunt;
 let sqm;
+let calendari;
 // Fotos privades (ADR-0039), un gateway per bucket: les dels registres i les dels punts, pendents
 // de moderació (TG-216). Sense la clau, avisa i les fotos responen 503.
 const storageDe = (bucket: typeof BUCKET_OBSERVACIONS | typeof BUCKET_FOTOS_PUNTS) =>
@@ -148,9 +150,10 @@ if (env.DATABASE_URL) {
   insignies = createInsigniesConsultaService(db);
   fotosPunt = createFotosPuntService(createFotosPuntRepository(db), fotosPuntsStorage);
   sqm = createSqmRepository(db);
+  calendari = createCalendariRepository(db);
 } else {
   console.warn(
-    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius i /perfil/miradors), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada.',
+    'Avís: sense DATABASE_URL. /api/v1/health funciona, però /api/v1/punts (GET i POST), /api/v1/punts/{id}, /api/v1/punts/{id}/index, /api/v1/punts/{id}/rutes, /api/v1/punts/{id}/fotos, /api/v1/recomanacions, /api/v1/perfil (i /perfil/dispositius i /perfil/miradors), /api/v1/admin, /api/v1/alertes, /api/v1/favorits, /api/v1/plans, /api/v1/observacions i /api/v1/esdeveniments responen 503. /api/v1/visibilitat funciona amb la foscor estimada (sense la pluja d’estels ni l’eclipsi).',
   );
 }
 
@@ -160,6 +163,7 @@ if (env.DATABASE_URL) {
 const visibilitat = createVisibilitatService({
   meteo: createOpenMeteoClient({ baseUrl: env.OPEN_METEO_BASE_URL, timeoutMs: 5_000 }),
   sqmProper: sqm?.sqmProper,
+  esdevenimentsActius: calendari?.esdevenimentsActius,
 });
 
 createApp({

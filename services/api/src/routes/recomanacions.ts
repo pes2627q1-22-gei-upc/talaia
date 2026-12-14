@@ -46,7 +46,7 @@ const queryShape = (numero: Numero) => {
       .enum(OBJECTIUS, { error: `objectiu ha de ser un de: ${OBJECTIUS.join(', ')}` })
       .optional()
       .meta({
-        description: `Què es vol veure. \`pluja_estels\` i \`via_lactia\` es classifiquen amb el seu índex (ADR-0041), com el mapa; la resta, amb el del cel estrellat (v2, ADR-0038), i amb \`constellacio\`, amb el de les constel·lacions. Per defecte, \`${OBJECTIU_PER_DEFECTE}\``,
+        description: `Què es vol veure. \`pluja_estels\`, \`via_lactia\`, \`posta_sol\`, \`sortida_sol\` i \`eclipsi\` es classifiquen amb el seu índex (ADR-0041), com el mapa; dels tres últims només compten les hores en què passen. La resta, amb el del cel estrellat (v2, ADR-0038), i amb \`constellacio\`, amb el de les constel·lacions. Per defecte, \`${OBJECTIU_PER_DEFECTE}\` o, amb un \`esdevenimentId\` d'un eclipsi, \`eclipsi\``,
       }),
     lat: numero('lat ha de ser un número entre -90 i 90', { min: -90, max: 90 }).meta({
       description: "Latitud de l'origen (WGS84)",
@@ -151,6 +151,11 @@ const QuerySchema = z
 
 const RecomanacionsSchema: z.ZodType<RecomanacionsResposta> = z
   .object({
+    objectiu: z.enum(OBJECTIUS).meta({
+      description:
+        "L'objectiu de l'índex amb què s'ha fet el rànquing (ADR-0041): el de la consulta, `eclipsi` amb un `esdevenimentId` d'un eclipsi, `constellacions` amb `constellacio` o, si l'objectiu no té índex propi, `cel_estrellat`. La fitxa el passa a `GET /punts/{id}?objectiu=` per ensenyar el mateix índex.",
+      example: 'posta_sol',
+    }),
     data: z.iso.date().meta({
       description: "La nit que s'ha fet servir (`YYYY-MM-DD`): la de la consulta o la que toca",
       example: '2026-10-21',
@@ -241,8 +246,8 @@ registry.registerPath({
   description:
     "Només l'origen (`lat`, `lon`) és obligatori: amb només la ubicació de l'usuari («A prop meu», HU02) es fa el rànquing de la nit en curs des de l'hora actual, " +
     `a ${TEMPS_MAXIM_PER_DEFECTE} minuts en cotxe. ` +
-    "Ordena els punts publicats dins del radi per l'índex de la franja horària: el de l'objectiu per a `pluja_estels` i `via_lactia` (ADR-0041) i, si no, el del cel estrellat (v2, ADR-0038). " +
-    "Amb `esdevenimentId` («On veure-ho», HU11), la franja és la finestra de l'esdeveniment i el rànquing combina qualitat i proximitat: dins del mateix nivell ras/jus/tap, es resta un punt d’índex per cada 30 km, fins a 10 punts, només per ordenar. Sense `tempsMaxim` es consideren tots els punts publicats, abans d’aplicar `limit`. " +
+    "Ordena els punts publicats dins del radi per l'índex de la franja horària: el de l'objectiu per a `pluja_estels`, `via_lactia`, `posta_sol`, `sortida_sol` i `eclipsi` (ADR-0041; dels tres últims, només les hores en què passen) i, si no, el del cel estrellat (v2, ADR-0038). " +
+    "Amb `esdevenimentId` («On veure-ho», HU11), la franja és la finestra de l'esdeveniment i el rànquing combina qualitat i proximitat: dins del mateix nivell ras/jus/tap, es resta un punt d’índex per cada 30 km, fins a 10 punts, només per ordenar. Un eclipsi sense `objectiu` es classifica amb l'índex `eclipsi`. Sense `tempsMaxim` es consideren tots els punts publicats, abans d’aplicar `limit`. " +
     "Amb `constellacio` («On veure-la», HU34), l'índex és el de les constel·lacions (ADR-0041) per l'alçada de la constel·lació triada a cada punt i hora; `millorHora.factors.alcada` en dona el factor. " +
     'El radi surt de `tempsMaxim` amb una estimació en línia recta fins que hi hagi el servei de rutes de Mobilicat. ' +
     '`Cache-Control` privat fins a la propera hora: la consulta porta la ubicació de qui la fa.',

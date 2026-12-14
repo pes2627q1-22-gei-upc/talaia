@@ -1,3 +1,4 @@
+import type { ObjectiuIndex } from './indexObjectiu';
 import type { IndexHora } from './indexVisibilitat';
 
 /** Paràmetres de `GET /api/v1/visibilitat` (HU05): un lloc qualsevol de Catalunya i una hora. */
@@ -12,6 +13,11 @@ export type ConsultaVisibilitat = {
    * (HU52, TG-308). Absent: només l'hora demanada, i la resposta no porta `properesHores`.
    */
   hores?: number;
+  /**
+   * El fenomen de l'índex (ADR-0041, TG-341), com `?objectiu=` de la fitxa d'un punt. Absent: el
+   * cel estrellat. Les hores en què el fenomen no passa porten `factors.sol = 0`.
+   */
+  objectiu?: ObjectiuIndex;
 };
 
 /**
@@ -30,7 +36,10 @@ export type VisibilitatUbicacio = {
   sqm: number | null;
   /** L'índex de l'hora demanada (inici de l'hora, UTC), amb els factors. */
   index: IndexHora;
-  /** El Sol encara no s'ha post (factor `sol` 0): l'índex val 0 per l'hora, no pel cel. */
+  /**
+   * El Sol encara no s'ha post (factor `sol` 0 del cel estrellat, també amb un altre `objectiu`):
+   * l'índex val 0 per l'hora, no pel cel.
+   */
   deDia: boolean;
   /**
    * Només amb `hores`: l'índex de les hores següents a la demanada, en ordre i amb els factors (HU52,

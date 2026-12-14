@@ -27,7 +27,13 @@ export type PuntsService = {
    * La fitxa d'un punt publicat amb l'índex de l'hora en curs i de les `hores` següents i la
    * puntuació del lloc (HU53).
    */
-  getFitxa(id: string, hores: number, now?: Date, acceptLanguage?: string): Promise<PuntFitxa>;
+  getFitxa(
+    id: string,
+    hores: number,
+    now?: Date,
+    acceptLanguage?: string,
+    objectiu?: ObjectiuIndex,
+  ): Promise<PuntFitxa>;
   /**
    * L'índex de l'hora en curs i de les `hores` següents de diversos punts publicats, sobre un eix
    * d'hores comú i en l'ordre d'`ids` (HU03, TG-196). Qualsevol id no publicat és un 404.
@@ -92,7 +98,7 @@ export function createPuntsService(
       return bbox ? { ...doc, geojson: filterByBbox(doc.geojson, bbox) } : doc;
     },
 
-    async getFitxa(id, hores, now = new Date(), acceptLanguage) {
+    async getFitxa(id, hores, now = new Date(), acceptLanguage, objectiu) {
       const horaActual = iniciHora(now);
       const finsA = new Date(horaActual.getTime() + (hores + 1) * HORA_MS);
       const [punt, files, valoracio] = await fromDatabase(
@@ -100,7 +106,7 @@ export function createPuntsService(
         () =>
           Promise.all([
             repository.findPublished(id),
-            repository.indexHores(id, horaActual, finsA),
+            repository.indexHores(id, horaActual, finsA, objectiu),
             repository.valoracioLloc(id),
           ]),
       );

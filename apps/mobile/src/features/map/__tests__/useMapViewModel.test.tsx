@@ -469,6 +469,27 @@ describe('useMapViewModel', () => {
     expect(empty.result.current.notice?.kind).not.toBe('inactive');
   });
 
+  it('la fitxa s’obre amb el fenomen triat, des del resum i des de la llista (TG-341)', async () => {
+    mockPoints = [point({ valor: 90, franja: 'ras', deDia: true, actiu: true })];
+    const { result } = await renderHook(() => useMapViewModel());
+    const sunset = result.current.phenomenonSheet.options.find((o) => o.id === 'posta_sol')!;
+    await act(async () => sunset.onPress());
+    await act(async () => result.current.openPoint('montsec'));
+    await act(async () => result.current.selectedPoint?.open());
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'mapa', objectiu: 'posta_sol' },
+    });
+
+    mockParams = { catalog: '1', fenomen: 'sortida_sol' };
+    const list = await renderHook(() => useMapViewModel());
+    await act(async () => list.result.current.openPoint('montsec'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'llista', objectiu: 'sortida_sol' },
+    });
+  });
+
   it('la llista llegeix el fenomen de la ruta i ordena per índex; sense, per nom', async () => {
     mockParams = { catalog: '1', fenomen: 'posta_sol' };
     mockPoints = [

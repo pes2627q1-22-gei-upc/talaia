@@ -13,7 +13,7 @@ import {
   RADI_SQM_M,
   type VisibilitatService,
 } from '../visibilitat/visibilitatService';
-import { HORES_MAX, secondsToNextHour } from './punts';
+import { HORES_MAX, ObjectiuMapaSchema, secondsToNextHour } from './punts';
 import { numeroAmb, senseBuits, type Numero } from './query';
 
 /** La query de la ruta (ADR-0011): la mateixa definició valida (`z.coerce`) i documenta. */
@@ -47,6 +47,11 @@ const queryShape = (numero: Numero) =>
         description: `Quantes hores després de \`hora\` es volen també (1–${HORES_MAX}), com a la fitxa d'un punt. La resposta porta \`properesHores\`; compta com una sola consulta per al límit. Per defecte, cap.`,
         example: 24,
       }),
+    objectiu: ObjectiuMapaSchema.optional().meta({
+      description:
+        "El fenomen de l'índex (ADR-0041, TG-341), el mateix càlcul que el worker per als punts amb l'horitzó pla: `posta_sol`, `sortida_sol`, `eclipsi`… Les hores en què no passa porten `factors.sol = 0`, i els factors són els de `FactorsIndex` (a la posta, la sortida i l'eclipsi, sense `foscor` ni `lluna`). `deDia` continua sent el Sol del cel estrellat. La pluja d'estels i l'eclipsi necessiten el calendari: sense base de dades, 503. Per defecte, el cel estrellat.",
+      example: 'posta_sol',
+    }),
   });
 
 const QueryDoc = queryShape(numeroAmb(z.number));
@@ -130,7 +135,7 @@ registry.registerPath({
     },
     503: {
       description:
-        "Open-Meteo no respon o s'ha arribat al màxim de consultes d'aquesta hora (`meteo_unavailable`), i no hi ha cap previsió caducada de la cel·la per servir",
+        "Open-Meteo no respon o s'ha arribat al màxim de consultes d'aquesta hora (`meteo_unavailable`), i no hi ha cap previsió caducada de la cel·la per servir; o, amb `objectiu` `pluja_estels` o `eclipsi`, no es pot llegir el calendari (`database_unavailable`)",
       content: { 'application/json': { schema: ErrorSchema } },
     },
   },

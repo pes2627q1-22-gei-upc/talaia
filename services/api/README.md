@@ -307,6 +307,7 @@ La fitxa d'un punt `PUBLICAT` (tipus `PuntFitxa` a `@talaia/shared`): metadades 
 
 - `actual`: l'índex de l'hora en curs (UTC, a l'hora en punt) amb els factors i `foscorEstimada`, o `null` si el worker encara no l'ha calculat.
 - `properesHores`: les `?hores=` següents (1–48, per defecte 24), en ordre. Si el worker n'ha calculat menys, només hi ha les que hi ha.
+- **`?objectiu=`** (TG-341, ADR-0041): opcional, un dels set objectius (com `/punts?objectiu=`; un altre valor és un 400). L'índex és el d'aquell fenomen i els factors, els de `FactorsIndex`: a la posta, la sortida i l'eclipsi, que no porten Sol, `sol` és la condició (0 a les hores en què no passa) i no hi ha `foscor` ni `lluna`. És el que fa servir la fitxa oberta des d'una cerca o del mapa amb un fenomen. Sense, el cel estrellat. `GET /punts/{id}/index` també l'admet.
 
 També porta `valoracio` (HU53, TG-328): `{ mitjana, total }`, la mitjana amb un decimal i el nombre de les `valoracioLloc` de les observacions de tots els usuaris en aquell punt, o `null` si no n'hi ha cap. Cada registre compta, també si un usuari en té més d'un.
 
@@ -445,7 +446,7 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 
 | Paràmetre | Valors | Per defecte |
 |---|---|---|
-| `objectiu` | `ObjectiuObservacio` | `cel_estrellat` (l'índex v1 és el mateix per a tots) |
+| `objectiu` | `ObjectiuObservacio`: `pluja_estels`, `via_lactia`, `posta_sol`, `sortida_sol` i `eclipsi` es classifiquen amb el seu índex (ADR-0041); dels tres últims només compten les hores en què passen (TG-341). La resposta porta l'`objectiu` de l'índex que s'ha fet servir, per passar-lo a la fitxa | `cel_estrellat`; amb un `esdevenimentId` d'un eclipsi, `eclipsi` |
 | `data` | la nit, `YYYY-MM-DD`, entre el 2000 i el 2100 | la nit que toca (`upcomingNight`): fins a les 06:00, la que s'acaba; després, la que ve. No és com a `/punts/{id}/index` (12:00): al matí, la nit que s'acaba només té hores de dia |
 | `desDe`, `finsA` | hores locals de Catalunya, 0–23, diferents; **van juntes** (només una → 400) | la nit sencera, de 12:00 a 12:00 (des de l'hora en curs) |
 | `tempsMaxim` | minuts en cotxe, 1–600 | **60** (≈ 46,2 km); amb `esdevenimentId`, sense límit si s’omet |
@@ -505,6 +506,7 @@ L'índex de visibilitat d'**una ubicació qualsevol de Catalunya**, la que l'usu
 
 - **Paràmetres:** `lat` i `lon` (graus WGS84, obligatoris) i `hora` (opcional, per defecte ara): un instant ISO 8601 **amb zona** (`2026-11-12T21:00:00Z` o `…+01:00`), del qual compta l'hora UTC que el conté. Des de l'hora en curs fins a **72 hores** endavant.
 - **Diverses hores** (`hores`, 1–48, HU52, TG-308): com `?hores=` de la fitxa d'un punt. La resposta afegeix `properesHores`, l'índex de les hores següents a `hora`, en ordre i amb els factors. Totes surten de la mateixa previsió de la cel·la (memòria cau i `X-Cache` iguals), de manera que **compta com una sola consulta** per al límit del client i el global. Les hores més enllà de la previsió o de les 72 h consultables no hi són. Sense `hores`, la resposta és la d'abans, sense `properesHores`. És el que fa servir el full del lloc consultat (TG-310).
+- **Fenomen** (`objectiu`, TG-341, ADR-0041): un dels set objectius, com `?objectiu=` de la fitxa d'un punt. L'índex és el de `calculaIndexObjectiu` de `@talaia/index`, el mateix que el worker, amb l'horitzó pla (un lloc qualsevol no té perfil). Els factors són els de `FactorsIndex`: a la posta, la sortida i l'eclipsi, `sol` és la condició (0 a les hores en què no passa) i no hi ha `foscor` ni `lluna`. `deDia` continua sent el Sol del cel estrellat. La pluja d'estels i l'eclipsi llegeixen el calendari (`visibilitat/calendariRepository.ts`, la mateixa consulta que el worker): sense `DATABASE_URL` o si falla, 503 `database_unavailable`.
 - **Dins de Catalunya:** el límit oficial de l'ICGC (la unió de les províncies, 1:50.000), simplificat a 200 m i generat per `data/scripts/build-contorn-catalunya.ts` (`visibilitat/contornCatalunya.ts`, no s'edita a mà), amb un marge d'**1,5 km**: un lloc és dins si és dins del contorn o a 1,5 km o menys de la ratlla. Inclou Llívia i deixa fora Andorra.
 - **La cel·la:** la ubicació s'arrodoneix a **0,01°** (~1 km). Hi surten `lat` i `lon`, i és on es demana la previsió i es calculen les efemèrides.
 - **La foscor:** l'SQM del punt publicat més proper, si n'hi ha un a **1 km** o menys (la cel·la del mapa de foscor). Només compta com a **mesurada** si el punt és a la mateixa cel·la de 0,01°; si és d'una de veïna, el valor es fa servir però `index.foscorEstimada` és `true`. Sense cap punt prou a prop, `sqm: null` i la foscor estimada (0,6). La consulta té un timeout d'**1 s**: si la base de dades falla o tarda, la foscor és estimada, no es desa i la petició següent ho torna a provar. Sense `DATABASE_URL`, sempre estimada: la ruta no depèn de la base de dades.
