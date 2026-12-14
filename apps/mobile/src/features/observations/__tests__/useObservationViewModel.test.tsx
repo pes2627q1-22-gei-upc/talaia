@@ -5,7 +5,11 @@ import { localDate } from '@/features/plans/planModel';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { observationsRepository } from '../observationsRepository';
-import { observationChanges, useObservationViewModel } from '../useObservationViewModel';
+import {
+  observationChanges,
+  useObservationViewModel,
+  validationErrorKey,
+} from '../useObservationViewModel';
 
 const mockInvalidateQueries = jest.fn();
 jest.mock('@tanstack/react-query', () => ({
@@ -286,14 +290,17 @@ test('no tanca la pantalla de sota si el formulari es desmunta mentre desa', asy
 });
 
 test.each([
-  ['observation_already_exists', 'duplicateError'],
-  ['observation_limit_reached', 'limitError'],
-  ['event_outside_observation_window', 'eventWindowError'],
-  ['validation_error', 'validationError'],
-])('mostra un missatge específic per a %s', async (code, key) => {
+  ['observation_already_exists', 'error', 'duplicateError'],
+  ['observation_limit_reached', 'error', 'limitError'],
+  ['event_outside_observation_window', 'error', 'eventWindowError'],
+  ['validation_error', 'dataHora no pot ser més d’1 h en el futur', 'validationError'],
+  ['validation_error', 'valoracio: valoracio ha de ser un enter de 1 a 5', 'invalidError'],
+  // Una API anterior a la TG-328 (la v0.3.0) no coneix la valoració del lloc: no és la data.
+  ['validation_error', 'Unrecognized key: "valoracioLloc"', 'invalidError'],
+])('mostra un missatge específic per a %s («%s»)', async (code, message, key) => {
   jest
     .mocked(observationsRepository.create)
-    .mockRejectedValueOnce(Object.assign(new ApiError(400, code, 'error'), { code }));
+    .mockRejectedValueOnce(Object.assign(new ApiError(400, code, message), { code, message }));
   const { result } = await renderHook(() => useObservationViewModel('punt'));
   await act(() => result.current.setRating(3));
   await act(async () => {
@@ -313,6 +320,18 @@ test('diferencia un error de xarxa d’un fenomen no disponible', async () => {
   await waitFor(() => expect(result.current.initialEventError).toBe('unavailable'));
   await act(() => result.current.setEvent(null));
   expect(result.current.initialEventError).toBeNull();
+});
+
+test.each([
+  ['dataHora ha de ser una data ISO 8601 amb zona', 'validationError'],
+  [
+    'valoracio: valoracio ha de ser un enter de 1 a 5; dataHora: dataHora ha de ser entre el 2000 i el 2100',
+    'validationError',
+  ],
+  ['notes: notes pot tenir com a molt 2000 caràcters', 'invalidError'],
+  ['', 'invalidError'],
+])('validationErrorKey(%j) és %s', (message, key) => {
+  expect(validationErrorKey(message)).toBe(key);
 });
 
 describe('modificar una observació (TG-204)', () => {

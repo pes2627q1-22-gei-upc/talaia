@@ -42,6 +42,19 @@ export function observationChanges(
 }
 
 /**
+ * Un 400 `validation_error` de `POST`/`PATCH /observacions` pot ser la data (a més d'1 h en el
+ * futur segons el rellotge del servidor, o fora dels anys admesos) o qualsevol altre camp: per
+ * exemple, un camp que l'API desplegada encara no coneix (`valoracioLloc` contra la v0.3.0). L'API
+ * no hi posa cap codi propi, però el missatge diu el camp («dataHora …», `middleware/errors.ts`),
+ * i diverses incidències van separades per «; ».
+ */
+export function validationErrorKey(message: string): 'validationError' | 'invalidError' {
+  return message.split('; ').some((issue) => issue.startsWith('dataHora'))
+    ? 'validationError'
+    : 'invalidError';
+}
+
+/**
  * Registrar una observació nova o, amb `existing`, modificar-ne una de desada (TG-204): el lloc no
  * es canvia, les fotos desades es treuen d'una en una i se n'hi poden afegir fins a 5 en total.
  */
@@ -298,17 +311,18 @@ export function useObservationViewModel(
         }
       }
     } catch (error) {
-      const codes: Record<
-        string,
-        'duplicateError' | 'limitError' | 'eventWindowError' | 'validationError'
-      > = {
+      const codes: Record<string, 'duplicateError' | 'limitError' | 'eventWindowError'> = {
         observation_already_exists: 'duplicateError',
         observation_limit_reached: 'limitError',
         event_outside_observation_window: 'eventWindowError',
         event_not_found: 'eventWindowError',
-        validation_error: 'validationError',
       };
-      const key = error instanceof ApiError ? codes[error.code] : undefined;
+      const key =
+        error instanceof ApiError
+          ? error.code === 'validation_error'
+            ? validationErrorKey(error.message)
+            : codes[error.code]
+          : undefined;
       // El PATCH ja és desat encara que falli una foto: sense invalidar, en reobrir el formulari
       // sortirien els valors antics i un «Desa els canvis» els tornaria a enviar.
       if (patched.current) void queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
