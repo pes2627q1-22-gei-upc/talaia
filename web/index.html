@@ -2,30 +2,643 @@
 <html lang="ca">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Talaia</title>
-    <meta name="description" content="On i quan mirar el cel a Catalunya." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Talaia · On i quan mirar el cel a Catalunya</title>
+    <meta
+      name="description"
+      content="Talaia tria el millor lloc de Catalunya per mirar el cel aquesta nit, i l'hora: núvols, foscor, Lluna i humitat en un sol índex."
+    />
+    <meta name="theme-color" content="#0E1433" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Talaia · On i quan mirar el cel" />
+    <meta
+      property="og:description"
+      content="El millor lloc de Catalunya per mirar el cel aquesta nit, i l'hora."
+    />
+    <meta
+      property="og:image"
+      content="https://pes2627q1-22-gei-upc.github.io/talaia/img/explora.jpg"
+    />
     <link rel="icon" href="icona.png" />
+    <link
+      rel="preload"
+      href="fonts/big-shoulders-display-800.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="estil.css" />
+    <script>
+      try {
+        if (localStorage.getItem('talaia:mode-nit') === '1')
+          document.documentElement.dataset.mode = 'nit';
+      } catch {}
+    </script>
   </head>
   <body>
-    <main>
-      <a class="marca" href="./"><span>&#10022;</span>&nbsp;Talaia</a>
-      <h1>On i quan mirar el cel.</h1>
+    <a class="salta" href="#contingut">Salta al contingut</a>
+    <svg class="estels" aria-hidden="true"></svg>
+
+    <header class="capcalera">
+      <a class="marca" href="./" translate="no"><span aria-hidden="true">&#10022;</span> Talaia</a>
+      <button class="mode-nit" type="button" aria-pressed="false" data-mode-nit>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z" />
+        </svg>
+        Mode nit
+      </button>
+    </header>
+
+    <main id="contingut">
+      <section class="inici" aria-labelledby="titol">
+        <div class="inici-text">
+          <h1 id="titol">On i quan<br />mirar el cel</h1>
+          <p class="entrada">
+            Talaia tria el millor lloc de Catalunya per mirar el cel aquesta nit, i l'hora. Mira els
+            núvols, la foscor del cel, la Lluna i la humitat de cada punt, i t'ho dona en un sol
+            número.
+          </p>
+          <p class="prova">
+            <a
+              href="https://github.com/pes2627q1-22-gei-upc/talaia/blob/snapshot/docs/executar-app.md"
+              >Com instal·lar-la a Android</a
+            >
+          </p>
+          <dl class="nit" aria-live="polite" data-nit hidden>
+            <div>
+              <dt>Fosc des de</dt>
+              <dd data-fosca>--:--</dd>
+            </div>
+            <div>
+              <dt>Fins a</dt>
+              <dd data-alba>--:--</dd>
+            </div>
+            <div>
+              <dt data-lluna-nom>Lluna</dt>
+              <dd data-lluna>--</dd>
+            </div>
+          </dl>
+          <p class="nit-peu" data-nit-peu hidden></p>
+        </div>
+        <figure class="inici-mapa">
+          <svg
+            class="mapa encenent"
+            viewBox="-20 -20 1040 1030"
+            role="group"
+            aria-labelledby="mapa-titol"
+          >
+            <title id="mapa-titol">
+              Els 32 punts d’observació de Talaia sobre el mapa de Catalunya
+            </title>
+            <path
+              class="contorn"
+              d="M469.6 705.3L472.4 704.5L470.1 706.2L478.2 704.3L483.8 700.7L489.1 699.9L491.6 698.4L495.3 698.3L495.9 699.7L496.7 698.9L495.6 696.8L497.5 697.4L498.0 696.4L497.5 697.7L498.5 698.3L496.1 700.6L498.8 698.6L498.5 697.0L500.2 695.4L506.3 695.2L511.0 693.1L514.7 693.1L517.2 690.2L523.1 687.9L524.8 688.0L525.2 689.1L526.5 688.5L525.9 689.6L527.5 687.6L535.2 688.6L539.2 686.4L539.1 687.7L540.3 684.9L549.9 682.3L550.2 681.1L550.0 682.6L552.0 679.8L556.5 679.2L556.5 678.0L557.4 678.6L558.8 677.4L556.7 679.6L561.6 676.5L589.1 675.1L605.1 670.8L622.5 661.9L624.5 661.8L625.1 663.7L624.8 660.5L627.3 662.7L629.8 662.5L634.5 656.0L633.8 653.2L634.2 656.7L630.3 661.9L626.6 661.1L627.4 659.6L626.5 659.0L630.5 654.3L630.1 649.2L631.8 649.3L634.0 643.4L630.9 643.1L628.4 648.1L627.1 646.1L628.8 645.3L629.2 641.1L630.0 642.7L633.1 640.2L634.2 640.8L636.2 636.9L635.5 635.3L636.9 636.0L636.3 634.5L638.6 633.0L637.3 632.4L637.5 630.3L639.0 631.0L637.7 629.4L639.1 627.1L639.3 629.3L639.9 626.7L640.7 628.0L639.7 629.9L640.8 629.8L639.9 633.2L641.3 632.6L640.1 636.4L644.2 624.0L645.6 624.1L644.6 625.5L645.4 622.7L648.5 620.6L650.4 616.6L652.9 615.9L654.0 613.5L652.6 612.9L653.4 611.9L654.4 613.1L655.1 612.3L654.1 614.7L658.0 604.9L657.6 603.2L658.7 603.1L658.2 605.3L660.3 599.6L665.5 593.6L677.7 586.8L679.4 587.1L680.2 586.7L679.0 586.3L681.6 585.6L680.2 587.3L685.8 584.1L695.8 580.7L698.6 581.0L720.4 564.2L722.0 564.4L722.7 562.6L723.3 563.5L722.0 565.1L727.3 558.2L740.6 552.6L742.2 550.9L741.3 552.7L744.0 549.9L755.1 543.6L758.1 543.9L757.0 542.6L759.4 542.6L757.4 544.6L758.6 544.4L762.2 541.3L781.1 532.3L808.6 521.4L817.3 515.9L826.1 513.3L831.7 503.1L834.1 501.8L834.4 503.2L833.2 503.2L834.6 503.2L839.3 499.0L840.4 496.2L845.0 494.0L847.1 494.5L850.4 491.9L855.0 492.2L859.9 489.8L861.9 490.9L865.7 489.4L867.0 487.2L869.7 488.2L872.1 486.0L877.0 485.1L876.9 482.9L881.0 479.7L880.6 478.7L882.0 477.6L882.9 478.4L882.8 475.9L884.4 476.4L884.2 474.5L890.2 467.2L896.8 464.9L900.9 461.0L905.7 460.2L907.0 461.5L906.9 457.8L909.4 457.6L907.9 459.1L911.3 458.3L911.3 456.9L912.8 456.8L911.7 454.9L913.1 453.3L914.5 453.2L915.1 454.6L918.1 448.8L914.9 447.1L917.3 447.3L918.5 448.9L920.1 441.1L924.1 438.2L925.2 435.8L926.9 435.5L927.0 433.3L929.8 430.2L936.1 428.8L937.8 429.9L936.7 430.8L938.0 431.0L935.4 431.6L938.3 431.8L940.4 430.1L939.3 429.6L940.7 429.0L940.4 430.5L941.0 428.5L943.3 428.2L942.6 425.1L944.9 424.4L945.4 423.0L947.3 422.9L947.7 423.9L953.3 421.1L955.2 412.3L957.8 411.9L958.9 409.6L961.5 410.4L962.4 406.8L963.7 406.0L962.8 403.5L964.5 403.0L963.0 399.6L965.9 399.0L966.8 395.6L965.4 394.6L967.2 392.1L965.2 391.5L966.4 388.8L971.3 385.6L970.0 383.6L971.4 381.2L970.2 381.4L969.2 379.7L970.7 379.0L970.2 377.2L967.5 375.4L963.9 375.6L959.5 360.4L958.9 351.5L959.8 345.5L960.8 343.0L962.4 342.7L960.9 342.0L963.1 341.9L962.8 343.1L964.5 341.6L965.3 338.7L963.8 338.5L963.5 336.7L964.5 335.5L960.2 331.7L961.3 329.8L959.1 329.4L954.9 320.0L952.7 321.2L951.0 319.9L953.4 317.4L951.0 315.9L949.6 316.7L944.7 313.3L943.3 314.2L944.6 315.0L941.2 315.6L940.7 311.0L936.6 310.2L935.2 305.4L935.9 304.9L934.7 304.5L933.9 300.9L932.7 290.7L932.5 279.0L933.7 272.9L936.3 266.1L940.4 260.8L939.6 259.9L940.6 260.6L940.3 259.6L943.5 256.0L949.4 252.6L952.0 252.9L952.7 253.9L951.7 254.6L952.8 253.9L952.1 254.7L953.1 254.1L954.1 255.1L953.0 257.0L954.6 255.4L953.3 256.5L954.0 257.7L954.7 256.3L954.7 257.9L953.4 258.1L954.9 258.3L955.1 260.6L959.6 260.0L960.2 261.7L963.1 262.7L963.0 264.1L964.5 264.1L966.4 266.2L969.8 262.8L968.8 261.5L970.4 260.8L969.1 259.1L970.0 258.1L972.6 259.8L973.0 258.3L974.5 258.9L976.2 262.7L981.0 263.9L981.6 261.6L977.7 261.2L978.5 259.2L977.6 257.7L980.1 258.3L981.7 257.2L986.4 257.2L986.3 255.3L988.4 252.0L988.3 249.9L986.9 250.2L985.0 246.1L986.2 245.9L984.6 244.5L984.7 243.1L986.2 242.4L989.3 245.2L991.0 245.1L991.0 243.6L992.0 244.1L991.0 241.9L989.3 240.9L989.4 242.0L987.9 240.4L989.8 239.8L988.7 238.7L990.1 236.9L988.0 236.1L989.4 234.5L992.4 235.7L991.7 234.7L993.1 234.2L993.1 232.7L993.6 233.4L994.2 232.0L994.7 233.1L994.7 231.6L996.3 232.1L995.9 230.1L998.1 231.5L997.1 230.1L998.7 230.5L999.3 229.3L996.0 227.2L995.7 229.1L994.5 228.1L994.7 226.2L992.5 226.6L990.5 225.0L990.1 226.3L988.8 225.2L987.9 226.8L987.8 224.3L985.2 223.8L986.1 222.3L982.0 220.5L980.0 220.5L980.7 222.1L979.9 221.7L979.8 223.6L976.7 222.4L976.4 225.0L975.4 222.2L973.7 222.7L973.2 221.7L972.8 216.9L969.9 215.8L967.9 217.6L965.5 216.6L963.9 219.1L961.8 217.7L960.7 220.3L961.5 219.8L961.8 221.9L959.6 222.8L956.1 219.1L956.9 215.7L955.7 216.3L949.0 212.1L950.4 208.8L949.6 206.2L947.9 207.2L946.5 203.8L950.2 199.6L949.0 198.8L947.9 200.0L945.7 198.0L949.6 194.9L948.8 193.3L947.2 193.8L946.8 192.2L951.5 188.3L951.3 184.9L948.2 183.3L952.8 180.5L946.0 180.1L943.4 181.2L937.2 180.5L935.5 179.2L932.2 180.3L928.7 184.6L924.6 184.5L912.5 171.2L910.3 164.1L907.5 163.6L901.6 167.2L897.4 164.2L893.9 163.9L891.1 166.8L887.2 167.6L884.9 164.0L880.7 160.8L876.0 163.9L873.6 170.5L871.4 171.5L867.4 171.2L863.2 169.0L860.3 169.7L856.6 166.7L854.3 168.4L853.8 172.0L852.2 172.4L846.6 170.1L842.9 178.7L840.2 178.1L837.4 181.9L835.5 181.3L834.5 187.5L829.2 187.9L827.5 190.0L825.0 190.4L821.6 187.4L820.0 184.2L813.2 184.9L807.9 186.2L800.4 192.5L794.6 193.2L793.6 194.3L793.3 200.6L791.9 201.4L787.5 200.0L787.3 200.9L790.4 204.9L790.3 209.7L794.8 213.5L795.3 218.0L793.8 220.3L774.3 217.8L767.0 213.4L760.9 213.7L759.0 211.7L759.2 214.2L756.6 214.7L756.1 219.5L753.5 220.6L752.7 223.4L749.8 223.7L744.2 222.2L739.6 219.3L733.5 220.2L728.8 212.0L725.9 210.8L725.2 208.0L722.4 208.1L718.5 204.9L719.2 200.2L718.3 197.5L712.3 198.9L706.4 197.3L704.0 195.2L695.6 194.1L691.0 191.7L690.2 188.1L684.2 187.9L680.2 183.3L673.5 185.6L668.9 181.6L662.8 178.9L659.4 183.0L652.4 184.3L645.1 188.3L638.5 187.6L634.5 184.8L628.5 186.4L621.2 191.1L619.9 196.5L617.8 197.6L618.3 202.4L609.8 206.4L608.3 211.5L604.4 210.0L600.1 213.2L591.8 213.1L588.9 214.1L586.6 217.7L585.4 215.2L577.2 211.4L574.9 207.3L572.8 206.6L570.4 203.0L568.9 198.1L569.0 193.5L567.3 190.4L568.4 185.1L562.9 182.6L563.5 176.5L561.6 172.6L560.3 172.1L555.1 175.7L549.3 174.1L547.1 175.1L545.0 174.2L543.9 169.9L538.8 167.2L537.1 168.8L535.9 168.3L533.4 166.4L532.1 162.8L525.7 158.6L523.6 160.1L519.7 157.0L515.8 159.1L506.5 158.6L501.5 154.8L496.2 156.2L494.8 151.0L490.3 156.2L487.9 157.3L483.7 155.1L480.2 155.2L477.2 151.2L474.7 155.9L475.0 161.5L474.1 162.0L474.9 163.8L473.1 166.4L466.5 166.5L465.1 168.6L462.1 167.4L454.3 167.2L450.6 169.7L448.5 174.2L444.8 170.4L442.8 170.5L441.3 172.4L442.6 174.5L440.2 176.9L440.0 181.5L432.4 181.7L428.7 183.1L423.1 181.3L409.4 180.0L405.4 176.4L406.7 176.7L404.9 171.8L406.9 169.9L404.7 168.3L404.9 163.3L402.5 160.6L398.0 159.7L400.0 155.9L405.6 155.0L413.5 148.7L409.5 141.7L407.9 136.1L404.2 134.6L396.2 138.0L399.5 128.9L406.1 124.2L405.6 122.5L402.1 121.1L400.3 117.9L400.7 115.9L404.6 113.1L405.5 109.5L403.6 109.1L401.2 105.3L401.6 103.3L398.4 100.1L396.3 87.3L393.8 86.6L390.8 81.7L388.0 81.6L388.5 73.8L384.6 70.3L380.9 70.5L377.0 68.0L376.9 63.6L378.6 61.9L378.4 60.1L372.3 60.5L370.5 57.8L363.2 60.8L358.6 60.1L353.4 62.4L352.4 60.4L350.3 60.5L349.6 61.7L345.5 62.2L343.6 58.7L338.0 56.5L334.1 59.6L325.3 60.9L319.4 65.0L307.7 56.4L308.2 53.1L306.6 49.2L307.5 47.0L306.1 44.9L303.2 41.5L300.1 40.5L299.8 37.9L293.3 35.2L290.5 30.9L288.8 33.3L280.5 34.0L277.9 31.6L275.4 32.4L267.2 29.9L263.9 31.5L260.5 31.6L258.3 29.7L258.5 28.2L253.0 23.5L248.8 25.3L244.4 30.4L242.2 30.5L239.1 27.7L236.3 27.3L236.0 25.5L229.3 20.4L224.8 19.4L220.1 14.8L213.0 14.0L205.7 9.6L202.6 8.8L199.1 10.6L195.1 10.7L186.4 6.1L182.2 5.3L181.6 3.0L178.5 1.2L173.6 0.0L168.1 2.7L163.9 2.8L164.0 5.8L157.8 9.8L158.7 13.7L161.2 15.7L159.7 20.2L161.2 25.0L158.1 26.7L155.1 32.2L153.4 33.1L155.5 35.4L160.4 36.5L155.1 40.8L153.5 44.8L151.6 45.1L154.1 46.5L158.4 46.4L161.4 55.2L164.5 58.5L162.4 60.9L165.2 64.5L162.5 68.8L163.4 72.2L160.9 72.9L158.8 71.9L158.1 73.2L162.4 77.2L163.1 80.6L165.7 83.2L165.8 85.4L169.4 86.0L169.6 89.5L171.8 92.8L170.3 98.5L173.2 101.7L183.0 105.4L184.9 104.2L192.1 105.7L189.0 123.6L183.8 134.3L187.5 138.6L181.9 135.7L177.4 142.6L178.3 144.2L177.0 147.5L179.9 147.6L183.7 150.9L181.5 151.2L180.4 154.1L175.0 158.4L171.0 154.9L170.0 159.1L167.6 158.7L173.6 170.4L172.8 174.2L174.1 180.2L179.2 184.0L181.7 188.9L181.7 191.9L179.6 192.0L179.1 193.2L182.7 195.6L185.2 201.8L184.2 204.2L181.7 205.3L181.5 207.3L178.7 207.9L177.7 209.4L185.4 213.7L191.1 213.6L193.2 216.3L187.6 218.0L183.7 222.9L184.7 226.4L188.9 226.4L191.5 227.9L188.0 231.7L188.5 233.6L184.8 237.1L184.5 243.7L182.7 245.1L183.3 250.1L181.6 258.4L178.8 261.6L178.6 264.8L175.3 269.7L176.2 272.2L173.3 278.1L172.9 283.8L171.3 284.6L170.1 291.8L175.1 295.5L169.4 300.4L169.7 310.1L171.5 313.3L170.6 320.0L169.0 321.8L169.5 322.7L166.0 325.4L164.3 333.1L161.2 338.5L161.0 343.6L161.9 344.5L160.1 347.0L157.1 347.6L157.3 351.3L155.5 353.6L157.2 358.3L159.4 358.0L157.5 363.6L153.9 366.1L152.4 372.2L151.4 366.8L146.2 368.5L144.5 370.1L145.1 371.7L142.5 374.0L142.5 378.1L140.3 379.1L140.9 381.5L137.0 377.8L135.0 378.7L134.7 380.8L132.2 382.5L126.9 390.4L127.3 393.0L141.5 398.7L137.6 399.4L139.4 403.9L136.6 413.3L141.8 416.0L141.5 418.8L132.8 422.5L132.8 427.7L125.0 426.8L123.8 430.8L124.3 434.5L121.3 440.6L112.5 439.8L108.2 443.1L105.9 447.4L103.9 447.1L102.2 448.6L99.4 454.2L98.0 463.8L75.5 467.3L74.4 478.0L71.3 474.7L67.3 481.6L66.1 481.3L65.9 485.7L57.5 493.2L53.3 499.3L52.7 507.4L54.8 508.5L60.0 518.4L62.8 520.3L58.9 524.5L60.1 534.0L76.6 537.0L85.0 532.9L87.4 540.2L85.8 541.9L86.4 547.0L85.5 548.6L90.8 558.4L81.6 568.9L75.1 580.1L67.1 582.6L59.5 581.3L57.9 582.9L58.6 592.2L62.3 596.7L59.7 600.7L59.6 607.2L58.1 612.2L50.7 620.9L62.8 630.3L68.0 639.1L65.7 643.4L63.5 643.4L59.7 648.8L60.5 650.4L65.8 652.6L66.6 655.7L65.0 659.2L71.4 669.9L69.5 673.2L68.9 680.8L67.6 682.5L70.2 687.6L64.6 686.8L64.7 691.3L63.6 692.5L57.2 690.0L54.2 693.7L51.0 692.9L46.1 709.4L45.9 715.0L44.5 717.1L45.0 719.6L39.5 721.7L35.6 724.9L29.5 724.3L30.5 727.3L28.8 729.2L28.1 732.7L24.7 732.8L17.2 729.7L18.9 731.9L13.1 734.4L15.6 738.4L12.9 744.5L12.9 751.8L18.9 752.5L17.9 755.0L19.7 756.9L18.2 759.6L18.7 761.8L22.3 763.7L22.0 765.7L18.3 767.7L18.5 769.3L19.6 770.1L21.2 768.0L23.1 767.8L23.7 769.0L22.2 770.9L22.9 773.0L26.0 773.2L26.3 770.6L27.3 770.2L31.1 775.5L37.5 778.6L37.0 780.2L32.3 779.6L31.3 781.8L36.3 784.8L34.4 788.5L38.4 793.3L38.7 799.3L41.2 798.8L42.3 800.5L39.4 802.9L38.5 808.2L36.5 808.7L37.0 809.9L35.5 810.9L36.3 814.8L33.8 818.1L31.8 818.2L29.7 821.9L29.9 825.1L28.1 826.1L29.7 827.6L28.4 829.3L28.6 832.0L27.3 833.2L27.1 835.7L24.9 836.6L30.3 841.1L28.8 848.8L30.4 850.1L30.3 853.2L31.4 853.1L32.2 857.0L37.8 863.4L33.5 866.7L31.3 872.3L28.7 873.0L27.0 875.8L23.5 877.9L23.8 882.2L22.1 886.1L20.5 887.1L16.6 886.1L13.4 890.2L11.4 890.0L9.6 893.3L7.9 891.0L6.9 892.4L5.0 891.5L4.7 897.3L0.0 893.2L1.3 897.5L3.3 900.9L7.0 902.8L9.9 901.6L12.0 904.3L17.8 901.1L21.1 900.7L21.4 908.4L24.2 914.0L26.0 914.6L32.3 912.2L35.0 913.5L37.2 917.3L41.8 919.7L39.0 926.2L36.4 927.4L34.2 932.3L34.7 936.7L33.5 938.1L38.6 945.2L41.9 947.3L43.8 946.1L49.2 951.1L56.0 953.3L67.0 954.9L72.3 954.2L76.6 955.9L78.1 958.0L77.5 959.1L82.6 963.4L86.1 965.8L89.6 966.0L86.6 971.4L88.2 979.7L100.5 985.8L110.8 989.3L112.2 989.6L114.7 981.1L118.4 977.4L117.1 977.6L119.6 970.7L122.5 968.5L123.8 969.9L125.4 969.1L123.8 969.8L124.0 968.5L122.7 968.0L136.2 951.5L137.8 951.1L140.6 953.2L137.0 950.1L138.7 949.0L138.7 950.6L139.1 949.6L139.7 950.2L138.9 951.2L139.9 949.8L138.6 948.6L140.0 949.5L140.7 948.3L139.7 947.7L141.2 947.4L141.4 949.5L140.2 950.5L141.8 950.0L141.6 947.3L139.3 947.9L153.1 947.3L156.3 945.7L159.9 946.3L159.4 945.5L165.5 942.6L165.4 941.7L168.5 941.6L168.4 940.2L169.0 941.6L171.9 940.8L173.3 941.7L175.2 940.5L181.1 940.8L181.3 939.8L182.0 941.0L185.2 941.5L173.1 961.0L165.6 961.7L162.1 960.0L158.2 960.7L156.3 963.2L157.2 966.2L154.9 965.0L155.2 966.5L153.6 966.8L154.4 968.6L153.5 967.5L149.8 967.0L148.5 964.7L144.8 963.1L144.0 965.9L145.0 968.9L142.7 966.3L139.6 968.0L136.6 965.6L138.0 971.5L143.9 977.2L148.6 977.8L158.4 975.1L163.6 972.6L169.5 967.1L187.7 940.9L219.7 921.1L222.9 916.6L225.8 907.3L225.0 901.8L223.3 901.9L221.8 899.0L216.6 901.5L221.2 900.3L216.6 901.7L210.6 899.8L192.9 876.4L187.2 874.9L178.8 877.0L182.0 876.1L181.3 877.3L192.2 881.4L197.5 885.0L196.8 886.1L196.3 885.1L195.1 885.6L195.4 886.6L194.1 886.5L192.7 888.3L186.6 887.8L180.3 885.3L177.7 881.4L173.6 878.3L170.8 870.7L172.9 868.2L174.4 867.3L174.1 869.2L174.9 867.4L180.9 864.5L181.8 862.3L183.8 862.5L186.2 854.0L188.5 852.3L190.5 852.7L192.8 847.9L196.6 846.8L199.8 844.2L201.1 840.2L203.7 837.2L203.2 839.6L204.6 835.6L207.7 833.5L210.8 828.6L210.8 826.5L213.0 825.1L213.0 823.3L213.6 824.4L214.0 822.1L218.6 817.5L218.4 819.0L222.0 810.2L226.1 808.1L227.8 804.8L238.8 793.0L243.7 792.7L246.3 785.7L254.6 776.1L261.1 770.6L267.1 769.4L270.4 766.2L273.5 765.6L280.1 761.1L285.1 761.3L284.1 760.5L286.0 760.1L284.7 762.4L288.1 759.8L292.0 761.6L303.6 756.3L311.0 757.3L312.6 759.2L312.2 760.1L315.5 760.8L316.3 764.1L319.4 764.6L323.5 759.4L322.2 758.5L324.5 753.4L326.3 751.7L327.5 752.7L326.2 750.5L327.7 749.3L330.7 752.5L327.9 749.3L328.4 748.0L331.5 750.9L333.2 750.9L331.8 750.8L332.7 750.4L330.2 747.4L331.0 746.5L333.8 749.6L334.9 748.6L332.8 745.7L333.4 745.2L336.3 744.7L335.9 747.1L337.5 745.7L336.9 743.2L338.2 745.0L340.6 743.8L340.5 742.7L342.7 742.9L337.9 747.1L336.2 749.4L336.7 750.9L333.0 754.5L338.9 747.6L343.4 745.2L346.4 740.4L351.0 739.9L353.3 737.0L358.8 734.0L367.0 733.0L371.7 733.3L374.2 734.9L375.3 733.6L386.2 730.9L390.3 732.1L392.4 731.2L392.8 729.8L392.4 731.6L394.9 727.7L413.1 717.4L418.4 717.1L419.1 715.8L419.8 716.4L418.6 717.5L422.8 714.2L430.4 712.1L432.0 712.3L431.6 713.1L435.4 710.8L444.1 709.2L455.6 707.9L457.3 709.7L457.3 707.7L457.5 710.0L457.8 708.0L459.4 707.3L469.6 705.3ZM579.3 156.9L578.2 155.6L574.9 155.1L574.6 158.9L569.8 162.0L567.8 170.8L568.8 172.7L576.4 175.5L585.5 174.8L586.1 173.4L584.8 171.6L579.2 169.0L577.5 165.8L577.2 163.6L579.2 159.6L581.0 159.2L579.3 156.9ZM181.1 877.3L180.9 877.0L180.7 877.0L180.5 877.1L180.8 877.5L180.3 877.1L180.1 877.3L179.9 877.5L180.1 877.9L180.5 878.1L180.9 877.9L180.6 877.7L180.6 877.6L180.8 877.8L180.7 877.6L181.0 877.7L180.9 877.6L181.3 877.8L181.1 877.3ZM998.4 227.5L998.4 227.1L998.2 227.1L998.0 227.3L998.1 227.5L998.5 227.9L999.1 228.2L999.0 228.3L999.1 228.5L999.8 228.7L999.8 228.5L1000.0 228.6L999.8 228.4L999.4 228.4L999.2 228.3L999.5 228.1L999.4 228.1L999.3 227.7L998.8 227.5L998.6 227.9L998.6 227.5L998.4 227.5ZM150.3 965.5L150.5 965.1L150.3 964.9L150.1 965.0L149.9 965.6L149.7 965.6L149.8 966.2L150.2 966.6L150.4 966.5L150.4 966.2L150.3 966.0L150.1 966.0L150.0 966.2L149.9 966.0L150.3 965.9L150.3 965.5ZM969.3 345.9L969.2 345.6L968.8 345.9L968.6 345.8L968.5 345.9L968.3 345.8L968.2 346.1L968.7 346.5L968.6 346.4L968.7 346.2L968.9 346.2L969.0 345.9L969.3 345.9ZM990.3 245.7L990.2 245.2L989.9 245.0L989.8 245.1L989.7 245.6L990.1 245.9L990.2 245.8L990.1 245.7L990.3 245.7Z"
+            />
+            <g class="talaies">
+              <g
+                class="talaia"
+                style="--i: 0"
+                transform="translate(58 871.1)"
+                tabindex="0"
+                role="img"
+                aria-label="Mont Caro, 1.407 m"
+                data-nom="Mont Caro"
+                data-alt="1.407"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 1"
+                transform="translate(71.5 766.9)"
+                tabindex="0"
+                role="img"
+                aria-label="Coll del Moro, 476 m"
+                data-nom="Coll del Moro"
+                data-alt="476"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 2"
+                transform="translate(171.1 965.4)"
+                tabindex="0"
+                role="img"
+                aria-label="Platja del Trabucador, 0 m"
+                data-nom="Platja del Trabucador"
+                data-alt="0"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 3"
+                transform="translate(182.4 354.1)"
+                tabindex="0"
+                role="img"
+                aria-label="Centre d&#x27;Observació de l&#x27;Univers, 817 m"
+                data-nom="Centre d&#x27;Observació de l&#x27;Univers"
+                data-alt="817"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 4"
+                transform="translate(186.7 373.5)"
+                tabindex="0"
+                role="img"
+                aria-label="Port d&#x27;Àger, 904 m"
+                data-nom="Port d&#x27;Àger"
+                data-alt="904"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 5"
+                transform="translate(215.6 675.6)"
+                tabindex="0"
+                role="img"
+                aria-label="la Morera de Montsant, 749 m"
+                data-nom="la Morera de Montsant"
+                data-alt="749"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 6"
+                transform="translate(220.2 115.1)"
+                tabindex="0"
+                role="img"
+                aria-label="Pantà de Cavallers, 1.756 m"
+                data-nom="Pantà de Cavallers"
+                data-alt="1.756"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 7"
+                transform="translate(244 678.7)"
+                tabindex="0"
+                role="img"
+                aria-label="Siurana, 726 m"
+                data-nom="Siurana"
+                data-alt="726"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 8"
+                transform="translate(253.2 449.3)"
+                tabindex="0"
+                role="img"
+                aria-label="Montgai, 288 m"
+                data-nom="Montgai"
+                data-alt="288"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 9"
+                transform="translate(254.1 58.5)"
+                tabindex="0"
+                role="img"
+                aria-label="Plan de Beret, 1.843 m"
+                data-nom="Plan de Beret"
+                data-alt="1.843"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 10"
+                transform="translate(258.6 83.5)"
+                tabindex="0"
+                role="img"
+                aria-label="Port de la Bonaigua, 2.066 m"
+                data-nom="Port de la Bonaigua"
+                data-alt="2.066"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 11"
+                transform="translate(261.7 656.7)"
+                tabindex="0"
+                role="img"
+                aria-label="Prades, 955 m"
+                data-nom="Prades"
+                data-alt="955"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 12"
+                transform="translate(274.3 681)"
+                tabindex="0"
+                role="img"
+                aria-label="la Mussara, 981 m"
+                data-nom="la Mussara"
+                data-alt="981"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 13"
+                transform="translate(294.1 341.5)"
+                tabindex="0"
+                role="img"
+                aria-label="Coll de Comiols, 1.104 m"
+                data-nom="Coll de Comiols"
+                data-alt="1.104"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 14"
+                transform="translate(324.1 292.8)"
+                tabindex="0"
+                role="img"
+                aria-label="Mirador del Coll de Bóixols, 1.339 m"
+                data-nom="Mirador del Coll de Bóixols"
+                data-alt="1.339"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 15"
+                transform="translate(356.4 188.9)"
+                tabindex="0"
+                role="img"
+                aria-label="Sant Joan de l&#x27;Erm, 1.732 m"
+                data-nom="Sant Joan de l&#x27;Erm"
+                data-alt="1.732"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 16"
+                transform="translate(399.6 484.3)"
+                tabindex="0"
+                role="img"
+                aria-label="Observatori de Pujalt, 747 m"
+                data-nom="Observatori de Pujalt"
+                data-alt="747"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 17"
+                transform="translate(431.5 400.6)"
+                tabindex="0"
+                role="img"
+                aria-label="Santuari del Miracle, 826 m"
+                data-nom="Santuari del Miracle"
+                data-alt="826"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 18"
+                transform="translate(445.3 291)"
+                tabindex="0"
+                role="img"
+                aria-label="el Port del Comte, 1.650 m"
+                data-nom="el Port del Comte"
+                data-alt="1.650"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 19"
+                transform="translate(465.3 451.8)"
+                tabindex="0"
+                role="img"
+                aria-label="Observatori Astronòmic de Castelltallat, 873 m"
+                data-nom="Observatori Astronòmic de Castelltallat"
+                data-alt="873"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 20"
+                transform="translate(510.8 299.7)"
+                tabindex="0"
+                role="img"
+                aria-label="Rasos de Peguera, 1.786 m"
+                data-nom="Rasos de Peguera"
+                data-alt="1.786"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 21"
+                transform="translate(557 236)"
+                tabindex="0"
+                role="img"
+                aria-label="Coll de Pal, 2.099 m"
+                data-nom="Coll de Pal"
+                data-alt="2.099"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 22"
+                transform="translate(576.7 224.2)"
+                tabindex="0"
+                role="img"
+                aria-label="Collada de Toses, 1.772 m"
+                data-nom="Collada de Toses"
+                data-alt="1.772"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 23"
+                transform="translate(665.3 183.9)"
+                tabindex="0"
+                role="img"
+                aria-label="Vallter 2000, 2.163 m"
+                data-nom="Vallter 2000"
+                data-alt="2.163"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 24"
+                transform="translate(674.3 321.6)"
+                tabindex="0"
+                role="img"
+                aria-label="Santuari de Bellmunt, 1.221 m"
+                data-nom="Santuari de Bellmunt"
+                data-alt="1.221"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 25"
+                transform="translate(691.3 448.8)"
+                tabindex="0"
+                role="img"
+                aria-label="Collformic, 1.129 m"
+                data-nom="Collformic"
+                data-alt="1.129"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 26"
+                transform="translate(725.8 209.3)"
+                tabindex="0"
+                role="img"
+                aria-label="Coll d&#x27;Ares, 1.515 m"
+                data-nom="Coll d&#x27;Ares"
+                data-alt="1.515"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 27"
+                transform="translate(728.2 460.1)"
+                tabindex="0"
+                role="img"
+                aria-label="Santa Fe de Montseny, 1.131 m"
+                data-nom="Santa Fe de Montseny"
+                data-alt="1.131"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 28"
+                transform="translate(750.8 355.4)"
+                tabindex="0"
+                role="img"
+                aria-label="Santuari del Far, 1.119 m"
+                data-nom="Santuari del Far"
+                data-alt="1.119"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 29"
+                transform="translate(805 255.2)"
+                tabindex="0"
+                role="img"
+                aria-label="Santuari de la Mare de Déu del Mont, 1.099 m"
+                data-nom="Santuari de la Mare de Déu del Mont"
+                data-alt="1.099"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 30"
+                transform="translate(926.8 269.5)"
+                tabindex="0"
+                role="img"
+                aria-label="el Cortalet (Aiguamolls de l&#x27;Empordà), 3 m"
+                data-nom="el Cortalet (Aiguamolls de l&#x27;Empordà)"
+                data-alt="3"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+              <g
+                class="talaia"
+                style="--i: 31"
+                transform="translate(997.3 229.6)"
+                tabindex="0"
+                role="img"
+                aria-label="Cap de Creus, 74 m"
+                data-nom="Cap de Creus"
+                data-alt="74"
+              >
+                <circle class="halo" r="18" />
+                <circle class="foc" r="6.5" />
+              </g>
+            </g>
+          </svg>
+          <figcaption class="etiqueta" data-etiqueta aria-hidden="true"></figcaption>
+        </figure>
+      </section>
+
+      <section class="index" aria-labelledby="index-titol">
+        <div class="index-xifra" aria-hidden="true">
+          <span class="valor">87</span><span class="sobre">/100</span>
+          <span class="franja">Cel ras</span>
+        </div>
+        <div class="index-text">
+          <h2 id="index-titol">Un número per a cada hora de la nit</h2>
+          <p>
+            L'índex de visibilitat va de 0 a 100 i es calcula cada hora per a cada punt. Hi entren
+            els núvols de la previsió, la foscor del cel segons el mapa de contaminació lumínica,
+            quanta Lluna hi ha i com d'alta és, i la humitat, corregida amb les estacions del
+            Meteocat. Cada fenomen té el seu: una pluja d'estels no es mira com la Via Làctia.
+          </p>
+          <ol class="franges">
+            <li class="ras"><b>70 a 100</b> Cel ras: les estrelles es veuen bé</li>
+            <li class="jus"><b>40 a 69</b> Justet: es veu, però amb peros</li>
+            <li class="tap"><b>0 a 39</b> Tapat: millor una altra nit</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="app" aria-labelledby="app-titol">
+        <h2 id="app-titol">Pensada per a la nit</h2>
+        <ul class="pantalles">
+          <li>
+            <img
+              src="img/explora.jpg"
+              width="393"
+              height="852"
+              loading="lazy"
+              alt="Pantalla Explora: «Aquesta nit, a prop teu», la Serra del Montsec amb un 87 de 100 i el millor moment de 01:50 a 06:30"
+            />
+            <p><b>Explora.</b> On anar aquesta nit a prop teu, i a quina hora</p>
+          </li>
+          <li>
+            <img
+              src="img/fitxa.jpg"
+              width="393"
+              height="852"
+              loading="lazy"
+              alt="Fitxa de la Serra del Montsec per a les Gemínides: 87 de 100, cel ras, i l'índex hora a hora"
+            />
+            <p><b>La fitxa.</b> L'índex hora a hora i per què surt el que surt</p>
+          </li>
+          <li>
+            <img
+              src="img/apunta-al-cel.jpg"
+              width="393"
+              height="852"
+              loading="lazy"
+              alt="Vista «Apunta al cel»: el radiant de les Gemínides, Júpiter i la Lluna sobre el cel"
+            />
+            <p><b>Apunta al cel.</b> La càmera et diu cap on mirar per trobar-ho</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="mes" aria-labelledby="mes-titol">
+        <h2 id="mes-titol">I quan ja hi ets</h2>
+        <dl class="funcions">
+          <div>
+            <dt>Calendari del cel</dt>
+            <dd>
+              Pluges d'estels, eclipsis, conjuncions i llunes de tot l'any, amb on veure cada
+              fenomen.
+            </dd>
+          </div>
+          <div>
+            <dt>Plans amb codi</dt>
+            <dd>Prepara la sortida, passa el codi als amics i parleu-ne al xat del pla.</dd>
+          </div>
+          <div>
+            <dt>Alertes</dt>
+            <dd>T'avisa quan un punt a prop teu arriba a l'índex que vols.</dd>
+          </div>
+          <div>
+            <dt>Observacions i trofeus</dt>
+            <dd>Apunta què has vist, amb fotos, i guanya trofeus per cada fenomen.</dd>
+          </div>
+          <div>
+            <dt>Constel·lacions</dt>
+            <dd>Les que es veuen aquesta nit, amb el seu mite i on anar a buscar-les.</dd>
+          </div>
+          <div>
+            <dt>Mode nit</dt>
+            <dd>
+              Tot en vermell, perquè l'ull no perdi l'adaptació a la foscor. Prova'l amb el botó de
+              dalt.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="fonts" aria-labelledby="fonts-titol">
+        <h2 id="fonts-titol">D'on surten les dades</h2>
+        <p>
+          Previsió d'<a href="https://open-meteo.com/">Open-Meteo</a>, humitat de la xarxa
+          d'estacions del <a href="https://www.meteo.cat/">Servei Meteorològic de Catalunya</a>,
+          mapa, relleu i contorn de l'<a href="https://www.icgc.cat/"
+            >Institut Cartogràfic i Geològic de Catalunya</a
+          >
+          i foscor del cel del mapa de contaminació lumínica de la Generalitat. Les posicions dels
+          astres es calculen amb
+          <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a>, com les hores
+          d'aquesta nit de dalt de tot.
+        </p>
+      </section>
+    </main>
+
+    <footer class="peu">
       <p>
-        Talaia et diu quin és el millor lloc a prop teu per mirar el cel aquesta nit a Catalunya:
-        combina la previsió de núvols, la foscor del cel i la Lluna en un índex de visibilitat, i
-        t'avisa dels fenòmens astronòmics que no et pots perdre.
+        Talaia és un projecte de l'assignatura Projecte d'Enginyeria del Software de la Facultat
+        d'Informàtica de Barcelona (UPC), curs 2026-2027.
       </p>
-      <ul class="enllacos">
+      <ul>
         <li><a href="privacitat.html">Política de privacitat</a></li>
         <li><a href="condicions.html">Condicions d'ús</a></li>
-        <li><a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi font</a></li>
+        <li><a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a></li>
       </ul>
-      <footer>
-        Talaia és un projecte de l'assignatura PES de la Facultat d'Informàtica de Barcelona (UPC).
-        <a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a>.
-      </footer>
-    </main>
+    </footer>
+
+    <script src="astronomy.min.js" defer></script>
+    <script src="talaia.js" defer></script>
   </body>
 </html>

@@ -6,13 +6,30 @@
     <title>Política de privacitat · Talaia</title>
     <meta name="description" content="Quines dades fa servir Talaia i per a què." />
     <link rel="icon" href="icona.png" />
+    <meta name="theme-color" content="#0E1433" />
     <link rel="stylesheet" href="estil.css" />
+    <script>
+      try {
+        if (localStorage.getItem('talaia:mode-nit') === '1')
+          document.documentElement.dataset.mode = 'nit';
+      } catch {}
+    </script>
   </head>
   <body>
-    <main>
-      <a class="marca" href="./"><span>&#10022;</span>&nbsp;Talaia</a>
+    <svg class="estels" aria-hidden="true"></svg>
+    <a class="salta" href="#contingut">Salta al contingut</a>
+    <header class="capcalera">
+      <a class="marca" href="./" translate="no"><span aria-hidden="true">&#10022;</span> Talaia</a>
+      <button class="mode-nit" type="button" aria-pressed="false" data-mode-nit>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z" />
+        </svg>
+        Mode nit
+      </button>
+    </header>
+    <main id="contingut" class="document">
       <h1>Política de privacitat</h1>
-      <p class="data">Darrera actualització: 22 d'octubre de 2026</p>
+      <p class="data">Darrera actualització: 14 de desembre de 2026</p>
       <p>
         Talaia és un projecte acadèmic, sense ànim de lucre i sense publicitat, fet per un equip
         d'estudiants de l'assignatura Projecte d'Enginyeria del Software (PES) de la Facultat
@@ -35,33 +52,60 @@
         </li>
         <li>
           <strong>La teva ubicació, només si hi dones permís.</strong> L'app la fa servir per
-          recomanar-te llocs a prop teu. S'envia al nostre servidor per calcular el rànquing i no la
-          desem ni a la base de dades ni al registre d'accés. Només si aquella petició falla pot
-          quedar al registre d'errors del servidor, que fem servir únicament per arreglar-lo.
+          recomanar-te llocs a prop teu i per dir-te cap on mirar a «Apunta al cel». Per al
+          rànquing, s'envia al nostre servidor i no la desem. Només es desa un lloc quan tu ho
+          demanes: el punt de sortida d'una alerta i els miradors que guardes amb un nom.
+        </li>
+        <li>
+          <strong>El que crees a l'app.</strong> Els plans (el punt, la nit, les hores i les notes),
+          els favorits, els miradors, les alertes i les observacions (la data, la valoració, les
+          notes i les fotos). Les fotos de les observacions només les veus tu. La valoració que
+          dones a un lloc compta, sense el teu nom, per a la mitjana pública del punt.
+        </li>
+        <li>
+          <strong>El que comparteixes.</strong> Si passes el codi d'un pla, qui s'hi uneix veu el
+          pla, el nom i la foto de qui hi va i els missatges del xat del pla. Les fotos que
+          afegeixes a un punt i els punts que proposes es veuen públicament quan un administrador
+          els aprova.
+        </li>
+        <li>
+          <strong>Avisos.</strong> Si acceptes les notificacions, desem l'identificador del teu
+          dispositiu per enviar-te els avisos de les alertes que crees.
         </li>
         <li>
           <strong>Al teu mòbil.</strong> L'app hi guarda la sessió (a l'emmagatzematge segur del
-          sistema), l'idioma que tries i si ja has vist la introducció.
+          sistema), l'idioma, el mode nit i si ja has vist la introducció i el tutorial. Si
+          afegeixes un pla al calendari del mòbil, l'esdeveniment és al teu calendari i només en
+          desem l'identificador per poder-lo actualitzar.
+        </li>
+        <li>
+          <strong>La càmera i el moviment del mòbil.</strong> «Apunta al cel» els fa servir al
+          mateix mòbil per ensenyar-te on és cada astre: no desem ni enviem cap imatge. La càmera
+          només desa les fotos que tu tries afegir.
         </li>
       </ul>
       <p>No fem servir les teves dades per a publicitat, no les venem i no les cedim a ningú.</p>
 
       <h2>Per a què</h2>
       <p>
-        Per identificar-te, mantenir la sessió oberta i crear el teu perfil. En properes versions,
-        també per desar els plans d'observació, les alertes i els punts preferits que creïs.
+        Per identificar-te, mantenir la sessió oberta i oferir-te el que fa l'app: recomanacions,
+        plans, alertes, observacions i trofeus.
       </p>
 
       <h2>On són i qui hi intervé</h2>
       <ul>
         <li>
-          <strong>Supabase</strong> guarda el compte i la base de dades, en servidors de la Unió
-          Europea (Irlanda).
+          <strong>Supabase</strong> guarda el compte, la base de dades i les fotos, en servidors de
+          la Unió Europea (Irlanda).
         </li>
         <li>
           <strong>El servidor de l'API</strong> funciona en una màquina virtual de la FIB (UPC). Per
           detectar abusos, registra l'adreça IP, l'hora i la ruta de cada petició, sense la ubicació
           ni cap altre paràmetre.
+        </li>
+        <li>
+          <strong>Expo</strong> fa arribar les notificacions al teu mòbil, a través del servei
+          d'Apple o de Google.
         </li>
         <li>
           <strong>Google i Apple</strong>, si entres amb ells, segons les seves pròpies polítiques.
@@ -70,6 +114,19 @@
         <li>
           <strong>L'Institut Cartogràfic i Geològic de Catalunya</strong> serveix el mapa: el teu
           mòbil li demana les imatges directament.
+        </li>
+        <li>
+          <strong>Open-Meteo</strong> dona la previsió del temps. Quan consultes un lloc del mapa,
+          l'API li demana la previsió d'aquell lloc amb la ubicació arrodonida a un quilòmetre.
+        </li>
+        <li>
+          <strong>Mobilicat</strong>, el servei de rutes d'un altre equip de l'assignatura, calcula
+          com arribar a un punt. Quan ho demanes, l'API li envia el punt de sortida arrodonit a uns
+          100&nbsp;m.
+        </li>
+        <li>
+          Totes dues peticions surten del servidor de l'API, no del teu mòbil, i no porten cap dada
+          del teu compte.
         </li>
       </ul>
 
@@ -81,17 +138,27 @@
 
       <h2>Els teus drets</h2>
       <p>
-        Pots demanar veure, corregir o esborrar les teves dades, i retirar el permís d'ubicació quan
-        vulguis des dels ajustos del mòbil. L'opció d'esborrar el compte des de l'app arribarà en
-        una propera versió; fins llavors, escriu-nos a l'adreça de suport de Talaia, la que apareix
-        a la pantalla d'inici de sessió de Google, o obre una
+        Pots demanar veure, corregir o esborrar les teves dades, i retirar els permisos d'ubicació,
+        càmera, fotos, calendari i notificacions quan vulguis des dels ajustos del mòbil. Pots
+        esborrar el compte des de l'app, a Perfil, Dades del compte, Eliminar el compte: s'hi
+        esborren el compte, totes les teves dades i les teves fotos. Per a qualsevol altra cosa,
+        obre una
         <a href="https://github.com/pes2627q1-22-gei-upc/talaia/issues">incidència al repositori</a>
         sense cap dada personal i et contactarem.
       </p>
-      <footer>
-        Talaia és un projecte de l'assignatura PES de la Facultat d'Informàtica de Barcelona (UPC).
-        <a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a>.
-      </footer>
     </main>
+    <footer class="peu">
+      <p>
+        Talaia és un projecte de l'assignatura Projecte d'Enginyeria del Software de la Facultat
+        d'Informàtica de Barcelona (UPC), curs 2026-2027.
+      </p>
+      <ul>
+        <li><a href="./">Inici</a></li>
+        <li><a href="privacitat.html">Política de privacitat</a></li>
+        <li><a href="condicions.html">Condicions d'ús</a></li>
+        <li><a href="https://github.com/pes2627q1-22-gei-upc/talaia">Codi obert a GitHub</a></li>
+      </ul>
+    </footer>
+    <script src="talaia.js" defer></script>
   </body>
 </html>
