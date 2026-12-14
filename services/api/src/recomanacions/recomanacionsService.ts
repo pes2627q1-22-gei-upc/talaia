@@ -43,6 +43,8 @@ export const OBJECTIU_PER_DEFECTE: ObjectiuObservacio = 'cel_estrellat';
 export const OBJECTIUS_AMB_INDEX_PROPI: ReadonlySet<ObjectiuObservacio> = new Set([
   'pluja_estels',
   'via_lactia',
+  'posta_sol',
+  'sortida_sol',
 ]);
 
 export type RecomanacionsService = {
@@ -347,11 +349,15 @@ export function createRecomanacionsService(
         ),
       );
       const ajust = constellacio ? ajustaPerConstellacio(llegit, punts, constellacio) : null;
+      const filesActives =
+        objectiuIndex === 'posta_sol' || objectiuIndex === 'sortida_sol'
+          ? llegit.filter((fila) => (fila.factors as { condicio?: number }).condicio !== 0)
+          : llegit;
       const index =
         ajust?.index ??
         (objectiuIndex === 'cel_estrellat'
-          ? llegit
-          : llegit.map((fila) => ({ ...fila, factors: factorsComuns(fila) })));
+          ? filesActives
+          : filesActives.map((fila) => ({ ...fila, factors: factorsComuns(fila) })));
 
       const resposta: RecomanacionsResposta = {
         data: consulta.data,

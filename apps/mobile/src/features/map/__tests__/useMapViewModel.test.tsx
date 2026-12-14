@@ -93,6 +93,8 @@ jest.mock('../../onboarding/useMapHint', () => ({ useMapHint: () => mockTutorial
 let mockRecommendations: {
   points: import('../pointMarkers').MapPoints;
   openPoint: jest.Mock;
+  phenomenon?: 'posta_sol' | 'sortida_sol' | 'via_lactia';
+  pointTime?: (id: string) => string | undefined;
 } | null = null;
 jest.mock('../../recommendations/useRecommendationsViewModel', () => ({
   useRecommendationsViewModel: () => mockRecommendations,
@@ -350,6 +352,34 @@ describe('useMapViewModel', () => {
     const [marker] = markerData(result.current.points, result.current.markers).features;
     expect(marker!.properties).toMatchObject({ label: '82', band: 'ras' });
   });
+
+  it.each(['posta_sol', 'sortida_sol', 'via_lactia'] as const)(
+    'obre el resum de %s al mapa i només navega amb Obre la fitxa',
+    async (objectiu) => {
+      mockParams = { objectiu };
+      mockRecommendations = {
+        points: { type: 'FeatureCollection', features: [point({ valor: 82, franja: 'ras' })] },
+        openPoint: jest.fn(),
+        phenomenon: objectiu,
+        pointTime: () => '17:00',
+      };
+      const { result } = await renderHook(() => useMapViewModel());
+      await act(async () => result.current.openPoint('montsec'));
+      expect(mockRecommendations.openPoint).not.toHaveBeenCalled();
+      expect(result.current.selectedPoint).toMatchObject({
+        phenomenon: objectiu,
+        time: '17:00',
+        loading: false,
+        data: { index: { valor: 82, franja: 'ras' } },
+      });
+      await act(async () => result.current.selectedPoint?.close());
+      expect(result.current.selectedPoint).toBeNull();
+      await act(async () => result.current.openPoint('montsec'));
+      await act(async () => result.current.selectedPoint?.open());
+      expect(mockRecommendations.openPoint).toHaveBeenCalledWith('montsec');
+      expect(result.current.selectedPoint).toBeNull();
+    },
+  );
 
   it('passa la ubicació disponible al mapa sense una etiqueta visible', async () => {
     mockLocation = {

@@ -194,7 +194,9 @@ export function useExploreViewModel() {
       label: t('explore.ask'),
       onPress: () => setAskOpen(true),
       // Exemples del que s'hi pot triar, perquè es llegeixi com un cercador (redisseny, proposta A).
-      hint: SEARCH_GOALS.map((id) => t(`explore.goals.${id}`)).join(', '),
+      hint: (['cel_estrellat', 'pluja_estels', 'via_lactia'] as const)
+        .map((id) => t(`explore.goals.${id}`))
+        .join(', '),
       // La nit i la distància van a part, sota el cercador: dins, semblaven el botó (prova del 08/12).
       settings: {
         summary: adjust.summary,

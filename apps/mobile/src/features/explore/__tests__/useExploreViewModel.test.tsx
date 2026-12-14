@@ -253,6 +253,8 @@ describe('useExploreViewModel (TG-316)', () => {
     expect(sheet.goals.map((goal) => goal.label)).toEqual([
       'Cel estrellat',
       "Pluja d'estels",
+      'Posta de sol',
+      'Sortida de sol',
       'Via Làctia',
     ]);
     expect(sheet.placesTitle).toBe('Els teus favorits');

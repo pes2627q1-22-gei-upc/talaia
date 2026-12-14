@@ -23,6 +23,12 @@ Executada el 13/11/2026 amb Node 22.23.3:
 
 ## Pantalles
 
+TG-341 (14/12/2026): els resultats d’Explora obren `PointCard` sobre el mateix mapa en tocar
+un marcador o una fila, amb el fenomen, l’índex i la millor hora de la cerca. La llista
+queda amagada fins que es tanca el resum; només «Obre la fitxa» navega al detall.
+Cobert a `map/__tests__/MapScreen.test.tsx` i `map/__tests__/useMapViewModel.test.tsx`.
+Pendent de comprovació visual a Expo Go (ca/es/en, text ampliat i mode nit).
+
 La taula identifica les proves disponibles, ampliades després del contrast
 exhaustiu dels controls i estats amb els tests automàtics. Vinyet confirma la
 revisió visual de les pantalles en iPhone amb Expo Go, en ca/es/en, incloent-hi

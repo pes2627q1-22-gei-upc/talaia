@@ -98,13 +98,13 @@ export function travelParts(minutes: number): { hours: number; minutes: number }
 export const roundCoord = (degrees: number) => Math.round(degrees * 1000) / 1000;
 
 /**
- * Els objectius de «Què vols veure?» (pantalla 06) que ja tenen rànquing: l'eclipsi, la posta i la
- * sortida de sol fan servir encara l'índex del cel estrellat (TG-273, ADR-0041), i les
- * constel·lacions hi entren amb la TG-210.
+ * Els objectius de «Què vols veure?» (pantalla 06) que ja tenen rànquing.
  */
 export const SEARCH_GOALS = [
   'cel_estrellat',
   'pluja_estels',
+  'posta_sol',
+  'sortida_sol',
   'via_lactia',
 ] as const satisfies readonly ObjectiuObservacio[];
 
@@ -195,8 +195,14 @@ export function buildRecommendationsQuery(
     objectiu,
     origen: { lat: roundCoord(origin.lat), lon: roundCoord(origin.lon) },
     data: night,
-    desDe: range.from,
-    finsA: range.to,
+    desDe:
+      (objectiu === 'posta_sol' || objectiu === 'sortida_sol') && isDefaultRange(range)
+        ? 12
+        : range.from,
+    finsA:
+      (objectiu === 'posta_sol' || objectiu === 'sortida_sol') && isDefaultRange(range)
+        ? 11
+        : range.to,
     tempsMaxim: travel,
   };
 }

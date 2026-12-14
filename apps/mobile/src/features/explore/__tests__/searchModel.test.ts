@@ -53,6 +53,16 @@ describe('cerca d’Explora (TG-316)', () => {
     expect(recommendationsParams(query)).not.toHaveProperty('lloc');
   });
 
+  it('inclou la posta i la sortida amb la franja per defecte, i respecta una franja triada', () => {
+    const values = { ...defaultSettings(at(15)), origin: { lat: 41, lon: 2 } };
+    for (const goal of ['posta_sol', 'sortida_sol'] as const) {
+      expect(buildRecommendationsQuery(goal, values)).toMatchObject({ desDe: 12, finsA: 11 });
+      expect(
+        buildRecommendationsQuery(goal, { ...values, range: { from: 16, to: 20 } }),
+      ).toMatchObject({ desDe: 16, finsA: 20 });
+    }
+  });
+
   it('l’objectiu per defecte és el primer interès amb rànquing, o el cel estrellat', () => {
     expect(defaultGoal([])).toBe('cel_estrellat');
     expect(defaultGoal(['lluna', 'pluges', 'via_lactia'])).toBe('pluja_estels');

@@ -8,7 +8,7 @@ export type PuntCandidat = PuntObservacio & { distanciaM: number; textos?: unkno
 
 /** Els objectius de l'índex que llegeixen les recomanacions (els que es poden cercar, ADR-0041). */
 export type ObjectiuRecomanacio =
-  'cel_estrellat' | 'constellacions' | 'pluja_estels' | 'via_lactia';
+  'cel_estrellat' | 'constellacions' | 'pluja_estels' | 'via_lactia' | 'posta_sol' | 'sortida_sol';
 
 /** L'índex d'una hora d'un punt concret. */
 export type IndexHoraPunt = IndexHora & { puntId: string };

@@ -968,6 +968,12 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     ).toBeOnTheScreen();
 
     await fireEvent.press(montsec);
+    expect(screen.queryByTestId('ranking-safe-area')).toBeNull();
+    expect(screen.getByText('02:00', { exact: false })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+    expect(screen.getByTestId('ranking-safe-area')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /^1r: Serra del Montsec/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Obre la fitxa' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
       params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },

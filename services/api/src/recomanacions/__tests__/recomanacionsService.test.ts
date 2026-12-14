@@ -192,13 +192,38 @@ describe('recomanacionsService.getRecomanacions', () => {
   });
 
   it('el cel estrellat i els objectius «Aviat» continuen amb l’índex del cel estrellat', async () => {
-    for (const objectiu of ['cel_estrellat', 'posta_sol'] as const) {
+    for (const objectiu of ['cel_estrellat', 'eclipsi'] as const) {
       const { repository, crides } = fakeRepository([punt('a', 10_000)], []);
       await createRecomanacionsService(repository).getRecomanacions(
         { ...CONSULTA, objectiu },
         ABANS,
       );
       expect(crides.objectiu).toBe('cel_estrellat');
+    }
+  });
+
+  it('la posta i la sortida consulten el seu índex i descarten les hores sense fenomen', async () => {
+    for (const objectiu of ['posta_sol', 'sortida_sol'] as const) {
+      const base = {
+        puntId: 'a',
+        hora: '2026-12-15T17:00:00.000Z',
+        valor: 0,
+        franja: 'tap',
+        factors: { nuvols: 0, condicio: 1, qualitat: 1, humitat: 1 },
+      } as unknown as IndexHoraPunt;
+      const inactiva = {
+        ...base,
+        hora: '2026-12-15T16:00:00.000Z',
+        factors: { ...base.factors, condicio: 0 },
+      } as IndexHoraPunt;
+      const { repository, crides } = fakeRepository([punt('a', 10_000)], [inactiva, base]);
+      const res = await createRecomanacionsService(repository).getRecomanacions(
+        { ...CONSULTA, objectiu, desDe: 12, finsA: 11 },
+        ABANS,
+      );
+      expect(crides.objectiu).toBe(objectiu);
+      expect(res.punts[0]?.millorHora?.hora).toBe(base.hora);
+      expect(res.punts[0]?.horesAmbIndex).toBe(1);
     }
   });
 

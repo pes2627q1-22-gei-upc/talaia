@@ -181,9 +181,14 @@ export function useMapViewModel() {
 
   const { heading, active: locationActive } = useDeviceHeading(userLocation !== null);
   // Amb una cerca de «Què vols veure?», el mapa ensenya el rànquing i no tot el catàleg (TG-102).
-  const recommendations = useRecommendationsViewModel();
-  const query = useMapPointsQuery(recommendations === null, phenomenon);
-  const points = recommendations?.points ?? query.data ?? query.positions ?? EMPTY_MAP_POINTS;
+  const query = useMapPointsQuery(true, phenomenon);
+
+  const points = query.data ?? query.positions ?? EMPTY_MAP_POINTS;
+
+  const recommendations = useRecommendationsViewModel((id) => {
+    const point = points.features.find(({ properties }) => properties.id === id);
+    if (point) setSelectedPoint(point);
+  });
   // En un rànquing, els cors només acompanyen els punts que hi apareixen.
   const { user } = useAuthState();
   const signedIn = user !== null;
@@ -427,21 +432,27 @@ export function useMapViewModel() {
     tutorialHint: tutorialHint.visible ? { onDismiss: () => void tutorialHint.dismiss() } : null,
     spot: spotCard,
     selectedPoint:
-      selectedPoint && !recommendations && mode !== 'picking' && !catalogList
+      selectedPoint && mode !== 'picking' && !catalogList
         ? {
             point: currentPoint ?? selectedPoint,
             // Les propietats de la selecció anterior no pertanyen a la nova consulta.
-            data: query.data ? (currentPoint?.properties ?? null) : null,
-            phenomenon,
-            loading: query.isPending || query.isFetching,
-            error: query.isError,
+            data: recommendations || query.data ? (currentPoint?.properties ?? null) : null,
+            phenomenon: recommendations ? recommendations.phenomenon : phenomenon,
+            loading: recommendations ? false : query.isPending || query.isFetching,
+            error: recommendations ? false : query.isError,
             hour: query.hour,
-            time: cardTime,
+            time: recommendations
+              ? recommendations.pointTime(selectedPoint.properties.id)
+              : cardTime,
             conditions: cardConditions,
             retry: () => void query.refetch(),
             close: () => setSelectedPoint(null),
             open: () => {
               setSelectedPoint(null);
+              if (recommendations) {
+                recommendations.openPoint(selectedPoint.properties.id);
+                return;
+              }
               router.push({
                 pathname: '/punt/[id]',
                 params: { id: selectedPoint.properties.id, des: 'mapa' },
@@ -555,8 +566,11 @@ export function useMapViewModel() {
     },
     openPoint: async (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      if (recommendations) recommendations.openPoint(id);
-      else if (catalogList || mode === 'picking') {
+      if (recommendations && !isPhenomenon(params.objectiu)) {
+        recommendations.openPoint(id);
+        return;
+      }
+      if (catalogList || mode === 'picking') {
         router.push({
           pathname: '/punt/[id]',
           params: { id, des: catalogList ? 'llista' : 'mapa' },
