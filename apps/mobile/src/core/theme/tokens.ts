@@ -142,6 +142,8 @@ export const sizes = {
   button: 54,
   chip: 34,
   touch: 44,
+  /** Vora ressaltada en `far`: l'opció triada del primer cop i la barra mentre el tutorial l'explica. */
+  emphasisBorder: 1.5,
   /** Caixa de les icones (botons, files). */
   icon: 22,
   iconSmall: 16,
@@ -174,6 +176,14 @@ export const sizes = {
   eventSky: 106,
   eventHorizon: 28,
   eventRadiant: 34,
+  /**
+   * «Apunta al cel» (pantalla 24): el punt d'un astre, el disc de la Lluna, l'anell de l'objectiu
+   * i l'amplada de l'etiqueta, centrada sota el punt.
+   */
+  skyDot: 8,
+  skyMoon: 16,
+  skyTargetRing: 64,
+  skyLabelWidth: 160,
 } as const;
 
 /** Noms amb què `_layout.tsx` registra les fonts (`useFonts`). Cada pes és una família. */
@@ -209,6 +219,9 @@ export const typography = {
     textTransform: 'uppercase',
   },
 } as const;
+
+/** El que cal afegir a dalt i a baix d'un enllaç de text (`link`) perquè faci 44 pt de tacte (RNF05). */
+export const linkHitSlop = (sizes.touch - typography.link.lineHeight) / 2;
 
 /** Moviment (docs/design-system.md). Valors inicials: s'ajusten al dispositiu. */
 export const motion = {

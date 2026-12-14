@@ -204,6 +204,11 @@ export function useExploreViewModel() {
       },
     },
     tonight: { title: t('explore.tonightNear'), card: tonightCard },
+    constellations: {
+      label: t('explore.goals.constellacions'),
+      hint: t('explore.constellationsHint'),
+      onPress: () => router.push('/constellacions'),
+    },
     week: {
       title: t('explore.thisWeek'),
       state:

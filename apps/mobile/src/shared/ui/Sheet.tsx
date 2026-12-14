@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -42,6 +42,11 @@ type SheetProps = PropsWithChildren<{
    * la galeria) mentre el `Modal` encara és a la vista.
    */
   onClosed?: () => void;
+  /**
+   * El contingut es desplaça si no hi cap (un full amb un camp de text i el teclat obert). No el
+   * facis servir si el contingut ja porta una llista (`FlatList`, `ScrollView`): no s'imbriquen.
+   */
+  scrollable?: boolean;
 }>;
 
 /** Opacitat del fons enfosquit darrere el full. */
@@ -63,6 +68,7 @@ export function Sheet({
   closeLabel,
   swipeToClose = false,
   onClosed,
+  scrollable = false,
   children,
 }: SheetProps) {
   const styles = useStyles();
@@ -159,12 +165,26 @@ export function Sheet({
           </AppText>
         ))
       )}
-      {children}
+      {scrollable ? (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      )}
     </Animated.View>
   );
 
+  // Amb un camp de text, el teclat no ha de tapar el full: a iOS, el `Modal` no es redimensiona.
   const content = (
-    <>
+    <KeyboardAvoidingView
+      style={styles.keyboard}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <Animated.View style={[styles.backdrop, backdrop]}>
         <Pressable
           accessibilityRole="button"
@@ -175,7 +195,7 @@ export function Sheet({
       </Animated.View>
       {/* Amb VoiceOver, el fons queda amagat: es tanca amb el gest d'escapament (dos dits en Z). */}
       {swipeToClose ? <GestureDetector gesture={pan}>{panelView}</GestureDetector> : panelView}
-    </>
+    </KeyboardAvoidingView>
   );
 
   return (
@@ -198,6 +218,7 @@ export function Sheet({
 
 const useStyles = makeStyles(({ colors }) => ({
   fill: { flex: 1 },
+  keyboard: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     position: 'absolute',
     top: 0,
@@ -206,11 +227,10 @@ const useStyles = makeStyles(({ colors }) => ({
     left: 0,
     backgroundColor: colors.nit,
   },
+  // Al flux (no absolut), al final del `KeyboardAvoidingView`: així el `padding` del teclat el puja.
+  // `flexShrink`: amb el teclat obert, un full alt s'encongeix en lloc de sortir per dalt.
   panel: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
+    flexShrink: 1,
     gap: spacing.md,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.ml,
@@ -222,6 +242,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.sheet,
   },
   composedPanel: { maxHeight: '90%' as const },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  scrollContent: { gap: spacing.md },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headerTitle: { flex: 1 },
   handle: {

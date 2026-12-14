@@ -393,6 +393,29 @@ describe('puntsRepository.findPublished', () => {
   });
 });
 
+describe('puntsRepository.valoracioLloc', () => {
+  it('llegeix la mitjana amb un decimal i el nombre de valoracions del lloc del punt', async () => {
+    const { db, queries } = dummyDb([{ mitjana: '4.3', total: '12' }]);
+
+    expect(await createPuntsRepository(db).valoracioLloc('id-1')).toEqual({
+      mitjana: 4.3,
+      total: 12,
+    });
+
+    expect(queries).toHaveLength(1);
+    expect(queries[0]?.sql).toBe(
+      'select round(avg("valoracio_lloc"), 1) as "mitjana", count("valoracio_lloc") as "total" from "registres_observacio" where "punt_id" = $1',
+    );
+    expect(queries[0]?.parameters).toEqual(['id-1']);
+  });
+
+  it('null si cap observació valora el lloc', async () => {
+    const { db } = dummyDb([{ mitjana: null, total: '0' }]);
+
+    expect(await createPuntsRepository(db).valoracioLloc('id-1')).toBeNull();
+  });
+});
+
 describe('puntsRepository.indexHores', () => {
   it("llegeix l'índex del punt en el rang [desDe, finsA), per hora", async () => {
     const { db, queries } = dummyDb();

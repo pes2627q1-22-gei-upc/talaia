@@ -1,3 +1,4 @@
+import { TOLERANCIA_RETARD_MS } from '../../cron';
 import { DIES_RECUPERATS_MAXIM, diesPendentsXema } from '../ingesta';
 import { PLANIFICACIO_ESTACIONS, PLANIFICACIO_LECTURES, planificaXema } from '../planificacio';
 import { createInMemoryXemaRepository } from '../repository';
@@ -56,10 +57,12 @@ describe('planificaXema', () => {
     expect(programa).toHaveBeenCalledWith(PLANIFICACIO_LECTURES, expect.any(Function), {
       name: 'xema-lectures',
       timezone: 'UTC',
+      missedExecutionTolerance: TOLERANCIA_RETARD_MS,
     });
     expect(programa).toHaveBeenCalledWith(PLANIFICACIO_ESTACIONS, expect.any(Function), {
       name: 'xema-estacions',
       timezone: 'UTC',
+      missedExecutionTolerance: TOLERANCIA_RETARD_MS,
     });
     expect(PLANIFICACIO_LECTURES).toBe('15 6 * * *');
     expect(PLANIFICACIO_ESTACIONS).toMatch(/^\d+ \d+ 1 \* \*$/);

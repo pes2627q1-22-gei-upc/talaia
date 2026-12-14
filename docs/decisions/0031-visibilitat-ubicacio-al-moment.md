@@ -1,6 +1,6 @@
 # ADR-0031: L'índex d'una ubicació qualsevol es calcula al moment a l'API, amb memòria cau, i el càlcul es comparteix amb el worker a `@talaia/index`
 
-**Estat:** Proposada · **Data:** 2026-11-11, revisada el 2026-11-12 amb la revisió de la PR #129 · TG-130, TG-132 (HU05)
+**Estat:** Acceptada · **Data:** 2026-11-11, revisada el 2026-11-12 amb la revisió de la PR #129 · TG-130, TG-132 (HU05)
 
 ## Context
 

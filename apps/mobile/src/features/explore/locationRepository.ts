@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 
@@ -18,9 +19,49 @@ export type CurrentPlace =
 /** Una posició de fa menys de 10 min serveix: per triar punts a hores de cotxe, sobra. */
 const MAX_AGE_MS = 10 * 60 * 1000;
 
-/** On és l'usuari ara, amb el municipi. Demana permís el primer cop. */
+/**
+ * «Ara no» o «Salta» al primer cop (HU49): fins que l'usuari toqui un botó que necessiti la
+ * ubicació, no s'obre el diàleg del sistema sol. Es desa, perquè valgui també en tornar a obrir l'app.
+ */
+const DEFER_KEY = 'talaia:ubicacio-ajornada';
+let promptDeferred = false;
+
+/** Es llegeix abans de muntar les pestanyes (`loadOnboarding`). */
+export async function loadLocationDeferral(): Promise<void> {
+  promptDeferred = (await AsyncStorage.getItem(DEFER_KEY)) != null;
+}
+
+/** Si no es pot desar, el pitjor és que en reobrir l'app el sistema torni a demanar el permís. */
+async function persistDeferral(deferred: boolean) {
+  try {
+    await (deferred ? AsyncStorage.setItem(DEFER_KEY, '1') : AsyncStorage.removeItem(DEFER_KEY));
+  } catch {
+    // Res: vegeu a dalt.
+  }
+}
+
+export function deferLocationPrompt(): void {
+  promptDeferred = true;
+  void persistDeferral(true);
+}
+
+/**
+ * Una acció explícita de l'usuari («Activa la ubicació», «A prop meu», «Com arribar»…): treu
+ * l'ajornament i torna a llegir la ubicació, i ara sí, el sistema demana el permís si cal.
+ */
+export function askForLocation<T>(refetch: () => Promise<T>): Promise<T> {
+  if (promptDeferred) {
+    promptDeferred = false;
+    void persistDeferral(false);
+  }
+  return refetch();
+}
+
+/** On és l'usuari ara, amb el municipi. Demana permís el primer cop, si no s'ha ajornat. */
 export async function getCurrentPlace(): Promise<CurrentPlace> {
-  const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+  const { status, canAskAgain } = promptDeferred
+    ? await Location.getForegroundPermissionsAsync()
+    : await Location.requestForegroundPermissionsAsync();
   if (status !== Location.PermissionStatus.GRANTED) return { status: 'denied', canAskAgain };
 
   const position =

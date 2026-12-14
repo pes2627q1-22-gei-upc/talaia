@@ -2,7 +2,7 @@
 
 **Objectiu:** Completar el volum funcional (registre d'observacions, constel·lacions, vista del cel, aportacions de la comunitat amb moderació, comparar punts, trofeus i l'índex per fenomen al mapa), deixar els RNF complerts, publicar la release final i fer la presentació tècnica del 16/12.
 
-**Compromís:** 183 story points en 22 històries (21 d'usuari + la tècnica [TEC]) · 73 tasques · 183 h estimades. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
+**Compromís:** 203 story points en 23 històries (22 d'usuari + la tècnica [TEC]) · 84 tasques · 216 h estimades (a 12/12, amb la HU53 del 09/12 i el hotfix 0.2.2). La HU47, la HU51 i la [TEC] tenen més hores que punts (19/14, 15/10 i 70/67) per les tasques afegides el 07–08/12 (TG-319–323 i TG-325), a les quals no es van actualitzar els punts. Sprint master: **Martina** (intercanviat amb el Hugo, que porta el Sprint 2).
 
 **Criteri d'estimació:** 1 story point = 1 hora. Els story points d'una història són la suma de les hores estimades de les seves tasques.
 
@@ -29,14 +29,14 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 *Com a usuari, vull triar el fenomen que vull observar en obrir el mapa, de manera que l'índex de cada punt correspongui a aquell fenomen.*
 
 **Criteris d'acceptació**
-- [ ] En obrir «Mostra el mapa», un desplegable permet triar el fenomen i l'índex dels punts es calcula per a aquell fenomen.
+- [ ] A la pestanya Mapa, un selector permet triar el fenomen i l'índex dels punts es calcula per a aquell fenomen (sense fenomen, el mapa mostra les condicions, TG-319).
 - [ ] L'índex de cada fenomen segueix la fórmula nova, que es defineix al començament del sprint.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-272 | Càlcul de l'índex per fenomen (es desglossa quan es defineixi la fórmula) | Hugo | 28/11 | 04/12 | 8 |
 | TG-273 | GET /punts amb l'índex del fenomen triat | Mohamed | 07/12 | 08/12 | 3 |
-| TG-274 | Desplegable per triar el fenomen a «Mostra el mapa» | Mohamed | 09/12 | 11/12 | 3 |
+| TG-274 | Desplegable per triar el fenomen a «Mostra el mapa» (ara, un xip de la pestanya Mapa) | Mohamed | 09/12 | 11/12 | 3 |
 | TG-319 | Marcadors del mapa per núvols sense fenomen triat, sense l'avís de dia | Mohamed | 09/12 | 10/12 | 2 |
 | TG-320 | Targeta del punt al mapa amb les condicions en cercles | Victor | 09/12 | 11/12 | 3 |
 
@@ -139,7 +139,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-211 | Fitxa de la constel·lació (mockup 16) | Martina | 09/12 | 10/12 | 2 |
+| TG-211 | Fitxa de la constel·lació (mockup 16) | Martina | 07/12 | 10/12 | 2 |
 
 ## HU34 · Cercar els millors punts per observar una constel·lació · [TG-62](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/62)
 Èpica E09 · Constel·lacions i mitologia · **3 SP**  
@@ -196,7 +196,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-216 | Pujar fotos a un punt (Storage privat amb URL signades, pendents de moderació) | Martina | 30/11 | 02/12 | 2 |
-| TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 09/12 | 2 |
+| TG-217 | Afegir fotos des de la fitxa del punt | Martina | 08/12 | 08/12 | 2 |
 
 ## HU31 · Consultar les fotografies d'un punt d'observació · [TG-59](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/59)
 Èpica E08 · Aportacions de la comunitat · **3 SP**  
@@ -204,12 +204,12 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 
 **Criteris d'acceptació**
 - [ ] La fitxa del punt mostra una galeria amb les fotos aprovades.
-- [ ] Les valoracions són privades (decisió de producte): aquí només hi ha fotos.
+- [ ] Les valoracions de les observacions (la nit) són privades (decisió de producte): aquí només hi ha fotos. La puntuació del lloc, una mitjana agregada, és de la HU53.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
-| TG-218 | Endpoint de les fotos aprovades d'un punt | Martina | 07/12 | 08/12 | 1 |
-| TG-219 | Galeria de fotos aprovades a la fitxa del punt | Martina | 10/12 | 11/12 | 2 |
+| TG-218 | Endpoint de les fotos aprovades d'un punt | Martina | 07/12 | 07/12 | 1 |
+| TG-219 | Galeria de fotos aprovades a la fitxa del punt | Martina | 07/12 | 10/12 | 2 |
 
 ## HU40 · Moderar el contingut aportat pels usuaris · [TG-53](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/53)
 Èpica E11 · Administració i moderació · **5 SP**  
@@ -235,7 +235,7 @@ Font de veritat: [taulell de Taiga](https://tree.taiga.io/project/mohamed-dari-p
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-276 | En crear una alerta, mostrar quants punts ja la compleixen | Martina | 01/12 | 02/12 | 2 |
-| TG-277 | (Opcional) Enviar la notificació en crear l'alerta si ja es compleix | Mohamed | 11/12 | 12/12 | 3 |
+| TG-277 | (Opcional) Enviar la notificació en crear l'alerta si ja es compleix | Martina | 11/12 | 12/12 | 3 |
 
 ## HU49 · Fer un tutorial guiat la primera vegada que obro l'app · [TG-293](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/293)
 Èpica E10 · Compte i perfil d'usuari · **6 SP**  
@@ -275,19 +275,21 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 
 ## HU51 · Desar miradors personals al mapa · [TG-306](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/306)
 Èpica E07 · Punts favorits · **10 SP**  
-*Com a usuari, vull desar com a mirador personal un lloc on he calculat l'índex o un punt que ja existeix, de manera que el tingui sempre al mapa.*
+*Com a usuari, vull desar com a mirador personal un lloc on he calculat l'índex, de manera que el tingui sempre al mapa.*
 
 **Criteris d'acceptació**
 - [ ] Al full de «Calcula l'índex aquí», «Desa com a mirador» demana un nom i el desa; és privat (només el veu qui l'ha creat).
-- [ ] Els miradors personals i els punts desats (favorits) surten sempre al mapa, també quan el mapa mostra un rànquing de recomanacions, amb una icona pròpia.
-- [ ] A Perfil, «Els meus miradors» llista els miradors personals i els punts desats; es poden reanomenar, esborrar i obrir al mapa.
+- [ ] Els miradors personals surten sempre al mapa amb una icona pròpia. Els favorits també hi surten amb un cor; quan es mostra un rànquing de recomanacions, només hi surten els favorits que en formen part.
+- [ ] A Perfil, «Els meus miradors» llista només els miradors personals; es poden reanomenar, esborrar i obrir al mapa amb retorn a la llista. Els punts favorits tenen una llista separada.
 - [ ] Un mirador personal no passa per moderació ni surt a ningú més (proposar-lo a la comunitat és la HU28).
+
+El canvi del criteri dels favorits de la TG-337 s'ha comunicat al grup.
 
 | Ref | Tasca | Responsable | Inici | Límit | h |
 |---|---|---|---|---|---|
 | TG-309 | Taula de miradors personals i endpoints /perfil/miradors (crear, llistar, reanomenar, esborrar) | Hugo | 06/12 | 07/12 | 3 |
-| TG-311 | «Desa com a mirador» amb nom, i miradors personals i desats sempre visibles al mapa | Mohamed | 08/12 | 10/12 | 4 |
-| TG-312 | «Els meus miradors» a Perfil: llista de miradors personals i desats, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
+| TG-311 | «Desa com a mirador» amb nom, i miradors personals i favorits al mapa | Mohamed | 08/12 | 10/12 | 4 |
+| TG-312 | «Els meus miradors» a Perfil: llista de miradors personals, reanomenar, esborrar i obrir al mapa | Vinyet | 11/12 | 12/12 | 3 |
 | TG-321 | Registres d'observació en miradors personals: BD i API | Hugo | 08/12 | 09/12 | 3 |
 | TG-322 | Selector de lloc de l'observació amb els miradors personals | Vinyet | 10/12 | 11/12 | 2 |
 
@@ -306,6 +308,23 @@ Versió senzilla: consultes periòdiques a l'API, no temps real (ADR a la TG-302
 | TG-308 | GET /visibilitat amb ?hores=: previsió de diverses hores en una sola consulta | Hugo | 05/12 | 05/12 | 2 |
 | TG-310 | Full del lloc consultat amb la previsió per hores i el desglossament de l'índex | Joan | 07/12 | 08/12 | 3 |
 
+## HU53 · Valorar un punt d'observació i veure'n la puntuació general · [TG-327](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/327)
+Èpica E06 · Registre personal d'observacions · **6 SP**  
+*Com a usuari, vull veure la puntuació general d'un punt d'observació (accés, aparcament, foscor de l'entorn) i poder-lo valorar quan hi registro una observació, de manera que pugui triar un bon lloc a més d'una bona nit.*
+
+**Criteris d'acceptació**
+- [ ] En registrar una observació en un punt del catàleg, a més de la valoració de la nit, puc valorar el lloc d'1 a 5 estrelles (opcional). Amb un mirador personal no surt.
+- [ ] La fitxa del punt mostra la mitjana i el nombre de valoracions («★ 4,3 · 12 valoracions») o «Encara sense valoracions».
+- [ ] La valoració de la nit (`valoracio`) no canvia i no compta per a la puntuació del lloc.
+- [ ] Textos en ca, es i en; la puntuació es llegeix bé amb VoiceOver i TalkBack.
+
+Petició del professor (09/12). La valoració que ja teníem és de la nit, no del lloc, i fer-ne la mitjana barrejaria les dues coses. Per això el lloc es valora a part, dins del mateix registre: no cal cap taula, pantalla ni endpoint nou, i només valora el lloc qui hi ha anat. Es va descartar una valoració independent a la fitxa (taula nova i més feina a 5 dies del final). Fora d'abast: editar la valoració, ressenyes de text, ordenar les recomanacions per puntuació i treure els repetits d'un mateix usuari.
+
+| Ref | Tasca | Responsable | Inici | Límit | h |
+|---|---|---|---|---|---|
+| TG-328 | Valoració del lloc a les observacions i mitjana a la fitxa (API) | Hugo | 10/12 | 11/12 | 3 |
+| TG-329 | Valorar el lloc en registrar una observació i puntuació a la fitxa (app) | Martina | 11/12 | 12/12 | 3 |
+
 ## [TEC] Release final i qualitat (Sprint 3) · [TG-120](https://tree.taiga.io/project/mohamed-dari-pes_22_c_talaia/us/120)
 Història tècnica (sense èpica de producte) · **67 SP** (53 fins a l'01/12)  
 Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF complerts, informe de proves, test guerrilla, traductor del contingut extern, navegació nova, correccions de les proves d'usabilitat del Sprint 2 (troballes 16, 19–23 i 28, full «Troballes i decisions» del Drive) i testing final de cada membre.
@@ -322,13 +341,14 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 | TG-315 | Fluxos sense atzucacs i vocabulari únic: el context passa a la fitxa i al pla, sortides després de desar, i punt/lloc/mirador a ca/es/en | Joan | 05/12 | 07/12 | 4 |
 | TG-316 | Explora en una sola pregunta: «Què vols veure?», el millor lloc d'aquesta nit i «Ajusta la cerca» (redisseny 05A, 06 i 07B) | Martina | 07/12 | 08/12 | 5 |
 | TG-317 | Calendari en llista i fitxa del fenomen amb «On veure-ho» i «Apunta al cel» (redisseny 16 i 17) | Vinyet | 04/12 | 08/12 | 3 |
-| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 09/12 | 09/12 | 3 |
+| TG-318 | Alertes que s'entenen: cada alerta en una frase i la nova alerta com una frase amb buits (redisseny 20 i 21A) | Martina | 07/12 | 09/12 | 3 |
 | TG-297 | Accés a «Els meus plans» des d'Explora | Vinyet | 09/12 | 10/12 | 1 |
 | TG-279 | ADR del traductor del contingut extern (Mobilicat) | Victor | 30/11 | 01/12 | 1 |
 | TG-280 | Traductor del contingut extern amb memòria cau i tests | Victor | 03/12 | 06/12 | 5 |
 | TG-323 | Rutes: avisos de Mobilicat amb el codi d'efecte traduït (el backend, dins de la TG-280) | Vinyet | 10/12 | 11/12 | 2 |
 | TG-281 | Retornar a Aprop una ubicació recomanada per als esdeveniments propers | Victor | 07/12 | 11/12 | 2 |
 | TG-282 | Contrast WCAG AA a la web d'administració | Victor | 10/12 | 12/12 | 2 |
+| TG-325 | Hotfix 0.2.2: aplicar la migració de l'índex per fenomen i fer compatible el worker de `stable` (issue de Taiga TG-324) | Martina | 08/12 | 08/12 | 1 |
 | TG-224 | Mesurar els RNF i corregir els que no es compleixin | Hugo | 10/12 | 14/12 | 3 |
 | TG-223 | Dades de demo precarregades (seed) per a la presentació | Victor | 11/12 | 14/12 | 1 |
 | TG-283 | Formulari del test guerrilla del Sprint 3 | Vinyet | 11/12 | 14/12 | 2 |
@@ -345,7 +365,7 @@ Història tècnica del Sprint 3: release final (app i prod), dades de demo, RNF 
 
 Acord amb la sprint master: al mapa, «Llista» queda agrupada amb «Llegenda» a baix a l'esquerra. El control d'informació queda a la dreta i, quan s'obre, el text apareix per damunt dels controls. «Llegenda» es pot plegar.
 
-En tocar un punt del catàleg, s'obre directament la fitxa, tal com permet l'especificació. En tocar un altre lloc, l'agulla amb anell discontinu i la targeta «Lloc triat» el distingeixen del catàleg. Es manté la targeta provisional `SpotCard` fins al full de la TG-310. Els tres criteris funcionals de la TG-305 es mantenen.
+En tocar un punt del catàleg, s'obre directament la fitxa, tal com permet l'especificació. En tocar un altre lloc, l'agulla amb anell discontinu i la targeta «Lloc triat» el distingeixen del catàleg. La targeta provisional `SpotCard` va passar a ser el full de la TG-310 (#249, fusionada el 09/12). Els tres criteris funcionals de la TG-305 es mantenen.
 
 Vinyet ha verificat el flux a Expo Go en un iPhone 14 amb iOS 27.2.1.
 
@@ -373,9 +393,13 @@ Backlog del sprint i gestió [GES], per persona, i la PRT acumulada al 27/11. El
 |---|---|---|---|---|
 | Victor | 39 | — | 39 | 69,35 |
 | Mohamed | 38 | 7 | 45 | 74,05 |
-| Hugo | 36 | 7 | 43 | 78,6 |
-| Martina | 26 | 14 | 40 | 82,3 |
-| Vinyet | 31 | — | 31 | 94,6 |
-| Joan | 33 | — | 33 | 108,05 |
+| Hugo | 39 | 7 | 46 | 78,6 |
+| Martina | 30 | 14 | 44 | 82,3 |
+| Vinyet | 34 | — | 34 | 94,6 |
+| Joan | 36 | — | 36 | 108,05 |
 
 **Canvis del 07/12** (acordats per WhatsApp): sense fenomen triat, el mapa mostra les condicions en lloc de la puntuació (TG-319 i TG-320, amb la TG-273 i la TG-274); es poden registrar observacions en miradors personals (TG-321 i TG-322); les rutes mostren els avisos de Mobilicat (TG-323); «Registra l'observació» surt de la fitxa del punt i passa a l'historial («Afegeix una observació», TG-201 i TG-203) i a un pla passat; i el Victor no fa la presentació (TG-292 esborrada). Hi entren 12 h noves i se'n treuen 4 de presentació. A la taula, la TG-316 i la TG-318 ja hi compten (5 h i 3 h).
+
+**Canvi del 08/12:** el hotfix 0.2.2 (TG-325, 1 h; issue de Taiga TG-324), perquè la migració de l'índex per fenomen trencava `snapshot` contra la base de dades del núvol. **Release excepcional 0.3.0 (10/12):** el servei d'esdeveniments per a Aprop (TG-281) havia d'arribar a producció abans del final del sprint, i es va publicar fora del calendari (`release/0.3.0`, #266; etiqueta `v0.3.0`). La release final del curs continua sent la 1.0.0 (15/12).
+
+**Canvi del 09/12** (petició del professor): la HU53, valorar el lloc d'un punt d'observació (TG-328, Hugo, i TG-329, Martina; 6 h). La Martina ja tenia gairebé tot el desenvolupament acabat i el Hugo s'hi va oferir.

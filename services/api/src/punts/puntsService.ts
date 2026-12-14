@@ -23,7 +23,10 @@ export type PuntsService = {
     acceptLanguage?: string,
     objectiu?: ObjectiuIndex,
   ): Promise<VersionedMapDocument>;
-  /** La fitxa d'un punt publicat amb l'índex de l'hora en curs i de les `hores` següents. */
+  /**
+   * La fitxa d'un punt publicat amb l'índex de l'hora en curs i de les `hores` següents i la
+   * puntuació del lloc (HU53).
+   */
   getFitxa(id: string, hores: number, now?: Date, acceptLanguage?: string): Promise<PuntFitxa>;
   /**
    * L'índex de l'hora en curs i de les `hores` següents de diversos punts publicats, sobre un eix
@@ -92,13 +95,23 @@ export function createPuntsService(
     async getFitxa(id, hores, now = new Date(), acceptLanguage) {
       const horaActual = iniciHora(now);
       const finsA = new Date(horaActual.getTime() + (hores + 1) * HORA_MS);
-      const [punt, files] = await fromDatabase(`no s'ha pogut llegir el punt ${id}`, () =>
-        Promise.all([repository.findPublished(id), repository.indexHores(id, horaActual, finsA)]),
+      const [punt, files, valoracio] = await fromDatabase(
+        `no s'ha pogut llegir el punt ${id}`,
+        () =>
+          Promise.all([
+            repository.findPublished(id),
+            repository.indexHores(id, horaActual, finsA),
+            repository.valoracioLloc(id),
+          ]),
       );
       if (!punt) {
         throw new ApiError(404, 'punt_not_found', `No hi ha cap punt publicat amb id ${id}`);
       }
-      return { ...puntLocalitzat(punt, acceptLanguage), index: splitIndexHores(files, horaActual) };
+      return {
+        ...puntLocalitzat(punt, acceptLanguage),
+        index: splitIndexHores(files, horaActual),
+        valoracio,
+      };
     },
 
     async getComparacio(ids, hores, now = new Date(), acceptLanguage) {

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -17,12 +17,15 @@ import {
 import { useEventQuery } from '@/features/event/eventRepository';
 import { AppText } from '@/shared/ui/AppText';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmationSheet } from '@/shared/ui/ConfirmationSheet';
 import { Screen } from '@/shared/ui/Screen';
+import { SheetLink } from '@/features/explore/SheetLink';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { observationPlace } from './observationPlace';
-import { observationsRepository } from './observationsRepository';
+import { useDeleteObservationViewModel } from './useDeleteObservationViewModel';
+import { useObservationQuery } from './useObservationQuery';
 
 function EventName({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -64,21 +67,27 @@ export function ObservationDetailScreen({
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const { t, i18n } = useTranslation();
   const { user } = useAuthViewModel();
-  const query = useQuery({
-    queryKey: ['observacions', 'detail', user?.id, i18n.resolvedLanguage, id],
-    queryFn: ({ signal }) => observationsRepository.detail(id, signal),
-    enabled: !!user && !!id,
-  });
+  const query = useObservationQuery(id);
   const observation = query.data;
   const photos = observation?.fotos.filter((photo) => photo.url) ?? [];
+  const fallback = fromSummary ? '/observacions' : '/historial-observacions';
+  const deletion = useDeleteObservationViewModel(id, fallback, observation?.punt?.id ?? null);
   return (
     <Screen
       stackedHeader
       title={t('observationHistory.detailTitle')}
       back={{
         to: t(fromSummary ? 'profile.observations' : 'observationHistory.history'),
-        fallback: fromSummary ? '/observacions' : '/historial-observacions',
+        fallback,
       }}
+      headerAction={
+        observation ? (
+          <SheetLink
+            label={t('observationHistory.edit')}
+            onPress={() => router.push({ pathname: '/observacio', params: { id } })}
+          />
+        ) : null
+      }
       footer={<StackTabBar fallback="perfil" />}
     >
       {!id || !user ? (
@@ -170,8 +179,16 @@ export function ObservationDetailScreen({
               </View>
             </View>
           ) : null}
+          {/* HU24: acció destructiva secundària, al final i sempre amb confirmació. */}
+          <Button
+            variant="danger"
+            label={deletion.action.label}
+            onPress={deletion.action.onPress}
+            style={styles.delete}
+          />
         </ScrollView>
       )}
+      <ConfirmationSheet {...deletion.sheet} />
       <Modal
         visible={previewIndex !== null}
         onRequestClose={() => setPreviewIndex(null)}
@@ -222,6 +239,7 @@ export function ObservationDetailScreen({
 
 const useStyles = makeStyles(({ colors }) => ({
   content: { paddingBottom: spacing.xl },
+  delete: { marginTop: spacing.md },
   heading: { gap: spacing.xxs, paddingBottom: spacing.ml },
   ratingSection: {
     gap: spacing.xs,

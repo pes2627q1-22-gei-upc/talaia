@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -98,6 +98,20 @@ describe('WelcomeScreen', () => {
     for (const label of ['Continua amb Google', 'Continua amb Apple', 'Continua amb el correu']) {
       expect(await screen.findByRole('button', { name: label })).toBeOnTheScreen();
     }
+  });
+
+  it('les condicions i la política de privacitat són enllaços (App Store 5.1.1)', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderWelcome();
+    await act(async () => fireEvent.press(screen.getByText('política de privacitat')));
+    expect(open).toHaveBeenLastCalledWith(
+      'https://pes2627q1-22-gei-upc.github.io/talaia/privacitat.html',
+    );
+    await act(async () => fireEvent.press(screen.getByText("condicions d'ús")));
+    expect(open).toHaveBeenLastCalledWith(
+      'https://pes2627q1-22-gei-upc.github.io/talaia/condicions.html',
+    );
+    open.mockRestore();
   });
 
   it("a Expo Go, el botó d'Apple és el propi", async () => {

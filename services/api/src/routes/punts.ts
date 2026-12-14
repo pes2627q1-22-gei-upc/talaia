@@ -214,6 +214,16 @@ const PuntFitxaSchema: z.ZodType<PuntFitxa> = z
         .array(IndexHoraSchema)
         .meta({ description: "Les hores següents, en ordre. Buida si encara no n'hi ha cap." }),
     }),
+    valoracio: z
+      .object({
+        mitjana: z.number().min(1).max(5).meta({ description: 'Amb un decimal', example: 4.3 }),
+        total: z.number().int().min(1).meta({ example: 12 }),
+      })
+      .nullable()
+      .meta({
+        description:
+          'Puntuació del lloc (HU53): mitjana i nombre de les `valoracioLloc` de les observacions, sense dir de qui són. `null` si encara no en té cap.',
+      }),
   })
   .meta({ id: 'PuntFitxa' });
 
@@ -223,7 +233,7 @@ registry.registerPath({
   tags: ['Punts'],
   summary: "Fitxa d'un punt publicat amb l'índex actual i el de les properes hores (HU07)",
   description:
-    "Nom, descripció i accessibilitat segueixen `Accept-Language` (ca, es, en; reserva ca). `Cache-Control` fins a la propera hora: el worker recalcula l'índex cada hora.",
+    "Nom, descripció i accessibilitat segueixen `Accept-Language` (ca, es, en; reserva ca). `Cache-Control` d'1 minut com a molt, perquè la puntuació del lloc canvia amb cada observació.",
   request: {
     params: FitxaParamsSchema,
     query: FitxaQuerySchema,
@@ -234,7 +244,7 @@ registry.registerPath({
   responses: {
     200: {
       description: 'La fitxa del punt',
-      headers: z.object({ 'Cache-Control': z.string().meta({ example: 'public, max-age=1800' }) }),
+      headers: z.object({ 'Cache-Control': z.string().meta({ example: 'public, max-age=60' }) }),
       content: { 'application/json': { schema: PuntFitxaSchema } },
     },
     400: {
@@ -347,6 +357,12 @@ registry.registerPath({
   },
 });
 
+/**
+ * La fitxa es desa com a molt 1 minut: l'índex no canvia fins a la propera hora, però la puntuació
+ * del lloc (HU53) sí. Qui ja tenia la fitxa desada triga com a molt 1 minut a veure la mitjana nova.
+ */
+const FITXA_MAX_AGE_S = 60;
+
 /** Segons fins a la propera hora en punt: el document només canvia un cop per hora. */
 export function secondsToNextHour(now = Date.now()): number {
   return 3600 - (Math.floor(now / 1000) % 3600);
@@ -411,7 +427,7 @@ export function createPuntsRouter(service: PuntsService | undefined): Router {
     if (!service) throw databaseUnavailable();
     const fitxa = await service.getFitxa(id, hores, undefined, req.get('Accept-Language'));
     res.set('Vary', 'Accept-Language');
-    res.set('Cache-Control', `public, max-age=${secondsToNextHour()}`);
+    res.set('Cache-Control', `public, max-age=${Math.min(secondsToNextHour(), FITXA_MAX_AGE_S)}`);
     res.json(fitxa);
   });
 

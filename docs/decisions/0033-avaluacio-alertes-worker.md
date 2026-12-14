@@ -1,6 +1,6 @@
 # ADR-0033: Avaluació de les alertes al worker: una consulta, una decisió pura i una notificació per alerta i nit
 
-**Estat:** Proposada · **Data:** 2026-11-11 (revisada el 2026-11-16 amb el «quan avisa» de la TG-146) · TG-153, TG-155 · Concreta l'[ADR-0028](0028-notificacions-push.md)
+**Estat:** Acceptada · **Data:** 2026-11-11 (revisada el 2026-11-16 amb el «quan avisa» de la TG-146 i el 2026-12-12 amb el tic de les alertes noves de la TG-277) · TG-153, TG-155, TG-277 · Concreta l'[ADR-0028](0028-notificacions-push.md)
 
 ## Context
 
@@ -66,6 +66,16 @@ La de l'ADR-0028, amb dues columnes més: `alerta_id` (FK a `alertes`, `on delet
 - La TG-154 només ha de tocar `createAlertsStep`: envia les notificacions que torna `evaluateAlerts` i, en acabar, omple `enviada_el` i `ticket_ids` de cada fila (`where alerta_id = … and nit = …`). Els errors d'enviament poden anar al mateix `error_alertes`. Es manté el que diu l'ADR-0028: només s'envia una fila nova, i si l'enviament falla, aquella nit es perd (la fila queda amb `enviada_el` a `null`, com a rastre). *Actualització 2026-11-18 (TG-154):* les files amb `enviada_el` a `null` es reintenten mentre la seva millor hora no hagi passat (vegeu l'ADR-0028).
 - **Sense permís de notificacions** (criteri 4 de la HU17): el perfil no té cap token a `dispositius_push`, la notificació es desa igualment i la TG-154 no envia res. L'avaluació no depèn de l'app.
 - `pg` llegeix una columna `date` com un `Date` a la mitjanit **local del procés**: per llegir la `nit` de la taula, millor `nit::text`, o la `nit` (text) que ja porta la notificació.
+
+### Alertes noves: un tic cada minut (TG-277, 2026-12-12)
+
+El criteri opcional de la HU48 demana que, si una alerta ja es compleix en crear-la, la notificació arribi al moment, sense esperar l'execució horària.
+
+- `main.ts` té un segon cron, `* * * * *` (UTC, `noOverlap`), que crida `createNewAlertsStep`. El pla (`newAlertsPlan`) és el d'`avisa_en_arribar` de la nit en curs, limitat a les alertes creades els darrers 5 minuts (`creadesDesDe`, sobre `alertes.data_creacio`). Són 5 minuts i no 1 perquè un tic perdut (reinici, un tic llarg que fa saltar el següent) no deixi l'alerta fins a l'execució horària.
+- Es fa servir la mateixa decisió i la mateixa fila de `notificacions_alertes`, així que la clau `(alerta_id, nit)` continua garantint una per alerta i nit entre els tics i l'execució horària.
+- L'enviament és el de la TG-154 (`ENVIA_PUSH`, la reserva, els tickets i `DeviceNotRegistered`), però `claim` només reserva les alertes que el tic acaba de desar (`alertaIds`). Així el tic no reintenta cada minut les fallides de les altres. Si l'enviament falla, la fila queda pendent i la reintenta l'execució horària.
+- Les alertes de `hora_avis` no hi entren: avisen a l'hora triada.
+- **Descartat: que l'API avaluï i enviï l'alerta dins de `POST /alertes`.** L'avís arribaria a l'instant, però caldria treure `alertes/` del worker a un paquet compartit, donar `ENVIA_PUSH` i `EXPO_ACCESS_TOKEN` a l'API i tenir dos processos que envien push, tot plegat amb canvis a la CI i als Dockerfile tres dies abans de la 1.0.0. Amb el tic, la creació de l'alerta no en depèn mai, i l'únic cost és un minut d'espera com a molt i una consulta lleugera per minut.
 
 ## Alternatives descartades
 

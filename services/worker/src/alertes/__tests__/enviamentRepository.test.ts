@@ -44,7 +44,7 @@ describe('createKyselyEnviamentRepository', () => {
         'from "alertes" as "a", "perfils" as "pf", "punts_observacio" as "p", "index_visibilitat" as "iv" ' +
         'where "a"."id" = "n"."alerta_id" and "pf"."id" = "a"."perfil_id" and "p"."id" = "n"."punt_id" ' +
         'and "iv"."punt_id" = "n"."punt_id" and "iv"."hora" = "n"."hora" ' +
-        `and "iv"."objectiu" = 'cel_estrellat' ` +
+        `and "iv"."objectiu" = case when "a"."objectiu" in ('pluja_estels', 'via_lactia') then "a"."objectiu" else 'cel_estrellat' end ` +
         'and "n"."enviada_el" is null and "n"."hora" >= $2 and "a"."activa" = $3 ' +
         'and "pf"."bloquejat" = $4 and "p"."estat" = $5 and "iv"."valor" > $6 ' +
         'and "iv"."valor" >= "a"."index_minim" ' +
@@ -52,6 +52,18 @@ describe('createKyselyEnviamentRepository', () => {
         '"p"."nom" as "punt_nom", "n"."hora", "iv"."valor" as "index"',
     );
     expect(queries[0]!.parameters).toEqual([ARA, desDe, true, false, 'PUBLICAT', 0]);
+  });
+
+  it('claim amb alertaIds: només reserva les d’aquestes alertes (TG-277)', async () => {
+    const { db, queries } = fakeDb([]);
+    const desDe = new Date('2026-11-11T19:00:00.000Z');
+
+    await createKyselyEnviamentRepository(db).claim(desDe, ARA, ['alerta-1', 'alerta-2']);
+
+    expect(queries[0]!.sql).toContain(
+      'and "iv"."valor" >= "a"."index_minim" and "n"."alerta_id" in ($7, $8) returning',
+    );
+    expect(queries[0]!.parameters.slice(-2)).toEqual(['alerta-1', 'alerta-2']);
   });
 
   it('tokens: els dispositius dels perfils; sense perfils, cap consulta', async () => {

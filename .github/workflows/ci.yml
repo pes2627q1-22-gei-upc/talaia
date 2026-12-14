@@ -82,7 +82,7 @@ jobs:
           for file in supabase/migrations/20261013120000_crea_calendari_astronomic.sql supabase/migrations/20261015120000_procedencia_fenomens_calculats.sql supabase/migrations/20261129123825_estat_publicacio_esdeveniments.sql services/api/src/testing/tg198-fixture.sql supabase/seeds/02_calendari_astronomic.sql supabase/seeds/03_fenomens_calculats.sql; do
             docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
           done
-          for file in services/api/src/testing/tg206-fixture.sql supabase/migrations/20261129160000_crea_registres_observacio.sql supabase/migrations/20261205094605_crea_trofeus.sql supabase/migrations/20261206153819_crea_insignies.sql supabase/migrations/20261208130000_registres_observacio_miradors.sql; do
+          for file in services/api/src/testing/tg206-fixture.sql supabase/migrations/20261129160000_crea_registres_observacio.sql supabase/migrations/20261205094605_crea_trofeus.sql supabase/migrations/20261206153819_crea_insignies.sql supabase/migrations/20261208130000_registres_observacio_miradors.sql supabase/migrations/20261211100000_valoracio_lloc.sql; do
             docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
           done
 

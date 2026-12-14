@@ -82,6 +82,8 @@ export type RegistreObservacioNou = {
   dataHora: string;
   /** De 1 a 5. */
   valoracio: number;
+  /** Valoració del lloc, de 1 a 5 (HU53). Opcional i només amb `puntId`. */
+  valoracioLloc?: number;
   notes?: string | null;
   esdevenimentId?: string | null;
   /** Les fotos que l'app pujarà, de 0 a 5. */
@@ -106,4 +108,18 @@ export type RegistreObservacioCreat = RegistreObservacio & {
   pujades: PujadaFoto[];
   trofeusNous: import('./trofeus').TrofeuNou[];
   insigniesNoves: import('./trofeus').InsigniaNova[];
+};
+
+/**
+ * Cos de `PATCH /api/v1/observacions/{id}` (HU23, TG-204): només els camps que canvien, almenys un.
+ * El lloc no es pot canviar (ni `puntId` ni `miradorId`). `notes: null` i `esdevenimentId: null`
+ * els treuen. Les fotos s'afegeixen amb `POST …/fotos` i es treuen amb `DELETE …/fotos/{fotoId}`.
+ */
+export type RegistreObservacioCanvis = {
+  /** ISO 8601 amb zona; com a molt 1 h en el futur. */
+  dataHora?: string;
+  /** De 1 a 5. */
+  valoracio?: number;
+  notes?: string | null;
+  esdevenimentId?: string | null;
 };

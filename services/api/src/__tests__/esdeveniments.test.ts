@@ -17,6 +17,7 @@ const PATH = '/api/v1/esdeveniments?des_de=2026-10-25&fins_a=2026-10-25';
 const FILA: FilaEsdeveniment = {
   codi: 'lluna-plena-2026-10-26',
   tipus: 'fase_llunar',
+  fenomen: 'lluna-plena',
   inici: new Date('2026-10-25T23:00:00Z'),
   fi: new Date('2026-10-26T23:00:00Z'),
   maxim: new Date('2026-10-26T12:00:00Z'),
@@ -33,6 +34,7 @@ const FILA: FilaEsdeveniment = {
   },
   organitzacio: null,
   metodeCalcul: 'Astronomy Engine 2.1.19',
+  radiantMaxim: null,
 };
 const PUNT = { nom: "Centre d'Observació de l'Univers", latitud: 42.024603, longitud: 0.73684 };
 
@@ -97,7 +99,22 @@ describe('GET /api/v1/esdeveniments/{id}', () => {
         observacioGeneral: 'Mireu el cel.',
         observacioEsdeveniment: 'Observeu-la de nit.',
       },
+      objectiuCel: { tipus: 'lluna' },
     });
+  });
+
+  it('porta el radiant d’una pluja d’estels com a objectiu del cel (TG-247)', async () => {
+    const repo = fakeRepository({
+      findPublicById: async () => ({
+        ...FILA,
+        tipus: 'pluja_estels',
+        fenomen: 'orionids',
+        radiantMaxim: { ascensioRectaGraus: 95, declinacioGraus: 16 },
+      }),
+    });
+    const res = await request(appWith(repo)).get(detailPath).set('X-API-Key', 'clau-secreta');
+    expect(res.status).toBe(200);
+    expect(res.body.objectiuCel).toEqual({ tipus: 'radiant', ascensioRecta: 95, declinacio: 16 });
   });
 
   it('no presenta el migdia marcador com una hora exacta del màxim', async () => {

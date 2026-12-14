@@ -1,6 +1,6 @@
 # ADR-0027: Índex per objectiu: cada objectiu diu quan es pot veure i què el fa millor
 
-**Estat:** Proposada · **Data:** 2026-10-21 · Substitueix en part l'[ADR-0018](0018-formula-index-v1.md) · TG-184
+**Estat:** Acceptada · **Data:** 2026-10-21 · Substitueix en part l'[ADR-0018](0018-formula-index-v1.md) · TG-184
 
 ## Context
 

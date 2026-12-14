@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { motion, typography } from '@/core/theme/tokens';
@@ -107,5 +107,69 @@ describe('Sheet', () => {
     await renderSheet(true, onClose);
     await fireEvent(screen.getByText('Contingut'), 'accessibilityEscape');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ios', 'padding'],
+    ['android', undefined],
+  ] as const)(
+    'a %s, el contingut va dins d’un KeyboardAvoidingView (%s): el teclat no tapa el full',
+    async (os, behavior) => {
+      const platform = Platform.OS;
+      Platform.OS = os;
+      try {
+        // El component de debò no passa `behavior` a la vista: un doble diu amb què s'ha creat.
+        const avoiding = jest.fn(({ children }: { children: React.ReactNode }) => (
+          <View testID="keyboard-avoiding">{children}</View>
+        ));
+        // El mateix objecte que llegeix `Sheet` (un `import * as` en faria una còpia).
+        const reactNative = jest.requireActual<typeof import('react-native')>('react-native');
+        const spy = jest
+          .spyOn(reactNative, 'KeyboardAvoidingView', 'get')
+          .mockReturnValue(avoiding as unknown as typeof reactNative.KeyboardAvoidingView);
+        await renderSheet(true);
+        expect(avoiding).toHaveBeenCalledWith(
+          expect.objectContaining({ behavior, style: { flex: 1, justifyContent: 'flex-end' } }),
+          undefined,
+        );
+        // El títol i el contingut del full hi són a dins.
+        const wrapper = screen.getByTestId('keyboard-avoiding', { includeHiddenElements: true });
+        expect(within(wrapper).getByText('Contingut')).toBeOnTheScreen();
+        const header = within(wrapper).getByRole('header', { name: 'Franja horària' });
+        expect(header).toBeOnTheScreen();
+        // El panell va al flux, al final: amb `position: 'absolute'`, el `padding` no el mouria.
+        const panel = header.parent;
+        expect(panel?.props.accessibilityViewIsModal).toBe(true);
+        expect(panel).not.toHaveStyle({ position: 'absolute' });
+        // I s'encongeix si no hi cap (teclat obert en un iPhone petit) en lloc de sortir per dalt.
+        expect(panel).toHaveStyle({ flexShrink: 1 });
+        spy.mockRestore();
+      } finally {
+        Platform.OS = platform;
+      }
+    },
+  );
+
+  it('amb `scrollable`, el contingut es pot desplaçar si no hi cap; sense, no hi ha ScrollView', async () => {
+    const content = (scrollable: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet
+          visible
+          onClose={jest.fn()}
+          title="Desa com a mirador"
+          closeLabel="Tanca"
+          scrollable={scrollable}
+        >
+          <Text>Contingut</Text>
+        </Sheet>
+      </SafeAreaProvider>
+    );
+    const { rerender } = await render(content(true));
+    const scroll = screen.getByText('Contingut').parent?.parent;
+    expect(scroll?.type).toBe('RCTScrollView');
+    expect(scroll).toHaveProp('keyboardShouldPersistTaps', 'handled');
+    expect(scroll).toHaveStyle({ flexShrink: 1 });
+    await rerender(content(false));
+    expect(screen.getByText('Contingut').parent?.parent?.type).not.toBe('RCTScrollView');
   });
 });

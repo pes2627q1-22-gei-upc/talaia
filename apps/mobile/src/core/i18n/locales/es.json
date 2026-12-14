@@ -48,11 +48,38 @@
     "error": "No hemos podido cargar la comparación"
   },
   "map": {
-    "phenomenon": "Cualquier cielo despejado",
+    "pointCard": {
+      "subtitle": "Punto de observación · {{municipality}}",
+      "conditions": "Condiciones actuales",
+      "at": "A las {{time}}",
+      "humidityUnavailable": "Humedad no disponible",
+      "inactive": "Este fenómeno no se puede observar ahora",
+      "unavailable": "Condiciones no disponibles",
+      "open": "Abrir la ficha",
+      "darknessHint": "La oscuridad indica la contaminación lumínica del lugar."
+    },
+    "conditions": "Condiciones",
+    "phenomenonSheet": {
+      "title": "¿Qué quieres ver en el mapa?",
+      "conditions": "Cómo está el cielo ahora: las nubes de cada lugar, sin puntuación",
+      "hint": "Elige si quieres ver las condiciones o el índice de un fenómeno"
+    },
+    "clouds": {
+      "ras": "Cielo despejado",
+      "jus": "Algunas nubes",
+      "tap": "Cubierto"
+    },
     "list": "Lista",
     "listOrderName": "Ordenados alfabéticamente",
     "listOrderIndex": "Ordenados por índice",
     "legend": "Leyenda",
+    "viewpoints": "Tus miradores",
+    "viewpointsError": "No se han podido cargar los miradores",
+    "listNoMatches": "No hay puntos ni miradores que coincidan con la búsqueda",
+    "favorite": "Punto favorito",
+    "placesTitle": "Lugares del mapa",
+    "viewpointHint": "Toca un mirador para abrirlo en el mapa.",
+    "pointHint": "Toca un punto para ver su ficha.",
     "listTitle": "Puntos del mapa",
     "userLocation": "Tu ubicación",
     "a11y": "Mapa nocturno de Cataluña con el relieve",
@@ -61,8 +88,8 @@
     "pointsEmptyHint": "Vuelve a intentarlo más adelante.",
     "pointsEmpty": "Todavía no hay lugares disponibles",
     "retry": "Volver a intentar",
-    "daytime": "Es de día",
-    "daytimeHint": "El índice cuenta desde el anochecer.",
+    "inactive": "No hay nada que ver ahora",
+    "inactiveHint": "Este fenómeno no ocurre a esta hora. Prueba otro o vuelve más tarde.",
     "origin": "De dónde sales",
     "nearby": "Muestra los mejores puntos cerca de ti",
     "pick": {
@@ -108,7 +135,11 @@
         "title": "No hemos podido calcular el índice",
         "description": "Vuelve a intentarlo dentro de un rato."
       },
-      "propose": "Proponer este lugar"
+      "propose": "Proponlo como punto",
+      "save": "Guardar como mirador",
+      "saveLogin": "Inicia sesión para guardar miradores.",
+      "viewpoint": "Tu mirador",
+      "viewpointSaved": "Guardado en tus miradores"
     }
   },
   "calendar": {
@@ -209,7 +240,9 @@
     "notFoundMessage": "Vuelve a la lista y elige otra.",
     "errorTitle": "No hemos podido cargar la constelación",
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
-    "retry": "Vuelve a intentarlo"
+    "retry": "Vuelve a intentarlo",
+    "pointSky": "Apunta al cielo",
+    "whereToSee": "Dónde verla"
   },
   "event": {
     "radiant": "Radiante",
@@ -250,7 +283,8 @@
     "errorMessage": "Comprueba la conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar",
     "whereToWatch": "Dónde verlo",
-    "alert": "Avísame si será buena noche"
+    "alert": "Avísame si será buena noche",
+    "pointSky": "Apunta al cielo"
   },
   "profile": {
     "observations": "Observaciones y trofeos",
@@ -278,7 +312,9 @@
       "plansDetail_one": "1 próximo",
       "plansDetail_other": "{{count}} próximos",
       "alertsDetail_one": "1 activa",
-      "alertsDetail_other": "{{count}} activas"
+      "alertsDetail_other": "{{count}} activas",
+      "tutorial": "Tutorial",
+      "legal": "Privacidad y condiciones"
     },
     "name": "Nombre",
     "addName": "Añade tu nombre",
@@ -489,7 +525,12 @@
     "bestOfNight": "Mejor de la noche · {{time}} h",
     "daytime": "Es de día",
     "daytimeHint": "El índice cuenta a partir del anochecer.",
-    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)"
+    "humidityCorrected": "Corregida con las observaciones de la XEMA (Servicio Meteorológico de Cataluña)",
+    "rating_one": "★ {{value}} · {{count}} valoración",
+    "rating_other": "★ {{value}} · {{count}} valoraciones",
+    "ratingA11y_one": "{{value}} de 5 estrellas, {{count}} valoración",
+    "ratingA11y_other": "{{value}} de 5 estrellas, {{count}} valoraciones",
+    "noRatings": "Aún sin valoraciones"
   },
   "pointPhotos": {
     "title": "Fotos",
@@ -541,7 +582,7 @@
     "continueGoogle": "Continuar con Google",
     "continueApple": "Continuar con Apple",
     "continueEmail": "Continuar con el correo",
-    "legal": "Al continuar aceptas las condiciones de uso y la política de privacidad de Talaia.",
+    "legal": "Al continuar aceptas las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy> de Talaia.",
     "signingIn": "Entrando…"
   },
   "notFound": {
@@ -564,6 +605,7 @@
     "subtitle": "Dónde y cuándo mirar el cielo",
     "ask": "¿Qué quieres ver?",
     "alerts": "Alertas",
+    "constellationsHint": "Descubre las de esta noche",
     "tonightNear": "Esta noche, cerca de ti",
     "openPoint": "Abre la ficha",
     "bestMoment": "Mejor momento: {{hour}}",
@@ -908,6 +950,7 @@
     "collapseSheet": "Plegar la lista",
     "expandSheet": "Desplegar la lista",
     "noEventForecast": "Todavía no hay previsión para este fenómeno. Los puntos se muestran por distancia; consulta el índice cuando se acerque la fecha.",
+    "constellationNotVisible": "{{name}} no sube lo suficiente de noche desde ninguno de estos puntos. Elige otra noche.",
     "emptyEventHint": "Vuelve a intentarlo más adelante.",
     "eventRanking": "Ranking de mejores puntos",
     "qualityDistanceHint": "Priorizamos los niveles de visibilidad: cielo despejado, justo y cubierto. Dentro de cada nivel, combinamos el índice y la proximidad.",
@@ -1140,6 +1183,7 @@
       "empty": "Aún no hay ningún mensaje. Escribe el primero.",
       "errorTitle": "No hemos podido cargar el chat",
       "older": "Cargar los anteriores",
+      "olderError": "No hemos podido cargar los anteriores.",
       "inputLabel": "Mensaje",
       "placeholder": "Escribe un mensaje",
       "send": "Enviar",
@@ -1148,7 +1192,12 @@
       "blocked": "Tu cuenta está bloqueada y no puede escribir.",
       "gone": "Este plan ya no existe.",
       "mineA11y": "Tú, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessage_vowel": "Mensaje nuevo de {{name}}: {{text}}",
+      "newMessageNoName": "Mensaje nuevo: {{text}}",
+      "newMessages_one": "{{count}} mensaje nuevo",
+      "newMessages_other": "{{count}} mensajes nuevos"
     }
   },
   "notifications": {
@@ -1283,13 +1332,26 @@
     "empty": "Todavía no tienes observaciones",
     "add": "Añade una observación",
     "error": "No se han podido cargar las observaciones",
-    "rating": "{{rating}} de 5 estrellas"
+    "rating": "{{rating}} de 5 estrellas",
+    "edit": "Edita",
+    "delete": {
+      "action": "Borrar la observación",
+      "title": "¿Quieres borrar la observación?",
+      "message": "La observación y sus fotos se borrarán. No se puede deshacer. Los trofeos y las insignias que ya tienes no se pierden.",
+      "cancel": "Cancelar",
+      "confirm": "Borrar",
+      "error": "No se ha podido borrar la observación. Comprueba la conexión y vuelve a intentarlo."
+    }
   },
   "observation": {
+    "yourViewpoints": "Tus miradores",
+    "points": "Puntos",
+    "personalViewpoint": "Mirador personal",
+    "placesError": "No hemos podido cargar los lugares",
     "add": "Registra la observación",
     "addHint": "Elige el lugar y registra tu experiencia",
-    "point": "Punto",
-    "choosePoint": "Elige un punto",
+    "point": "Lugar",
+    "choosePoint": "Elige un lugar",
     "title": "Registra la observación",
     "close": "Cerrar",
     "how": "¿Cómo ha ido?",
@@ -1305,6 +1367,7 @@
     "day": "Día",
     "event": "Fenómeno (opcional)",
     "noEvent": "Ninguno en concreto",
+    "eventUnavailable": "Fenómeno no disponible",
     "chooseDay": "Elige el día",
     "chooseEvent": "Elige un fenómeno",
     "planEventError": "No se puede vincular el fenómeno del plan. Inténtalo de nuevo.",
@@ -1337,10 +1400,21 @@
     "duplicateError": "Ya tienes una observación en este punto a esta hora. Cambia la hora.",
     "limitError": "Has alcanzado el límite de observaciones.",
     "eventWindowError": "El fenómeno no corresponde a la fecha de la observación. Elige otro.",
-    "validationError": "Revisa la fecha y la hora de la observación.",
+    "validationError": "Revisa la fecha y la hora de la observación, y que el reloj del móvil vaya bien.",
+    "invalidError": "No se ha podido guardar la observación: algún dato no es válido.",
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
-    "open": "Registra la observación"
+    "open": "Registra la observación",
+    "editTitle": "Edita la observación",
+    "placeLocked": "El lugar de una observación guardada no se puede cambiar.",
+    "saveChanges": "Guarda los cambios",
+    "removeSavedPhotoTitle": "¿Quieres quitar esta foto?",
+    "removeSavedPhotoMessage": "La foto se borra de la observación ahora mismo, aunque no guardes los demás cambios.",
+    "removePhotoError": "No hemos podido quitar la foto. Vuelve a intentarlo.",
+    "placeRating": "¿Cómo valorarías el lugar?",
+    "placeRatingHint": "Opcional. Piensa en el acceso, el aparcamiento y la oscuridad.",
+    "placeStars_one": "Lugar, {{count}} estrella",
+    "placeStars_other": "Lugar, {{count}} estrellas"
   },
   "constellations": {
     "showLicense": "Ver la licencia",
@@ -1383,7 +1457,7 @@
     "skip": "Saltar",
     "interests": {
       "title": "¿Qué te gusta mirar?",
-      "message": "Lo usaremos para elegir qué te sale al inicio y qué alertas te proponemos. Puedes elegir más de uno.",
+      "message": "Lo usaremos para elegir qué te sale al inicio. Puedes elegir más de uno.",
       "options": {
         "pluges": "Lluvias de estrellas",
         "cel_estrellat": "Cielo estrellado",
@@ -1428,6 +1502,97 @@
       "title": "Toca cualquier lugar del mapa",
       "message": "Te decimos cómo se verá el cielo desde allí, aunque no sea un punto.",
       "ok": "De acuerdo"
+    }
+  },
+  "viewpoints": {
+    "title": "Mis miradores",
+    "count_one": "{{count}} mirador",
+    "count_other": "{{count}} miradores",
+    "help": "Ordenados alfabéticamente · Toca un mirador para abrirlo en el mapa. Desliza hacia la izquierda para gestionarlo.",
+    "loadError": "No se han podido cargar los miradores",
+    "empty": "Aún no tienes miradores",
+    "emptyMessage": "Guarda un lugar del mapa para encontrarlo aquí.",
+    "openMap": "Abre el mapa",
+    "mapNamed": "Abre {{name}} en el mapa",
+    "editNamed": "Edita {{name}}",
+    "deleteNamed": "Elimina {{name}}",
+    "editTitle": "Edita el mirador",
+    "name": "Nombre del mirador",
+    "delete": "Elimina el mirador",
+    "deleteTitle": "¿Eliminar el mirador?",
+    "deleteMessage": "¿Quieres eliminar «{{name}}»?",
+    "deleteError": "No se ha podido eliminar el mirador. Inténtalo de nuevo.",
+    "saveError": "No se ha podido guardar el nombre. Comprueba que no esté repetido e inténtalo de nuevo.",
+    "notFound": "Este mirador ya no existe",
+    "swipeHint": "Desliza hacia la izquierda para editar o eliminar.",
+    "coordinates": "Coordenadas (latitud, longitud)",
+    "createdAt": "Guardado el",
+    "updatedAt": "Última modificación",
+    "detailsTitle": "Información del mirador",
+    "detailsHint": "Estos datos no se pueden editar.",
+    "save": {
+      "title": "Guardar como mirador",
+      "description": "Ponle un nombre para encontrarlo en el mapa. Solo lo ves tú.",
+      "name": "Nombre del mirador",
+      "placeholder": "Por ejemplo, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Guardar",
+      "saving": "Guardando…",
+      "close": "Cerrar",
+      "saved": "Mirador guardado: {{name}}",
+      "errors": {
+        "nameTaken": "Ya tienes un mirador con este nombre.",
+        "limit": "Ya tienes {{max}} miradores.",
+        "sameSpot": "Ya tienes un mirador en este lugar.",
+        "outside": "Este lugar está fuera de Cataluña: no se puede guardar.",
+        "network": "No se ha podido guardar. Vuelve a intentarlo."
+      }
+    }
+  },
+  "sky": {
+    "title": "Apunta al cielo",
+    "lookAt": "Mira {{direction}}, a unos {{altitude}}° de altura",
+    "belowHorizon": "Ahora está bajo el horizonte",
+    "found": "Ya lo tienes delante",
+    "turn": {
+      "right": "Gira hacia la derecha",
+      "left": "Gira hacia la izquierda",
+      "up": "Levanta el móvil",
+      "down": "Baja el móvil"
+    },
+    "targetBelow": "{{name}} ahora está bajo el horizonte",
+    "explore": "Mueve el móvil para ver qué hay en el cielo",
+    "pointUp": "Apunta el móvil al cielo",
+    "lowAccuracy": "La brújula no es precisa: mueve el móvil haciendo un ocho",
+    "noMotion": "Este móvil no tiene los sensores para seguir hacia dónde apuntas",
+    "noLocation": "Sin tu ubicación no podemos situar el cielo",
+    "enableLocation": "Activar la ubicación",
+    "locationError": "No hemos podido saber dónde estás. Comprueba que la ubicación esté activada.",
+    "retry": "Volver a intentar",
+    "noCamera": "Sin la cámara, el cielo se ve sobre fondo negro",
+    "enableCamera": "Activar la cámara",
+    "calibrate": "Calibrar",
+    "calibrateHintMoon": "Si las etiquetas no cuadran, centra la Luna y toca «Calibrar».",
+    "calibrated": "Calibrado con {{name}}. Si aún no cuadra, vuelve a hacerlo.",
+    "undoCalibration": "Deshacer",
+    "radiant": "Radiante",
+    "bodies": {
+      "moon": "Luna",
+      "mercury": "Mercurio",
+      "venus": "Venus",
+      "mars": "Marte",
+      "jupiter": "Júpiter",
+      "saturn": "Saturno"
+    },
+    "compass": {
+      "n": "hacia el norte",
+      "ne": "hacia el noreste",
+      "e": "hacia el este",
+      "se": "hacia el sureste",
+      "s": "hacia el sur",
+      "so": "hacia el suroeste",
+      "o": "hacia el oeste",
+      "no": "hacia el noroeste"
     }
   }
 }

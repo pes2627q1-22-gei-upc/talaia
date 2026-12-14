@@ -15,9 +15,9 @@ const EFFECT_KEYS = {
   UNKNOWN_EFFECT: 'generic',
 } as const satisfies Record<EfecteAvisRuta, string>;
 
-export function routeAlertEffectKey(effect: string): string {
+export function routeAlertEffectKey(effect: string) {
   const key = Object.prototype.hasOwnProperty.call(EFFECT_KEYS, effect)
     ? EFFECT_KEYS[effect as EfecteAvisRuta]
     : 'generic';
-  return `point.routeAlertEffect.${key}`;
+  return `point.routeAlertEffect.${key}` as const;
 }

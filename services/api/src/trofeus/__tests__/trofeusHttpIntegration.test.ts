@@ -160,6 +160,27 @@ integration('observacions i trofeus HTTP amb PostgreSQL', () => {
         progres: 0,
         objectiu: 1,
       });
+      // HU24 (TG-205): esborrar les observacions no treu cap trofeu ni insígnia ja guanyats.
+      for (const id of [created.body.id, repetida.body.id]) {
+        expect(
+          (await request(app).delete(`/api/v1/observacions/${id}`).set('Authorization', auth))
+            .status,
+        ).toBe(204);
+      }
+      const fotos = await db
+        .selectFrom('fotosRegistre')
+        .select('id')
+        .where('registreId', '=', created.body.id)
+        .execute();
+      expect(fotos).toEqual([]);
+      const despres = await request(app).get('/api/v1/trofeus').set('Authorization', auth);
+      expect(
+        despres.body.find((f: { codi: string }) => f.codi === 'observador').nivellAssolit,
+      ).toBe(1);
+      const insigniesDespres = await request(app)
+        .get('/api/v1/insignies')
+        .set('Authorization', auth);
+      expect(insigniesDespres.body.descobertes).toBe(2);
     } finally {
       for (const user of users) await sql`delete from auth.users where id = ${user}`.execute(db);
     }

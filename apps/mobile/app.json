@@ -49,10 +49,25 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Talaia fa servir la teva ubicació per recomanar-te els millors llocs per mirar el cel a prop d'on ets."
+          "locationWhenInUsePermission": "Talaia fa servir la teva ubicació per recomanar-te els millors llocs per mirar el cel a prop d'on ets.",
+          "locationAlwaysAndWhenInUsePermission": "Talaia fa servir la teva ubicació, només mentre l’app és oberta, per recomanar-te els millors llocs per mirar el cel a prop d’on ets.",
+          "locationAlwaysPermission": "Talaia fa servir la teva ubicació, només mentre l’app és oberta, per recomanar-te els millors llocs per mirar el cel a prop d’on ets.",
+          "locationFullAccuracyPermission": "Talaia necessita la teva ubicació exacta per calcular on és cada astre a «Apunta al cel».",
+          "motionUsagePermission": "Talaia fa servir el moviment del mòbil a «Apunta al cel» per saber cap on apuntes i ensenyar-te on és cada astre."
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Talaia fa servir el moviment del mòbil a «Apunta al cel» per saber cap on apuntes i ensenyar-te on és cada astre."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Talaia no fa servir Face ID: només desa la sessió de manera segura al mòbil."
+        }
+      ],
       "expo-apple-authentication",
       "expo-font",
       "expo-image",
@@ -75,8 +90,15 @@
         "expo-image-picker",
         {
           "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
-          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
-          "microphonePermission": false
+          "microphonePermission": "Talaia no grava àudio: la càmera només fa fotos de les observacions i ensenya el cel a «Apunta al cel»."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin, i per ensenyar-te sobre la imatge on és cada astre a «Apunta al cel», sense desar-ne cap foto.",
+          "microphonePermission": "Talaia no grava àudio: la càmera només fa fotos de les observacions i ensenya el cel a «Apunta al cel».",
+          "recordAudioAndroid": false
         }
       ]
     ],

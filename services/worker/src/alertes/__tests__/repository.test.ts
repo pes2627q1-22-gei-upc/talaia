@@ -37,7 +37,7 @@ describe('createKyselyAlertesRepository.candidates', () => {
     'inner join "perfils" as "pf" on "pf"."id" = "a"."perfil_id" ' +
     'inner join "punts_observacio" as "p" on "p"."estat" = $1 ' +
     'and st_dwithin("a"."origen", "p"."ubicacio", "a"."distancia_max_km" * 1000) ' +
-    `inner join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = 'cel_estrellat' `;
+    `inner join "index_visibilitat" as "iv" on "iv"."punt_id" = "p"."id" and "iv"."objectiu" = case when "a"."objectiu" in ('pluja_estels', 'via_lactia') then "a"."objectiu" else 'cel_estrellat' end `;
   const NOT_EXISTS = (n: number) =>
     'and not exists (select "n"."alerta_id" from "notificacions_alertes" as "n" ' +
     `where "n"."alerta_id" = "a"."id" and "n"."nit" = cast($${n} as date))`;
@@ -126,6 +126,26 @@ describe('createKyselyAlertesRepository.candidates', () => {
         index: 75,
       },
     ]);
+  });
+});
+
+describe('createKyselyAlertesRepository.candidates · alertes noves (TG-277)', () => {
+  it('amb creadesDesDe només demana les alertes creades a partir d’aquell instant', async () => {
+    const { db, queries } = fakeDb();
+    const creadesDesDe = new Date('2026-11-11T19:00:00.000Z');
+
+    await createKyselyAlertesRepository(db).candidates({ ...PLA, horaAvis: null, creadesDesDe });
+
+    expect(queries[0]?.sql).toMatch(/ and "a"\."data_creacio" >= \$\d+$/);
+    expect(queries[0]?.parameters.at(-1)).toBe(creadesDesDe);
+  });
+
+  it('sense creadesDesDe, cap filtre per la data de creació', async () => {
+    const { db, queries } = fakeDb();
+
+    await createKyselyAlertesRepository(db).candidates(PLA);
+
+    expect(queries[0]?.sql).not.toContain('data_creacio');
   });
 });
 

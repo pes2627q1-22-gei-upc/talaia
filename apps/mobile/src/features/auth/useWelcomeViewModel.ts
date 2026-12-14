@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
+import { openLegal } from '@/core/config/legal';
+
 import { authRepository, type SignInFailureReason } from './authRepository';
 import { signInAndEnsureProfile } from './signIn';
 
@@ -57,7 +59,8 @@ export function useWelcomeViewModel(onSignedIn: (enterApp: () => void) => void =
     appName: t('welcome.appName'),
     tagline: t('welcome.tagline'),
     description: t('welcome.description'),
-    legal: t('welcome.legal'),
+    /** Les condicions i la privacitat que s'accepten, enllaçades (App Store 5.1.1). */
+    legal: { onTerms: () => openLegal('terms'), onPrivacy: () => openLegal('privacy') },
     googleLabel: t(pending === 'google' ? 'welcome.signingIn' : 'welcome.continueGoogle'),
     appleLabel: t(pending === 'apple' ? 'welcome.signingIn' : 'welcome.continueApple'),
     emailLabel: t('welcome.continueEmail'),

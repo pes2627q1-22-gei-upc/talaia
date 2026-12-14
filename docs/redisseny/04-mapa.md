@@ -19,7 +19,7 @@ El Mapa ja és una pestanya (TG-278, fusionada). El redisseny posa ordre en el q
 
 ## Comú a totes les tasques d'aquesta pantalla
 
-- A dalt hi ha la fila de xips (TG-274) i, a la dreta, «A prop meu». El camp «Cerca un punt o un poble» **no es fa** aquest sprint: no el posis.
+- A dalt hi ha la fila de xips (TG-274) i, a la dreta, «A prop meu». El camp «Cerca un punt o un poble» sobre el mapa **no es fa** aquest sprint. La llista de punts del mapa sí que té un cercador (issue de Taiga TG-330, PR #283), com la de la comparació.
 - El marcador d'un punt és l'anell amb la xifra, del color de la franja. El d'un lloc tocat és una agulla en `far` amb l'anell discontinu. No s'han de poder confondre.
 - Els fulls de 09 i 10 són un `Sheet` sobre el mapa, amb la nansa. La barra inferior queda a sota, visible.
 
@@ -36,6 +36,11 @@ El desplegable del fenomen ja no va a «Mostra el mapa», que ha desaparegut, si
 El xip «Miradors» del Figma no es fa: els miradors surten sempre al mapa (TG-311). Cada xip obre un `Sheet` amb les opcions, i en triar-ne una, els marcadors es tornen a calcular. El text del xip és el valor triat.
 
 **Criteri:** canviar el fenomen o la nit canvia les xifres dels marcadors, i el xip diu què s'ha triat.
+
+**Com ha quedat (TG-274 i TG-319, 10/12):**
+- El xip del fenomen diu «Condicions ▾» per defecte, no «Qualsevol cel ras ▾» (canvi del 07/12). Amb les condicions, `/punts` va sense `objectiu`, i cada marcador té el color dels núvols de l'hora en curs: les franges de l'índex aplicades al factor `condicions.nuvols`. No porta xifra ni avís de dia. La llegenda diu «Cel ras», «Alguns núvols» i «Tapat».
+- El full del xip ofereix les condicions i els set objectius d'`OBJECTIUS_INDEX`. Amb un fenomen, `/punts?objectiu=` torna l'índex, i el marcador porta la xifra. Si `actiu` és `false`, el marcador és gris amb un guió. Si no n'hi ha cap d'actiu, surt «No hi ha res a veure ara». La «Llista» rep el fenomen amb el paràmetre `fenomen`.
+- «Aquesta nit ▾» queda fora d'abast: cal un paràmetre de nit a `/punts`.
 
 ---
 

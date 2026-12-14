@@ -48,6 +48,7 @@ function fakeRepository(punts = PUNTS) {
     findPublished: async () => undefined,
     indexHores: async () => [],
     findPublishedMany: async () => [],
+    valoracioLloc: async () => null,
     indexHoresMany: async () => [],
   };
   return repository;

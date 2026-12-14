@@ -1,6 +1,6 @@
 # ADR-0041: Índex per fenomen sobre la v2: la fórmula de l'ADR-0027 amb la Lluna amagada i la humitat
 
-**Estat:** Proposada · **Data:** 2026-11-30 · Concreta l'[ADR-0027](0027-index-per-objectiu.md) sobre l'[ADR-0038](0038-index-v2-lluna-humitat.md) · TG-272 (HU47), TG-273, TG-274
+**Estat:** Acceptada · **Data:** 2026-11-30 · Concreta l'[ADR-0027](0027-index-per-objectiu.md) sobre l'[ADR-0038](0038-index-v2-lluna-humitat.md) · TG-272 (HU47), TG-273, TG-274
 
 ## Context
 
@@ -59,6 +59,7 @@ Exemples (Montsec, SQM 21,6, cel ras):
 - **Implementació (part 2):** migració `20261203221500_index_per_objectiu.sql`; el worker llegeix una vegada per execució les pluges (amb màxim, ZHR i radiant) i els eclipsis **publicats i rellevants per a Catalunya** dels 5 dies de la previsió (`index/calendari.ts`). Si el calendari no es pot llegir, l'execució queda en error i no es desen la pluja ni l'eclipsi d'aquella hora: millor cap fila que un 0 que digui «no n'hi ha cap». Les files dels objectius porten `humitat_corregida` com les de la v2, per citar l'SMC.
 - **Desplegament:** l'esquema nou i el codi d'abans no són compatibles en cap dels dos sentits (el codi nou filtra per `objectiu`; el worker d'abans fa `on conflict (punt_id, hora)`, que amb la clau nova falla). La part 2 i la TG-212 entren a `snapshot` just abans de la release, i mentrestant ningú no fa `supabase db push` des de `snapshot` ni hi executa el worker o l'API contra la base compartida. A la release, primer la migració i, en pocs minuts, el merge a `stable`: l'API d'abans funciona amb la taula migrada, i el worker d'abans perd com a molt una execució.
 - **Alertes:** de moment s'avaluen totes amb el cel estrellat, com fins ara. Avaluar cada alerta amb el seu objectiu és canviar un filtre (`iv.objectiu = a.objectiu`), però canvia quan arriben els avisos: es decideix a part.
+- **Actualització (2026-12-13, TG-289):** les recomanacions i les alertes de `pluja_estels` i `via_lactia` ja fan servir l'índex del seu objectiu. Amb el del cel estrellat, «Pluja d'estels» posava punts a 80+ una nit sense cap pluja activa, mentre el mapa amb el mateix fenomen els ensenyava en gris. La resta d'objectius (els «Aviat») continuen amb el del cel estrellat.
 - **`GET /punts?objectiu=`** (TG-273, Mohamed) llegeix les files de l'objectiu triat, i el desplegable de «Mostra el mapa» (TG-274) l'envia. Vegeu «El mapa: `GET /punts`» a sota.
 
 ### El mapa: `GET /punts` (TG-273)

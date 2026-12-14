@@ -394,7 +394,7 @@ it('un fenomen que no és a la llista ho diu i no s’envia', async () => {
 it('«On» obre el full de punts i el pla porta el punt triat', async () => {
   post.mockResolvedValue(plan);
   const { result } = await renderVm();
-  expect(get).not.toHaveBeenCalledWith('/punts');
+  expect(get.mock.calls.some(([path]) => path === '/punts')).toBe(false);
   await act(async () => result.current.rows.point.onPress());
   expect(result.current.pointSheet.visible).toBe(true);
   await waitFor(() => expect(result.current.pointSheet.status).toBe('ok'));

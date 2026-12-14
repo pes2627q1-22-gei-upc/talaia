@@ -18,6 +18,7 @@ jest.mock('../locationRepository', () => {
   const getCurrentPlace = jest.fn();
   return {
     getCurrentPlace,
+    askForLocation: (refetch: () => Promise<unknown>) => refetch(),
     useCurrentPlaceQuery: () =>
       useQuery({ queryKey: CURRENT_PLACE_KEY, queryFn: getCurrentPlace, retry: false }),
   };
@@ -261,6 +262,13 @@ describe('useExploreViewModel (TG-316)', () => {
       pathname: '/punt/[id]',
       params: { id: 'a', des: 'explora' },
     });
+  });
+
+  it('«Constel·lacions» obre la llista sense cerca ni ubicació', async () => {
+    mockedPlace.mockResolvedValue({ status: 'denied', canAskAgain: true });
+    const { result } = await renderViewModel();
+    await act(async () => result.current.constellations.onPress());
+    expect(push).toHaveBeenCalledWith('/constellacions');
   });
 
   it('sense ubicació, el full es queda obert i diu d’on surts en lloc de no fer res', async () => {

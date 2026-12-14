@@ -53,8 +53,11 @@ export async function fetchPointDetail(
   pointId: string,
   signal?: AbortSignal,
 ): Promise<PointDetailModel> {
+  // Revalida la memòria cau HTTP (`max-age=60`): si no, en tornar després de valorar el lloc
+  // (HU53), iOS dona la fitxa d'abans i la puntuació no canvia, com passava al mapa.
   const fitxa = await apiGet<PuntFitxa>(`/punts/${encodeURIComponent(pointId)}`, undefined, {
     signal,
+    headers: { 'Cache-Control': 'no-cache' },
   });
   return {
     id: fitxa.id,
@@ -69,6 +72,7 @@ export async function fetchPointDetail(
     accessibilitat: fitxa.accessibilitat,
     indexActual: fitxa.index.actual,
     properesHores: fitxa.index.properesHores,
+    valoracio: fitxa.valoracio,
   };
 }
 

@@ -20,7 +20,7 @@ Es registra en deu segons. Té:
 - «Només ho veus tu.»;
 - «Desa l'observació» (principal).
 
-S'hi entra des de la fitxa del pla, durant la franja del pla (TG-303), i des de la fitxa del punt. En desar, si s'ha guanyat un trofeu (TG-207), surt la celebració. Si no, torna on era.
+S'hi entra des de la fitxa del punt, des de l'historial d'observacions («Afegeix una observació», canvi del 07/12) i des d'un pla acabat (l'edició en mode lectura). L'entrada des de la fitxa del pla durant la franja (TG-303) no s'ha fet. En desar, si s'ha guanyat un trofeu (TG-207), surt la celebració. Si no, torna on era.
 
 ## TG-246 i TG-247
 

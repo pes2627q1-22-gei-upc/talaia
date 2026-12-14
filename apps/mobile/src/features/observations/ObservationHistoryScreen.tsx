@@ -8,7 +8,7 @@ import { FlatList, ScrollView, View } from 'react-native';
 
 import { StackTabBar } from '@/core/navigation/StackTabBar';
 import { makeStyles, useTheme } from '@/core/theme/theme';
-import { radii, sizes, spacing } from '@/core/theme/tokens';
+import { linkHitSlop, radii, sizes, spacing } from '@/core/theme/tokens';
 import { useAuthViewModel } from '@/features/auth/useAuthViewModel';
 import { useAchievements } from '@/features/achievements/useAchievements';
 import { AchievementIcon } from '@/features/achievements/AchievementIcon';
@@ -22,6 +22,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { StateMessage } from '@/shared/ui/StateMessage';
 
 import { observationPlace } from './observationPlace';
+import { OBSERVATIONS_KEY } from './observationKeys';
 import { observationsRepository } from './observationsRepository';
 
 const historyIcon = require('@/assets/images/calendar/history.svg');
@@ -102,7 +103,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
     i18n.resolvedLanguage ?? 'ca',
   );
   const query = useQuery({
-    queryKey: ['observacions', user?.id, i18n.resolvedLanguage],
+    queryKey: [...OBSERVATIONS_KEY, user?.id, i18n.resolvedLanguage],
     queryFn: ({ signal }) => observationsRepository.list(signal),
     enabled: !!user,
   });
@@ -209,6 +210,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
             <PressableScale
               accessibilityLabel={t('achievements.trophies')}
               onPress={() => router.push('/trofeus')}
+              hitSlop={linkHitSlop}
             >
               <AppText variant="link" color="far">
                 {t('achievements.viewAll')}
@@ -257,6 +259,7 @@ export function ObservationHistoryScreen({ history = false }: { history?: boolea
             <PressableScale
               accessibilityLabel={t('achievements.badges')}
               onPress={() => router.push('/insignies')}
+              hitSlop={linkHitSlop}
             >
               <AppText variant="link" color="far">
                 {t('achievements.viewAll')}

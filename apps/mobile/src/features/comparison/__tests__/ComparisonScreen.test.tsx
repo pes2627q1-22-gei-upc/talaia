@@ -7,7 +7,10 @@ import i18n from '@/core/i18n';
 
 import { ComparisonScreen } from '../ComparisonScreen';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), canDismiss: jest.fn(() => true) },
+  useLocalSearchParams: () => ({ des: 'llista' }),
+}));
 jest.mock('@/core/api/httpClient', () => ({ apiGet: jest.fn() }));
 jest.mock(
   'react-native-safe-area-context',
@@ -78,6 +81,7 @@ beforeEach(async () => {
 it('cerca amb accents, conserva la selecció i limita la tria a entre dos i quatre punts', async () => {
   await openScreen();
   await screen.findByRole('checkbox', { name: 'Àger, Àger' });
+  expect(screen.getByRole('button', { name: 'Enrere, Llista' })).toBeOnTheScreen();
   const button = () => screen.getByRole('button', { name: 'Compara la selecció' });
   const search = screen.getByLabelText('Cerca per nom o municipi');
   expect(screen.getByPlaceholderText('Cerca per nom o municipi')).toBe(search);

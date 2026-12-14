@@ -199,12 +199,14 @@ describe('el context de la ruta (TG-315)', () => {
   );
 });
 
-it('codifica l’identificador i transmet el senyal de cancel·lació', async () => {
+it('codifica l’identificador, transmet el senyal de cancel·lació i revalida la memòria cau', async () => {
   get.mockResolvedValue(asPointResponse());
   const controller = new AbortController();
   expect(await fetchPointDetail('id/amb espais', controller.signal)).toEqual(point);
+  // Sense revalidar, iOS dona la fitxa d'abans durant 60 s i la puntuació del lloc no canvia.
   expect(get).toHaveBeenCalledWith('/punts/id%2Famb%20espais', undefined, {
     signal: controller.signal,
+    headers: { 'Cache-Control': 'no-cache' },
   });
 });
 
@@ -663,4 +665,20 @@ it('sense hora a l’índex, en diu només que és l’actual', async () => {
 it('calcula el següent refresc després del minut 5 UTC', () => {
   expect(millisecondsUntilNextPointRefresh(Date.parse('2026-10-20T08:05:29Z'))).toBe(1_000);
   expect(millisecondsUntilNextPointRefresh(Date.parse('2026-10-20T08:05:30Z'))).toBe(3_600_000);
+});
+
+it('la puntuació del lloc diu la mitjana amb un decimal i quantes valoracions té (HU53)', async () => {
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current.status).toBe('ok'));
+  expect(result.current.rating).toEqual({
+    label: '★ 4,3 · 12 valoracions',
+    accessibilityLabel: '4,3 de 5 estrelles, 12 valoracions',
+  });
+});
+
+it('un lloc sense valoracions ho diu', async () => {
+  get.mockImplementation(respond({ ...point, valoracio: null }));
+  const { result } = await renderVm();
+  await waitFor(() => expect(result.current.status).toBe('ok'));
+  expect(result.current.rating.label).toBe('Encara sense valoracions');
 });

@@ -3,8 +3,13 @@ import * as Location from 'expo-location';
 
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import {
+  askForLocation,
+  deferLocationPrompt,
   getCurrentPlace,
+  loadLocationDeferral,
   PLACE_NAME_TIMEOUT_MS,
   placeName,
   useCurrentPlaceQuery,
@@ -14,6 +19,7 @@ jest.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted', DENIED: 'denied' },
   Accuracy: { Balanced: 3 },
   requestForegroundPermissionsAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
@@ -99,4 +105,39 @@ it('la consulta de «On veure-ho» no demana permís fins que l’usuari la disp
   });
   expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(location.getCurrentPositionAsync).not.toHaveBeenCalled();
+});
+
+it('amb «Ara no» al primer cop, no demana el permís fins a una acció de l’usuari, també en reobrir l’app', async () => {
+  jest.clearAllMocks();
+  location.getForegroundPermissionsAsync.mockResolvedValue({
+    status: 'undetermined',
+    canAskAgain: true,
+  } as Location.LocationPermissionResponse);
+  location.requestForegroundPermissionsAsync.mockResolvedValue({
+    status: 'denied',
+    canAskAgain: false,
+  } as Location.LocationPermissionResponse);
+
+  const storage = jest.mocked(AsyncStorage);
+  deferLocationPrompt();
+  expect(storage.setItem).toHaveBeenCalledWith('talaia:ubicacio-ajornada', '1');
+  await expect(getCurrentPlace()).resolves.toEqual({ status: 'denied', canAskAgain: true });
+  expect(location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+
+  // En tornar a obrir l'app, l'ajornament es llegeix d'AsyncStorage.
+  storage.getItem.mockResolvedValue('1');
+  await loadLocationDeferral();
+  await getCurrentPlace();
+  expect(location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+
+  await expect(askForLocation(getCurrentPlace)).resolves.toEqual({
+    status: 'denied',
+    canAskAgain: false,
+  });
+  expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(storage.removeItem).toHaveBeenCalledWith('talaia:ubicacio-ajornada');
+  storage.getItem.mockResolvedValue(null);
+  await loadLocationDeferral();
+  await getCurrentPlace();
+  expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2);
 });

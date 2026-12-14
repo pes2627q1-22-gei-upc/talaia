@@ -171,12 +171,13 @@ describe('useNewAlertViewModel', () => {
     expect(result.current.minIndex).toMatchObject({ label: '35, tapat', color: 'tap' });
   });
 
-  it('no deixa triar els fenòmens que encara no tenen índex', async () => {
+  it('no ensenya els fenòmens que encara no tenen índex (res d’«Aviat»)', async () => {
     const { result } = await readyViewModel();
-    const posta = result.current.goals.find((goal) => goal.id === 'posta_sol');
-    expect(posta).toMatchObject({ disabled: true, badge: 'Aviat' });
-    await act(() => posta?.onPress());
-    expect(result.current.goals.find((goal) => goal.selected)?.id).toBe('cel_estrellat');
+    const ids = result.current.goals.map((goal) => goal.id);
+    expect(ids).not.toContain('posta_sol');
+    expect(ids).not.toContain('sortida_sol');
+    expect(ids).not.toContain('eclipsi');
+    expect(ids).toContain('cel_estrellat');
   });
 
   it('crea l’alerta amb el temps convertit a km i els avisos, i diu quants punts ja hi arriben', async () => {

@@ -1,4 +1,4 @@
-import type { IndexHora } from '@talaia/shared';
+import type { IndexHora, PuntFitxa } from '@talaia/shared';
 import request from 'supertest';
 
 import { createApp } from '../app';
@@ -31,18 +31,29 @@ const indexA = (hora: Date, valor: number): IndexHora => ({
   foscorEstimada: true,
 });
 
-type FakeOptions = { punt?: PuntDetall; horesCalculades?: number; error?: Error };
+type FakeOptions = {
+  punt?: PuntDetall;
+  horesCalculades?: number;
+  valoracio?: PuntFitxa['valoracio'];
+  error?: Error;
+};
 
 /**
  * Repositori fals. `indexHores` fa com la taula: hi ha `horesCalculades` hores des de `desDe`
  * (l'hora en curs que demana el servei), i només retorna les de `[desDe, finsA)`.
  */
-function fakeRepository({ punt = PUNT, horesCalculades = 60, error }: FakeOptions = {}) {
+function fakeRepository({
+  punt = PUNT,
+  horesCalculades = 60,
+  valoracio = null,
+  error,
+}: FakeOptions = {}) {
   const repository: PuntsRepository & { rangs: Array<[Date, Date]> } = {
     rangs: [],
     listPublished: async () => [],
     indexVersion: async () => null,
     findPublishedMany: async () => [],
+    valoracioLloc: async () => valoracio,
     indexHoresMany: async () => [],
     async findPublished(id) {
       if (error) throw error;
@@ -160,19 +171,28 @@ describe('GET /api/v1/punts/{id}', () => {
     const fila = { ...PUNT, horitzo_obert: PUNT.horitzoObert, sqm: '21.40' };
     const { db } = fakeDb([fila]);
     const repository = createPuntsRepository(db);
-    const res = await request(appWith({ ...repository, indexHores: async () => [] })).get(
-      `/api/v1/punts/${ID}`,
-    );
+    const res = await request(
+      appWith({ ...repository, indexHores: async () => [], valoracioLloc: async () => null }),
+    ).get(`/api/v1/punts/${ID}`);
     expect(res.status).toBe(200);
     expect(res.body.sqm).toBe(21.4);
     expect(typeof res.body.sqm).toBe('number');
   });
 
-  it('porta Cache-Control fins a la propera hora', async () => {
+  it.each([[{ mitjana: 4.3, total: 12 }], [null]])(
+    'porta la puntuació del lloc: %j (HU53)',
+    async (valoracio) => {
+      const res = await request(appWith(fakeRepository({ valoracio }))).get(`/api/v1/punts/${ID}`);
+      expect(res.status).toBe(200);
+      expect(res.body.valoracio).toEqual(valoracio);
+    },
+  );
+
+  it('porta Cache-Control d’1 minut com a molt: la puntuació canvia amb cada observació', async () => {
     const res = await request(appWith()).get(`/api/v1/punts/${ID}`);
     const maxAge = Number(/max-age=(\d+)/.exec(res.headers['cache-control'] ?? '')?.[1]);
     expect(maxAge).toBeGreaterThan(0);
-    expect(maxAge).toBeLessThanOrEqual(3600);
+    expect(maxAge).toBeLessThanOrEqual(60);
   });
 
   it('un punt que no existeix o no és publicat → 404 punt_not_found', async () => {
@@ -215,7 +235,7 @@ describe('GET /api/v1/punts/{id}', () => {
     const ruta = res.body.paths['/punts/{id}'];
     expect(Object.keys(ruta.get.responses)).toEqual(['200', '400', '404', '503']);
     expect(res.body.components.schemas.PuntFitxa.required).toEqual(
-      expect.arrayContaining(['sqm', 'index', 'descripcio']),
+      expect.arrayContaining(['sqm', 'index', 'descripcio', 'valoracio']),
     );
   });
 });

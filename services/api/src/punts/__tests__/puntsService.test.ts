@@ -80,6 +80,7 @@ describe('getComparacio', () => {
         if (error) throw error;
         return punts.filter((p) => ids.includes(p.id));
       },
+      valoracioLloc: async () => null,
       indexHoresMany: async () => files,
     };
     return createPuntsService(cache, repository);

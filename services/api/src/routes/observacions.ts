@@ -7,6 +7,7 @@ import {
   type FotoRegistre,
   type PujadaFoto,
   type RegistreObservacio,
+  type RegistreObservacioCanvis,
   type RegistreObservacioCreat,
   type RegistreObservacioNou,
   type ResumRegistreObservacio,
@@ -41,6 +42,40 @@ const FotoNovaSchema: z.ZodType<FotoNova> = z
   })
   .meta({ id: 'FotoNova' });
 
+const DataHoraSchema = z.iso
+  .datetime({ offset: true, error: 'dataHora ha de ser una data ISO 8601 amb zona' })
+  // Fora d'aquests anys, `defaultNight` no pot calcular la nit (`NightSchema`).
+  .refine((dataHora) => isYearInRange(new Date(dataHora).getUTCFullYear()), {
+    error: `dataHora ha de ser entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}`,
+  })
+  .meta({
+    description: `Entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}, i com a molt 1 h en el futur`,
+    example: '2026-11-28T21:00:00Z',
+  });
+
+const ValoracioSchema = z
+  .number({ error: 'valoracio ha de ser un enter de 1 a 5' })
+  .int({ error: 'valoracio ha de ser un enter de 1 a 5' })
+  .min(1, { error: 'valoracio ha de ser un enter de 1 a 5' })
+  .max(5, { error: 'valoracio ha de ser un enter de 1 a 5' });
+
+const NotesSchema = z
+  .string({ error: 'notes ha de ser un text' })
+  .min(1, { error: 'notes no pot ser buit' })
+  .max(2000, { error: 'notes pot tenir com a molt 2000 caràcters' })
+  // Postgres no desa el caràcter nul en un `text`: sense això, 503 en lloc de 400.
+  .refine((text) => !text.includes('\u0000'), { error: 'notes no pot tenir el caràcter nul' })
+  .nullable();
+
+const EsdevenimentIdSchema = z
+  .string({ error: 'esdevenimentId ha de ser un text' })
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+    error: "esdevenimentId ha de ser l'id d'un esdeveniment",
+  })
+  .max(200, { error: "esdevenimentId ha de ser l'id d'un esdeveniment" })
+  .nullable()
+  .meta({ description: 'L’`id` de `GET /esdeveniments/{id}`', example: 'geminides-2026' });
+
 /**
  * HU21: el lloc (un punt o un mirador personal, TG-321), data i hora, valoració, notes, fenomen
  * opcional i les fotos que es pujaran. Estricte: un camp desconegut (per exemple un `perfilId`) és
@@ -56,38 +91,20 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
       description:
         'Un mirador personal de l’usuari que no s’ha esborrat (`id` de `GET /perfil/miradors`). Exactament un de `puntId` i `miradorId`.',
     }),
-    dataHora: z.iso
-      .datetime({ offset: true, error: 'dataHora ha de ser una data ISO 8601 amb zona' })
-      // Fora d'aquests anys, `defaultNight` no pot calcular la nit (`NightSchema`).
-      .refine((dataHora) => isYearInRange(new Date(dataHora).getUTCFullYear()), {
-        error: `dataHora ha de ser entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}`,
-      })
-      .meta({
-        description: `Entre el ${NIGHT_YEAR_MIN} i el ${NIGHT_YEAR_MAX}, i com a molt 1 h en el futur`,
-        example: '2026-11-28T21:00:00Z',
-      }),
-    valoracio: z
-      .number({ error: 'valoracio ha de ser un enter de 1 a 5' })
-      .int({ error: 'valoracio ha de ser un enter de 1 a 5' })
-      .min(1, { error: 'valoracio ha de ser un enter de 1 a 5' })
-      .max(5, { error: 'valoracio ha de ser un enter de 1 a 5' }),
-    notes: z
-      .string({ error: 'notes ha de ser un text' })
-      .min(1, { error: 'notes no pot ser buit' })
-      .max(2000, { error: 'notes pot tenir com a molt 2000 caràcters' })
-      // Postgres no desa el caràcter nul en un `text`: sense això, 503 en lloc de 400.
-      .refine((text) => !text.includes('\u0000'), { error: 'notes no pot tenir el caràcter nul' })
-      .nullable()
-      .optional(),
-    esdevenimentId: z
-      .string({ error: 'esdevenimentId ha de ser un text' })
-      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
-        error: "esdevenimentId ha de ser l'id d'un esdeveniment",
-      })
-      .max(200, { error: "esdevenimentId ha de ser l'id d'un esdeveniment" })
-      .nullable()
+    dataHora: DataHoraSchema,
+    valoracio: ValoracioSchema.meta({ description: 'La valoració de la nit, privada' }),
+    valoracioLloc: z
+      .number({ error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .int({ error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .min(1, { error: 'valoracioLloc ha de ser un enter de 1 a 5' })
+      .max(5, { error: 'valoracioLloc ha de ser un enter de 1 a 5' })
       .optional()
-      .meta({ description: 'L’`id` de `GET /esdeveniments/{id}`', example: 'geminides-2026' }),
+      .meta({
+        description:
+          'La valoració del lloc (HU53), només amb `puntId`. Compta per a la mitjana de `GET /punts/{id}`, que és pública i no diu de qui són.',
+      }),
+    notes: NotesSchema.optional(),
+    esdevenimentId: EsdevenimentIdSchema.optional(),
     fotos: z
       .array(FotoNovaSchema)
       .max(MAX_FOTOS_REGISTRE, {
@@ -101,7 +118,29 @@ const RegistreObservacioNouSchema: z.ZodType<RegistreObservacioNou> = z
   .refine((registre) => (registre.puntId === undefined) !== (registre.miradorId === undefined), {
     error: 'Cal exactament un de puntId i miradorId',
   })
+  .refine((registre) => registre.valoracioLloc === undefined || registre.miradorId === undefined, {
+    error: 'valoracioLloc només es pot enviar amb puntId',
+  })
   .meta({ id: 'RegistreObservacioNou' });
+
+/**
+ * HU23: només els camps que canvien, almenys un. Estricte: el lloc (`puntId`, `miradorId`) no es
+ * pot canviar, i qualsevol altre camp és un 400.
+ */
+const RegistreObservacioCanvisSchema: z.ZodType<RegistreObservacioCanvis> = z
+  .strictObject({
+    dataHora: DataHoraSchema.optional(),
+    valoracio: ValoracioSchema.optional(),
+    notes: NotesSchema.optional().meta({ description: '`null` treu les notes' }),
+    esdevenimentId: EsdevenimentIdSchema.optional().meta({
+      description: '`null` treu el fenomen',
+      example: 'geminides-2026',
+    }),
+  })
+  .refine((canvis) => Object.keys(canvis).length > 0, {
+    error: 'Cal almenys un camp: dataHora, valoracio, notes o esdevenimentId',
+  })
+  .meta({ id: 'RegistreObservacioCanvis' });
 
 const FotoRegistreSchema: z.ZodType<FotoRegistre> = z
   .object({
@@ -192,6 +231,10 @@ const RegistreParamsSchema = z.object({
   id: z.uuid({ error: 'id ha de ser un UUID' }).meta({ description: 'L’`id` de l’observació' }),
 });
 
+const FotoParamsSchema = RegistreParamsSchema.extend({
+  fotoId: z.uuid({ error: 'fotoId ha de ser un UUID' }).meta({ description: 'L’`id` de la foto' }),
+});
+
 const AcceptLanguageHeaders = z.object({
   'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
 });
@@ -253,7 +296,7 @@ registry.registerPath({
       content: { 'application/json': { schema: RegistreObservacioCreatSchema } },
     },
     400: errorResponse(
-      '`validation_error`: el cos no és vàlid (cap o tots dos de `puntId` i `miradorId`, valoració fora de 1–5, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
+      '`validation_error`: el cos no és vàlid (cap o tots dos de `puntId` i `miradorId`, valoració fora de 1–5, `valoracioLloc` amb `miradorId`, més de 5 fotos, un tipus de fitxer no admès, `dataHora` a més d’1 h en el futur o fora dels anys en què es pot calcular la nit…)',
     ),
     404: errorResponse(NO_PROFILE),
     409: errorResponse(
@@ -337,6 +380,106 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  method: 'patch',
+  path: '/observacions/{id}',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Modifica una observació de l’usuari autenticat (HU23)',
+  description:
+    'Només els camps que canvien. El lloc no es pot canviar. `notes: null` i `esdevenimentId: null` els treuen. Si canvia el fenomen o la `dataHora`, el fenomen es torna a validar amb la finestra d’observació, com al `POST`. Si canvia la `dataHora`, no pot coincidir amb una altra observació seva al mateix lloc (punt o mirador). Una observació d’un punt retirat o d’un mirador esborrat es pot continuar modificant. **Si s’hi posa un fenomen o es canvia la `dataHora`, s’atorguen els trofeus i les insígnies que la correcció completa (no es tornen a la resposta); no se’n treu cap.** Respon com `GET /observacions/{id}`, amb les URL signades de les fotos.',
+  request: {
+    headers: AcceptLanguageHeaders,
+    params: RegistreParamsSchema,
+    body: {
+      required: true,
+      content: { 'application/json': { schema: RegistreObservacioCanvisSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'L’observació modificada',
+      content: { 'application/json': { schema: RegistreObservacioSchema } },
+    },
+    400: errorResponse(
+      '`validation_error`: cos buit, un camp desconegut (també `puntId` o `miradorId`), un valor fora de rang o una `dataHora` a més d’1 h en el futur',
+    ),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
+    ),
+    409: errorResponse(
+      '`observation_already_exists`: ja té una altra observació en aquest lloc amb la nova `dataHora`',
+    ),
+    422: errorResponse(
+      '`event_not_found`: cap esdeveniment públic amb aquest id; `event_outside_observation_window`: la `dataHora` no encaixa amb la finestra del fenomen',
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(UNAVAILABLE_LECTURA),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/observacions/{id}',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Esborra una observació de l’usuari autenticat i les seves fotos (HU24)',
+  description:
+    'Primer s’esborra l’observació, amb les fotos, a la base de dades: si falla, respon 503 `service_unavailable` i no s’esborra res. Després, ja confirmat l’esborrat, s’esborren els fitxers del bucket amb un temps límit de 5 s. Si Storage falla o no respon a temps, respon 204 igualment (l’observació ja no hi és) i els camins dels fitxers que poden haver quedat orfes s’escriuen al log de l’API. No es pot desfer. **Esborrar una observació no treu cap trofeu ni insígnia ja guanyats**, encara que l’observació hagi estat la que els va atorgar. Una observació d’un altre usuari respon igual que una que no existeix.',
+  request: { params: RegistreParamsSchema },
+  responses: {
+    204: { description: 'L’observació i les seves fotos s’han esborrat' },
+    400: errorResponse('`validation_error`: l’`id` no és un UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(
+      `${UNAVAILABLE_LECTURA}; \`service_unavailable\`: la base de dades ha fallat en esborrar-la (no s’ha esborrat res; es pot tornar a provar)`,
+    ),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/observacions/{id}/fotos/{fotoId}',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Treu una foto d’una observació pròpia (HU23)',
+  description:
+    'Esborra el fitxer i la foto, i en deixa lliure la posició (`ordre`) per a una foto nova. El fitxer s’esborra abans del commit: si Storage falla, respon 503 i la foto es manté sencera. Si el fitxer ja s’ha esborrat però després falla la base de dades, respon 503 i la foto continua a l’observació sense fitxer (`url: null`); tornar-la a treure l’acaba d’esborrar, perquè un camí que ja no hi és no és cap error a Storage.',
+  request: { params: FotoParamsSchema },
+  responses: {
+    204: { description: 'La foto s’ha esborrat' },
+    400: errorResponse('`validation_error`: l’`id` o el `fotoId` no són UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; \`photo_not_found\`: l’observació no té cap foto amb aquest \`fotoId\`; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(UNAVAILABLE),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/observacions/{id}/fotos/{fotoId}/pujada',
+  tags: ['Observacions'],
+  security: [{ BearerSupabase: [] }],
+  summary: 'Confirma la pujada d’una foto a Storage (TG-205)',
+  description:
+    'L’app la crida després de pujar el fitxer amb el `token` de `POST /observacions` o `POST /observacions/{id}/fotos`. Si l’observació o la foto ja no existeixen (per exemple, s’han esborrat mentre es pujava), esborra el fitxer de Storage perquè no quedi orfe i respon 404; si Storage falla, el 404 es manté i l’error només s’escriu al log. L’app no dona la pujada per fallida si aquesta crida falla, perquè el fitxer ja hi és: ho escriu al log i continua. Una pujada que acaba sense aquesta crida (l’app es tanca o la crida falla) pot deixar el fitxer al bucket.',
+  request: { params: FotoParamsSchema },
+  responses: {
+    204: { description: 'La foto existeix: la pujada queda confirmada' },
+    400: errorResponse('`validation_error`: l’`id` o el `fotoId` no són UUID'),
+    404: errorResponse(
+      `\`observation_not_found\`: l’usuari no té cap observació amb aquest \`id\`; \`photo_not_found\`: l’observació no té cap foto amb aquest \`fotoId\`.; ${NO_PROFILE}`,
+    ),
+    ...ERRORS_AUTH,
+    503: errorResponse(`No es pot validar el JWT de Supabase; ${NO_DB}`),
+  },
+});
+
 /** El perfil de l'usuari del JWT, que `requireUser` ha llegit. Mai no surt de la petició. */
 export function currentPerfilId(req: Request): string {
   const perfilId = (req as AuthenticatedRequest).account?.perfilId;
@@ -382,6 +525,38 @@ export function createObservacionsRouter({
       .set(NO_CACHE)
       .status(201)
       .json(await service.addFoto(perfilId, id, foto));
+  });
+
+  router.patch('/:id', async (req, res) => {
+    const { id } = RegistreParamsSchema.parse(req.params);
+    const canvis = RegistreObservacioCanvisSchema.parse(req.body ?? {});
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    res.set(NO_CACHE).json(await service.update(perfilId, id, canvis, req.get('Accept-Language')));
+  });
+
+  router.delete('/:id', async (req, res) => {
+    const { id } = RegistreParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.remove(perfilId, id);
+    res.set(NO_CACHE).status(204).end();
+  });
+
+  router.post('/:id/fotos/:fotoId/pujada', async (req, res) => {
+    const { id, fotoId } = FotoParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.confirmFoto(perfilId, id, fotoId);
+    res.set(NO_CACHE).status(204).end();
+  });
+
+  router.delete('/:id/fotos/:fotoId', async (req, res) => {
+    const { id, fotoId } = FotoParamsSchema.parse(req.params);
+    const perfilId = currentPerfilId(req);
+    if (!service) throw databaseUnavailable();
+    await service.removeFoto(perfilId, id, fotoId);
+    res.set(NO_CACHE).status(204).end();
   });
 
   router.get('/', async (req, res) => {

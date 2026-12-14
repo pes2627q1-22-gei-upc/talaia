@@ -9,7 +9,7 @@ import type { TabName } from './StackTabBar';
  * l'enrere («Enrere, {{to}}»), on va si no hi ha historial i la pestanya que marca la barra
  * (ADR-0043).
  */
-export type OriginKey = 'resultats' | 'mapa' | 'miradors' | 'explora' | 'pla' | 'avis';
+export type OriginKey = 'resultats' | 'mapa' | 'llista' | 'miradors' | 'explora' | 'pla' | 'avis';
 
 /**
  * Sense historial (un enllaç), l'enrere va a `fallback`. Els resultats i el pla no es poden refer
@@ -19,6 +19,7 @@ export type OriginKey = 'resultats' | 'mapa' | 'miradors' | 'explora' | 'pla' | 
 const ORIGINS = {
   resultats: { to: 'nav.origins.results', tab: '(explora)', fallback: '/' },
   mapa: { to: 'tabs.map', tab: 'mapa', fallback: '/mapa' },
+  llista: { to: 'map.list', tab: 'mapa', fallback: '/mapa' },
   miradors: { to: 'profile.savedPoints', tab: 'perfil', fallback: '/favorits' },
   explora: { to: 'tabs.explore', tab: '(explora)', fallback: '/' },
   pla: { to: 'nav.origins.plan', tab: 'perfil', fallback: '/plans' },

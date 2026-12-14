@@ -1,4 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { colors } from '@/core/theme/tokens';
 
 import type { IndexHour } from '@/features/point/useIndexHours';
 
@@ -65,7 +68,11 @@ const states: [string, SpotState][] = [
   ],
 ];
 
-const card = (state: SpotState, actions: SpotCardModel['actions']): SpotCardModel => ({
+const card = (
+  state: SpotState,
+  actions: SpotCardModel['actions'],
+  save: SpotCardModel['save'] = null,
+): SpotCardModel => ({
   title: 'Punt triat al mapa',
   notCatalog: 'No és un punt del catàleg',
   coords: 'Lat 42,01 · Lon 1,31',
@@ -73,6 +80,7 @@ const card = (state: SpotState, actions: SpotCardModel['actions']): SpotCardMode
   closeLabel: 'Tanca',
   onClose: jest.fn(),
   state,
+  save,
   actions,
 });
 
@@ -83,16 +91,16 @@ describe('SpotCard: accions de segon nivell (TG-215)', () => {
     await render(
       <SpotCard
         card={card(state, [
-          { label: 'Proposa aquest lloc', onPress: propose },
+          { label: "Proposa'l com a punt", onPress: propose },
           { label: 'Desa com a mirador', onPress: save },
         ])}
       />,
     );
     expect(screen.getAllByRole('link')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Proposa aquest lloc' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: "Proposa'l com a punt" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'Desa com a mirador' }));
     expect(save).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole('link', { name: 'Proposa aquest lloc' }));
+    await fireEvent.press(screen.getByRole('link', { name: "Proposa'l com a punt" }));
     expect(propose).toHaveBeenCalledTimes(1);
   });
 
@@ -113,5 +121,70 @@ describe('SpotCard: la previsió del lloc (HU52)', () => {
 
     await fireEvent.press(screen.getByLabelText('21:00: índex 45 de 100'));
     expect(screen.getByText("Per què a les 21:00 l'índex és 45")).toBeOnTheScreen();
+  });
+});
+
+describe('SpotCard: «Desa com a mirador» (TG-311)', () => {
+  const save = (primary: boolean, extra: Partial<NonNullable<SpotCardModel['save']>> = {}) => ({
+    label: 'Desa com a mirador',
+    onPress: jest.fn(),
+    primary,
+    disabled: false,
+    hint: null,
+    ...extra,
+  });
+  /** El fons del botó: `far` és el principal i `sheet`, el secundari. */
+  const background = (name: string) =>
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style).backgroundColor;
+  const retry = { label: 'Torna-ho a provar', onPress: jest.fn() };
+
+  it('abans de calcular: «Calcula l’índex aquí» principal i el mirador secundari, al costat', async () => {
+    const model = save(false);
+    await render(<SpotCard card={card(states[0]![1], [], model)} />);
+    expect(background("Calcula l'índex aquí")).toBe(colors.far);
+    expect(background('Desa com a mirador')).toBe(colors.sheet);
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa com a mirador' }));
+    expect(model.onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('amb el resultat, el mirador és l’únic botó principal', async () => {
+    await render(<SpotCard card={card(forecast, [], save(true))} />);
+    expect(background('Desa com a mirador')).toBe(colors.far);
+    expect(screen.queryByRole('button', { name: "Calcula l'índex aquí" })).toBeNull();
+  });
+
+  it('amb un error: «Torna-ho a provar» és el botó principal i el mirador, el secundari', async () => {
+    await render(
+      <SpotCard
+        card={card(
+          { kind: 'problem', title: 'Error', description: 'Ara no.', action: retry },
+          [],
+          save(false),
+        )}
+      />,
+    );
+    expect(background('Torna-ho a provar')).toBe(colors.far);
+    expect(background('Desa com a mirador')).toBe(colors.sheet);
+    await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
+    expect(retry.onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('sense sessió: desactivat i amb la pista', async () => {
+    const model = save(false, { disabled: true, hint: 'Inicia la sessió per desar miradors.' });
+    await render(<SpotCard card={card(states[0]![1], [], model)} />);
+    expect(screen.getByRole('button', { name: 'Desa com a mirador' })).toBeDisabled();
+    expect(screen.getByText('Inicia la sessió per desar miradors.')).toBeOnTheScreen();
+  });
+
+  it('fora de Catalunya, ni el mirador ni cap altre botó', async () => {
+    await render(
+      <SpotCard
+        card={card(
+          { kind: 'problem', title: 'Fora', description: 'Fora de Catalunya.', action: null },
+          [],
+        )}
+      />,
+    );
+    expect(screen.queryAllByRole('button', { name: /mirador|Torna-ho/ })).toHaveLength(0);
   });
 });

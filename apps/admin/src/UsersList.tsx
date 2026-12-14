@@ -150,7 +150,9 @@ export function UsersList({ accessToken, currentUserId, active, onAccessDenied }
 
   return (
     <section aria-labelledby="users-heading">
-      <h2 id="users-heading">Usuaris</h2>
+      <div className="punts-heading-row">
+        <h2 id="users-heading">Usuaris</h2>
+      </div>
       {notice ? (
         <p ref={feedbackRef} tabIndex={-1} className="admin-message" role="status">
           {notice}

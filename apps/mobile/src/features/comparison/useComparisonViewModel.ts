@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { foldSearch } from '@/shared/utils/foldSearch';
+
 import { useMapPointsQuery } from '../map/mapRepository';
 
 import { useComparisonQuery } from './comparisonRepository';
-
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 export function useComparisonViewModel() {
   const { i18n, t } = useTranslation();
@@ -17,12 +17,12 @@ export function useComparisonViewModel() {
   const comparison = useComparisonQuery(submitted);
 
   const points = useMemo(() => {
-    const term = fold(search);
+    const term = foldSearch(search);
     return (catalog.data?.features ?? [])
       .map(({ properties }) => properties)
       .filter(
         ({ id, nom, municipi }) =>
-          selected.includes(id) || fold(nom + ' ' + municipi).includes(term),
+          selected.includes(id) || foldSearch(nom + ' ' + municipi).includes(term),
       )
       .sort((a, b) => {
         const selectionOrder = Number(selected.includes(b.id)) - Number(selected.includes(a.id));

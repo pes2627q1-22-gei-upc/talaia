@@ -75,7 +75,7 @@ El camí de «vull veure això» fins a tenir un pla. Avui té 8 tocs, perd el f
 
 **Qui:** Vinyet · **Quan:** 02–03/12
 
-El cor de la fitxa va fix a la capçalera, a la dreta i al costat de «Comparteix», i no se'n va en desplaçar la pantalla. És el component d'icona rodó de 44, i quan està desat, el cor és ple i en `far`. Les etiquetes són «Desa com a mirador» i «Treu dels miradors». Quan hi hagi la TG-311 i la TG-312, el que es desa és un mirador. Mentre no hi siguin, és el favorit d'ara.
+El cor de la fitxa va fix a la capçalera, a la dreta i al costat de «Comparteix», i no se'n va en desplaçar la pantalla. És el component d'icona rodó de 44, i quan està desat, el cor és ple i en `far`. Les etiquetes són «Desa als favorits» i «Treu dels favorits». El cor gestiona el favorit del punt; no crea cap mirador personal.
 
 ---
 
@@ -116,6 +116,8 @@ No toquis la capçalera ni els botons de baix.
      - Codi per unir-s'hi (TG-303);
      - Al calendari del mòbil.
    - el botó principal: «Com arribar» abans de la nit, i «Registra l'observació» durant la franja del pla (TG-201).
+
+   **Estat a 12/12:** la fitxa del pla (TG-303) no té l'`IndexIndicator`, la fila «Al calendari del mòbil» ni «Registra l'observació»: el registre s'obre des de l'edició d'un pla acabat (en mode lectura), des de la fitxa del punt i des de l'historial. «Apunta al cel» espera la TG-246.
    - la barra inferior, amb Perfil marcat (`StackTabBar`, TG-314).
 
    Les files i els botons de tasques que encara no hi són no surten.

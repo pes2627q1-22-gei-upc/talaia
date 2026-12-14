@@ -13,6 +13,23 @@ import { type ChatRow, usePlanChatViewModel } from './usePlanChatViewModel';
 
 const SKELETON_BLOCKS = [48, 64, 48];
 
+type Vm = ReturnType<typeof usePlanChatViewModel>;
+
+/** «Carrega els anteriors» i, si no s'han pogut carregar, l'error i «Torna-ho a provar». */
+function Older({ older }: { older: NonNullable<Vm['older']> }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.older}>
+      {older.error ? (
+        <AppText variant="small" color="tap" accessibilityRole="alert" style={styles.center}>
+          {older.error}
+        </AppText>
+      ) : null}
+      <Button label={older.label} onPress={older.onPress} variant="text" disabled={older.loading} />
+    </View>
+  );
+}
+
 function Message({ row }: { row: ChatRow }) {
   const styles = useStyles();
   return (
@@ -38,85 +55,86 @@ function Message({ row }: { row: ChatRow }) {
   );
 }
 
-/** El xat d'un pla (`/pla/[id]/xat`, HU50, TG-304). */
+/**
+ * El xat d'un pla (`/pla/[id]/xat`, HU50, TG-304). Com les altres pantalles amb un camp
+ * (`EmailLoginScreen`, `MyProfileScreen`), el `KeyboardAvoidingView` embolcalla tota la `Screen`:
+ * comença a dalt de la pantalla i el compte del teclat no ha de restar l'alçada de la capçalera.
+ */
 export function PlanChatScreen({ planId }: { planId: string }) {
   const styles = useStyles();
   const vm = usePlanChatViewModel(planId);
   return (
-    <Screen stackedHeader title={vm.title} back={vm.back}>
-      {vm.state === 'loading' ? (
-        <View style={styles.list} testID="chat-loading">
-          {SKELETON_BLOCKS.map((height, index) => (
-            <Skeleton key={index} height={height} radius="lg" />
-          ))}
-        </View>
-      ) : vm.state === 'missing' ? (
-        <StateMessage fill title={vm.missing.title} message={vm.missing.message} />
-      ) : vm.state === 'error' ? (
-        <StateMessage fill title={vm.error.title} action={vm.error.action} />
-      ) : (
-        <KeyboardAvoidingView
-          style={styles.body}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          {vm.rows.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <AppText variant="small" color="boira" style={styles.empty}>
-                {vm.empty}
-              </AppText>
-            </View>
-          ) : (
-            <FlatList
-              // Invertida: els nous a baix i, a dalt de tot, els anteriors.
-              inverted
-              data={[...vm.rows].reverse()}
-              keyExtractor={(row) => row.id}
-              renderItem={({ item }) => <Message row={item} />}
-              contentContainerStyle={styles.list}
-              ListFooterComponent={
-                vm.older ? (
-                  <Button
-                    label={vm.older.label}
-                    onPress={vm.older.onPress}
-                    variant="text"
-                    disabled={vm.older.loading}
-                  />
-                ) : undefined
-              }
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            />
-          )}
-          <View style={styles.composer}>
-            <View style={styles.input}>
-              <TextField
-                label={vm.composer.label}
-                hideLabel
-                placeholder={vm.composer.placeholder}
-                value={vm.composer.value}
-                onChangeText={vm.composer.onChange}
-                maxLength={vm.composer.maxLength}
-                multiline
-                error={vm.composer.error}
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      testID="chat-keyboard"
+    >
+      <Screen stackedHeader title={vm.title} back={vm.back}>
+        {vm.state === 'loading' ? (
+          <View style={styles.list} testID="chat-loading">
+            {SKELETON_BLOCKS.map((height, index) => (
+              <Skeleton key={index} height={height} radius="lg" />
+            ))}
+          </View>
+        ) : vm.state === 'missing' ? (
+          <StateMessage fill title={vm.missing.title} message={vm.missing.message} />
+        ) : vm.state === 'error' ? (
+          <StateMessage fill title={vm.error.title} action={vm.error.action} />
+        ) : (
+          <View style={styles.body}>
+            {vm.rows.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <AppText variant="small" color="boira" style={styles.empty}>
+                  {vm.empty}
+                </AppText>
+              </View>
+            ) : (
+              <FlatList
+                // Invertida: els nous a baix i, a dalt de tot, els anteriors.
+                inverted
+                data={[...vm.rows].reverse()}
+                keyExtractor={(row) => row.id}
+                renderItem={({ item }) => <Message row={item} />}
+                contentContainerStyle={styles.list}
+                ListFooterComponent={vm.older ? <Older older={vm.older} /> : undefined}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              />
+            )}
+            <View style={styles.composer}>
+              <View style={styles.input}>
+                <TextField
+                  label={vm.composer.label}
+                  hideLabel
+                  placeholder={vm.composer.placeholder}
+                  value={vm.composer.value}
+                  onChangeText={vm.composer.onChange}
+                  maxLength={vm.composer.maxLength}
+                  multiline
+                  error={vm.composer.error}
+                />
+              </View>
+              <Button
+                label={vm.composer.sendLabel}
+                onPress={vm.composer.onSend}
+                disabled={!vm.composer.canSend}
               />
             </View>
-            <Button
-              label={vm.composer.sendLabel}
-              onPress={vm.composer.onSend}
-              disabled={!vm.composer.canSend}
-            />
           </View>
-        </KeyboardAvoidingView>
-      )}
-    </Screen>
+        )}
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  root: { flex: 1 },
   body: { flex: 1 },
   list: { gap: spacing.ms, paddingVertical: spacing.md, flexGrow: 1 },
   emptyBox: { flex: 1, justifyContent: 'center' },
   empty: { textAlign: 'center' },
+  older: { gap: spacing.xs, alignItems: 'center' },
+  center: { textAlign: 'center' },
   message: { gap: spacing.xxs, maxWidth: '82%' },
   mine: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   other: { alignSelf: 'flex-start', alignItems: 'flex-start' },

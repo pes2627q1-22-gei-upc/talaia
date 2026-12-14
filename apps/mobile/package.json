@@ -17,6 +17,7 @@
     "expo-apple-authentication": "~58.0.2",
     "expo-brightness": "~58.0.3",
     "expo-calendar": "~58.0.8",
+    "expo-camera": "~58.0.12",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.7",
     "expo-dev-client": "~58.0.18",
@@ -72,7 +73,8 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "eas-build-post-install": "node scripts/eas-gradle.mjs"
   },
   "private": true,
   "jest": {
@@ -121,6 +123,7 @@
           "/node_modules/",
           "/src/features/map/__tests__/NightMap\\.test\\.tsx",
           "/src/features/map/__tests__/pointMarkers\\.images\\.test\\.ts",
+          "/src/features/map/__tests__/personalMarkers\\.test\\.ts",
           "/src/features/point/__tests__/PointLocationMap\\.test\\.tsx",
           "/src/features/alerts/__tests__/ZonePickerMap\\.test\\.tsx"
         ]
@@ -131,6 +134,7 @@
         "testMatch": [
           "<rootDir>/src/features/map/__tests__/NightMap.test.tsx",
           "<rootDir>/src/features/map/__tests__/pointMarkers.images.test.ts",
+          "<rootDir>/src/features/map/__tests__/personalMarkers.test.ts",
           "<rootDir>/src/features/point/__tests__/PointLocationMap.test.tsx",
           "<rootDir>/src/features/alerts/__tests__/ZonePickerMap.test.tsx"
         ],

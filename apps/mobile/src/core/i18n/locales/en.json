@@ -48,11 +48,38 @@
     "error": "Could not load comparison"
   },
   "map": {
-    "phenomenon": "Any clear sky",
+    "pointCard": {
+      "subtitle": "Observation point · {{municipality}}",
+      "conditions": "Current conditions",
+      "at": "At {{time}}",
+      "humidityUnavailable": "Humidity unavailable",
+      "inactive": "This phenomenon cannot be observed now",
+      "unavailable": "Conditions unavailable",
+      "open": "Open details",
+      "darknessHint": "Darkness reflects light pollution at this place."
+    },
+    "conditions": "Conditions",
+    "phenomenonSheet": {
+      "title": "What do you want to see on the map?",
+      "conditions": "What the sky is like now: the clouds at each place, without a score",
+      "hint": "Choose whether to see the conditions or a phenomenon's index"
+    },
+    "clouds": {
+      "ras": "Clear sky",
+      "jus": "Some clouds",
+      "tap": "Overcast"
+    },
     "list": "List",
     "listOrderName": "Sorted alphabetically",
     "listOrderIndex": "Sorted by index",
     "legend": "Legend",
+    "viewpoints": "Your viewpoints",
+    "viewpointsError": "Could not load your viewpoints",
+    "listNoMatches": "No points or viewpoints match your search",
+    "favorite": "Favorite point",
+    "placesTitle": "Places on the map",
+    "viewpointHint": "Tap a viewpoint to open it on the map.",
+    "pointHint": "Tap a point to see its details.",
     "listTitle": "Map points",
     "userLocation": "Your location",
     "a11y": "Night map of Catalonia with its terrain",
@@ -61,8 +88,8 @@
     "pointsEmptyHint": "Please try again later.",
     "pointsEmpty": "No locations are available yet",
     "retry": "Try again",
-    "daytime": "It's daytime",
-    "daytimeHint": "The index counts from dusk.",
+    "inactive": "Nothing to see right now",
+    "inactiveHint": "This phenomenon isn't happening at this time. Try another one or come back later.",
     "origin": "Where you start from",
     "nearby": "Show the best spots near you",
     "pick": {
@@ -108,7 +135,11 @@
         "title": "We couldn't calculate the index",
         "description": "Try again in a little while."
       },
-      "propose": "Suggest this place"
+      "propose": "Propose it as a point",
+      "save": "Save as viewpoint",
+      "saveLogin": "Sign in to save viewpoints.",
+      "viewpoint": "Your viewpoint",
+      "viewpointSaved": "Saved to your viewpoints"
     }
   },
   "calendar": {
@@ -209,7 +240,9 @@
     "notFoundMessage": "Go back to the list and choose another one.",
     "errorTitle": "We couldn't load the constellation",
     "errorMessage": "Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "pointSky": "Point at the sky",
+    "whereToSee": "Where to see it"
   },
   "event": {
     "radiant": "Radiant",
@@ -250,7 +283,8 @@
     "errorMessage": "Check your connection and try again.",
     "retry": "Try again",
     "whereToWatch": "Where to watch",
-    "alert": "Notify me if it's a good night"
+    "alert": "Notify me if it's a good night",
+    "pointSky": "Point at the sky"
   },
   "profile": {
     "observations": "Observations and trophies",
@@ -278,7 +312,9 @@
       "plansDetail_one": "1 upcoming",
       "plansDetail_other": "{{count}} upcoming",
       "alertsDetail_one": "1 active",
-      "alertsDetail_other": "{{count}} active"
+      "alertsDetail_other": "{{count}} active",
+      "tutorial": "Tutorial",
+      "legal": "Privacy and terms"
     },
     "name": "Name",
     "addName": "Add your name",
@@ -489,7 +525,12 @@
     "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
-    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)"
+    "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)",
+    "rating_one": "★ {{value}} · {{count}} rating",
+    "rating_other": "★ {{value}} · {{count}} ratings",
+    "ratingA11y_one": "{{value}} out of 5 stars, {{count}} rating",
+    "ratingA11y_other": "{{value}} out of 5 stars, {{count}} ratings",
+    "noRatings": "No ratings yet"
   },
   "pointPhotos": {
     "title": "Photos",
@@ -541,7 +582,7 @@
     "continueGoogle": "Continue with Google",
     "continueApple": "Continue with Apple",
     "continueEmail": "Continue with email",
-    "legal": "By continuing, you accept Talaia's terms of use and privacy policy.",
+    "legal": "By continuing, you accept Talaia's <terms>terms of use</terms> and <privacy>privacy policy</privacy>.",
     "signingIn": "Signing in…"
   },
   "notFound": {
@@ -564,6 +605,7 @@
     "subtitle": "Where and when to look at the sky",
     "ask": "What do you want to see?",
     "alerts": "Alerts",
+    "constellationsHint": "Discover tonight’s constellations",
     "tonightNear": "Tonight, near you",
     "openPoint": "Open the spot",
     "bestMoment": "Best time: {{hour}}",
@@ -908,6 +950,7 @@
     "collapseSheet": "Collapse the list",
     "expandSheet": "Expand the list",
     "noEventForecast": "There is no forecast for this event yet. Spots are shown by distance; check the index closer to the date.",
+    "constellationNotVisible": "{{name}} doesn't rise high enough at night from any of these spots. Pick another night.",
     "emptyEventHint": "Try again later.",
     "eventRanking": "Best spots ranking",
     "qualityDistanceHint": "We prioritise visibility levels: clear, fair and overcast. Within each level, we combine the index and proximity.",
@@ -1140,6 +1183,7 @@
       "empty": "No messages yet. Write the first one.",
       "errorTitle": "We couldn't load the chat",
       "older": "Load earlier messages",
+      "olderError": "We couldn't load earlier messages.",
       "inputLabel": "Message",
       "placeholder": "Write a message",
       "send": "Send",
@@ -1148,7 +1192,12 @@
       "blocked": "Your account is blocked and cannot write.",
       "gone": "This plan no longer exists.",
       "mineA11y": "You, {{time}}: {{text}}",
-      "otherA11y": "{{name}}, {{time}}: {{text}}"
+      "otherA11y": "{{name}}, {{time}}: {{text}}",
+      "newMessage": "New message from {{name}}: {{text}}",
+      "newMessage_vowel": "New message from {{name}}: {{text}}",
+      "newMessageNoName": "New message: {{text}}",
+      "newMessages_one": "{{count}} new message",
+      "newMessages_other": "{{count}} new messages"
     }
   },
   "notifications": {
@@ -1283,13 +1332,26 @@
     "empty": "You have no observations yet",
     "add": "Add an observation",
     "error": "Could not load observations",
-    "rating": "{{rating}} out of 5 stars"
+    "rating": "{{rating}} out of 5 stars",
+    "edit": "Edit",
+    "delete": {
+      "action": "Delete observation",
+      "title": "Delete this observation?",
+      "message": "The observation and its photos will be deleted. This can’t be undone. You keep the trophies and badges you’ve already earned.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "error": "We couldn’t delete the observation. Check your connection and try again."
+    }
   },
   "observation": {
+    "yourViewpoints": "Your viewpoints",
+    "points": "Spots",
+    "personalViewpoint": "Personal viewpoint",
+    "placesError": "We couldn't load the locations",
     "add": "Record observation",
     "addHint": "Choose a place and record your experience",
-    "point": "Point",
-    "choosePoint": "Choose a point",
+    "point": "Place",
+    "choosePoint": "Choose a place",
     "title": "Record observation",
     "close": "Close",
     "how": "How did it go?",
@@ -1305,6 +1367,7 @@
     "day": "Day",
     "event": "Phenomenon (optional)",
     "noEvent": "None in particular",
+    "eventUnavailable": "Phenomenon not available",
     "chooseDay": "Choose the day",
     "chooseEvent": "Choose a phenomenon",
     "planEventError": "The plan’s phenomenon could not be linked. Try again.",
@@ -1337,10 +1400,21 @@
     "duplicateError": "You already have an observation at this point and time. Change the time.",
     "limitError": "You have reached the observation limit.",
     "eventWindowError": "The event does not match the observation date. Choose another.",
-    "validationError": "Check the observation date and time.",
+    "validationError": "Check the observation date and time, and that your phone’s clock is right.",
+    "invalidError": "Could not save the observation: some of the details are not valid.",
     "planEventUnavailable": "The plan event is unavailable for this date. Choose another or none.",
     "saveError": "Could not save the observation. Try again.",
-    "open": "Record observation"
+    "open": "Record observation",
+    "editTitle": "Edit observation",
+    "placeLocked": "The place of a saved observation can’t be changed.",
+    "saveChanges": "Save changes",
+    "removeSavedPhotoTitle": "Remove this photo?",
+    "removeSavedPhotoMessage": "The photo is deleted from the observation right away, even if you don’t save the other changes.",
+    "removePhotoError": "We couldn’t remove the photo. Please try again.",
+    "placeRating": "How would you rate the place?",
+    "placeRatingHint": "Optional. Think about access, parking and darkness.",
+    "placeStars_one": "Place, {{count}} star",
+    "placeStars_other": "Place, {{count}} stars"
   },
   "constellations": {
     "showLicense": "View license",
@@ -1383,7 +1457,7 @@
     "skip": "Skip",
     "interests": {
       "title": "What do you like to look at?",
-      "message": "We'll use it to choose what you see first and which alerts we suggest. You can pick more than one.",
+      "message": "We'll use it to choose what you see first. You can pick more than one.",
       "options": {
         "pluges": "Meteor showers",
         "cel_estrellat": "Starry sky",
@@ -1428,6 +1502,97 @@
       "title": "Tap anywhere on the map",
       "message": "We’ll tell you how the sky will look from there, even if it isn’t a spot.",
       "ok": "OK"
+    }
+  },
+  "viewpoints": {
+    "title": "My viewpoints",
+    "count_one": "{{count}} viewpoint",
+    "count_other": "{{count}} viewpoints",
+    "help": "Alphabetical order · Tap a viewpoint to open it on the map. Swipe left to manage it.",
+    "loadError": "Could not load viewpoints",
+    "empty": "No viewpoints yet",
+    "emptyMessage": "Save a place on the map to find it here.",
+    "openMap": "Open the map",
+    "mapNamed": "Open {{name}} on the map",
+    "editNamed": "Edit {{name}}",
+    "deleteNamed": "Delete {{name}}",
+    "editTitle": "Edit viewpoint",
+    "name": "Viewpoint name",
+    "delete": "Delete viewpoint",
+    "deleteTitle": "Delete viewpoint?",
+    "deleteMessage": "Delete “{{name}}”?",
+    "deleteError": "Could not delete the viewpoint. Try again.",
+    "saveError": "Could not save the name. Check it is not already in use and try again.",
+    "notFound": "This viewpoint no longer exists",
+    "swipeHint": "Swipe left to edit or delete.",
+    "coordinates": "Coordinates (latitude, longitude)",
+    "createdAt": "Saved on",
+    "updatedAt": "Last updated",
+    "detailsTitle": "Viewpoint information",
+    "detailsHint": "These details cannot be edited.",
+    "save": {
+      "title": "Save as viewpoint",
+      "description": "Give it a name to find it on the map. Only you can see it.",
+      "name": "Viewpoint name",
+      "placeholder": "For example, la Collada",
+      "counter": "{{length}}/{{max}}",
+      "submit": "Save",
+      "saving": "Saving…",
+      "close": "Close",
+      "saved": "Viewpoint saved: {{name}}",
+      "errors": {
+        "nameTaken": "You already have a viewpoint with this name.",
+        "limit": "You already have {{max}} viewpoints.",
+        "sameSpot": "You already have a viewpoint at this place.",
+        "outside": "This place is outside Catalonia: it cannot be saved.",
+        "network": "Couldn't save it. Try again."
+      }
+    }
+  },
+  "sky": {
+    "title": "Point at the sky",
+    "lookAt": "Look {{direction}}, about {{altitude}}° up",
+    "belowHorizon": "It’s below the horizon now",
+    "found": "It’s right in front of you",
+    "turn": {
+      "right": "Turn to the right",
+      "left": "Turn to the left",
+      "up": "Raise your phone",
+      "down": "Lower your phone"
+    },
+    "targetBelow": "{{name}} is below the horizon now",
+    "explore": "Move your phone to see what’s in the sky",
+    "pointUp": "Point your phone at the sky",
+    "lowAccuracy": "The compass isn’t accurate: move your phone in a figure eight",
+    "noMotion": "This phone doesn’t have the sensors to follow where you point",
+    "noLocation": "We can’t place the sky without your location",
+    "enableLocation": "Turn on location",
+    "locationError": "We couldn’t find where you are. Check that location services are on.",
+    "retry": "Try again",
+    "noCamera": "Without the camera, the sky shows on a black background",
+    "enableCamera": "Turn on camera",
+    "calibrate": "Calibrate",
+    "calibrateHintMoon": "If the labels don’t line up, centre the Moon and tap “Calibrate”.",
+    "calibrated": "Calibrated with {{name}}. If it still doesn’t line up, do it again.",
+    "undoCalibration": "Undo",
+    "radiant": "Radiant",
+    "bodies": {
+      "moon": "Moon",
+      "mercury": "Mercury",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    },
+    "compass": {
+      "n": "north",
+      "ne": "northeast",
+      "e": "east",
+      "se": "southeast",
+      "s": "south",
+      "so": "southwest",
+      "o": "west",
+      "no": "northwest"
     }
   }
 }

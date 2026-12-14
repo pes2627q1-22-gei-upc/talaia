@@ -153,6 +153,15 @@ export function PointDetailScreen({
                   <AppText variant="tag" color="pedra" style={styles.tag}>
                     {vm.altitudeTag}
                   </AppText>
+                  {/* Puntuació del lloc (HU53), com al Figma (11). */}
+                  <AppText
+                    variant="tag"
+                    color="pedra"
+                    style={styles.tag}
+                    accessibilityLabel={vm.rating.accessibilityLabel}
+                  >
+                    {vm.rating.label}
+                  </AppText>
                 </View>
               </View>
               <PressableScale
@@ -358,6 +367,7 @@ export function PointDetailScreen({
         </View>
       ) : null}
       <RouteOptionsModal
+        backTo={vm.title}
         visible={vm.routeOptionsVisible}
         alternatives={vm.routeAlternatives}
         departure={vm.routeDeparture}
@@ -415,7 +425,12 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingBottom: spacing.md,
     backgroundColor: colors.nit,
   },
-  actionButton: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm },
+  actionButton: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
   actionIcon: { width: sizes.icon, height: sizes.icon },
   content: { padding: spacing.ml, gap: spacing.lg },
   summary: { gap: spacing.sm },

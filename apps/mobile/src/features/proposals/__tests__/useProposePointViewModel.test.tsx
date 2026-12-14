@@ -335,7 +335,7 @@ describe('useProposePointViewModel (HU28, TG-215)', () => {
     expect(back).toHaveBeenCalledTimes(1);
     await first.unmount();
 
-    // L'usuari toca un altre lloc i torna a prémer «Proposa aquest lloc».
+    // L'usuari toca un altre lloc i torna a prémer «Proposa'l com a punt».
     const { result } = await renderVm({ lat: '41.9', lon: '2.5' });
     expect(form(result).name.value).toBe(' Mirador del Puig ');
     expect(form(result).municipality.value).toBe('Tavertet');

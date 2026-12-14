@@ -1,4 +1,5 @@
 import { lat, lon, type createDb } from '@talaia/db';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import type {
   CondicionsPunt,
@@ -13,8 +14,8 @@ import type {
 
 type Db = ReturnType<typeof createDb>;
 
-/** Les dades d'un punt que surten de `punts_observacio` (la fitxa sense l'índex). */
-export type PuntDetall = Omit<PuntFitxa, 'index'> & { textos?: unknown };
+/** Les dades d'un punt que surten de `punts_observacio` (la fitxa sense índex ni puntuació). */
+export type PuntDetall = Omit<PuntFitxa, 'index' | 'valoracio'> & { textos?: unknown };
 
 /** Les dades d'un punt per comparar-lo (TG-196): les de `PuntComparat` sense l'índex. */
 export type PuntResum = Pick<PuntDetall, 'id' | 'nom' | 'municipi' | 'lat' | 'lon' | 'sqm'> & {
@@ -48,6 +49,11 @@ export type PuntsRepository = {
   indexVersion(): Promise<string | null>;
   /** Un punt publicat, o `undefined` si no existeix o no és `PUBLICAT`. */
   findPublished(id: string): Promise<PuntDetall | undefined>;
+  /**
+   * La puntuació d'un punt (HU53): la mitjana de les `valoracio_lloc` de les observacions, amb un
+   * decimal, i quantes n'hi ha. `null` si no n'hi ha cap.
+   */
+  valoracioLloc(id: string): Promise<PuntFitxa['valoracio']>;
   /** L'índex d'un punt de les hores `[desDe, finsA)`, en ordre. */
   indexHores(id: string, desDe: Date, finsA: Date): Promise<IndexHora[]>;
   /** Els punts publicats d'entre `ids`, en una sola consulta i en qualsevol ordre (TG-196). */
@@ -286,6 +292,21 @@ export function createPuntsRepository(db: Db): PuntsRepository {
         horitzoObert: fila.horitzoObert as DireccioHoritzo[] | null,
         sqm: sqmNumber(fila.sqm),
       };
+    },
+
+    async valoracioLloc(id) {
+      const { mitjana, total } = await db
+        .selectFrom('registresObservacio')
+        // `avg` i `count` salten els registres que no valoren el lloc. L'arrodoniment el fa
+        // Postgres, en decimal: 4,25 → 4,3.
+        .select((eb) => [
+          sql<string | null>`round(avg(${eb.ref('valoracioLloc')}), 1)`.as('mitjana'),
+          eb.fn.count<string>('valoracioLloc').as('total'),
+        ])
+        .where('puntId', '=', id)
+        .executeTakeFirstOrThrow();
+      // `numeric` i `bigint` arriben com a text.
+      return mitjana === null ? null : { mitjana: Number(mitjana), total: Number(total) };
     },
 
     async indexHores(id, desDe, finsA) {
