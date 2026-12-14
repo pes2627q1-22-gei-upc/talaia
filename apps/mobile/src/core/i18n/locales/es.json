@@ -1401,7 +1401,7 @@
     "limitError": "Has alcanzado el límite de observaciones.",
     "eventWindowError": "El fenómeno no corresponde a la fecha de la observación. Elige otro.",
     "validationError": "Revisa la fecha y la hora de la observación, y que el reloj del móvil vaya bien.",
-    "invalidError": "Algún dato de la observación no es válido. Actualiza la app e inténtalo de nuevo.",
+    "invalidError": "El servidor no ha aceptado algún dato de la observación. Puede que aún no esté actualizado: inténtalo de nuevo más tarde.",
     "planEventUnavailable": "El fenómeno del plan no está disponible para esta fecha. Elige otro o ninguno.",
     "saveError": "No se ha podido guardar la observación. Inténtalo de nuevo.",
     "open": "Registra la observación",

@@ -1401,7 +1401,7 @@
     "limitError": "Has arribat al límit d’observacions.",
     "eventWindowError": "El fenomen no correspon a la data de l’observació. Tria’n un altre.",
     "validationError": "Revisa la data i l’hora de l’observació, i que el rellotge del mòbil vagi bé.",
-    "invalidError": "Alguna dada de l’observació no és vàlida. Actualitza l’app i torna-ho a provar.",
+    "invalidError": "El servidor no ha acceptat alguna dada de l’observació. Potser encara no està actualitzat: torna-ho a provar més tard.",
     "planEventUnavailable": "El fenomen del pla no està disponible per a aquesta data. Tria’n un altre o cap.",
     "saveError": "No s’ha pogut desar l’observació. Torna-ho a provar.",
     "open": "Registra l’observació",
