@@ -87,6 +87,9 @@ type SpotOptions = {
 
 type SpotWithViewpoint = Spot & { viewpointId?: string };
 
+/** Sense opcions: sense sessió (no es pot desar cap mirador). */
+const NO_SESSION: SpotOptions = { signedIn: false };
+
 /**
  * Un lloc qualsevol tocat al mapa (HU05; full 10, HU52): l'índex de l'hora en curs i la previsió de
  * les 48 h següents, hora a hora i amb els factors, com a la fitxa d'un punt. L'índex no es demana
@@ -96,9 +99,7 @@ type SpotWithViewpoint = Spot & { viewpointId?: string };
 export function useMapSpot(
   place: Place | null,
   points?: MapPoints,
-  { signedIn, viewpoints = [], initialSpot = null, goal = null }: SpotOptions = {
-    signedIn: false,
-  },
+  { signedIn, viewpoints = [], initialSpot = null, goal = null }: SpotOptions = NO_SESSION,
 ) {
   const { t, i18n } = useTranslation();
   // `viewpointId`: el lloc és un mirador de l'usuari (tocat al mapa, acabat de desar o obert des
