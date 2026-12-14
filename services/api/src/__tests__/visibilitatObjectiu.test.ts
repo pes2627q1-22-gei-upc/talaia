@@ -89,6 +89,18 @@ describe('GET /api/v1/visibilitat?objectiu= (TG-341)', () => {
     expect(amb.body.index.valor).toBe(0);
   });
 
+  it('si el calendari falla, 503 sense donar un 0 que digui «no n’hi ha cap»', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const esdevenimentsActius = jest.fn(async () => {
+      throw new Error('connexió perduda');
+    });
+    const res = await request(appAmb({ esdevenimentsActius }))
+      .get('/api/v1/visibilitat')
+      .query({ ...LLOC, objectiu: 'pluja_estels' });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('database_unavailable');
+  });
+
   it('la posta no llegeix el calendari, i un objectiu desconegut és un 400', async () => {
     const esdevenimentsActius = jest.fn(async () => ({ pluges: [], eclipsis: [] }));
     const app = appAmb({ esdevenimentsActius });
