@@ -44,7 +44,11 @@ function toApiError(err: unknown): ApiError {
   return new ApiError(500, 'internal_error', 'Error intern del servidor');
 }
 
-/** «camp: missatge; …» en una línia, sense el ✖ ni els salts de línia de `z.prettifyError`. */
+/**
+ * «camp: missatge; …» en una línia, sense el ✖ ni els salts de línia de `z.prettifyError`.
+ * L'app en depèn: només diu «revisa la data» d'una observació si alguna incidència comença per
+ * `dataHora` (`validationErrorKey`, TG-338, i el test de `__tests__/observacions.test.ts`).
+ */
 function zodMessage(err: ZodError): string {
   return err.issues
     .map(({ path, message }) => {

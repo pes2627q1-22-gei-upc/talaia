@@ -387,6 +387,19 @@ describe('POST /api/v1/observacions', () => {
     expect((await crea(MARIA.auth, { ...NOU, dataHora: futur(HORA) })).status).toBe(201);
   });
 
+  // L'app (`validationErrorKey`, TG-338) només diu «revisa la data» si alguna incidència del
+  // missatge, separades per «; », comença per `dataHora`: si canvia aquest format, cal canviar-la.
+  it('el missatge d’un error de dataHora comença pel camp, i el d’un altre camp no', async () => {
+    const futur = new Date(+ARA + 2 * HORA).toISOString();
+    const missatge = async (body: object) => (await crea(MARIA.auth, body)).body.error.message;
+    expect(await missatge({ ...NOU, dataHora: futur })).toMatch(/^dataHora/);
+    expect(await missatge({ ...NOU, dataHora: '2026-11-28T21:00:00' })).toMatch(/^dataHora/);
+    expect((await missatge({ ...NOU, valoracio: 0, dataHora: 'ahir' })).split('; ')).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^dataHora/)]),
+    );
+    expect(await missatge({ ...NOU, perfilId: PERE.perfil })).not.toMatch(/dataHora/);
+  });
+
   it('400 amb una dataHora d’abans del 2000, sense signar cap pujada; el 2000 sí', async () => {
     const vella = await crea(MARIA.auth, {
       ...NOU,
