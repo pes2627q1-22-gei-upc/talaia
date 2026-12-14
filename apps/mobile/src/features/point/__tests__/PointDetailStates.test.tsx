@@ -220,7 +220,7 @@ describe('el fenomen i la nit d’on ve (TG-315)', () => {
       screen.getByRole('button', { name: 'Gemínides · nit de dg. 13. Canvia la nit' }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Nit de dg. 13')).toBeOnTheScreen();
-    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-13', true);
+    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-13', true, undefined);
     await fireEvent.press(screen.getByRole('button', { name: 'Planifica aquesta nit' }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/pla/nou',
@@ -244,7 +244,7 @@ describe('el fenomen i la nit d’on ve (TG-315)', () => {
     expect(
       screen.getByRole('button', { name: 'Per a la nit de dt. 15. Canvia la nit' }),
     ).toBeOnTheScreen();
-    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-15', true);
+    expect(breakdown).toHaveBeenLastCalledWith('montsec', '2026-12-15', true, undefined);
   });
 });
 
@@ -255,6 +255,26 @@ it('de dia explica per què no hi ha índex nocturn a la targeta', async () => {
   await render(page());
   expect(screen.getByText('És de dia')).toBeOnTheScreen();
   expect(screen.getByText("L'índex compta a partir del vespre.")).toBeOnTheScreen();
+});
+
+it('amb un fenomen, demana el seu índex i, si ara no passa, ho diu en lloc de «És de dia» (TG-341)', async () => {
+  setDetail({
+    data: { ...point, indexActual: { ...hour, valor: 0, factors: { ...hour.factors, sol: 0 } } },
+  });
+  await render(page({ goal: 'posta_sol' }));
+  expect(detail).toHaveBeenLastCalledWith('montsec', 'posta_sol');
+  expect(breakdown).toHaveBeenLastCalledWith('montsec', expect.any(String), true, 'posta_sol');
+  expect(screen.getByText('Ara no es pot veure')).toBeOnTheScreen();
+  expect(screen.getByText('Les hores de sota diuen quan es pot veure.')).toBeOnTheScreen();
+  expect(screen.queryByText('És de dia')).toBeNull();
+  expect(screen.getByRole('button', { name: /^Posta de sol · nit de/ })).toBeOnTheScreen();
+});
+
+it('el cel estrellat o un fenomen desconegut demanen l’índex de sempre', async () => {
+  for (const goal of ['cel_estrellat', 'lluna']) {
+    await render(page({ goal }));
+    expect(detail).toHaveBeenLastCalledWith('montsec', undefined);
+  }
 });
 
 it('explica que no hi ha índex ni hores i omet les metadades absents', async () => {

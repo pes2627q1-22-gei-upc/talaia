@@ -53,6 +53,7 @@ describe('useRecommendationsViewModel', () => {
     mockParams = { esdevenimentId: 'leonids-2026', lat: '41.98', lon: '2.82' };
     mockResult = {
       data: {
+        objectiu: 'cel_estrellat',
         data: '2027-08-12',
         tempsMaxim: null,
         radiKm: null,
@@ -92,6 +93,44 @@ describe('useRecommendationsViewModel', () => {
     expect(router.push).toHaveBeenCalledTimes(2);
   });
 
+  it('la fitxa rep el fenomen de l’índex del rànquing: la posta o l’eclipsi d’un esdeveniment (TG-341)', async () => {
+    mockParams = search({ objectiu: 'posta_sol' });
+    const { result } = await renderHook(() => useRecommendationsViewModel());
+    result.current?.openPoint('montsec');
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()), objectiu: 'posta_sol' },
+    });
+
+    mockParams = { esdevenimentId: 'eclipsi-2027', lat: '41.98', lon: '2.82' };
+    mockResult = {
+      data: {
+        objectiu: 'eclipsi',
+        data: '2027-08-01',
+        tempsMaxim: null,
+        radiKm: null,
+        franja: { desDe: '2027-08-02T07:00:00Z', finsA: '2027-08-02T11:00:00Z' },
+        total: 0,
+        punts: [],
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+    };
+    const { result: event } = await renderHook(() => useRecommendationsViewModel());
+    event.current?.openPoint('montsec');
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/punt/[id]',
+      params: {
+        id: 'montsec',
+        des: 'resultats',
+        data: '2027-08-01',
+        esdevenimentId: 'eclipsi-2027',
+        objectiu: 'eclipsi',
+      },
+    });
+  });
+
   it('en obrir un punt des del rànquing del mapa conserva l’origen', async () => {
     mockPathname = '/mapa/recomanacions';
     mockParams = search();
@@ -120,6 +159,7 @@ describe('useRecommendationsViewModel', () => {
     const orio = (overrides: RecommendationParams = {}) =>
       search({ objectiu: 'constellacions', constellacio: 'Ori', ...overrides });
     const resposta = (avis?: RecomanacionsResposta['avis']): RecomanacionsResposta => ({
+      objectiu: 'constellacions',
       data: nightOf(new Date()),
       tempsMaxim: 45,
       radiKm: 45,
@@ -213,6 +253,7 @@ describe('useRecommendationsViewModel', () => {
 
   describe('«A prop meu» (HU02)', () => {
     const resolta = (overrides: Partial<RecomanacionsResposta> = {}): RecomanacionsResposta => ({
+      objectiu: 'cel_estrellat',
       data: nightOf(new Date()),
       tempsMaxim: 60,
       radiKm: 46.2,

@@ -106,7 +106,9 @@ export function useRecommendationsViewModel() {
   const pastWindow = result.error instanceof ApiError && result.error.code === 'franja_passada';
 
   const punts = data?.punts ?? [];
-  // El context viatja (TG-315): la fitxa calcula amb la nit de la cerca i en recorda el fenomen.
+  // El context viatja (TG-315): la fitxa calcula amb la nit de la cerca i en recorda el fenomen, i
+  // ensenya l'índex amb què s'ha fet el rànquing (TG-341).
+  const goal = data?.objectiu ?? query.objectiu;
   const openPoint = (id: string) =>
     router.push({
       pathname: '/punt/[id]',
@@ -115,6 +117,7 @@ export function useRecommendationsViewModel() {
         des: 'resultats',
         ...(night ? { data: night } : {}),
         ...(query.esdevenimentId ? { esdevenimentId: query.esdevenimentId } : {}),
+        ...(goal && goal !== 'cel_estrellat' ? { objectiu: goal } : {}),
       },
     });
   const rows = (expanded ? punts : punts.slice(0, VISIBLE_ROWS)).map((punt, position) => {

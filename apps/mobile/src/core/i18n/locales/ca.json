@@ -525,6 +525,8 @@
     "bestOfNight": "Millor de la nit · {{time}} h",
     "daytime": "És de dia",
     "daytimeHint": "L'índex compta a partir del vespre.",
+    "goalInactive": "Ara no es pot veure",
+    "goalInactiveHint": "Les hores de sota diuen quan es pot veure.",
     "humidityCorrected": "Corregida amb les observacions de la XEMA (Servei Meteorològic de Catalunya)",
     "rating_one": "★ {{value}} · {{count}} valoració",
     "rating_other": "★ {{value}} · {{count}} valoracions",

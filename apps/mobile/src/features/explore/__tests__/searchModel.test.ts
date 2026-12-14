@@ -5,6 +5,7 @@ import {
   defaultGoal,
   defaultSettings,
   isDefaultRange,
+  nextEclipse,
   recommendationsParams,
   settingsFromParams,
   weekEvents,
@@ -88,6 +89,19 @@ describe('cerca d’Explora (TG-316)', () => {
       'lluna-nova',
       'conjuncio',
     ]);
+  });
+
+  it('el pròxim eclipsi que no s’ha acabat, sigui solar o lunar (TG-341)', () => {
+    const now = Date.parse('2026-12-07T20:00:00Z');
+    const events = [
+      event('lunar', 'eclipsi_llunar', '2027-02-20T20:00:00Z'),
+      event('passat', 'eclipsi_solar', '2026-08-12T18:00:00Z', '2026-08-12T19:00:00Z'),
+      event('solar', 'eclipsi_solar', '2027-08-02T09:00:00Z'),
+      event('geminides', 'pluja_estels', '2026-12-13T20:00:00Z'),
+    ];
+    expect(nextEclipse(events, now)?.id).toBe('lunar');
+    expect(nextEclipse(events.slice(1), now)?.id).toBe('solar');
+    expect(nextEclipse(events.slice(3), now)).toBeUndefined();
   });
 
   it('si aquesta setmana no hi ha res, el pròxim fenomen', () => {

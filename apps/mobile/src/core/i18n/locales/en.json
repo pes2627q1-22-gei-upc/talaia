@@ -525,6 +525,8 @@
     "bestOfNight": "Best of the night · {{time}}",
     "daytime": "It's daytime",
     "daytimeHint": "The index counts from dusk onwards.",
+    "goalInactive": "Not visible right now",
+    "goalInactiveHint": "The hours below show when you can see it.",
     "humidityCorrected": "Corrected with XEMA observations (Meteorological Service of Catalonia)",
     "rating_one": "★ {{value}} · {{count}} rating",
     "rating_other": "★ {{value}} · {{count}} ratings",

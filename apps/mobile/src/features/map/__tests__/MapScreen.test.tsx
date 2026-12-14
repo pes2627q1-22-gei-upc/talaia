@@ -866,6 +866,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     horesAmbIndex: valor === null ? 0 : 8,
   });
   const resposta = (punts: Recomanacio[]): RecomanacionsResposta => ({
+    objectiu: 'pluja_estels',
     data: '2026-10-21',
     tempsMaxim: 150,
     radiKm: 150,
@@ -970,7 +971,13 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
     await fireEvent.press(montsec);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/punt/[id]',
-      params: { id: 'montsec', des: 'resultats', data: nightOf(new Date()) },
+      // La fitxa ensenya l'índex de la pluja d'estels, el del rànquing (TG-341).
+      params: {
+        id: 'montsec',
+        des: 'resultats',
+        data: nightOf(new Date()),
+        objectiu: 'pluja_estels',
+      },
     });
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('recommendations.showLess') }));
     expect(screen.queryByRole('button', { name: /^4t: Serra del Cadí/ })).toBeNull();
@@ -1046,6 +1053,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
       isFetching: false,
       data: {
         ...resposta([punt('montsec', 'Serra del Montsec', null, 45)]),
+        objectiu: 'eclipsi',
         data: '2027-02-20',
         tempsMaxim: null,
         radiKm: null,
@@ -1087,6 +1095,7 @@ describe('MapScreen amb una cerca (TG-102, mockup 03)', () => {
         des: 'resultats',
         data: '2027-02-20',
         esdevenimentId: 'eclipsi-2027',
+        objectiu: 'eclipsi',
       },
     });
     expect(screen.queryByText('Amaga el rànquing')).toBeNull();
