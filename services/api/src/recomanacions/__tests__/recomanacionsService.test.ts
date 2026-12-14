@@ -191,19 +191,20 @@ describe('recomanacionsService.getRecomanacions', () => {
     }
   });
 
-  it('el cel estrellat i els objectius «Aviat» continuen amb l’índex del cel estrellat', async () => {
-    for (const objectiu of ['cel_estrellat', 'eclipsi'] as const) {
+  it('el cel estrellat i les constel·lacions sense constel·lació fan servir l’índex del cel estrellat', async () => {
+    for (const objectiu of ['cel_estrellat', 'constellacions'] as const) {
       const { repository, crides } = fakeRepository([punt('a', 10_000)], []);
-      await createRecomanacionsService(repository).getRecomanacions(
+      const res = await createRecomanacionsService(repository).getRecomanacions(
         { ...CONSULTA, objectiu },
         ABANS,
       );
       expect(crides.objectiu).toBe('cel_estrellat');
+      expect(res.objectiu).toBe('cel_estrellat');
     }
   });
 
   it('la posta i la sortida consulten el seu índex i descarten les hores sense fenomen', async () => {
-    for (const objectiu of ['posta_sol', 'sortida_sol'] as const) {
+    for (const objectiu of ['posta_sol', 'sortida_sol', 'eclipsi'] as const) {
       const base = {
         puntId: 'a',
         hora: '2026-12-15T17:00:00.000Z',
@@ -222,6 +223,9 @@ describe('recomanacionsService.getRecomanacions', () => {
         ABANS,
       );
       expect(crides.objectiu).toBe(objectiu);
+      expect(res.objectiu).toBe(objectiu);
+      // La resposta en dona els factors comuns: la condició fa de `sol`.
+      expect(res.punts[0]?.millorHora?.factors.sol).toBe(1);
       expect(res.punts[0]?.millorHora?.hora).toBe(base.hora);
       expect(res.punts[0]?.horesAmbIndex).toBe(1);
     }
@@ -527,6 +531,27 @@ describe('recomanacionsService.getRecomanacions amb esdevenimentId (TG-140)', ()
     expect(crides.radi).toBe(115_400);
     expect(res.total).toBe(5);
     expect(res.punts).toHaveLength(2);
+  });
+
+  it('un eclipsi sense objectiu es classifica amb l’índex eclipsi; una pluja, amb el de sempre', async () => {
+    const ECLIPSI: FilaEsdeveniment = {
+      ...CONJUNCIO,
+      codi: 'eclipsi-lunar',
+      tipus: 'eclipsi_llunar',
+    };
+    for (const [fila, esperat] of [
+      [ECLIPSI, 'eclipsi'],
+      [LEONIDES, 'cel_estrellat'],
+    ] as const) {
+      const { repository, crides } = fakeRepository([punt('a', 1_000)], []);
+      const res = await createRecomanacionsService(
+        repository,
+        undefined,
+        font(fila).esdeveniments,
+      ).getRecomanacions({ ...ORIGEN, esdevenimentId: fila.codi }, ARA);
+      expect(crides.objectiu).toBe(esperat);
+      expect(res.objectiu).toBe(esperat);
+    }
   });
 
   it('hores conegudes: [inici, fi] ampliada a les hores senceres', async () => {

@@ -307,6 +307,7 @@ La fitxa d'un punt `PUBLICAT` (tipus `PuntFitxa` a `@talaia/shared`): metadades 
 
 - `actual`: l'índex de l'hora en curs (UTC, a l'hora en punt) amb els factors i `foscorEstimada`, o `null` si el worker encara no l'ha calculat.
 - `properesHores`: les `?hores=` següents (1–48, per defecte 24), en ordre. Si el worker n'ha calculat menys, només hi ha les que hi ha.
+- **`?objectiu=`** (TG-341, ADR-0041): opcional, un dels set objectius (com `/punts?objectiu=`; un altre valor és un 400). L'índex és el d'aquell fenomen i els factors, els de `FactorsIndex`: a la posta, la sortida i l'eclipsi, que no porten Sol, `sol` és la condició (0 a les hores en què no passa) i no hi ha `foscor` ni `lluna`. És el que fa servir la fitxa oberta des d'una cerca o del mapa amb un fenomen. Sense, el cel estrellat. `GET /punts/{id}/index` també l'admet.
 
 També porta `valoracio` (HU53, TG-328): `{ mitjana, total }`, la mitjana amb un decimal i el nombre de les `valoracioLloc` de les observacions de tots els usuaris en aquell punt, o `null` si no n'hi ha cap. Cada registre compta, també si un usuari en té més d'un.
 
@@ -445,7 +446,7 @@ El rànquing de punts per a la consulta de «Què vols veure?» (`ParametresReco
 
 | Paràmetre | Valors | Per defecte |
 |---|---|---|
-| `objectiu` | `ObjectiuObservacio` | `cel_estrellat` (l'índex v1 és el mateix per a tots) |
+| `objectiu` | `ObjectiuObservacio`: `pluja_estels`, `via_lactia`, `posta_sol`, `sortida_sol` i `eclipsi` es classifiquen amb el seu índex (ADR-0041); dels tres últims només compten les hores en què passen (TG-341). La resposta porta l'`objectiu` de l'índex que s'ha fet servir, per passar-lo a la fitxa | `cel_estrellat`; amb un `esdevenimentId` d'un eclipsi, `eclipsi` |
 | `data` | la nit, `YYYY-MM-DD`, entre el 2000 i el 2100 | la nit que toca (`upcomingNight`): fins a les 06:00, la que s'acaba; després, la que ve. No és com a `/punts/{id}/index` (12:00): al matí, la nit que s'acaba només té hores de dia |
 | `desDe`, `finsA` | hores locals de Catalunya, 0–23, diferents; **van juntes** (només una → 400) | la nit sencera, de 12:00 a 12:00 (des de l'hora en curs) |
 | `tempsMaxim` | minuts en cotxe, 1–600 | **60** (≈ 46,2 km); amb `esdevenimentId`, sense límit si s’omet |

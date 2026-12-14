@@ -48,8 +48,12 @@ function fakeRepository({
   valoracio = null,
   error,
 }: FakeOptions = {}) {
-  const repository: PuntsRepository & { rangs: Array<[Date, Date]> } = {
+  const repository: PuntsRepository & {
+    rangs: Array<[Date, Date]>;
+    objectius: Array<string | undefined>;
+  } = {
     rangs: [],
+    objectius: [],
     listPublished: async () => [],
     indexVersion: async () => null,
     findPublishedMany: async () => [],
@@ -59,9 +63,10 @@ function fakeRepository({
       if (error) throw error;
       return id === punt.id ? punt : undefined;
     },
-    async indexHores(_id, desDe, finsA) {
+    async indexHores(_id, desDe, finsA, objectiu) {
       if (error) throw error;
       repository.rangs.push([desDe, finsA]);
+      repository.objectius.push(objectiu);
       return Array.from(
         { length: horesCalculades },
         (_, k) => new Date(desDe.getTime() + k * HORA_MS),
@@ -121,6 +126,22 @@ describe('GET /api/v1/punts/{id}', () => {
     expect(Date.now() - actual).toBeLessThan(HORA_MS);
     const hores = res.body.index.properesHores.map((h: IndexHora) => Date.parse(h.hora));
     expect(hores).toEqual(hores.map((_: number, k: number) => actual + (k + 1) * HORA_MS));
+  });
+
+  it("amb ?objectiu= llegeix l'índex d'aquell fenomen; sense, el del cel estrellat (TG-341)", async () => {
+    const repository = fakeRepository();
+    expect((await request(appWith(repository)).get(`/api/v1/punts/${ID}`)).status).toBe(200);
+    const posta = await request(appWith(repository))
+      .get(`/api/v1/punts/${ID}`)
+      .query({ objectiu: 'posta_sol' });
+    expect(posta.status).toBe(200);
+    expect(repository.objectius).toEqual([undefined, 'posta_sol']);
+  });
+
+  it('un objectiu desconegut → 400 validation_error', async () => {
+    const res = await request(appWith()).get(`/api/v1/punts/${ID}`).query({ objectiu: 'lluna' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_error');
   });
 
   it('demana a la base de dades només les hores que retorna', async () => {

@@ -34,7 +34,7 @@ export const BboxSchema = z
   .transform(([minLon, minLat, maxLon, maxLat]) => ({ minLon, minLat, maxLon, maxLat }));
 
 /** `?objectiu=` de `/punts` (TG-273): un dels set objectius amb índex propi (ADR-0041). */
-const ObjectiuMapaSchema = z.enum(OBJECTIUS_INDEX, {
+export const ObjectiuMapaSchema = z.enum(OBJECTIUS_INDEX, {
   error: `objectiu ha de ser un de: ${OBJECTIUS_INDEX.join(', ')}`,
 });
 
@@ -184,6 +184,14 @@ const FitxaQuerySchema = z.object({
     }),
 });
 
+/** La fitxa admet també el fenomen (TG-341); la comparació, no. */
+const FitxaObjectiuQuerySchema = FitxaQuerySchema.extend({
+  objectiu: ObjectiuMapaSchema.optional().meta({
+    description:
+      "L'objectiu de l'índex (ADR-0041), el `objectiu` de `GET /recomanacions` o el fenomen del mapa: l'índex i els factors són els d'aquell fenomen. Les hores en què no passa (la posta fora de la seva hora) porten `factors.sol = 0`, com les de dia. Per defecte, el cel estrellat.",
+  }),
+});
+
 /** Direccions de `horitzo_obert`: les mateixes que admet la restricció de la taula. */
 export const DireccioHoritzoSchema = z.enum(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
 
@@ -236,7 +244,7 @@ registry.registerPath({
     "Nom, descripció i accessibilitat segueixen `Accept-Language` (ca, es, en; reserva ca). `Cache-Control` d'1 minut com a molt, perquè la puntuació del lloc canvia amb cada observació.",
   request: {
     params: FitxaParamsSchema,
-    query: FitxaQuerySchema,
+    query: FitxaObjectiuQuerySchema,
     headers: z.object({
       'Accept-Language': z.string().optional().meta({ example: 'es-ES,es;q=0.9' }),
     }),
@@ -248,7 +256,8 @@ registry.registerPath({
       content: { 'application/json': { schema: PuntFitxaSchema } },
     },
     400: {
-      description: '`id` no és un UUID o `hores` és fora de rang (`validation_error`)',
+      description:
+        '`id` no és un UUID, `hores` és fora de rang o `objectiu` és invàlid (`validation_error`)',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     404: {
@@ -423,9 +432,15 @@ export function createPuntsRouter(service: PuntsService | undefined): Router {
 
   router.get('/:id', async (req, res) => {
     const { id } = FitxaParamsSchema.parse(req.params);
-    const { hores } = FitxaQuerySchema.parse(req.query);
+    const { hores, objectiu } = FitxaObjectiuQuerySchema.parse(req.query);
     if (!service) throw databaseUnavailable();
-    const fitxa = await service.getFitxa(id, hores, undefined, req.get('Accept-Language'));
+    const fitxa = await service.getFitxa(
+      id,
+      hores,
+      undefined,
+      req.get('Accept-Language'),
+      objectiu,
+    );
     res.set('Vary', 'Accept-Language');
     res.set('Cache-Control', `public, max-age=${Math.min(secondsToNextHour(), FITXA_MAX_AGE_S)}`);
     res.json(fitxa);
