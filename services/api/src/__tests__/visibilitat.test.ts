@@ -273,6 +273,7 @@ describe('GET /api/v1/visibilitat', () => {
       'hores',
       'lat',
       'lon',
+      'objectiu',
     ]);
     expect(Object.keys(ruta.responses).sort()).toEqual(['200', '400', '422', '429', '503']);
     expect(ruta.responses['200'].headers['X-Cache'].schema.enum).toEqual(['HIT', 'MISS', 'STALE']);

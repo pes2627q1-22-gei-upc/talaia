@@ -208,6 +208,7 @@ export function useMapViewModel() {
   const spot = useMapSpot(place, points, {
     signedIn,
     viewpoints,
+    goal: phenomenon,
     initialSpot: viewpoint && {
       lat: viewpoint.lat,
       lon: viewpoint.lon,

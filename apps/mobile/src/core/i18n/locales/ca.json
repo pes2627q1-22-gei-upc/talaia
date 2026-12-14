@@ -118,6 +118,7 @@
       "loading": "S'està calculant l'índex…",
       "at": "Índex de visibilitat de l'hora en curs ({{time}})",
       "daytime": "És de dia: l'índex compta a partir del vespre.",
+      "inactive": "Ara no es pot veure: les hores de sota diuen quan.",
       "estimated": "La foscor del cel és estimada: no hi ha cap punt mesurat a prop.",
       "best": "Millor: de {{from}} a {{to}} · {{value}}/100",
       "best_night": "Millor: nit de {{night}}, de {{from}} a {{to}} · {{value}}/100",

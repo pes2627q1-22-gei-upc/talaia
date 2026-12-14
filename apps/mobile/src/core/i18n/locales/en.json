@@ -118,6 +118,7 @@
       "loading": "Calculating the index…",
       "at": "Visibility index for the current hour ({{time}})",
       "daytime": "It's daytime: the index counts from dusk onwards.",
+      "inactive": "Not visible right now: the hours below show when.",
       "estimated": "Sky darkness is estimated: there's no measured spot nearby.",
       "best": "Best: from {{from}} to {{to}} · {{value}}/100",
       "best_night": "Best: night of {{night}}, from {{from}} to {{to}} · {{value}}/100",

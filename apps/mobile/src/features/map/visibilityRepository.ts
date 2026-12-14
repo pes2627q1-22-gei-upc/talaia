@@ -1,4 +1,4 @@
-import type { VisibilitatUbicacio } from '@talaia/shared';
+import type { ObjectiuIndex, VisibilitatUbicacio } from '@talaia/shared';
 import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { apiGet } from '@/core/api/httpClient';
@@ -11,7 +11,8 @@ const HOUR_MARGIN_MS = 30_000;
 export type Spot = { lat: number; lon: number };
 
 export const visibilityKeys = {
-  spot: (spot: Spot) => ['visibility', spot.lat, spot.lon] as const,
+  spot: (spot: Spot, goal?: ObjectiuIndex) =>
+    ['visibility', spot.lat, spot.lon, goal ?? 'cel_estrellat'] as const,
 };
 
 /** Fins al canvi d'hora (UTC i Catalunya canvien d'hora alhora), amb el marge. */
@@ -27,11 +28,13 @@ export const SPOT_FORECAST_HOURS = 47;
  * tal com s'han tocat: l'API mira si són a Catalunya abans d'arrodonir-les a la cel·la de 0,01°, i
  * una cel·la de la costa o de la frontera pot quedar a fora encara que el toc no.
  */
-export function fetchVisibility(spot: Spot) {
+export function fetchVisibility(spot: Spot, goal?: ObjectiuIndex) {
   return apiGet<VisibilitatUbicacio>('/visibilitat', {
     lat: spot.lat,
     lon: spot.lon,
     hores: SPOT_FORECAST_HOURS,
+    // El fenomen del xip del mapa (TG-341); sense, el cel estrellat.
+    objectiu: goal,
   });
 }
 
@@ -40,10 +43,10 @@ export function fetchVisibility(spot: Spot) {
  * demanar en canviar d'hora. Sense reintents: cada consulta nova compta per al límit horari de
  * l'API, i el reintent el fa l'usuari.
  */
-export function useVisibilityQuery(spot: Spot | null) {
+export function useVisibilityQuery(spot: Spot | null, goal?: ObjectiuIndex) {
   return useQuery({
-    queryKey: spot ? visibilityKeys.spot(spot) : ['visibility', null],
-    queryFn: spot ? () => fetchVisibility(spot) : skipToken,
+    queryKey: spot ? visibilityKeys.spot(spot, goal) : ['visibility', null],
+    queryFn: spot ? () => fetchVisibility(spot, goal) : skipToken,
     staleTime: (query) => millisecondsUntilNextHour(query.state.dataUpdatedAt),
     refetchInterval: (query) => (query.state.data ? millisecondsUntilNextHour() : false),
     retry: false,

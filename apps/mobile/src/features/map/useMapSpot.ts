@@ -4,6 +4,7 @@ import {
   type IndexVisibilitat,
   isInCataloniaBox,
   type MiradorPersonal,
+  type ObjectiuIndex,
 } from '@talaia/shared';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -80,6 +81,8 @@ type SpotOptions = {
   viewpoints?: readonly MiradorPersonal[];
   /** El lloc amb què s'obre el mapa: el mirador triat a «Els meus miradors» (TG-312). */
   initialSpot?: SpotWithViewpoint | null;
+  /** El fenomen del xip del mapa: l'índex del lloc és el seu (TG-341). Sense, el cel estrellat. */
+  goal?: ObjectiuIndex | null;
 };
 
 type SpotWithViewpoint = Spot & { viewpointId?: string };
@@ -93,7 +96,9 @@ type SpotWithViewpoint = Spot & { viewpointId?: string };
 export function useMapSpot(
   place: Place | null,
   points?: MapPoints,
-  { signedIn, viewpoints = [], initialSpot = null }: SpotOptions = { signedIn: false },
+  { signedIn, viewpoints = [], initialSpot = null, goal = null }: SpotOptions = {
+    signedIn: false,
+  },
 ) {
   const { t, i18n } = useTranslation();
   // `viewpointId`: el lloc és un mirador de l'usuari (tocat al mapa, acabat de desar o obert des
@@ -105,13 +110,18 @@ export function useMapSpot(
     setJustSaved(true);
   });
   const [requested, setRequested] = useState(false);
-  const query = useVisibilityQuery(requested ? spot : null);
+  const fenomen = goal && goal !== 'cel_estrellat' ? goal : undefined;
+  const query = useVisibilityQuery(requested ? spot : null, fenomen);
   const currentHour = useCurrentHour();
   const entries = useMemo(
     () => (query.data ? [query.data.index, ...(query.data.properesHores ?? [])] : undefined),
     [query.data],
   );
-  const forecast = useIndexHours(entries, query.data?.index.hora, currentHour, { dayLabels: true });
+  const forecast = useIndexHours(entries, query.data?.index.hora, currentHour, {
+    dayLabels: true,
+    // La posta, la sortida i l'eclipsi no tenen factor Sol: el seu `sol` és la condició (TG-341).
+    hideSun: fenomen === 'posta_sol' || fenomen === 'sortida_sol' || fenomen === 'eclipsi',
+  });
 
   const pick = useCallback((lat: number, lon: number, viewpointId?: string) => {
     setSpot({ lat, lon, ...(viewpointId ? { viewpointId } : {}) });
@@ -189,8 +199,10 @@ export function useMapSpot(
     }
     if (query.data && !query.isError) {
       const { index, deDia } = query.data;
+      // Amb un fenomen, el que compta és si passa ara (la posta passa de dia), no si és de dia.
+      const hidden = fenomen ? index.factors.sol === 0 : deDia;
       const notes = [
-        ...(deDia ? [t('map.spot.daytime')] : []),
+        ...(hidden ? [t(fenomen ? 'map.spot.inactive' : 'map.spot.daytime')] : []),
         ...(index.foscorEstimada ? [t('map.spot.estimated')] : []),
       ];
       const { bestPeriod, bestWindow } = forecast;
@@ -198,7 +210,7 @@ export function useMapSpot(
       const bestNight = bestPeriod && defaultNight(new Date(bestPeriod.start));
       return {
         kind: 'result',
-        index: deDia ? null : { valor: index.valor, franja: index.franja },
+        index: hidden ? null : { valor: index.valor, franja: index.franja },
         at: t('map.spot.at', { time: localTime(index.hora) }),
         best:
           bestPeriod && bestWindow && bestNight
