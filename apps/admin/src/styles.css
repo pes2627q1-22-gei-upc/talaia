@@ -1,32 +1,53 @@
+/* La web d'administració amb la imatge de Talaia: els tokens del tema «Nit catalana» de l'app
+   (apps/mobile/src/core/theme/tokens.ts) i les fonts de la web pública (web/fonts, OFL). */
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('./fonts/big-shoulders-display-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/atkinson-hyperlegible-next-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/atkinson-hyperlegible-next-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
+  color-scheme: dark;
+  --nit: #0e1433;
+  --card: #141b42;
+  --sheet: #161d45;
+  --vel: #1e2657;
+  --linia: #26306a;
+  --vora: #333d7a;
+  --lluna: #eef0f7;
+  --boira: #9aa3c7;
+  --far: #ffb547;
+  --far-fosc: #f0a02e;
+  --ras: #5fd4c4;
+  --jus: #e3c58f;
+  --tap: #e0708a;
+  --display: 'Big Shoulders Display', 'Arial Narrow', Arial, sans-serif;
+  --text:
+    'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
     sans-serif;
-  color: #0e1433;
-  background: #f4f6f5;
+  --sortida: cubic-bezier(0.22, 1, 0.36, 1);
+  --radi: 0.5rem;
+  --ombra: 0 8px 40px rgb(0 0 0 / 28%);
+
+  font-family: var(--text);
+  color: var(--lluna);
+  background: var(--nit);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-
-  --admin-ink: #0e1433;
-  --admin-muted: #515976;
-  --admin-line: #d9dfdc;
-  --admin-canvas: #f4f6f5;
-  --admin-surface: #fff;
-  --admin-surface-soft: #f8faf9;
-  --admin-teal: #5fd4c4;
-  --admin-teal-soft: #e4f6f2;
-  --admin-teal-ink: #15574e;
-  --admin-amber: #ffb547;
-  --admin-amber-soft: #fff4df;
-  --admin-amber-ink: #70521a;
-  --admin-danger-soft: #fff0f2;
-  --admin-danger-ink: #89374b;
-  --admin-radius: 0.75rem;
-  --admin-shadow: 0 0.75rem 2rem rgb(14 20 51 / 5%);
 }
 
 *,
@@ -39,41 +60,48 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: var(--admin-canvas);
-  color: var(--admin-ink);
+  background: var(--nit);
+  color: var(--lluna);
   font-size: 1rem;
   line-height: 1.5;
-}
-
-main.admin-app {
-  width: min(100%, 82rem);
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 2rem clamp(1rem, 4vw, 3rem) 3rem;
 }
 
 h1,
 h2,
 h3,
+h4,
 p {
   margin-top: 0;
 }
 
 h1,
 h2,
-h3 {
-  color: var(--admin-ink);
-  line-height: 1.2;
+h3,
+h4 {
+  color: var(--lluna);
+  line-height: 1.15;
 }
 
 h2 {
   margin-bottom: 0;
-  font-size: clamp(1.2rem, 2vw, 1.45rem);
-  letter-spacing: -0.025em;
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 p {
-  color: var(--admin-muted);
+  color: var(--boira);
+}
+
+a {
+  color: var(--far);
+  text-underline-offset: 0.18em;
 }
 
 button,
@@ -83,44 +111,72 @@ textarea {
   font: inherit;
 }
 
+/* Botó principal: el color del far, com l'acció principal de l'app. */
 button {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--admin-ink);
-  border-radius: 0.45rem;
-  background: var(--admin-ink);
-  color: #fff;
-  font-weight: 650;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--far);
+  border-radius: var(--radi);
+  background: var(--far);
+  color: var(--nit);
+  font-weight: 700;
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease;
+    transform 160ms var(--sortida),
+    background-color 160ms var(--sortida),
+    border-color 160ms var(--sortida),
+    color 160ms var(--sortida);
 }
 
 button:hover:not(:disabled) {
-  border-color: #252d54;
-  background: #252d54;
+  border-color: var(--far-fosc);
+  background: var(--far-fosc);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.58;
+  opacity: 0.5;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--admin-teal-ink);
+:focus-visible {
+  outline: 2px solid var(--far);
   outline-offset: 2px;
+}
+
+.button-secondary,
+.punt-form-actions button[type='button'] {
+  border-color: var(--vora);
+  background: transparent;
+  color: var(--lluna);
+}
+
+.button-secondary:hover:not(:disabled),
+.punt-form-actions button[type='button']:hover:not(:disabled) {
+  border-color: var(--boira);
+  background: var(--vel);
+  color: var(--lluna);
+}
+
+.button-danger {
+  border-color: rgb(224 112 138 / 55%);
+  background: transparent;
+  color: var(--tap);
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--tap);
+  background: rgb(224 112 138 / 12%);
+  color: var(--tap);
 }
 
 input,
@@ -129,36 +185,51 @@ textarea {
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid #b9c2be;
-  border-radius: 0.45rem;
-  background: var(--admin-surface);
-  color: var(--admin-ink);
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  background: var(--nit);
+  color: var(--lluna);
+  transition: border-color 160ms var(--sortida);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #7b84ab;
 }
 
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #536372;
+  border-color: var(--boira);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--far);
+  outline-offset: 0;
 }
 
 select {
   appearance: none;
   padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4 4.5-4' fill='none' stroke='%2317213d' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4 4.5-4' fill='none' stroke='%239aa3c7' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
 }
 
 input[readonly] {
-  background: #edf1ef;
-  color: var(--admin-muted);
+  border-style: dashed;
+  background: var(--card);
+  color: var(--boira);
 }
 
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: 1.15rem;
   min-height: 1.15rem;
-  accent-color: var(--admin-teal-ink);
+  accent-color: var(--far);
 }
 
 textarea {
@@ -166,243 +237,287 @@ textarea {
   resize: vertical;
 }
 
-.admin-page-header {
-  display: flex;
-  align-items: center;
-  min-height: 4rem;
-  margin-bottom: 1.25rem;
-  padding: 0.25rem 0 1.1rem 1rem;
-  border-bottom: 1px solid var(--admin-line);
-  position: relative;
-}
-
-.admin-page-header::before {
-  position: absolute;
-  top: 0.35rem;
-  bottom: 1.4rem;
-  left: 0;
-  width: 0.25rem;
-  border-radius: 1rem;
-  background: var(--admin-teal);
-  content: '';
-}
+/* ---------- Marca ---------- */
 
 .admin-page-header h1 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.55rem;
+  align-items: baseline;
   margin: 0;
-  font-size: clamp(1.45rem, 3vw, 1.9rem);
-  letter-spacing: -0.04em;
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.admin-page-header h1 span {
-  color: var(--admin-muted);
-  font-weight: 500;
+.admin-mark {
+  color: var(--far);
+  font-family: var(--text);
+  font-size: 1.1rem;
 }
 
-.admin-access-row {
+.admin-page-header h1 > span:last-child {
+  grid-column: 2;
+  margin-top: 0.3rem;
+  color: var(--boira);
+  font-family: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+/* ---------- Accés ---------- */
+
+.admin-app--auth {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 32rem);
+  background: radial-gradient(120% 90% at 20% 10%, #1c2560 0%, var(--nit) 62%);
+}
+
+.admin-auth-sky {
+  display: grid;
+  place-items: center;
+  padding: clamp(2rem, 6vw, 5rem);
+}
+
+.admin-auth-sky img {
+  width: min(100%, 38rem);
+  height: auto;
+  opacity: 0.9;
+  animation: admin-mapa 1.4s var(--sortida) both;
+}
+
+@keyframes admin-mapa {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.admin-auth-column {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.55rem;
-  background: var(--admin-surface);
-}
-
-.admin-access-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-
-.admin-access-status::before {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--admin-teal-ink);
-  box-shadow: 0 0 0 0.2rem var(--admin-teal-soft);
-  content: '';
-}
-
-.button-secondary {
-  border-color: var(--admin-line);
-  background: var(--admin-surface);
-  color: var(--admin-ink);
-}
-
-.button-secondary:hover:not(:disabled) {
-  border-color: #aeb9b4;
-  background: #edf2f0;
-  color: var(--admin-ink);
-}
-
-.button-danger {
-  border-color: #e8c6ce;
-  background: var(--admin-surface);
-  color: var(--admin-danger-ink);
-}
-
-.button-danger:hover:not(:disabled) {
-  border-color: #d9a3af;
-  background: var(--admin-danger-soft);
-  color: var(--admin-danger-ink);
-}
-
-.admin-message {
-  width: fit-content;
-  max-width: 100%;
-  margin: 1rem 0;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.5rem;
-  background: var(--admin-surface);
-}
-
-.admin-message[role='alert'] {
-  border-color: #e8c6ce;
-  background: var(--admin-danger-soft);
-  color: var(--admin-danger-ink);
-}
-
-.admin-message[role='status'] {
-  border-color: #b5ded6;
-  background: var(--admin-teal-soft);
-  color: var(--admin-teal-ink);
-}
-
-.admin-state {
-  margin: 1.5rem 0;
-  padding: 1rem 1.15rem;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.55rem;
-  background: var(--admin-surface);
-}
-
-.moderacio-punt {
-  margin-block: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  overflow-wrap: anywhere;
-}
-
-.moderacio-punt h4 {
-  margin: 0;
-}
-
-.moderacio-punt details {
-  margin-block: 1rem;
-}
-
-.moderacio-foto img {
-  display: block;
-  max-width: 100%;
-  max-height: 28rem;
-  object-fit: contain;
-}
-
-.moderacio-foto > div + .punt-row-actions {
-  margin-top: 0.75rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border-left: 1px solid var(--linia);
+  background: var(--card);
 }
 
 .admin-auth-panel {
   display: grid;
-  width: min(100%, 34rem);
   gap: 1rem;
-  margin: 2rem auto 0;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  border: 1px solid var(--admin-line);
-  border-top: 3px solid var(--admin-teal);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow);
+}
+
+.admin-auth-panel h2 {
+  font-size: clamp(2.2rem, 4vw, 3rem);
 }
 
 .admin-auth-panel > p {
   margin-bottom: 0;
 }
 
+.admin-auth-panel > .button-secondary {
+  width: 100%;
+}
+
+.admin-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+.admin-auth-or::before,
+.admin-auth-or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--linia);
+  content: '';
+}
+
 .admin-auth-panel form {
   display: grid;
   gap: 0.85rem;
-  padding-top: 0.5rem;
 }
 
 .admin-auth-panel label {
   display: grid;
   gap: 0.4rem;
-  color: var(--admin-ink);
-  font-weight: 600;
+  color: var(--lluna);
+  font-weight: 700;
 }
 
 .admin-auth-panel label input {
   font-weight: 400;
 }
 
+/* ---------- Espai de treball: columna lateral i contingut ---------- */
+
 .admin-workspace {
-  margin-top: 1rem;
-  padding: clamp(1rem, 2.5vw, 1.75rem);
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow);
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+}
+
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 1.75rem 1rem 1.25rem;
+  border-right: 1px solid var(--linia);
+  background: var(--card);
+  overflow-y: auto;
+}
+
+.admin-sidebar .admin-page-header {
+  padding: 0 0.6rem;
 }
 
 .admin-sections {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: -0.15rem 0 1.5rem;
-  border-bottom: 1px solid var(--admin-line);
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-sections button {
+  position: relative;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--radi);
+  background: transparent;
+  color: var(--boira);
+  font-weight: 700;
+  text-align: left;
+}
+
+.admin-sections button:hover:not(:disabled) {
+  background: var(--vel);
+  color: var(--lluna);
+  transform: none;
+}
+
+.admin-sections button[aria-current='page'],
+.admin-sections button.admin-section-parent {
+  background: var(--vel);
+  color: var(--lluna);
+}
+
+/* El far marca on ets, com la talaia triada al mapa. */
+.admin-sections button[aria-current='page']::after {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--far);
+  content: '';
+  transform: translateY(-50%);
 }
 
 .admin-subsections {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--admin-line);
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.1rem 0 0.2rem 0.9rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--vora);
 }
 
-.admin-sections button.admin-section-parent {
-  color: var(--admin-ink);
+.admin-subsections button {
+  min-height: 2.3rem;
+  font-weight: 400;
+}
+
+.admin-subsections button[aria-current='page'] {
+  background: transparent;
   font-weight: 700;
 }
 
-.admin-sections button {
-  display: inline-flex;
-  min-height: 2.85rem;
+.admin-access-row {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 1rem 0.6rem 0;
+  border-top: 1px solid var(--linia);
+}
+
+.admin-access-status {
+  display: flex;
   align-items: center;
-  padding: 0.6rem 1rem;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0.45rem 0.45rem 0 0;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.admin-access-status::before {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--ras);
+  content: '';
+}
+
+.admin-access-row > button {
+  min-height: 2.4rem;
+  font-size: 0.9rem;
+}
+
+.admin-main {
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 3.5rem) 4rem;
+}
+
+.admin-workspace-content {
+  width: min(100%, 76rem);
+  min-width: 0;
+}
+
+/* ---------- Missatges i estats ---------- */
+
+.admin-message {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  background: var(--sheet);
+  color: var(--lluna);
+}
+
+.admin-message[role='alert'] {
+  border-color: rgb(224 112 138 / 55%);
+  background: rgb(224 112 138 / 10%);
+  color: #f2a7b8;
+}
+
+.admin-message[role='status'] {
+  border-color: rgb(95 212 196 / 45%);
+  background: rgb(95 212 196 / 9%);
+  color: #9fe6dc;
+}
+
+.admin-state {
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  border: 1px dashed var(--vora);
+  border-radius: var(--radi);
   background: transparent;
-  color: var(--admin-muted);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
+  color: var(--boira);
 }
 
-.admin-sections button:hover:not(:disabled) {
-  background: var(--admin-surface-soft);
-  color: var(--admin-ink);
-}
-
-.admin-sections button[aria-current='page'] {
-  border-bottom-color: var(--admin-teal-ink);
-  background: var(--admin-teal-soft);
-  color: var(--admin-ink);
-}
+/* ---------- Capçaleres, filtres i taules ---------- */
 
 .punts-heading-row,
 .punt-form-actions {
@@ -410,7 +525,11 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
+}
+
+.punts-heading-row {
+  margin-bottom: 1.75rem;
 }
 
 .punts-controls {
@@ -418,7 +537,7 @@ textarea {
   grid-template-columns: minmax(15rem, 2fr) minmax(12rem, 1fr);
   align-items: end;
   gap: 1rem;
-  margin: 1.5rem 0;
+  margin: 0 0 1.5rem;
 }
 
 .punts-controls--three {
@@ -430,27 +549,22 @@ textarea {
   display: grid;
   min-width: 0;
   gap: 0.4rem;
-  color: var(--admin-ink);
+  color: var(--lluna);
   font-size: 0.93rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .table-scroll-hint {
   margin: 0 0 0.5rem;
-  color: var(--admin-muted);
   font-size: 0.85rem;
 }
 
 .punts-table-scroll {
   overflow-x: auto;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.55rem;
-  scrollbar-color: #aab6b0 transparent;
-}
-
-.punts-table-scroll:focus-visible {
-  outline: 3px solid var(--admin-teal-ink);
-  outline-offset: 2px;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--sheet);
+  scrollbar-color: var(--vora) transparent;
 }
 
 .punts-table-scroll table {
@@ -462,18 +576,16 @@ textarea {
 
 .punts-table-scroll th,
 .punts-table-scroll td {
-  padding: 0.8rem 0.9rem;
-  border-bottom: 1px solid #e6eae8;
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--linia);
   vertical-align: middle;
 }
 
 .punts-table-scroll thead th {
-  background: var(--admin-surface-soft);
-  color: var(--admin-muted);
-  font-size: 0.78rem;
+  background: var(--card);
+  color: var(--boira);
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
 }
 
 .punts-table-scroll tbody tr:last-child th,
@@ -481,47 +593,77 @@ textarea {
   border-bottom: 0;
 }
 
+.punts-table-scroll tbody tr {
+  transition: background-color 160ms var(--sortida);
+}
+
 .punts-table-scroll tbody tr:hover {
-  background: #fafcfb;
+  background: var(--vel);
 }
 
 .punts-table-scroll tbody th[scope='row'] {
   min-width: 13rem;
-  color: var(--admin-ink);
-  font-weight: 650;
+  color: var(--lluna);
+  font-weight: 700;
 }
 
+.punts-table-scroll td {
+  color: #c9cfe4;
+}
+
+/* El codi d'un registre (slug, codi de l'esdeveniment): secundari, sota el nom. */
+.punts-table-scroll tbody th small {
+  color: var(--boira);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* L'estat amb els colors de l'índex (ras, jus, tap): un punt i el text, sense càpsula. */
 .punt-status,
 .punt-origin {
   display: inline-flex;
-  min-height: 1.65rem;
   align-items: center;
-  padding: 0.15rem 0.6rem;
-  border-radius: 99rem;
-  font-size: 0.8rem;
-  font-weight: 650;
+  gap: 0.45rem;
+  font-size: 0.9rem;
   white-space: nowrap;
 }
 
+.punt-status::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--boira);
+  content: '';
+}
+
 .punt-status--publicat {
-  background: var(--admin-teal-soft);
-  color: var(--admin-teal-ink);
+  color: var(--ras);
+}
+
+.punt-status--publicat::before {
+  background: var(--ras);
 }
 
 .punt-status--pendent {
-  background: var(--admin-amber-soft);
-  color: var(--admin-amber-ink);
+  color: var(--jus);
+}
+
+.punt-status--pendent::before {
+  background: var(--jus);
 }
 
 .punt-status--rebutjat {
-  background: var(--admin-danger-soft);
-  color: var(--admin-danger-ink);
+  color: var(--tap);
+}
+
+.punt-status--rebutjat::before {
+  background: var(--tap);
 }
 
 .punt-status--desactivat,
 .punt-origin {
-  background: #edf0f2;
-  color: #465064;
+  color: var(--boira);
 }
 
 .punt-row-actions {
@@ -532,13 +674,15 @@ textarea {
 
 .punt-row-actions button,
 .punts-table-scroll td > button {
-  min-height: 2.4rem;
-  padding: 0.45rem 0.7rem;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.75rem;
   font-size: 0.88rem;
 }
 
+/* ---------- Formularis ---------- */
+
 .punt-form-panel h2 {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .admin-record-meta {
@@ -548,35 +692,39 @@ textarea {
 
 .admin-form-note {
   max-width: 52rem;
-  margin: 0 0 1.25rem;
-  padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--admin-amber);
-  border-radius: 0 0.4rem 0.4rem 0;
-  background: var(--admin-amber-soft);
-  color: var(--admin-amber-ink);
-  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgb(227 197 143 / 45%);
+  border-radius: var(--radi);
+  background: rgb(227 197 143 / 8%);
+  color: var(--jus);
+  font-size: 0.92rem;
 }
 
 .punt-form {
   display: grid;
-  gap: 1rem;
+  max-width: 60rem;
+  gap: 1.25rem;
 }
 
 .punt-form fieldset {
   display: grid;
   min-width: 0;
   gap: 1rem;
-  padding: 1.15rem;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.6rem;
-  background: var(--admin-surface-soft);
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--sheet);
 }
 
 .punt-form legend {
   padding: 0 0.4rem;
-  color: var(--admin-ink);
-  font-size: 1rem;
-  font-weight: 700;
+  color: var(--lluna);
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .punt-form-coordinates {
@@ -588,7 +736,7 @@ textarea {
 .punt-form .horizon-options {
   gap: 0.75rem;
   border-style: dashed;
-  background: var(--admin-surface);
+  background: var(--card);
 }
 
 .direction-options {
@@ -602,10 +750,15 @@ textarea {
   min-height: 2.6rem;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.3rem 0.55rem;
-  border: 1px solid var(--admin-line);
-  border-radius: 0.4rem;
-  background: var(--admin-surface);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  background: var(--nit);
+  cursor: pointer;
+}
+
+.direction-options label:has(input:checked) {
+  border-color: var(--far);
 }
 
 .direction-options input {
@@ -614,26 +767,64 @@ textarea {
 
 .field-hint {
   margin: -0.45rem 0 0;
-  color: var(--admin-muted);
   font-size: 0.86rem;
   font-weight: 400;
 }
 
 .punt-form-actions {
   justify-content: flex-start;
-  padding-top: 0.2rem;
+  padding-top: 0.25rem;
 }
 
-.punt-form-actions button[type='button'] {
-  border-color: var(--admin-line);
-  background: var(--admin-surface);
-  color: var(--admin-ink);
+/* ---------- Moderació ---------- */
+
+#moderacio-heading {
+  margin-bottom: 1.25rem;
 }
 
-.punt-form-actions button[type='button']:hover:not(:disabled) {
-  border-color: #aeb9b4;
-  background: #edf2f0;
+.moderacio-punt {
+  margin: 0 0 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--sheet);
+  overflow-wrap: anywhere;
 }
+
+.moderacio-punt h4 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.moderacio-punt > p {
+  margin: 0.3rem 0;
+}
+
+.moderacio-punt details {
+  margin-block: 1rem;
+}
+
+.moderacio-punt summary {
+  width: fit-content;
+  color: var(--far);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.moderacio-foto img {
+  display: block;
+  max-width: 100%;
+  max-height: 28rem;
+  margin: 1rem 0;
+  border-radius: var(--radi);
+  object-fit: contain;
+}
+
+.moderacio-foto > div + .punt-row-actions {
+  margin-top: 0.75rem;
+}
+
+/* ---------- Diàleg ---------- */
 
 .punts-dialog-backdrop {
   position: fixed;
@@ -642,39 +833,49 @@ textarea {
   place-items: center;
   overflow-y: auto;
   padding: 1rem;
-  background: rgb(14 20 51 / 56%);
+  background: rgb(6 9 26 / 72%);
   inset: 0;
 }
 
 .punts-confirm-dialog {
-  box-sizing: border-box;
   width: min(100%, 32rem);
   padding: clamp(1.25rem, 4vw, 1.75rem);
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: 0 1rem 3rem rgb(14 20 51 / 22%);
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  background: var(--sheet);
+  box-shadow: var(--ombra);
+  animation: admin-dialeg 220ms var(--sortida) both;
+}
+
+@keyframes admin-dialeg {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .punts-confirm-dialog h3 {
   margin-bottom: 0.6rem;
-  font-size: 1.2rem;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .punts-confirm-dialog .punt-form-actions {
   justify-content: flex-end;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
 }
 
 .punts-confirm-dialog .punt-form-actions button:last-child {
-  border-color: var(--admin-danger-ink);
-  background: var(--admin-danger-ink);
-  color: #fff;
+  border-color: var(--tap);
+  background: var(--tap);
+  color: var(--nit);
 }
 
 .punts-confirm-dialog .punt-form-actions button:last-child:hover:not(:disabled) {
-  border-color: #6e2a3d;
-  background: #6e2a3d;
+  border-color: #d35c78;
+  background: #d35c78;
 }
 
 .visually-hidden {
@@ -687,22 +888,72 @@ textarea {
   clip-path: inset(50%);
 }
 
-@media (max-width: 700px) {
-  main.admin-app {
-    padding: 1rem 0.75rem 2rem;
+/* ---------- Mides petites ---------- */
+
+@media (max-width: 900px) {
+  .admin-app--auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-auth-sky {
+    padding: 2rem 2rem 0;
+  }
+
+  .admin-auth-sky img {
+    width: min(70%, 18rem);
+  }
+
+  .admin-auth-column {
+    border-left: 0;
+    background: transparent;
   }
 
   .admin-workspace {
-    padding: 1rem 0.8rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-sidebar {
+    position: static;
+    height: auto;
+    gap: 1rem;
+    padding: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--linia);
+  }
+
+  .admin-sections {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .admin-sections button {
+    width: auto;
+    padding-right: 1.6rem;
+  }
+
+  .admin-sections button[aria-current='page']::after {
+    right: 0.6rem;
+  }
+
+  .admin-subsections {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+    padding-left: 0.5rem;
+  }
+
+  .admin-access-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0;
+    padding: 0.75rem 0.6rem 0;
   }
 
   .punts-controls,
   .punts-controls--three {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .punt-form fieldset {
-    padding: 0.9rem;
   }
 }
 
@@ -717,47 +968,14 @@ textarea {
 }
 
 @media (max-width: 480px) {
-  .admin-page-header {
-    min-height: 3.25rem;
-    padding-bottom: 0.85rem;
-  }
-
-  .admin-page-header::before {
-    bottom: 1.05rem;
-  }
-
-  .admin-access-row {
-    align-items: stretch;
-  }
-
-  .admin-access-row > button {
-    width: 100%;
-  }
-
-  .punts-heading-row {
-    align-items: stretch;
-  }
-
-  .punts-heading-row > button {
-    width: 100%;
-  }
-
-  .punt-form > .punt-form-actions {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  .punt-form > .punt-form-actions button {
-    width: 100%;
-  }
-
-  .punts-confirm-dialog .punt-form-actions {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
+  .punts-heading-row > button,
+  .punt-form > .punt-form-actions button,
   .punts-confirm-dialog .punt-form-actions button {
     width: 100%;
+  }
+
+  .punt-form fieldset {
+    padding: 0.9rem;
   }
 }
 
@@ -765,227 +983,8 @@ textarea {
   *,
   *::before,
   *::after {
+    animation: none !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* Una superfície de treball clara amb la navegació en els colors de Talaia. */
-:root {
-  --admin-canvas: #f0f2f6;
-  --admin-surface: #fff;
-  --admin-surface-soft: #f6f7fa;
-  --admin-ink: #17213d;
-  --admin-muted: #535e73;
-  --admin-line: #dce1ea;
-  --admin-teal-ink: #15574e;
-  --admin-radius: 0.5rem;
-  --admin-shadow: 0 8px 24px rgb(14 20 51 / 6%);
-}
-
-main.admin-app {
-  width: min(100%, 90rem);
-  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.75rem) 4rem;
-}
-
-.admin-page-header {
-  min-height: auto;
-  margin-bottom: 0;
-  padding: 0.25rem 0 1.25rem;
-  border-bottom: 0;
-}
-
-.admin-page-header::before {
-  display: none;
-}
-
-.admin-page-header h1 {
-  font-size: 1.35rem;
-  letter-spacing: 0;
-}
-
-.admin-page-header h1 span {
-  font-size: 0.95rem;
-  font-weight: 400;
-}
-
-.admin-access-row {
-  margin: 0 0 1rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.admin-access-status {
-  color: var(--admin-muted);
-  font-weight: 500;
-}
-
-.admin-access-status::before {
-  width: 0.45rem;
-  height: 0.45rem;
-  box-shadow: none;
-}
-
-.admin-access-row > button {
-  min-height: 2.25rem;
-  padding: 0.4rem 0.75rem;
-  font-size: 0.875rem;
-}
-
-.admin-workspace {
-  margin-top: 0;
-  padding: 0 0 clamp(1.25rem, 3vw, 2.5rem);
-  border: 1px solid var(--admin-line);
-  overflow: hidden;
-}
-
-.admin-sections {
-  gap: 0.15rem;
-  align-items: stretch;
-  margin: 0;
-  padding: 0.5rem clamp(0.65rem, 2vw, 1.5rem);
-  border: 0;
-  background: #0e1433;
-}
-
-.admin-sections button {
-  min-height: 2.7rem;
-  padding: 0.6rem 0.85rem;
-  border: 0;
-  border-radius: 0.35rem;
-  color: #d2d7e8;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.admin-sections button:hover:not(:disabled) {
-  background: #28316b;
-  color: #fff;
-}
-
-.admin-sections button:focus-visible {
-  outline-color: #ffb547;
-  outline-offset: -3px;
-}
-
-.admin-sections button[aria-current='page']:focus-visible {
-  outline-color: var(--admin-teal-ink);
-}
-
-.admin-sections button[aria-current='page']:hover:focus-visible {
-  outline-color: #ffb547;
-}
-
-.admin-sections button[aria-current='page'] {
-  background: #eef0f7;
-  color: #0e1433;
-}
-
-.admin-sections button.admin-section-parent {
-  color: #fff;
-}
-
-.admin-subsections {
-  gap: 0.15rem;
-  margin-left: 0.2rem;
-  padding-left: 0.4rem;
-  border-left: 1px solid #53608c;
-}
-
-.admin-workspace-content {
-  min-width: 0;
-  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2rem) 0;
-}
-
-h2 {
-  font-size: clamp(1.35rem, 2vw, 1.65rem);
-  letter-spacing: 0;
-}
-
-.punts-heading-row {
-  gap: 1rem;
-  min-height: 2.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.punts-controls {
-  align-items: end;
-  gap: 1rem;
-  margin: 0 0 1.5rem;
-}
-
-button {
-  border-radius: 0.35rem;
-  font-weight: 600;
-}
-
-input,
-select,
-textarea {
-  border-color: #687789;
-  border-radius: 0.35rem;
-}
-
-.punts-table-scroll {
-  border-color: var(--admin-line);
-  border-radius: 0.4rem;
-}
-
-.punts-table-scroll thead th {
-  padding-block: 0.85rem;
-  font-size: 0.83rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.punts-table-scroll tbody th,
-.punts-table-scroll tbody td {
-  padding-block: 1rem;
-}
-
-.moderacio-punt {
-  margin-block: 0;
-  padding: 1.4rem 0;
-  border: 0;
-  border-bottom: 1px solid var(--admin-line);
-  border-radius: 0;
-}
-
-.moderacio-punt h4 {
-  font-size: 1.05rem;
-}
-
-.moderacio-punt > p {
-  margin: 0.35rem 0;
-}
-
-.moderacio-punt summary {
-  width: fit-content;
-  color: var(--admin-teal-ink);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.moderacio-foto img {
-  margin: 1rem 0;
-  border-radius: 0.35rem;
-}
-
-.admin-auth-panel {
-  border-top: 1px solid var(--admin-line);
-}
-
-@media (max-width: 700px) {
-  main.admin-app {
-    padding: 1rem 0.75rem 2rem;
-  }
-
-  .admin-workspace {
-    padding: 0 0 1.25rem;
-  }
-
-  .admin-access-row > button {
-    width: auto;
   }
 }
