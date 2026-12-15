@@ -1,0 +1,19 @@
+# Context de build de les imatges de deploy/ (arrel del monorepo). Només hi entra el que cal.
+**/node_modules
+**/dist
+**/coverage
+**/.expo
+.git
+.github
+.husky
+.env
+.env.*
+!.env.example
+apps
+# La web d'administració es compila a la imatge de Nginx (TG-176).
+!apps/admin
+data
+docs
+supabase
+deploy
+*.md

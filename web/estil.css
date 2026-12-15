@@ -1,0 +1,546 @@
+/* Talaia a la web. Colors i fonts del design system de l'app (apps/mobile/src/core/theme/tokens.ts).
+   Les fonts són aquí mateix (OFL): carregar-les de Google Fonts li passaria l'IP de qui obre la
+   política de privacitat. */
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('fonts/big-shoulders-display-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('fonts/atkinson-hyperlegible-next-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('fonts/atkinson-hyperlegible-next-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --nit: #0e1433;
+  --sheet: #161d45;
+  --vora: #333d7a;
+  --lluna: #eef0f7;
+  --boira: #9aa3c7;
+  --far: #ffb547;
+  --ras: #5fd4c4;
+  --jus: #e3c58f;
+  --tap: #e0708a;
+  --display: 'Big Shoulders Display', 'Arial Narrow', Arial, sans-serif;
+  --text:
+    'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
+    sans-serif;
+  --sortida: cubic-bezier(0.22, 1, 0.36, 1);
+  --marge: clamp(20px, 5vw, 72px);
+}
+
+/* Mode nit (ADR-0032): vermell sobre negre, com a l'app. */
+:root[data-mode='nit'] {
+  --nit: #000000;
+  --sheet: #120000;
+  --vora: #5a0000;
+  --lluna: #ff0000;
+  --boira: #f20000;
+  --far: #ff0000;
+  --ras: #ff0000;
+  --jus: #f80000;
+  --tap: #f20000;
+}
+:root[data-mode='nit'] img {
+  filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-45deg) brightness(0.7);
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--nit);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+html {
+  transition: background-color 0.6s var(--sortida);
+}
+body {
+  margin: 0;
+  color: var(--lluna);
+  font: 18px/1.6 var(--text);
+  transition: color 0.6s var(--sortida);
+}
+a {
+  color: var(--far);
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--far);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.salta {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--far);
+  color: var(--nit);
+  font-weight: 700;
+}
+.salta:focus {
+  top: 12px;
+}
+
+/* El cel: estels fixos, sense moviment. */
+.estels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.estels circle {
+  fill: var(--lluna);
+}
+
+.capcalera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px var(--marge);
+}
+.marca {
+  font: 800 28px/1 var(--display);
+  color: var(--lluna);
+  text-decoration: none;
+}
+.marca span {
+  color: var(--far);
+}
+.mode-nit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--lluna);
+  font: 700 16px/1 var(--text);
+  cursor: pointer;
+  transition: transform 0.2s var(--sortida);
+}
+.mode-nit:hover {
+  transform: translateY(-2px);
+}
+.mode-nit svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--far);
+}
+.mode-nit[aria-pressed='true'] {
+  border-color: var(--far);
+}
+
+main {
+  padding: 0 var(--marge);
+}
+
+/* Inici: el titular i Catalunya amb les seves talaies. */
+.inici {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 72px);
+  min-height: calc(100svh - 84px);
+  padding: 24px 0 64px;
+}
+h1 {
+  font-size: clamp(64px, 8.2vw, 140px);
+  line-height: 0.86;
+}
+.entrada {
+  max-width: 32em;
+  margin: 28px 0 0;
+  color: var(--boira);
+  font-size: clamp(18px, 1.5vw, 21px);
+}
+.prova {
+  margin: 20px 0 0;
+  font-weight: 700;
+}
+.nit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 40px 0 0;
+}
+.nit dt {
+  color: var(--boira);
+  font-size: 15px;
+}
+.nit dd {
+  margin: 2px 0 0;
+  font: 800 clamp(40px, 4.2vw, 60px) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.nit-peu {
+  margin: 14px 0 0;
+  color: var(--boira);
+  font-size: 15px;
+}
+
+.inici-mapa {
+  position: relative;
+  margin: 0;
+}
+.mapa {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.contorn {
+  fill: var(--sheet);
+  stroke: var(--vora);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.talaia {
+  cursor: pointer;
+  outline: none;
+}
+.talaia .foc {
+  fill: var(--far);
+}
+.talaia .halo {
+  fill: var(--far);
+  opacity: 0.22;
+  transition: opacity 0.25s var(--sortida);
+}
+.talaia:hover .halo,
+.talaia:focus-visible .halo,
+.talaia.activa .halo {
+  opacity: 0.45;
+}
+.talaia:focus-visible .foc {
+  stroke: var(--lluna);
+  stroke-width: 2;
+}
+/* El moment de la pàgina: les talaies s'encenen d'oest a est, un sol cop. */
+.encenent .talaia {
+  animation: encen 0.9s var(--sortida) both;
+  animation-delay: calc(0.35s + var(--i) * 55ms);
+}
+@keyframes encen {
+  from {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.encenent .talaia .halo {
+  animation: flama 1.4s var(--sortida) both;
+  animation-delay: calc(0.35s + var(--i) * 55ms);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes flama {
+  from {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.22;
+  }
+}
+.etiqueta {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--vora);
+  border-radius: 10px;
+  background: var(--sheet);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px));
+  transition: opacity 0.15s var(--sortida);
+}
+.etiqueta.visible {
+  opacity: 1;
+}
+.etiqueta small {
+  display: block;
+  color: var(--boira);
+  font-size: 13px;
+}
+
+/* L'índex. */
+.index {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 112px);
+  padding: clamp(72px, 10vw, 144px) 0;
+  border-top: 1px solid var(--vora);
+}
+.index-xifra {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: end;
+  column-gap: 10px;
+  color: var(--ras);
+}
+.index-xifra .valor {
+  font: 800 clamp(150px, 22vw, 300px) / 0.8 var(--display);
+  letter-spacing: -0.02em;
+}
+.index-xifra .sobre {
+  font: 800 clamp(28px, 3vw, 44px) / 1 var(--display);
+  padding-bottom: 0.15em;
+}
+.index-xifra .franja {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  font-weight: 700;
+  font-size: 20px;
+}
+h2 {
+  font-size: clamp(44px, 5.4vw, 80px);
+}
+.index-text p {
+  max-width: 36em;
+  margin: 24px 0 0;
+  color: var(--boira);
+}
+.franges {
+  display: grid;
+  gap: 10px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.franges li {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: baseline;
+  color: var(--boira);
+}
+.franges b {
+  font: 800 28px/1 var(--display);
+}
+.franges .ras b {
+  color: var(--ras);
+}
+.franges .jus b {
+  color: var(--jus);
+}
+.franges .tap b {
+  color: var(--tap);
+}
+
+/* L'app. */
+.app {
+  padding: clamp(72px, 10vw, 144px) 0;
+  border-top: 1px solid var(--vora);
+}
+.pantalles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 64px);
+  margin: clamp(40px, 6vw, 72px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pantalles li:nth-child(2) {
+  margin-top: clamp(32px, 6vw, 96px);
+}
+.pantalles li:nth-child(3) {
+  margin-top: clamp(64px, 12vw, 192px);
+}
+.pantalles img {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border: 1px solid var(--vora);
+  border-radius: clamp(28px, 3vw, 44px);
+  background: var(--sheet);
+  transition: filter 0.6s var(--sortida);
+}
+.pantalles p {
+  max-width: 340px;
+  margin: 18px 0 0;
+  color: var(--boira);
+}
+.pantalles b {
+  color: var(--lluna);
+}
+
+/* I a més. */
+.mes {
+  padding: clamp(72px, 10vw, 144px) 0;
+  border-top: 1px solid var(--vora);
+}
+.funcions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(24px, 4vw, 64px);
+  margin: clamp(40px, 6vw, 72px) 0 0;
+}
+.funcions dt {
+  font: 800 30px/1.05 var(--display);
+}
+.funcions dd {
+  margin: 10px 0 0;
+  color: var(--boira);
+}
+
+.fonts {
+  padding: clamp(56px, 8vw, 112px) 0;
+  border-top: 1px solid var(--vora);
+}
+.fonts h2 {
+  font-size: clamp(32px, 3.4vw, 48px);
+}
+.fonts p {
+  max-width: 44em;
+  margin: 20px 0 0;
+  color: var(--boira);
+}
+
+.peu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding: 32px var(--marge) 48px;
+  border-top: 1px solid var(--vora);
+  color: var(--boira);
+  font-size: 15px;
+}
+.peu p {
+  max-width: 40em;
+  margin: 0;
+}
+.peu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Les pàgines de text: privacitat i condicions. */
+.document {
+  max-width: 720px;
+  padding: 40px 0 96px;
+}
+.document h1 {
+  font-size: clamp(56px, 8vw, 96px);
+  line-height: 0.9;
+}
+.document h2 {
+  font-size: clamp(30px, 3vw, 38px);
+  margin: 48px 0 0;
+}
+.document p,
+.document li {
+  color: var(--boira);
+}
+.document strong {
+  color: var(--lluna);
+}
+.document .data {
+  margin-top: 16px;
+  font-size: 15px;
+}
+
+@media (max-width: 960px) {
+  .inici {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding-top: 16px;
+  }
+  .inici-mapa {
+    max-width: 560px;
+  }
+  .index {
+    grid-template-columns: 1fr;
+  }
+  .funcions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .pantalles {
+    grid-template-columns: repeat(3, 78%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-right: calc(-1 * var(--marge));
+    padding-right: var(--marge);
+  }
+  .pantalles li {
+    scroll-snap-align: start;
+  }
+  .pantalles li:nth-child(n) {
+    margin-top: 0;
+  }
+  .funcions {
+    grid-template-columns: 1fr;
+  }
+  .franges li {
+    grid-template-columns: 96px 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body,
+  .mode-nit,
+  .talaia .halo {
+    transition: none;
+  }
+  .encenent .talaia,
+  .encenent .talaia .halo {
+    animation: none;
+  }
+}

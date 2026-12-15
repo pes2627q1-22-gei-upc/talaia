@@ -1,0 +1,192 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [snapshot, stable, prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, typecheck, tests]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configura Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instal·la dependències
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        if: matrix.check == 'lint'
+        run: npm run lint
+
+      - name: Valida els seeds de punts i d'astronomia
+        if: matrix.check == 'lint'
+        run: |
+          npx tsc -p data --noEmit
+          node data/scripts/build-seed-punts.ts --check
+          node data/scripts/build-seed-astronomia.ts --check
+          npm run astronomia:calendari --workspace services/worker -- --check
+
+      - name: Typecheck
+        if: matrix.check == 'typecheck'
+        run: npm run typecheck
+
+      - name: Tests de l'app amb cobertura
+        id: tests
+        if: matrix.check == 'tests'
+        run: npm run test --workspace apps/mobile -- --ci --coverage --runInBand
+
+      # Els altres workspaces s'executen encara que fallin els tests de l'app.
+      - name: Tests de l'admin amb cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test --workspace apps/admin -- --coverage
+
+      # Base efímera i aïllada; mai no es connecta al Supabase compartit.
+      - name: Prepara PostgreSQL per a les proves d'integració
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: |
+          docker run -d --name talaia-ci-db -e POSTGRES_PASSWORD=prova -p 127.0.0.1:54329:5432 postgres:17
+          for i in $(seq 1 30); do
+            if docker exec talaia-ci-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 -c 'create function public.set_data_actualitzacio() returns trigger language plpgsql as $$ begin new.data_actualitzacio = now(); return new; end $$;'
+          for file in supabase/migrations/20261013120000_crea_calendari_astronomic.sql supabase/migrations/20261015120000_procedencia_fenomens_calculats.sql supabase/migrations/20261129123825_estat_publicacio_esdeveniments.sql services/api/src/testing/tg198-fixture.sql supabase/seeds/02_calendari_astronomic.sql supabase/seeds/03_fenomens_calculats.sql; do
+            docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          for file in services/api/src/testing/tg206-fixture.sql supabase/migrations/20261129160000_crea_registres_observacio.sql supabase/migrations/20261205094605_crea_trofeus.sql supabase/migrations/20261206153819_crea_insignies.sql supabase/migrations/20261208130000_registres_observacio_miradors.sql supabase/migrations/20261211100000_valoracio_lloc.sql; do
+            docker exec -i talaia-ci-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+
+      - name: Tests de l'API amb cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        env:
+          TG198_TEST_DATABASE_URL: postgresql://postgres:prova@127.0.0.1:54329/postgres
+          TG206_TEST_DATABASE_URL: postgresql://postgres:prova@127.0.0.1:54329/postgres
+        run: npm run test --workspace services/api -- --ci --coverage --runInBand
+
+      - name: Tests del worker amb cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test --workspace services/worker -- --ci --coverage --runInBand
+
+      - name: Tests de @talaia/db amb cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test --workspace packages/db -- --ci --coverage --runInBand
+
+      - name: Tests de @talaia/index amb cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test --workspace packages/index -- --ci --coverage --runInBand
+
+      - name: Tests dels scripts de dades
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test --workspace data
+
+      - name: Tests dels scripts de Supabase
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test:supabase
+
+      - name: Tests de les eines del sprint master
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test:sm
+
+      - name: Tests dels scripts de mesura dels RNF
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: npm run test:rnf
+
+      - name: Tests de la preparació de cobertura
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        run: node --test scripts/ci/*.test.mjs
+
+      - name: Prepara els informes de cobertura per a SonarCloud
+        if: matrix.check == 'tests'
+        run: node scripts/ci/prepare-sonar-coverage.mjs
+
+      - name: Desa la cobertura de l'app
+        if: ${{ !cancelled() && matrix.check == 'tests' && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mobile-coverage
+          path: apps/mobile/coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Desa la cobertura de l'admin
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: admin-coverage
+          path: apps/admin/coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Desa la cobertura dels serveis i paquets
+        if: ${{ !cancelled() && matrix.check == 'tests' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: services-coverage
+          path: |
+            services/api/coverage/
+            services/worker/coverage/
+            packages/db/coverage/
+            packages/index/coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+      # Activació i credencials: docs/ci.md. Les PR de forks no tenen secrets.
+      - name: Prepara SonarCloud
+        id: sonar_config
+        if: >-
+          matrix.check == 'tests' && vars.SONAR_ENABLED == 'true' &&
+          github.actor != 'dependabot[bot]' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          for variable in SONAR_TOKEN SONAR_PROJECT_KEY SONAR_ORGANIZATION; do
+            if [ -z "${!variable}" ]; then
+              echo "::error::Falta configurar $variable a GitHub Actions. Consulta docs/ci.md."
+              exit 1
+            fi
+          done
+
+      - name: Anàlisi SonarCloud i Quality Gate
+        if: steps.sonar_config.outcome == 'success'
+        uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.qualitygate.wait=true

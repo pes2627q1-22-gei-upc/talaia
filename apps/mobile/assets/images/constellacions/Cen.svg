@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 54 54">
+  <path d="M44.00 32.56 L36.62 29.00 L33.55 28.54 L31.45 27.34 L22.36 31.59 L19.92 25.76 L20.84 21.21 L20.86 20.47 L18.18 15.45 L13.69 20.91 L10.00 20.86" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <circle cx="31.45" cy="27.34" r="1.2" fill="#EAF0FF" />
+  <circle cx="22.36" cy="31.59" r="1.2" fill="#EAF0FF" />
+  <circle cx="18.18" cy="15.45" r="1.2" fill="#FFD9B8" />
+  <path d="M20.86 20.47 L25.36 15.77" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <path d="M13.05 38.55 L22.36 31.59 L18.62 38.11" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <circle cx="13.05" cy="38.55" r="4.5" fill="#FFD9B8" opacity="0.16" /><circle cx="13.05" cy="38.55" r="1.6" fill="#FFD9B8" />
+  <circle cx="18.62" cy="38.11" r="1.6" fill="#EAF0FF" />
+  <path d="M33.55 28.54 L36.11 30.56 L42.32 37.24" fill="none" stroke="#5FD4C4" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+  <circle cx="9" cy="13" r="0.42" fill="#EEF0F7" opacity="0.28" /><circle cx="44" cy="18" r="0.36" fill="#EEF0F7" opacity="0.22" /><circle cx="43" cy="43" r="0.42" fill="#EEF0F7" opacity="0.3" /></svg>

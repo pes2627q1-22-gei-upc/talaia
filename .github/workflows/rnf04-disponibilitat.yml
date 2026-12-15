@@ -1,0 +1,37 @@
+name: RNF04 · Disponibilitat
+
+# Monitor extern de l'RNF04 (docs/rnf.md, TG-224): cada 5 minuts, des de fora de la VM, demana
+# /health a l'API de producció. Cada execució és una mostra (en verd respon, en vermell no) i el
+# percentatge surt de l'historial d'execucions. GitHub pot endarrerir o saltar-se alguna execució
+# programada: és un mostreig, no un monitor al minut.
+#
+# L'adreça és la variable del repositori API_PUBLIC_URL (la del .env, acabada en /api/v1), perquè
+# no quedi al codi. Sense la variable el job no s'executa, en lloc de fallar cada 5 minuts.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    if: vars.API_PUBLIC_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: GET /health
+        env:
+          API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL }}
+        run: |
+          # Un segon intent als 20 s: un error de xarxa puntual a GitHub no és una caiguda.
+          for intent in 1 2; do
+            if resposta=$(curl -fsS --max-time 10 "${API_PUBLIC_URL%/}/health") &&
+              echo "$resposta" | grep -q '"status":"ok"'; then
+              echo "$resposta"
+              exit 0
+            fi
+            if [ "$intent" = 1 ]; then sleep 20; fi
+          done
+          echo "::error::/health no respon o no diu ok"
+          exit 1

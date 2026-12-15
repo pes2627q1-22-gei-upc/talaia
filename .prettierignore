@@ -1,0 +1,22 @@
+# Prettier ja ignora el que hi ha al .gitignore de l'arrel
+package-lock.json
+expo-env.d.ts
+.expo/
+
+# Documentació escrita a mà (taules compactes)
+*.md
+
+# Generat per Icon Composer
+*.icon/
+
+# Còpia fixa de l'estil de l'ICGC: es manté idèntica a l'original
+apps/mobile/src/features/map/style/icgc-mapa-base-fosc.json
+
+# Generat per kysely-codegen (npm run db:types): db:types:verify el compara byte a byte
+packages/db/src/schema.ts
+
+# Generat per data/scripts/build-contorn-catalunya.ts (ADR-0031): sis punts per línia
+services/api/src/visibilitat/contornCatalunya.ts
+
+# Astronomy Engine minificat, tal com es publica (web/)
+web/astronomy.min.js

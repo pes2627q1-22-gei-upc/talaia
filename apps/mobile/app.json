@@ -1,0 +1,118 @@
+{
+  "expo": {
+    "name": "Talaia",
+    "slug": "talaia",
+    "version": "1.1.2",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "talaia",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "cat.talaia.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": ["ca", "es", "en"],
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "locales": {
+      "ca": "./locales/ca.json",
+      "es": "./locales/es.json",
+      "en": "./locales/en.json"
+    },
+    "android": {
+      "package": "cat.talaia.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0E1433",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0E1433",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 104
+        }
+      ],
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Talaia fa servir la teva ubicació per recomanar-te els millors llocs per mirar el cel a prop d'on ets.",
+          "locationAlwaysAndWhenInUsePermission": "Talaia fa servir la teva ubicació, només mentre l’app és oberta, per recomanar-te els millors llocs per mirar el cel a prop d’on ets.",
+          "locationAlwaysPermission": "Talaia fa servir la teva ubicació, només mentre l’app és oberta, per recomanar-te els millors llocs per mirar el cel a prop d’on ets.",
+          "locationFullAccuracyPermission": "Talaia necessita la teva ubicació exacta per calcular on és cada astre a «Apunta al cel».",
+          "motionUsagePermission": "Talaia fa servir el moviment del mòbil a «Apunta al cel» per saber cap on apuntes i ensenyar-te on és cada astre."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Talaia fa servir el moviment del mòbil a «Apunta al cel» per saber cap on apuntes i ensenyar-te on és cada astre."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Talaia no fa servir Face ID: només desa la sessió de manera segura al mòbil."
+        }
+      ],
+      "expo-apple-authentication",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#0E1433"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Talaia accedeix als teus calendaris per deixar-te triar on afegir els plans d’observació.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Talaia accedeix a les fotos que tries per afegir-les a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin.",
+          "microphonePermission": "Talaia no grava àudio: la càmera només fa fotos de les observacions i ensenya el cel a «Apunta al cel»."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Talaia fa servir la càmera per afegir fotos a les teves observacions, que només veus tu, o a un punt, on es veuran quan s’aprovin, i per ensenyar-te sobre la imatge on és cada astre a «Apunta al cel», sense desar-ne cap foto.",
+          "microphonePermission": "Talaia no grava àudio: la càmera només fa fotos de les observacions i ensenya el cel a «Apunta al cel».",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "backgroundColor": "#0E1433",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ef610e9c-2275-41da-a5cf-bb69de7430d2"
+      }
+    },
+    "owner": "talaia.pes"
+  }
+}
