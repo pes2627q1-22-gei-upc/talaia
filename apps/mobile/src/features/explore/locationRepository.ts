@@ -57,6 +57,35 @@ export function askForLocation<T>(refetch: () => Promise<T>): Promise<T> {
   return refetch();
 }
 
+/**
+ * Com `askForLocation`, però només el diàleg del permís: el primer cop (HU49) no espera la
+ * posició, que pot tardar, i la consulta de la ubicació la llegeix després.
+ */
+export async function askForLocationPermission(): Promise<void> {
+  if (promptDeferred) {
+    promptDeferred = false;
+    void persistDeferral(false);
+  }
+  await Location.requestForegroundPermissionsAsync();
+}
+
+/**
+ * Temps màxim d'espera de la posició. A iOS, sense senyal (dins d'un edifici), es pot quedar
+ * esperant sense acabar mai; així la consulta falla i la pantalla ofereix tornar-ho a provar.
+ */
+export const POSITION_TIMEOUT_MS = 10_000;
+
+async function currentPosition(): Promise<Location.LocationObject> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Location timed out')), POSITION_TIMEOUT_MS);
+  });
+  return Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    timeout,
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** On és l'usuari ara, amb el municipi. Demana permís el primer cop, si no s'ha ajornat. */
 export async function getCurrentPlace(): Promise<CurrentPlace> {
   const { status, canAskAgain } = promptDeferred
@@ -65,8 +94,7 @@ export async function getCurrentPlace(): Promise<CurrentPlace> {
   if (status !== Location.PermissionStatus.GRANTED) return { status: 'denied', canAskAgain };
 
   const position =
-    (await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS })) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    (await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS })) ?? (await currentPosition());
   const { latitude: lat, longitude: lon } = position.coords;
 
   return { status: 'ready', place: { name: await placeName(lat, lon), lat, lon } };

@@ -1,6 +1,6 @@
 {
   "name": "@talaia/data",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "description": "Scripts de descàrrega i preprocés de dades obertes (punts, foscor del cel, fenòmens). Vegeu README.md.",
   "type": "module",

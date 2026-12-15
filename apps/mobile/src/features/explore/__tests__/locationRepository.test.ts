@@ -7,10 +7,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   askForLocation,
+  askForLocationPermission,
   deferLocationPrompt,
   getCurrentPlace,
   loadLocationDeferral,
   PLACE_NAME_TIMEOUT_MS,
+  POSITION_TIMEOUT_MS,
   placeName,
   useCurrentPlaceQuery,
 } from '../locationRepository';
@@ -65,6 +67,24 @@ describe('getCurrentPlace', () => {
       { city: null, subregion: 'Noguera' } as Location.LocationGeocodedAddress,
     ]);
     await expect(getCurrentPlace()).resolves.toMatchObject({ place: { name: 'Noguera' } });
+  });
+
+  it('si la posició no arriba en POSITION_TIMEOUT_MS, falla (i es pot tornar a provar)', async () => {
+    jest.useFakeTimers();
+    try {
+      location.getLastKnownPositionAsync.mockResolvedValue(null);
+      location.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}));
+      const result = getCurrentPlace();
+      const assertion = expect(result).rejects.toThrow('Location timed out');
+      await jest.advanceTimersByTimeAsync(POSITION_TIMEOUT_MS);
+      await assertion;
+
+      location.getCurrentPositionAsync.mockResolvedValue(position(41.98, 2.82));
+      location.reverseGeocodeAsync.mockResolvedValue([]);
+      await expect(getCurrentPlace()).resolves.toMatchObject({ status: 'ready' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('si el geocodificador falla, la posició continua servint', async () => {
@@ -140,4 +160,20 @@ it('amb «Ara no» al primer cop, no demana el permís fins a una acció de l’
   await loadLocationDeferral();
   await getCurrentPlace();
   expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2);
+});
+
+it('askForLocationPermission treu l’ajornament i només obre el diàleg, sense llegir la posició', async () => {
+  jest.clearAllMocks();
+  location.requestForegroundPermissionsAsync.mockResolvedValue({
+    status: 'granted',
+    canAskAgain: true,
+  } as Location.LocationPermissionResponse);
+  const storage = jest.mocked(AsyncStorage);
+  deferLocationPrompt();
+
+  await askForLocationPermission();
+  expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(storage.removeItem).toHaveBeenCalledWith('talaia:ubicacio-ajornada');
+  expect(location.getLastKnownPositionAsync).not.toHaveBeenCalled();
+  expect(location.getCurrentPositionAsync).not.toHaveBeenCalled();
 });

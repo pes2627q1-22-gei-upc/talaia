@@ -27,6 +27,7 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   setNotificationChannelAsync: jest.fn(async () => null),
+  getDevicePushTokenAsync: jest.fn(),
   getExpoPushTokenAsync: jest.fn(),
   addPushTokenListener: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
@@ -43,6 +44,7 @@ const notifications = jest.mocked(Notifications);
 const device = Device as { isDevice: boolean };
 const runningInExpoGo = jest.mocked(isRunningInExpoGo);
 const TOKEN = 'ExponentPushToken[abc]';
+const DEVICE_TOKEN = { type: 'ios', data: 'apns-abc' } as const;
 
 const permission = (
   status: 'granted' | 'denied' | 'undetermined',
@@ -61,6 +63,7 @@ beforeEach(async () => {
   Platform.OS = 'android';
   device.isDevice = true;
   runningInExpoGo.mockReturnValue(false);
+  notifications.getDevicePushTokenAsync.mockResolvedValue(DEVICE_TOKEN);
   notifications.getExpoPushTokenAsync.mockResolvedValue({ type: 'expo', data: TOKEN });
   // Cap token registrat d'un test anterior.
   await pushRepository.unregisterDevice();
@@ -136,7 +139,10 @@ describe('pushRepository.requestPermission', () => {
 describe('pushRepository.registerDevice', () => {
   it('demana el token amb el projectId d’EAS i el desa amb PUT /perfil/dispositius', async () => {
     await expect(pushRepository.registerDevice('Alertes')).resolves.toBe(TOKEN);
-    expect(notifications.getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'projecte-eas' });
+    expect(notifications.getExpoPushTokenAsync).toHaveBeenCalledWith({
+      projectId: 'projecte-eas',
+      devicePushToken: DEVICE_TOKEN,
+    });
     expect(apiPut).toHaveBeenCalledWith('/perfil/dispositius', {
       token: TOKEN,
       plataforma: 'android',
@@ -262,6 +268,43 @@ describe('pushRepository.onTokenChange', () => {
     expect(listener).toHaveBeenCalled();
     stop();
     expect(remove).toHaveBeenCalled();
+  });
+
+  it('no torna a registrar pel token que el mateix registre ha demanat (bucle a iOS)', async () => {
+    notifications.addPushTokenListener.mockReturnValue({ remove: jest.fn() });
+    const emit = () =>
+      notifications.addPushTokenListener.mock.calls.at(-1)![0]({ ...DEVICE_TOKEN });
+    // Com a iOS: cada vegada que es demana el token del dispositiu, el listener rep l'esdeveniment.
+    notifications.getDevicePushTokenAsync.mockImplementation(async () => {
+      setTimeout(emit, 0);
+      return DEVICE_TOKEN;
+    });
+    // Com la de veritat: sense `devicePushToken`, Expo demana el del dispositiu.
+    notifications.getExpoPushTokenAsync.mockImplementation(async (options) => {
+      if (!options?.devicePushToken) await notifications.getDevicePushTokenAsync();
+      return { type: 'expo', data: TOKEN };
+    });
+    const listener = jest.fn(() => void pushRepository.registerDevice('Alertes'));
+    pushRepository.onTokenChange(listener);
+
+    await pushRepository.registerDevice('Alertes');
+    for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(listener.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(notifications.getDevicePushTokenAsync.mock.calls.length).toBeLessThanOrEqual(2);
+    emit();
+    expect(listener.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('avisa una sola vegada per cada token nou', () => {
+    notifications.addPushTokenListener.mockReturnValue({ remove: jest.fn() });
+    const listener = jest.fn();
+    pushRepository.onTokenChange(listener);
+    const handler = notifications.addPushTokenListener.mock.calls.at(-1)![0];
+    handler({ type: 'ios', data: 'apns-1' });
+    handler({ type: 'ios', data: 'apns-1' });
+    handler({ type: 'ios', data: 'apns-2' });
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
 
