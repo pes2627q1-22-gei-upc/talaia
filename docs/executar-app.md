@@ -4,13 +4,13 @@ Guia per provar la release final de Talaia sense compilar res: un APK d'Android 
 
 ## Què cal
 
-- L'APK de Talaia, a la [release v1.0.0](https://github.com/pes2627q1-22-gei-upc/talaia/releases/tag/v1.0.0) (a *Assets*). El mateix fitxer serveix per al mòbil i per a l'emulador (porta les arquitectures `arm64-v8a` i `x86_64`).
+- L'APK de Talaia, a l'[última release](https://github.com/pes2627q1-22-gei-upc/talaia/releases/latest) (a *Assets*). El mateix fitxer serveix per al mòbil i per a l'emulador (porta les arquitectures `arm64-v8a` i `x86_64`).
 - El compte de la demo (vegeu «Iniciar la sessió») o un compte propi de Google o de correu.
 - Connexió a internet. L'app parla amb l'API de l'equip (`https://talaia-pes.duckdns.org:40500/api/v1`) i amb Supabase, i no cal configurar res.
 
 ## Opció A: en un mòbil Android
 
-1. Obre la [release v1.0.0](https://github.com/pes2627q1-22-gei-upc/talaia/releases/tag/v1.0.0) des del mòbil i baixa l'APK d'*Assets*.
+1. Obre l'[última release](https://github.com/pes2627q1-22-gei-upc/talaia/releases/latest) des del mòbil i baixa l'APK d'*Assets*.
 2. En obrir el fitxer, Android demana permís per instal·lar apps d'aquesta font (el navegador o el gestor de fitxers). Dona'l i instal·la.
 3. Obre **Talaia**.
 
@@ -37,9 +37,9 @@ Android 7 (API 24) o posterior. Si Play Protect avisa que no coneix l'app, tria 
 
 La primera pantalla és la benvinguda.
 
-**Compte de la demo:** les credencials són a la descripció de la [release v1.0.0](https://github.com/pes2627q1-22-gei-upc/talaia/releases/tag/v1.0.0).
+**Compte de la demo:** l'equip el facilita en el lliurament; no es publica perquè el repositori és públic. També podeu crear un compte propi amb Google o amb el correu.
 
-També es pot entrar amb un compte propi. Hi ha dues maneres d'entrar a Android:
+Hi ha dues maneres d'entrar a Android:
 
 - **Continua amb Google**: s'obre el navegador, tries el compte i tornes a l'app.
 - **Continua amb el correu**: escrius l'adreça i reps un codi de 6 xifres (o un enllaç). Si no arriba en un minut, mira la carpeta de correu brossa.
