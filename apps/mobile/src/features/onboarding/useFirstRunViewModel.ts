@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type Interest, INTERESTS } from '@/features/explore/exploreModel';
 import {
-  askForLocation,
+  askForLocationPermission,
   deferLocationPrompt,
   useCurrentPlaceQuery,
 } from '@/features/explore/locationRepository';
@@ -76,9 +76,14 @@ export function useFirstRunViewModel() {
       title: t('onboarding.origin.title'),
       message: t('onboarding.origin.message'),
       useLocationLabel: t('onboarding.origin.useLocation'),
+      // Només s'espera el diàleg del permís: la posició es llegeix de fons, i si tarda (o no arriba
+      // mai), el tutorial no s'hi queda penjat (hotfix 1.1.2).
       onUseLocation: () =>
         void afterAsking(
-          () => askForLocation(place.refetch),
+          async () => {
+            await askForLocationPermission();
+            void place.refetch();
+          },
           () => setStep(2),
         ),
       notNowLabel: t('onboarding.origin.notNow'),

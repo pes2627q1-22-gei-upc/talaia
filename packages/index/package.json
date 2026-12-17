@@ -1,6 +1,6 @@
 {
   "name": "@talaia/index",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "private": true,
   "description": "Càlcul de l'índex de visibilitat compartit pel worker i l'API: previsió d'Open-Meteo, efemèrides i fórmula. Vegeu README.md.",
   "main": "src/index.ts",

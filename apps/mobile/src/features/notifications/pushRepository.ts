@@ -26,6 +26,11 @@ let registeredToken: string | null = null;
 let pendingRegistration: Promise<unknown> | null = null;
 // Puja a cada logout: un registre que acaba després no deixa el token com a registrat.
 let generation = 0;
+// L'últim token del dispositiu (APNs o FCM) que s'ha vist. A iOS, cada `getDevicePushTokenAsync`
+// torna a avisar el listener del token, encara que no hagi canviat: sense aquesta comprovació, el
+// listener registra, el registre demana el token, el token avisa el listener... i l'app es queda
+// en un bucle fins que peta (hotfix 1.1.2).
+let lastDeviceToken: string | null = null;
 
 let notificationsModule: typeof NotificationsModule | null = null;
 
@@ -48,6 +53,10 @@ function projectId(): string | undefined {
   const fromConfig = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)
     ?.projectId;
   return fromConfig ?? Constants.easConfig?.projectId;
+}
+
+function deviceTokenKey(token: NotificationsModule.DevicePushToken): string {
+  return typeof token.data === 'string' ? token.data : JSON.stringify(token.data);
 }
 
 function toPermission(response: NotificationsModule.NotificationPermissionsStatus): PushPermission {
@@ -100,8 +109,12 @@ export const pushRepository = {
     const started = generation;
     const registration = (async () => {
       await ensureChannel(channelName);
+      // El token del dispositiu es demana un sol cop i es passa a Expo: si no, Expo el torna a demanar.
+      const devicePushToken = await notifications().getDevicePushTokenAsync();
+      lastDeviceToken = deviceTokenKey(devicePushToken);
       const { data: token } = await notifications().getExpoPushTokenAsync({
         projectId: projectId(),
+        devicePushToken,
       });
       if (token === registeredToken) return token;
       const body: DispositiuPush = { token, plataforma };
@@ -195,10 +208,19 @@ export const pushRepository = {
     return () => subscription.remove();
   },
 
-  /** Avisa quan el sistema canvia el token del dispositiu (ADR-0028). */
+  /**
+   * Avisa quan el sistema canvia el token del dispositiu (ADR-0028). Només si és un token diferent
+   * de l'últim que s'ha vist: a iOS, el mateix registre també dispara l'esdeveniment (vegeu
+   * `lastDeviceToken`), i avisar-ne tornaria a registrar en bucle.
+   */
   onTokenChange(listener: () => void): () => void {
     if (!pushRepository.isSupported()) return () => {};
-    const subscription = notifications().addPushTokenListener(() => listener());
+    const subscription = notifications().addPushTokenListener((token) => {
+      const key = deviceTokenKey(token);
+      if (key === lastDeviceToken) return;
+      lastDeviceToken = key;
+      listener();
+    });
     return () => subscription.remove();
   },
 };

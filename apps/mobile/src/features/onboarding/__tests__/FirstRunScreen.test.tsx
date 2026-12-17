@@ -6,7 +6,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n';
 import { colors } from '@/core/theme/tokens';
-import { deferLocationPrompt, useCurrentPlaceQuery } from '@/features/explore/locationRepository';
+import {
+  askForLocationPermission,
+  deferLocationPrompt,
+  useCurrentPlaceQuery,
+} from '@/features/explore/locationRepository';
 import { usePushPermission } from '@/features/notifications/PushRegistrationProvider';
 import { createQueryWrapper } from '@/test-utils/queryWrapper';
 
@@ -15,7 +19,7 @@ import { FirstRunScreen } from '../FirstRunScreen';
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('@/features/explore/locationRepository', () => ({
   useCurrentPlaceQuery: jest.fn(),
-  askForLocation: (refetch: () => Promise<unknown>) => refetch(),
+  askForLocationPermission: jest.fn(() => Promise.resolve()),
   deferLocationPrompt: jest.fn(),
 }));
 jest.mock('@/features/notifications/PushRegistrationProvider', () => ({
@@ -77,7 +81,30 @@ it('pas 2: «Fes servir la meva ubicació» demana el permís com Explora i cont
   await press('Continua');
   await press('Fes servir la meva ubicació');
 
+  expect(askForLocationPermission).toHaveBeenCalledTimes(1);
   expect(refetchPlace).toHaveBeenCalledTimes(1);
+  expect(
+    await screen.findByRole('header', { name: 'Et podem avisar quan valgui la pena?' }),
+  ).toBeOnTheScreen();
+});
+
+it('pas 2: amb el permís respost, continua encara que la posició no arribi mai', async () => {
+  refetchPlace.mockReturnValueOnce(new Promise(() => {}));
+  await show();
+  await press('Continua');
+  await press('Fes servir la meva ubicació');
+
+  expect(
+    await screen.findByRole('header', { name: 'Et podem avisar quan valgui la pena?' }),
+  ).toBeOnTheScreen();
+});
+
+it('pas 2: si el permís falla, també continua', async () => {
+  jest.mocked(askForLocationPermission).mockRejectedValueOnce(new Error('error'));
+  await show();
+  await press('Continua');
+  await press('Fes servir la meva ubicació');
+
   expect(
     await screen.findByRole('header', { name: 'Et podem avisar quan valgui la pena?' }),
   ).toBeOnTheScreen();
